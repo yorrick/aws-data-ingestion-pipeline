@@ -1,12 +1,18 @@
+import os
 from typing import Optional
 from typing import Union
 import requests
 from fastapi import APIRouter
 from pydantic import BaseModel
 from typing_extensions import Literal
+import boto3
 
 
 router = APIRouter()
+
+
+STREAM_NAME = os.environ["STREAM_NAME"]
+firehose_client = boto3.client('firehose')
 
 
 @router.get("/convert/{crypto}")
@@ -36,4 +42,17 @@ class Animal(BaseModel):
 
 @router.post("/events/")
 def create_item(item: Union[Person, Animal]):
-    return item
+    # TODO use logging
+    print(f'item: {type(item)}, {item}')
+
+    response = firehose_client.put_record(
+        DeliveryStreamName=STREAM_NAME,
+        Record={
+            'Data': f'{item.json().encode("utf-8")}\n'
+        }
+    )
+
+    print(f'response: {type(response)}, {response}')
+
+    # TODO use response in a better way
+    return response
