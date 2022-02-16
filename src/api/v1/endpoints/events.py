@@ -48,7 +48,7 @@ def create_item(item: Union[Person, Animal]):
     response = firehose_client.put_record(
         DeliveryStreamName=STREAM_NAME,
         Record={
-            'Data': f'{item.json().encode("utf-8")}\n'
+            'Data': f'{item.json()}\n'.encode("utf-8")
         }
     )
 
