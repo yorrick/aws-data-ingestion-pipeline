@@ -1,7 +1,8 @@
 terraform {
   required_providers {
-    google = {
+    aws = {
       source = "hashicorp/aws"
+      version = ">=4.1.0"
     }
   }
 
@@ -9,7 +10,7 @@ terraform {
     path = ".state/telemetry-poc.tf"
   }
 
-  required_version = "1.1.5"
+  required_version = ">=1.1.5"
 }
 
 provider "aws" {
