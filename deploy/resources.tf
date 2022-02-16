@@ -41,30 +41,7 @@ resource "aws_lambda_function" "telemetry_poc" {
   s3_key    = "artifacts/lambda.zip"
 
   lifecycle {
+    # lambda code is update using bash script for now
     ignore_changes = [s3_key]
   }
-}
-
-resource "aws_iam_role" "telemetry_poc_lambda" {
-  name               = "telemetry_poc_lambda"
-  assume_role_policy = <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "lambda.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    }
-  ]
-}
-EOF
-}
-
-resource "aws_iam_role_policy_attachment" "firehose_telemetry_poc_lambda" {
-  policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFirehoseFullAccess"
-  role       = aws_iam_role.telemetry_poc_lambda.name
 }
