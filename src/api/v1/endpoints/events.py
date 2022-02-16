@@ -1,5 +1,5 @@
-from fastapi import APIRouter
 from typing import Optional
+from typing import Union
 import requests
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -28,6 +28,12 @@ class Person(BaseModel):
     age: Optional[int] = None
 
 
+class Animal(BaseModel):
+    event_name: Literal['animal'] = 'animal'
+    name: str
+    age: Optional[int] = None
+
+
 @router.post("/events/")
-def create_item(item: Person):
+def create_item(item: Union[Person, Animal]):
     return item
