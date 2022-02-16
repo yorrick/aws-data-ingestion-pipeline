@@ -6,8 +6,7 @@ This will be deployed on AWS.
 
 Install Terraform 1.1.5, configure your AWS credentials, then run 
 
-```commandline
-cd deploy
-terraform init
-terraform apply
+```
+terraform -chdir=deploy init
+terraform -chdir=deploy apply
 ```

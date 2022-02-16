@@ -35,7 +35,7 @@ resource "aws_lambda_function" "telemetry_poc" {
 
   memory_size = 128
   timeout     = 30
-  handler     = "main.handler"
+  handler     = "api.main.handler"
 
   s3_bucket = aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket
   s3_key    = "artifacts/lambda.zip"

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from .endpoints import events
+from api.v1.endpoints import events
 
 
 router = APIRouter()

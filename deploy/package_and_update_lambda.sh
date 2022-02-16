@@ -12,7 +12,8 @@ BUCKET_PATH="artifacts"
 FUNCTION_NAME="telemetry-poc"
 GIT_HASH=`git rev-parse --verify HEAD`
 
-cd "$VENV_DIR" && zip -r9 "$BUILD_DIR/$GIT_HASH.zip" . && cd "$ROOT_DIR/api" && zip -g "$BUILD_DIR/$GIT_HASH.zip" -r .
+cd "$VENV_DIR" && zip -r9 "$BUILD_DIR/$GIT_HASH.zip" . \
+  && cd "$ROOT_DIR/src" && zip -g "$BUILD_DIR/$GIT_HASH.zip" -r .
 
 cd $BUILD_DIR && aws s3 cp $GIT_HASH.zip "s3://$BUCKET_NAME/$BUCKET_PATH/$GIT_HASH.zip"
 aws lambda update-function-code --function-name $FUNCTION_NAME --s3-bucket $BUCKET_NAME --s3-key "$BUCKET_PATH/$GIT_HASH.zip"
