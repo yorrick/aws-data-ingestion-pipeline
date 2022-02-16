@@ -11,4 +11,19 @@ terraform -chdir=deploy init
 terraform -chdir=deploy apply
 ```
 
-Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli.
+Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1m or so for changes to be propagated.
+
+
+### Monitoring
+
+Fetch API logs with
+
+```
+awslogs get API-Gateway-Execution-Logs_rw7rki8ki8/prod ALL --timestamp --start=1m --watch
+```
+
+Fetch Lambda logs with 
+
+```
+awslogs get /aws/lambda/telemetry-poc ALL --timestamp --start=1m --watch
+```

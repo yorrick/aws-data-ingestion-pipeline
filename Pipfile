@@ -11,6 +11,7 @@ requests = "*"
 
 [dev-packages]
 ipython = "*"
+awslogs = "*"
 
 [requires]
 python_version = "3.9"
