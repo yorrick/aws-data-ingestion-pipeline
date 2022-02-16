@@ -64,6 +64,10 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
   stage_name    = "prod"
   rest_api_id   = aws_api_gateway_deployment.telemetry_poc.rest_api_id
   deployment_id = aws_api_gateway_deployment.telemetry_poc.id
+
+  lifecycle {
+    ignore_changes = [deployment_id]
+  }
 }
 
 # The response of the method to the client request
