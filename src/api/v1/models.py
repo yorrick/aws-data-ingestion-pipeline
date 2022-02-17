@@ -1,18 +1,122 @@
 from pydantic import BaseModel, Field
 from typing_extensions import Literal
 from typing import Optional
+from datetime import datetime, timezone
+from uuid import uuid4
+from copy import copy
+from pydantic import create_model
+import json
+from typing import Union
+
+
+
+# TODO create a meta model so we can safely create models of models
+# TODO store this on s3 somewhere
+MODELS = [
+    """
+{
+  "title": "Animal",
+  "type": "object",
+  "properties": {
+    "timestamp": {
+      "title": "Timestamp",
+      "description": "The UTC timestamp of the event (defaults to time this event was received)",
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "description": "Unique identifier for the event (defaults to a uuid)",
+      "type": "string"
+    },
+    "event_name": {
+      "title": "Event Name",
+      "default": "animal",
+      "enum": [
+        "animal"
+      ],
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "description": "Person's name",
+      "minLength": 1,
+      "pii": true,
+      "type": "string"
+    },
+    "teeth": {
+      "title": "Teeth",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+    """,
+    """
+{
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "timestamp": {
+      "title": "Timestamp",
+      "description": "The UTC timestamp of the event (defaults to time this event was received)",
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "description": "Unique identifier for the event (defaults to a uuid)",
+      "type": "string"
+    },
+    "event_name": {
+      "title": "Event Name",
+      "default": "person",
+      "enum": [
+        "person"
+      ],
+      "type": "string"
+    },
+    "age": {
+      "title": "Age",
+      "type": "integer"
+    },
+    "name": {
+      "title": "Name",
+      "description": "Person's name",
+      "minLength": 1,
+      "pii": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}    
+    """
+]
 
 
 class LivingBeing(BaseModel):
+    timestamp: datetime = Field(
+        description='The UTC timestamp of the event (defaults to time this event was received)',
+        default_factory=lambda: datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+    )
 
+    event_id: str = Field(
+        description='Unique identifier for the event (defaults to a uuid)',
+        default_factory=uuid4
+    )
 
     class Config:
         extra = 'forbid'
         allow_mutation = False
 
 
-# TODO add timestamps and UUIDs
-class Person(BaseModel):
+class Person(LivingBeing):
     event_name: Literal['person'] = 'person'
     # name: str
     age: Optional[int] = None
@@ -24,83 +128,67 @@ class Person(BaseModel):
         pii=True,
     )
 
-    class Config:
-        extra = 'forbid'
-        allow_mutation = False
 
-
-class Animal(BaseModel):
+class Animal(LivingBeing):
     event_name: Literal['animal'] = 'animal'
-    name: str
+    name: str = Field(
+        default=...,  # Field is required
+        description="Person's name",
+        min_length=1,  # No empty strings
+        pii=True
+    )
     teeth: Optional[int] = None
 
-    class Config:
-        extra = 'forbid'
-        allow_mutation = False
+
+# TODO once in python 3.10, use pattern matching
+def to_type(string_type):
+    if string_type == "string":
+        return str
+    elif string_type == "integer":
+        return int
+    else:
+        raise NotImplementedError()
+
+def to_field_config(properties, required):
+    type_ = to_type(properties["type"])
+
+    if "default" in properties:
+        default = properties["default"]
+    elif not required:
+        default = None
+    else:
+        default = ...
+
+    new_properties = copy(properties)
+    new_properties.pop("default", None)
+
+    field = Field(default=default, **new_properties)
+    return type_, field
 
 
+def create_model_dynamically(json_str):
+    schema = json.loads(json_str)
 
-from pydantic import create_model_from_typeddict, create_model, create_model_from_namedtuple
-# https://github.com/koxudaxi/datamodel-code-generator
+    field_config = {field_name: to_field_config(properties, field_name in schema["required"])
+                    for field_name, properties in schema["properties"].items()}
+    return create_model(schema['title'], __base__=LivingBeing, **field_config)
 
+
+# A tuple will convert cleanly into a typing Union at runtime, and since this
+# gets generated once at import time it's safe. Suppress Pylance's complaints.
+living_being_events = Union[tuple(create_model_dynamically(model) for model in MODELS)]  # type: ignore
+# Future: if Python ever properly supports iterable-to-Union, use that instead.
+
+
+# TODO make a unit test for this!
 if __name__ == "__main__":
-    # print(f'{Animal.schema_json(indent=2)}')
+    animal_json_schema = Animal.schema_json(indent=2)
 
-    animal_json_schema = {
-        "title": "Animal",
-        "type": "object",
-        "properties": {
-            "event_name": {
-                "title": "Event Name",
-                "default": "animal",
-                "enum": ["animal"],
-                "type": "string"
-            },
-            "name": {
-                "title": "Name",
-                "type": "string"
-            },
-            "teeth": {
-                "title": "Teeth",
-                "type": "integer"
-            }
-        },
-        "required": ["name"]
-    }
-
-    # DynamicAnimal = create_model('DynamicAnimal', __base__=BaseModel, **animal_json_schema["properties"])
-    # print(create_model('DynamicAnimal', __base__=BaseModel, name=(str, ...), teeth=(int, 0)).schema_json(indent=2))
-
-    # TODO once in python 3.10, use pattern matching
-    def to_type(string_type):
-        if string_type == "string":
-            return str
-        elif string_type == "integer":
-            return int
-        else:
-            raise NotImplementedError()
-
-    def to_field_config(properties, required):
-        if "default" in properties:
-            return (to_type(properties["type"]), properties["default"])
-        elif not required:
-            return (to_type(properties["type"]), None)
-        else:
-            return (to_type(properties["type"]), ...)
-
-    field_config = {field_name: to_field_config(properties, field_name in animal_json_schema["required"])
-                    for field_name, properties in animal_json_schema["properties"].items()}
-
-    # print(field_config)
-
-    DynamicAnimal = create_model('DynamicAnimal', __base__=BaseModel, **field_config)
-
-    # print(DynamicAnimal)
-    # print(DynamicAnimal.schema_json(indent=2))
-    print(Animal.schema_json(indent=2))
+    print(animal_json_schema)
     print('--------------------')
-    print(DynamicAnimal.schema_json(indent=2))
+    dynamic_model_schema = create_model_dynamically(animal_json_schema).schema()
+    print(json.dumps(dynamic_model_schema, indent=2))
 
-    # d = {"strategy": {"name": "test_strat2", "periods": 10}}
-    # Strategy = create_model("Strategy", **d["strategy"])
-    # print(Strategy.schema_json(indent=2))
+    assert json.loads(animal_json_schema) == dynamic_model_schema
+
+    print(Person.schema_json(indent=2))
