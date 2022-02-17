@@ -1,21 +1,28 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing_extensions import Literal
 from typing import Optional
 
 
-# class LivingBeing(BaseModel):
-#
-#
-#     class Config:
-#         extra = 'forbid'
-#         allow_mutation = False
+class LivingBeing(BaseModel):
+
+
+    class Config:
+        extra = 'forbid'
+        allow_mutation = False
 
 
 # TODO add timestamps and UUIDs
 class Person(BaseModel):
     event_name: Literal['person'] = 'person'
-    name: str
+    # name: str
     age: Optional[int] = None
+
+    name: str = Field(
+        default=...,  # Field is required
+        description="Person's name",
+        min_length=1,  # No empty strings
+        pii=True,
+    )
 
     class Config:
         extra = 'forbid'
