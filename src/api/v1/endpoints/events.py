@@ -2,9 +2,8 @@ import os
 from typing import Optional, Union, List
 import requests
 from fastapi import APIRouter
-from pydantic import BaseModel
-from typing_extensions import Literal
 import boto3
+from api.v1.models import Animal, Person
 
 
 router = APIRouter()
@@ -19,24 +18,7 @@ def get_real_time_prices(crypto: str, currency: Optional[str] = 'USD'):
     """ Get real-time price for the selected cryptocurrency in the currency of your choice"""
     r = requests.get(f"https://min-api.cryptocompare.com/data/price?fsym={crypto}&tsyms={currency}")
     data = r.json()
-
-    # data = {
-    #     "USD": 3077.2
-    # }
-
     return data
-
-
-class Person(BaseModel):
-    event_name: Literal['person'] = 'person'
-    name: str
-    age: Optional[int] = None
-
-
-class Animal(BaseModel):
-    event_name: Literal['animal'] = 'animal'
-    name: str
-    teeth: Optional[int] = None
 
 
 @router.post("/events/")
