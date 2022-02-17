@@ -116,28 +116,28 @@ class LivingBeing(BaseModel):
         allow_mutation = False
 
 
-class Person(LivingBeing):
-    event_name: Literal['person'] = 'person'
-    # name: str
-    age: Optional[int] = None
-
-    name: str = Field(
-        default=...,  # Field is required
-        description="Person's name",
-        min_length=1,  # No empty strings
-        pii=True,
-    )
-
-
-class Animal(LivingBeing):
-    event_name: Literal['animal'] = 'animal'
-    name: str = Field(
-        default=...,  # Field is required
-        description="Person's name",
-        min_length=1,  # No empty strings
-        pii=True
-    )
-    teeth: Optional[int] = None
+# class Person(LivingBeing):
+#     event_name: Literal['person'] = 'person'
+#     # name: str
+#     age: Optional[int] = None
+#
+#     name: str = Field(
+#         default=...,  # Field is required
+#         description="Person's name",
+#         min_length=1,  # No empty strings
+#         pii=True,
+#     )
+#
+#
+# class Animal(LivingBeing):
+#     event_name: Literal['animal'] = 'animal'
+#     name: str = Field(
+#         default=...,  # Field is required
+#         description="Person's name",
+#         min_length=1,  # No empty strings
+#         pii=True
+#     )
+#     teeth: Optional[int] = None
 
 
 # TODO once in python 3.10, use pattern matching
