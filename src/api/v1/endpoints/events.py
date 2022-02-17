@@ -36,7 +36,7 @@ class Person(BaseModel):
 class Animal(BaseModel):
     event_name: Literal['animal'] = 'animal'
     name: str
-    age: Optional[int] = None
+    teeth: Optional[int] = None
 
 
 @router.post("/events/")
