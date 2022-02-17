@@ -32,44 +32,6 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
   role       = aws_iam_role.telemetry_poc_lambda.name
 }
 
-resource "aws_iam_role" "telemetry_poc_api" {
-  name               = "telemetry_poc_api"
-  assume_role_policy = <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "states.us-east-1.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    },
-    {
-      "Sid": "",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "apigateway.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    }
-  ]
-}
-EOF
-
-}
-
-resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_api" {
-  policy_arn = "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"
-  role       = aws_iam_role.telemetry_poc_api.name
-}
-
-resource "aws_iam_role_policy_attachment" "lambda_telemetry_poc_api" {
-  policy_arn = "arn:aws:iam::aws:policy/AWSLambda_FullAccess"
-  role       = aws_iam_role.telemetry_poc_api.name
-}
-
 resource "aws_iam_role" "telemetry_poc_api_logging" {
   name = "telemetry_poc_api_logging"
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+#TODO create new env in build/ dir, and install only runtime deps
+
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 BUILD_DIR="$ROOT_DIR/build"

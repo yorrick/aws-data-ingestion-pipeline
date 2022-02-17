@@ -14,6 +14,13 @@ terraform -chdir=deploy apply
 Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1m or so for changes to be propagated.
 
 
+### Test
+
+```
+echo -n '{"event_name": "person", "name": "ben", "age": 4}' | http POST https://$TF_API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+```
+
+
 ### Monitoring
 
 Fetch API logs with

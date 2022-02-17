@@ -33,8 +33,8 @@ resource "aws_api_gateway_method" "telemetry_poc_proxy_any" {
   rest_api_id = aws_api_gateway_rest_api.telemetry_poc.id
   resource_id = aws_api_gateway_resource.telemetry_poc_proxy.id
 
-  # TODO add API keys
   authorization = "NONE"
+  api_key_required = true
 
   http_method = "ANY"
 }
@@ -48,7 +48,6 @@ resource "aws_api_gateway_integration" "telemetry_poc_proxy_integration" {
   uri                     = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/${aws_lambda_function.telemetry_poc.arn}/invocations"
   passthrough_behavior    = "WHEN_NO_MATCH"
   content_handling        = "CONVERT_TO_TEXT"
-#  credentials             = aws_iam_role.telemetry_poc_api.arn
 }
 
 # The response of the method to the client request
@@ -83,8 +82,8 @@ resource "aws_api_gateway_method" "telemetry_poc_root_any" {
   rest_api_id = aws_api_gateway_rest_api.telemetry_poc.id
   resource_id = aws_api_gateway_rest_api.telemetry_poc.root_resource_id
 
-  # TODO add API keys
   authorization = "NONE"
+  api_key_required = true
 
   http_method = "ANY"
 }
@@ -97,7 +96,6 @@ resource "aws_api_gateway_integration" "telemetry_poc_root_integration" {
   type                    = "AWS_PROXY"
   uri                     = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/${aws_lambda_function.telemetry_poc.arn}/invocations"
   content_handling        = "CONVERT_TO_TEXT"
-#  credentials             = aws_iam_role.telemetry_poc_api.arn
 }
 
 # The response of the method to the client request
@@ -145,4 +143,34 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
   lifecycle {
     ignore_changes = [deployment_id]
   }
+}
+
+
+
+resource "aws_api_gateway_usage_plan" "telemetry_poc" {
+  name        = "telemetry_poc"
+  description = "Default usage plan for telemetry_poc"
+
+  # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
+  throttle_settings {
+    // per second
+    burst_limit = 10
+    rate_limit  = 10
+  }
+
+  api_stages {
+    api_id = aws_api_gateway_rest_api.telemetry_poc.id
+    stage  = aws_api_gateway_stage.telemetry_poc.stage_name
+  }
+}
+
+resource "aws_api_gateway_usage_plan_key" "telemetry_poc" {
+  key_id        = aws_api_gateway_api_key.telemetry_poc.id
+  key_type      = "API_KEY"
+  usage_plan_id = aws_api_gateway_usage_plan.telemetry_poc.id
+}
+
+resource "aws_api_gateway_api_key" "telemetry_poc" {
+  name = "telemetry_poc"
+  description = "Default key to access POC API"
 }

@@ -74,7 +74,6 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
   extended_s3_configuration {
     role_arn   = aws_iam_role.telemetry_poc_firehose_role.arn
     bucket_arn = aws_s3_bucket.telemetry_poc_yorrick_jansen.arn
-    prefix = "events/"
 
     buffer_size = 64
     buffer_interval = 60
@@ -85,6 +84,50 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
       enabled         = true
       log_group_name  = "/aws/kinesisfirehose/telemetry_poc"
       log_stream_name = "DestinationDelivery"
+    }
+
+    # see https://github.com/hashicorp/terraform-provider-aws/issues/22934
+    # https://github.com/hashicorp/terraform-provider-aws/pull/20769
+    dynamic_partitioning_configuration {
+      enabled = true
+#      retry_options {
+#        duration_in_seconds = 300
+#      }
+    }
+
+#    prefix = "events/"
+    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/"
+    error_output_prefix = "events-partitioned-errors/"
+
+    processing_configuration {
+      enabled = true
+
+  #    # Multi record deaggregation = enabled, Multi record deaggregation type = JSON
+  #    processors {
+  #      type = "RecordDeAggregation"
+  #      parameters {
+  #        parameter_name  = "SubRecordType"
+  #        parameter_value = "JSON"
+  #      }
+  #    }
+  #
+  #    # New line delimiter = enabled
+  #    processors {
+  #      type = "AppendDelimiterToRecord"
+  #    }
+
+      # dynamic partitioning keys, Inline parsing for JSON  = enabled
+      processors {
+        type = "MetadataExtraction"
+        parameters {
+          parameter_name  = "MetadataExtractionQuery"
+          parameter_value = "{event_name:.event_name}"
+        }
+        parameters {
+          parameter_name  = "JsonParsingEngine"
+          parameter_value = "JQ-1.6"
+        }
+      }
     }
   }
 }
