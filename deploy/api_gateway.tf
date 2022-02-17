@@ -1,3 +1,5 @@
+# We use API gateway v1 for API key support that v2 does not have
+
 resource "aws_api_gateway_account" "telemetry_poc" {
   cloudwatch_role_arn = aws_iam_role.telemetry_poc_api_logging.arn
 }
@@ -15,7 +17,7 @@ resource "aws_api_gateway_method_settings" "telemetry_poc" {
 }
 
 resource "aws_api_gateway_rest_api" "telemetry_poc" {
-  name        = "telemetry_poc_tf"
+  name        = "${var.resource_prefix}-telemetry_event_capture"
   description = "Event ingestion POC"
 
   endpoint_configuration {
@@ -131,6 +133,11 @@ resource "aws_api_gateway_integration_response" "telemetry_poc_root" {
 
 
 resource "aws_api_gateway_deployment" "telemetry_poc" {
+  depends_on = [
+    aws_api_gateway_method.telemetry_poc_proxy_any,
+    aws_api_gateway_integration.telemetry_poc_root_integration,
+  ]
+
   rest_api_id = aws_api_gateway_rest_api.telemetry_poc.id
   stage_name  = ""
 }
@@ -148,7 +155,7 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
 
 
 resource "aws_api_gateway_usage_plan" "telemetry_poc" {
-  name        = "telemetry_poc"
+  name        = "${var.resource_prefix}-telemetry_poc"
   description = "Default usage plan for telemetry_poc"
 
   # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
@@ -171,6 +178,6 @@ resource "aws_api_gateway_usage_plan_key" "telemetry_poc" {
 }
 
 resource "aws_api_gateway_api_key" "telemetry_poc" {
-  name = "telemetry_poc"
+  name = "${var.resource_prefix}-telemetry_poc"
   description = "Default key to access POC API"
 }

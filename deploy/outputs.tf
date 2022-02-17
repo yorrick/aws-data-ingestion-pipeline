@@ -1,0 +1,20 @@
+output "api_id" {
+  value = aws_api_gateway_rest_api.telemetry_poc.id
+}
+
+output "api_key" {
+  value = aws_api_gateway_api_key.telemetry_poc.value
+  sensitive = true
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.telemetry_poc.bucket
+}
+
+output "firehose_stream_name" {
+  value = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
+}
+
+output "account_id" {
+  value = data.aws_caller_identity.current.account_id
+}

@@ -1,0 +1,97 @@
+from pydantic import BaseModel, Field, validator
+from typing import Any
+from typing import Dict, List
+from datetime import datetime, timezone
+from uuid import uuid4
+from copy import copy
+from pydantic import create_model
+import json
+import hashlib
+
+
+class LivingBeing(BaseModel):
+    timestamp: datetime = Field(
+        description='The UTC timestamp of the event (defaults to time this event was received)',
+        default_factory=lambda: datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+    )
+
+    event_id: str = Field(
+        description='Unique identifier for the event (defaults to a uuid)',
+        default_factory=uuid4
+    )
+
+    class Config:
+        extra = 'forbid'
+        allow_mutation = False
+
+
+class FieldModel(BaseModel):
+    title: str
+    description: str = Field(
+        default=None
+    )
+    type: str
+    default: Any
+    pii: bool = False
+
+
+# TODO create a meta model so we can safely create models of models through the API
+class MetaModel(BaseModel):
+    title: str
+    type: str
+    description: str = None
+    properties: Dict[str, FieldModel]
+    required: List[str] = []
+    additionalProperties: bool = False
+
+
+# TODO once in python 3.10, use pattern matching
+def to_type(string_type):
+    if string_type == "string":
+        return str
+    elif string_type == "integer":
+        return int
+    elif string_type in ("float", "number"):
+        return float
+    else:
+        raise NotImplementedError(f'No implementation for {string_type}')
+
+
+def to_field_config(properties, required):
+    type_ = to_type(properties["type"])
+
+    if "default" in properties:
+        default = properties["default"]
+    elif not required:
+        default = None
+    else:
+        default = ...
+
+    new_properties = copy(properties)
+    new_properties.pop("default", None)
+
+    field = Field(default=default, **new_properties)
+    return type_, field
+
+
+def hash_string(string):
+    return hashlib.sha1(string.encode('utf-8')).hexdigest()
+
+
+def hash_string_validator(cls, string):
+    return hash_string(string)
+
+
+def create_model_dynamically(json_str):
+    schema = json.loads(json_str)
+
+    # TODO handle nested models recursively
+    field_config = {field_name: to_field_config(properties, field_name in schema["required"])
+                    for field_name, properties in schema["properties"].items()}
+
+    validators = {
+        f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
+        for field_name, properties in schema["properties"].items() if properties.get('pii', False)
+    }
+
+    return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)

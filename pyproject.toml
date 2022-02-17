@@ -1,0 +1,29 @@
+#[[tool.poetry.source]]
+#name = "pypi"
+#url = "https://pypi.org/simple"
+
+[tool.poetry]
+name = "telemetry-poc"
+version = "0.0.1-SNAPSHOT"
+description = "Telemetry proof of concept"
+authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
+
+[tool.poetry.dependencies]
+python = "3.9.*"
+fastapi = "==0.73.0"
+mangum = "==0.12.4"
+uvicorn = "==0.17.5"
+requests = "==2.27.1"
+
+[tool.poetry.dev-dependencies]
+ipython = "*"
+awslogs = "*"
+# https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
+# those are provided at runtime by AWS
+boto3 = "==1.18.55"
+botocore = "==1.21.55"
+
+pytest = "^7.0.1"
+pytest-cov = "^3.0.0"
+flake8 = "^4.0.1"
+pytest-mock = "^3.7.0"

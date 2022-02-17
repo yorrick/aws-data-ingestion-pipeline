@@ -1,17 +1,19 @@
 resource "aws_athena_database" "telemetry_poc" {
-  name   = "telemetry_poc"
-  bucket = aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket
+  name   = "${var.resource_prefix}_telemetry_poc"
+  bucket = aws_s3_bucket.telemetry_poc.bucket
 }
 
 resource "aws_athena_workgroup" "telemetry_poc" {
-  name = "telemetry_poc"
+  name = "${var.resource_prefix}-telemetry_poc"
 
   configuration {
     enforce_workgroup_configuration    = true
     publish_cloudwatch_metrics_enabled = true
+    # minimum, 10MB
+    bytes_scanned_cutoff_per_query     = 10485760
 
     result_configuration {
-      output_location = "s3://${aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket}/output/"
+      output_location = "s3://${aws_s3_bucket.telemetry_poc.bucket}/athena-results/"
     }
   }
 }

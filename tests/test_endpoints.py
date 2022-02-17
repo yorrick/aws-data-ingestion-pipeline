@@ -1,0 +1,123 @@
+from fastapi.testclient import TestClient
+from unittest import TestCase
+from api.main import app
+from api.v1.endpoints.events import firehose_client
+from api.model_store import InMemoryModelStore
+
+
+client = TestClient(app)
+
+
+TIM_BIT_MODEL = {
+  "title": "TimBit",
+  "type": "object",
+  "properties": {
+    "event_name": {
+      "title": "Event Name",
+      "default": "tim_bit",
+      "type": "string",
+    },
+    "size": {
+      "title": "Size",
+      "type": "float",
+    },
+    "name": {
+      "title": "Name",
+      "description": "name of timbit",
+      "pii": True,
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "size"
+  ],
+  "additionalProperties": False
+}
+
+TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56}]
+
+
+def test_no_model_registered(mocker):
+    """When no model is registered, we cannot send anything to API"""
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch.object(store, 'get_models', return_value=[])
+
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
+    assert client.post('/v1/events/', json={'value': ['simple string']}).status_code == 422
+    store.get_models.assert_called_once()
+    firehose_client.put_record_batch.assert_not_called()
+
+
+def test_firehose_put_fails(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 1})
+    assert client.post('/v1/model/', json=TIM_BIT_MODEL).status_code == 201
+    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 503
+    store.get_models.assert_called_once()
+    store.save_model.assert_called_once()
+
+
+def test_register_model(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
+
+    # we cannot send tim bit before defining tim bit model
+    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 422
+
+    store.get_models.assert_called_once()
+    store.save_model.assert_not_called()
+
+    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    assert response.status_code == 201
+    TestCase().assertDictEqual(response.json()['model_registered'], {
+        "title": "TimBit",
+        "type": "object",
+        "description": None,
+        "properties": {
+            "event_name": {
+                "title": "Event Name",
+                "description": None,
+                "type": "string",
+                "default": "tim_bit",
+                "pii": False
+            },
+            "size": {
+                "title": "Size",
+                "description": None,
+                "type": "float",
+                "default": None,
+                "pii": False
+            },
+            "name": {
+                "title": "Name",
+                "description": "name of timbit",
+                "type": "string",
+                "default": None,
+                "pii": True
+            }
+        },
+        "required": [
+            "name",
+            "size"
+        ],
+        "additionalProperties": False
+    })
+
+    store.get_models.assert_called_once()
+    store.save_model.assert_called_once()
+
+    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 201
+
+    assert store.get_models.call_count == 2
+    store.save_model.assert_called_once()
