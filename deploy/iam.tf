@@ -68,3 +68,97 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
   # within API Gateway REST API.
   source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
 }
+
+
+
+# this is the easiest way of giving access to Athena for datagrip
+resource "aws_iam_user" "datagrip_for_athena" {
+  name = "datagrip_for_athena"
+
+}
+
+# TODO clean up this policy
+resource "aws_iam_policy" "datagrip_for_athena" {
+  policy = <<EOF
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "athena:*"
+            ],
+            "Resource": [
+                "*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "glue:CreateDatabase",
+                "glue:DeleteDatabase",
+                "glue:GetDatabase",
+                "glue:GetDatabases",
+                "glue:UpdateDatabase",
+                "glue:CreateTable",
+                "glue:DeleteTable",
+                "glue:BatchDeleteTable",
+                "glue:UpdateTable",
+                "glue:GetTable",
+                "glue:GetTables",
+                "glue:BatchCreatePartition",
+                "glue:CreatePartition",
+                "glue:DeletePartition",
+                "glue:BatchDeletePartition",
+                "glue:UpdatePartition",
+                "glue:GetPartition",
+                "glue:GetPartitions",
+                "glue:BatchGetPartition"
+            ],
+            "Resource": [
+                "*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:ListBucketMultipartUploads",
+                "s3:ListMultipartUploadParts",
+                "s3:AbortMultipartUpload",
+                "s3:CreateBucket",
+                "s3:PutObject"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}",
+                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}",
+                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}/*"
+            ]
+        }
+    ]
+}
+EOF
+}
+
+resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
+  user = aws_iam_user.datagrip_for_athena.name
+  policy_arn = aws_iam_policy.datagrip_for_athena.arn
+}
+
+# Create this by hand in web console so at least credentials are not stored in TF state file
+#resource "aws_iam_access_key" "datagrip_for_athena" {
+#  user = aws_iam_user.datagrip_for_athena.id
+#}

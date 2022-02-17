@@ -11,7 +11,7 @@ resource "aws_athena_workgroup" "telemetry_poc" {
     publish_cloudwatch_metrics_enabled = true
 
     result_configuration {
-      output_location = "s3://${aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket}/output/"
+      output_location = "s3://${aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket}/athena-results/"
     }
   }
 }
