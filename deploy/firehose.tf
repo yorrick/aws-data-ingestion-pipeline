@@ -96,7 +96,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
     }
 
 #    prefix = "events/"
-    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/"
+    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/!{timestamp:yyyy}/!{timestamp:MM}/!{timestamp:dd}/!{timestamp:HH}/"
     error_output_prefix = "events-partitioned-errors/"
 
     processing_configuration {

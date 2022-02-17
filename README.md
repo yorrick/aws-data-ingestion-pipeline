@@ -17,7 +17,7 @@ Then, if changes were made to API, re-deploy API (terraform does not do it), usi
 ### Test
 
 ```
-echo -n '{"event_name": "person", "name": "ben", "age": 4}' | http POST https://$TF_API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "age": 5}, {"event_name": "person", "name": "jeanne", "age": 2}]' | http POST https://$TF_API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
 ```
 
 

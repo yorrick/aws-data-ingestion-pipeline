@@ -1,6 +1,5 @@
 import os
-from typing import Optional
-from typing import Union
+from typing import Optional, Union, List
 import requests
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -41,15 +40,10 @@ class Animal(BaseModel):
 
 
 @router.post("/events/")
-def create_item(item: Union[Person, Animal]):
-    # TODO use logging
-    print(f'item: {type(item)}, {item}')
-
-    response = firehose_client.put_record(
+def create_item(items: List[Union[Person, Animal]]):
+    response = firehose_client.put_record_batch(
         DeliveryStreamName=STREAM_NAME,
-        Record={
-            'Data': f'{item.json()}\n'.encode("utf-8")
-        }
+        Records=[{'Data': f'{item.json()}\n'.encode("utf-8")} for item in items]
     )
 
     print(f'response: {type(response)}, {response}')
