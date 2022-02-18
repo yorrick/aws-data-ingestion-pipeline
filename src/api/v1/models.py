@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing_extensions import Literal
-from typing import Optional, Dict
+from typing import Optional, Dict, List
 from datetime import datetime, timezone
 from uuid import uuid4
 from copy import copy
@@ -16,17 +16,6 @@ MODELS = [
   "title": "Animal",
   "type": "object",
   "properties": {
-    "timestamp": {
-      "title": "Timestamp",
-      "description": "The UTC timestamp of the event (defaults to time this event was received)",
-      "type": "string",
-      "format": "date-time"
-    },
-    "event_id": {
-      "title": "Event Id",
-      "description": "Unique identifier for the event (defaults to a uuid)",
-      "type": "string"
-    },
     "event_name": {
       "title": "Event Name",
       "default": "animal",
@@ -58,17 +47,6 @@ MODELS = [
   "title": "Person",
   "type": "object",
   "properties": {
-    "timestamp": {
-      "title": "Timestamp",
-      "description": "The UTC timestamp of the event (defaults to time this event was received)",
-      "type": "string",
-      "format": "date-time"
-    },
-    "event_id": {
-      "title": "Event Id",
-      "description": "Unique identifier for the event (defaults to a uuid)",
-      "type": "string"
-    },
     "event_name": {
       "title": "Event Name",
       "default": "person",
@@ -94,8 +72,33 @@ MODELS = [
   ],
   "additionalProperties": false
 }    
-    """
+    """,
 ]
+
+tim_bit = """
+{
+  "title": "TimBit",
+  "type": "object",
+  "properties": {
+    "event_name": {
+      "title": "Event Name",
+      "default": "tim_bit",
+      "enum": [
+        "tim_bit"
+      ],
+      "type": "string"
+    },
+    "size": {
+      "title": "Size",
+      "type": "float"
+    }
+  },
+  "required": [
+    "size"
+  ],
+  "additionalProperties": false
+}    
+    """
 
 
 class LivingBeing(BaseModel):
@@ -127,6 +130,8 @@ class MetaModel(BaseModel):
     title: str
     type: str
     properties: Dict[str, FieldModel]
+    required: List[str]
+    additionalProperties: bool
 
 
 # TODO once in python 3.10, use pattern matching
@@ -135,8 +140,11 @@ def to_type(string_type):
         return str
     elif string_type == "integer":
         return int
+    elif string_type == "float":
+        return float
     else:
         raise NotImplementedError()
+
 
 def to_field_config(properties, required):
     type_ = to_type(properties["type"])
@@ -159,15 +167,23 @@ def create_model_dynamically(json_str):
     schema = json.loads(json_str)
 
     # TODO handle nested models recursively
+    print(schema)
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
                     for field_name, properties in schema["properties"].items()}
     return create_model(schema['title'], __base__=LivingBeing, **field_config)
 
 
+# TODO create an ModelStore, with implementations for local (in memory) and prod (dynamo)
+# create a factoey for this that chooses between both implementations depending on Settings
 # A tuple will convert cleanly into a typing Union at runtime, and since this
 # gets generated once at import time it's safe. Suppress Pylance's complaints.
-living_being_events = Union[tuple(create_model_dynamically(model) for model in MODELS)]  # type: ignore
 # Future: if Python ever properly supports iterable-to-Union, use that instead.
+def get_living_being_events():
+    return Union[tuple(create_model_dynamically(model) for model in MODELS)]  # type: ignore
+
+
+def save_model(model):
+    MODELS.append(model.json())
 
 
 # TODO make a unit test for this!

@@ -27,10 +27,33 @@ echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http
 
 ### Test
 
+#### Event capture
+
 ```
 echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST https://$TF_API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
 ```
 
+#### Dynamic models
+
+Try sending a tim bit:
+
+```
+echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST http://127.0.0.1:8000/v1/events/
+```
+
+It does not work, since tim bit model is not registered yet.
+
+Register model:
+
+```
+echo -n '{ "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "enum": [ "tim_bit" ], "type": "string" }, "size": { "title": "Size", "type": "float" } }, "required": [ "size" ], "additionalProperties": false }' | http POST http://127.0.0.1:8000/v1/model/
+```
+
+This time, tim bit event capture will work
+
+```
+echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST http://127.0.0.1:8000/v1/events/
+```
 
 ### Monitoring
 
