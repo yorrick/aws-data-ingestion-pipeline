@@ -98,6 +98,7 @@ class FieldModel(BaseModel):
         default=None
     )
     type: str
+    pii: bool
 
 
 # TODO create a meta model so we can safely create models of models through the API
