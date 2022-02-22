@@ -85,7 +85,7 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST http://127.0.0.1:8000/v1/events/
+echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST https://$API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -93,13 +93,13 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-echo -n '{ "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "enum": [ "tim_bit" ], "type": "string" }, "size": { "title": "Size", "type": "float" } }, "required": [ "size" ], "additionalProperties": false }' | http POST http://127.0.0.1:8000/v1/model/
+echo -n '{ "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "enum": [ "tim_bit" ], "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "minLength": 1, "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }' | http POST https://$API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/model/ "x-api-key:$API_KEY"
 ```
 
 This time, tim bit event capture will work
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST http://127.0.0.1:8000/v1/events/
+echo -n '[{"event_name": "tim_bit", "size": 12.56, "name": "green tim"}]' | http POST https://$API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
 ```
 
 ### Monitoring
