@@ -113,5 +113,5 @@ awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --timestamp --start=1m -
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/telemetry-poc ALL --timestamp --start=1m --watch
+awslogs get /aws/lambda/$RESOURCE_PREFIX-telemetry-poc ALL --timestamp --start=1m --watch
 ```

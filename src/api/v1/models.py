@@ -98,7 +98,7 @@ class FieldModel(BaseModel):
         default=None
     )
     type: str
-    pii: bool
+    pii: bool = False
 
 
 # TODO create a meta model so we can safely create models of models through the API
@@ -157,7 +157,7 @@ def create_model_dynamically(json_str):
 
     validators = {
         f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
-        for field_name, properties in schema["properties"].items() if 'pii' in properties
+        for field_name, properties in schema["properties"].items() if properties.get('pii', False)
     }
 
     return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)
