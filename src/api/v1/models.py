@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field
-from typing_extensions import Literal
-from typing import Optional, Dict, List
+from typing import Dict, List
 from datetime import datetime, timezone
 from uuid import uuid4
 from copy import copy
@@ -9,7 +8,7 @@ import json
 from typing import Union
 
 
-# TODO store this on s3 somewhere
+# TODO store this on s3/dynamo somewhere
 MODELS = [
     """
 {
@@ -75,31 +74,6 @@ MODELS = [
     """,
 ]
 
-tim_bit = """
-{
-  "title": "TimBit",
-  "type": "object",
-  "properties": {
-    "event_name": {
-      "title": "Event Name",
-      "default": "tim_bit",
-      "enum": [
-        "tim_bit"
-      ],
-      "type": "string"
-    },
-    "size": {
-      "title": "Size",
-      "type": "float"
-    }
-  },
-  "required": [
-    "size"
-  ],
-  "additionalProperties": false
-}    
-    """
-
 
 class LivingBeing(BaseModel):
     timestamp: datetime = Field(
@@ -125,7 +99,7 @@ class FieldModel(BaseModel):
     type: str
 
 
-# TODO create a meta model so we can safely create models of models
+# TODO create a meta model so we can safely create models of models through the API
 class MetaModel(BaseModel):
     title: str
     type: str
@@ -184,45 +158,3 @@ def get_living_being_events():
 
 def save_model(model):
     MODELS.append(model.json())
-
-
-# TODO make a unit test for this!
-if __name__ == "__main__":
-    class Person(LivingBeing):
-        event_name: Literal['person'] = 'person'
-        # name: str
-        age: Optional[int] = None
-
-        name: str = Field(
-            default=...,  # Field is required
-            description="Person's name",
-            min_length=1,  # No empty strings
-            pii=True,
-        )
-
-
-    class Animal(LivingBeing):
-        event_name: Literal['animal'] = 'animal'
-        name: str = Field(
-            default=...,  # Field is required
-            description="Person's name",
-            min_length=1,  # No empty strings
-            pii=True
-        )
-        teeth: Optional[int] = None
-
-    animal_json_schema = Animal.schema_json(indent=2)
-
-    print(animal_json_schema)
-    print('--------------------')
-    dynamic_model_schema = create_model_dynamically(animal_json_schema).schema()
-    print(json.dumps(dynamic_model_schema, indent=2))
-
-    assert json.loads(animal_json_schema) == dynamic_model_schema
-
-    print(Person.schema_json(indent=2))
-
-
-    print(f'TEST META MODELS================')
-    obj = MetaModel.parse_obj(json.loads(MODELS[0]))
-    # print(obj.dict())
