@@ -3,10 +3,18 @@
 This will be deployed on AWS.
 
 
+### Setup
+
+Create virtualenv, install [pipenv](https://pipenv.pypa.io/en/latest/), then install deps
+
+```
+pipenv install --dev
+```
+
 
 ### Deploy
 
-Install Terraform 1.1.5, configure your AWS credentials, then run 
+Install Terraform 1.1.5 (using [tfenv](https://github.com/tfutils/tfenv)), configure your AWS credentials, then run 
 
 ```
 terraform -chdir=deploy init
@@ -14,6 +22,13 @@ terraform -chdir=deploy apply
 ```
 
 Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1m or so for changes to be propagated.
+
+### Tests
+
+```
+export PYTHONPATH=$PWD/src
+pytest -v -s
+```
 
 
 ### Run in local
@@ -24,8 +39,6 @@ uvicorn api.main:app --reload
 echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http://127.0.0.1:8000/v1/events/
 ```
 
-
-### Test
 
 #### Event capture
 

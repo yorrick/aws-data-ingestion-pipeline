@@ -16,7 +16,7 @@ awslogs = "*"
 # those are provided at runtime by AWS
 boto3 = "==1.18.55"
 botocore = "==1.21.55"
-pytest = "*"
+pytest = ">=7.0.0"
 
 [requires]
 python_version = "3.9"
