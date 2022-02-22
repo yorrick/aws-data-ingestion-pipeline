@@ -14,14 +14,38 @@ pipenv install --dev
 
 ### Deploy
 
-Install Terraform 1.1.5 (using [tfenv](https://github.com/tfutils/tfenv)), configure your AWS credentials, then run 
+Install Terraform 1.1.5 (using [tfenv](https://github.com/tfutils/tfenv)), configure your AWS credentials, then run
+
+For now, state is stored in local in `deploy/.state/telemetry-poc.tf`.
 
 ```
+export RESOURCE_PREFIX=yorrick
+
 terraform -chdir=deploy init
-terraform -chdir=deploy apply
+terraform -chdir=deploy apply -var="resource_prefix=$RESOURCE_PREFIX"
+deploy/package_and_update_lambda.sh
 ```
 
-Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1m or so for changes to be propagated.
+Export useful variables for later usage
+
+```bash
+export API_ID=`terraform -chdir=deploy output -raw api_id`
+export API_KEY=`terraform -chdir=deploy output -raw api_key`
+export BUCKET_NAME=`terraform -chdir=deploy output -raw bucket_name`
+```
+
+```fish
+set API_ID (terraform -chdir=deploy output -raw api_id)
+set API_KEY (terraform -chdir=deploy output -raw api_key)
+set BUCKET_NAME (terraform -chdir=deploy output -raw bucket_name)
+```
+
+
+Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1 minute or so for changes to be propagated.
+
+```
+aws apigateway create-deployment --rest-api-id $API_ID
+```
 
 ### Tests
 
@@ -42,9 +66,19 @@ echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http
 
 #### Event capture
 
+
+Send data
+
 ```
-echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST https://$TF_API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST https://$API_ID.execute-api.us-east-1.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
 ```
+
+Watch for changes
+
+```
+watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
+```
+
 
 #### Dynamic models
 
@@ -73,7 +107,7 @@ echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST http://127.0.0.
 Fetch API logs with
 
 ```
-awslogs get API-Gateway-Execution-Logs_rw7rki8ki8/prod ALL --timestamp --start=1m --watch
+awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --timestamp --start=1m --watch
 ```
 
 Fetch Lambda logs with 

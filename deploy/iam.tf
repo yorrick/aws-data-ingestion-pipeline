@@ -1,5 +1,5 @@
 resource "aws_iam_role" "telemetry_poc_lambda" {
-  name               = "telemetry_poc_lambda"
+  name               = "${var.resource_prefix}-telemetry_poc_lambda"
   assume_role_policy = <<EOF
 {
   "Version": "2012-10-17",
@@ -33,7 +33,7 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
 }
 
 resource "aws_iam_role" "telemetry_poc_api_logging" {
-  name = "telemetry_poc_api_logging"
+  name = "${var.resource_prefix}-telemetry_poc_api_logging"
 
   assume_role_policy = <<EOF
 {
@@ -73,8 +73,7 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
 
 # this is the easiest way of giving access to Athena for datagrip
 resource "aws_iam_user" "datagrip_for_athena" {
-  name = "datagrip_for_athena"
-
+  name = "${var.resource_prefix}-datagrip_for_athena"
 }
 
 # TODO clean up this policy
@@ -132,8 +131,8 @@ resource "aws_iam_policy" "datagrip_for_athena" {
                 "s3:PutObject"
             ],
             "Resource": [
-                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}",
-                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}/*"
+                "${aws_s3_bucket.telemetry_poc.arn}",
+                "${aws_s3_bucket.telemetry_poc.arn}/*"
             ]
         },
         {
@@ -144,8 +143,8 @@ resource "aws_iam_policy" "datagrip_for_athena" {
                 "s3:ListBucket"
             ],
             "Resource": [
-                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}",
-                "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}/*"
+                "${aws_s3_bucket.telemetry_poc.arn}",
+                "${aws_s3_bucket.telemetry_poc.arn}/*"
             ]
         }
     ]

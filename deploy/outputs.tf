@@ -1,0 +1,12 @@
+output "api_id" {
+  value = aws_api_gateway_rest_api.telemetry_poc.id
+}
+
+output "api_key" {
+  value = aws_api_gateway_api_key.telemetry_poc.value
+  sensitive = true
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.telemetry_poc.bucket
+}

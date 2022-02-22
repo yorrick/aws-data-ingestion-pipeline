@@ -1,5 +1,20 @@
+data "archive_file" "telemetry_poc" {
+  type             = "zip"
+  source_dir      = "../src"
+  output_file_mode = "0666"
+  output_path      = "../tmp/bootstrap_lambda.zip"
+}
+
+# resource to bootstrap lambda definition, real lambda def will be uploaded using our packaging script
+resource "aws_s3_object" "bootstrap_lambda" {
+  bucket = aws_s3_bucket.telemetry_poc.bucket
+  key    = "artifacts/lambda.zip"
+  source = "../tmp/bootstrap_lambda.zip"
+}
+
+
 resource "aws_lambda_function" "telemetry_poc" {
-  function_name = "telemetry-poc"
+  function_name = "${var.resource_prefix}-telemetry-poc"
   runtime       = "python3.9"
   role          = aws_iam_role.telemetry_poc_lambda.arn
 
@@ -7,8 +22,8 @@ resource "aws_lambda_function" "telemetry_poc" {
   timeout     = 30
   handler     = "api.main.handler"
 
-  s3_bucket = aws_s3_bucket.telemetry_poc_yorrick_jansen.bucket
-  s3_key    = "artifacts/lambda.zip"
+  s3_bucket = aws_s3_object.bootstrap_lambda.bucket
+  s3_key    = aws_s3_object.bootstrap_lambda.key
 
   environment {
     variables = {

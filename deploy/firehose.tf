@@ -1,5 +1,5 @@
 resource "aws_iam_role" "telemetry_poc_firehose_role" {
-  name = "telemetry_poc_firehose_role"
+  name = "${var.resource_prefix}-telemetry_poc_firehose_role"
 
   assume_role_policy = <<EOF
 {
@@ -20,7 +20,7 @@ EOF
 
 
 resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
-  name = "telemetry_poc_firehose_role"
+  name = "${var.resource_prefix}-telemetry_poc_firehose_role"
   role = aws_iam_role.telemetry_poc_firehose_role.id
 
   policy = <<EOF
@@ -34,8 +34,8 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
         "s3:*"
       ],
       "Resource": [
-        "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}",
-        "${aws_s3_bucket.telemetry_poc_yorrick_jansen.arn}/*"
+        "${aws_s3_bucket.telemetry_poc.arn}",
+        "${aws_s3_bucket.telemetry_poc.arn}/*"
       ]
     },
     {
@@ -68,12 +68,12 @@ EOF
 
 
 resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
-  name        = "telemetry_poc"
+  name        = "${var.resource_prefix}-telemetry_poc"
   destination = "extended_s3"
 
   extended_s3_configuration {
     role_arn   = aws_iam_role.telemetry_poc_firehose_role.arn
-    bucket_arn = aws_s3_bucket.telemetry_poc_yorrick_jansen.arn
+    bucket_arn = aws_s3_bucket.telemetry_poc.arn
 
     buffer_size = 64
     buffer_interval = 60

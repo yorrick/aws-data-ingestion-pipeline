@@ -9,9 +9,9 @@ PYTHON_EXEC_PATH=`which python`
 PYTHON_VERSION=3.9
 VENV_DIR="`dirname $PYTHON_EXEC_PATH`/../lib/python$PYTHON_VERSION/site-packages/"
 
-BUCKET_NAME="yorrick-telemetry-poc"
+BUCKET_NAME="$RESOURCE_PREFIX-telemetry-poc"
 BUCKET_PATH="artifacts"
-FUNCTION_NAME="telemetry-poc"
+FUNCTION_NAME="$RESOURCE_PREFIX-telemetry-poc"
 GIT_HASH=`git rev-parse --verify HEAD`
 
 cd "$VENV_DIR" && zip -r9 "$BUILD_DIR/$GIT_HASH.zip" . \

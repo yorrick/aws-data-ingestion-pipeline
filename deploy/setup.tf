@@ -4,6 +4,7 @@ terraform {
       source = "hashicorp/aws"
       version = ">=4.1.0"
     }
+    archive = {}
   }
 
   backend "local" {
