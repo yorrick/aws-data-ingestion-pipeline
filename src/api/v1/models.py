@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, validator
 from typing import Dict, List
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -6,6 +6,7 @@ from copy import copy
 from pydantic import create_model
 import json
 from typing import Union
+import hashlib
 
 
 # TODO store this on s3/dynamo somewhere
@@ -137,18 +138,32 @@ def to_field_config(properties, required):
     return type_, field
 
 
+def hash_string(string):
+    return hashlib.sha1(string.encode('utf-8')).hexdigest()
+
+
+def hash_string_validator(cls, string):
+    return hash_string(string)
+
+
 def create_model_dynamically(json_str):
     schema = json.loads(json_str)
 
     # TODO handle nested models recursively
-    print(schema)
+    # print(schema)
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
                     for field_name, properties in schema["properties"].items()}
-    return create_model(schema['title'], __base__=LivingBeing, **field_config)
+
+    validators = {
+        f'{field_name}_validator': validator(field_name)(hash_string_validator)
+        for field_name, properties in schema["properties"].items() if 'pii' in properties
+    }
+
+    return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)
 
 
 # TODO create an ModelStore, with implementations for local (in memory) and prod (dynamo)
-# create a factoey for this that chooses between both implementations depending on Settings
+# create a factory for this that chooses between both implementations depending on Settings
 # A tuple will convert cleanly into a typing Union at runtime, and since this
 # gets generated once at import time it's safe. Suppress Pylance's complaints.
 # Future: if Python ever properly supports iterable-to-Union, use that instead.
