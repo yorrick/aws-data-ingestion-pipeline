@@ -155,7 +155,7 @@ def create_model_dynamically(json_str):
                     for field_name, properties in schema["properties"].items()}
 
     validators = {
-        f'{field_name}_validator': validator(field_name)(hash_string_validator)
+        f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
         for field_name, properties in schema["properties"].items() if 'pii' in properties
     }
 
