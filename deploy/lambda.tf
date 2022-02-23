@@ -27,7 +27,8 @@ resource "aws_lambda_function" "telemetry_poc" {
 
   environment {
     variables = {
-      STREAM_NAME = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
+      FIREHOSE_STREAM_NAME = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
+      MODEL_STORE_LOCATION = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
     }
   }
 

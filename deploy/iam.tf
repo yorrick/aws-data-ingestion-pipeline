@@ -32,6 +32,31 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
   role       = aws_iam_role.telemetry_poc_lambda.name
 }
 
+# TODO this role gives too much access to s3
+resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
+  name = "${var.resource_prefix}-s3_telemetry_poc_lambda"
+  role = aws_iam_role.telemetry_poc_lambda.id
+
+  policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Action": [
+        "s3:*"
+      ],
+      "Resource": [
+        "${aws_s3_bucket.telemetry_poc.arn}",
+        "${aws_s3_bucket.telemetry_poc.arn}/*"
+      ]
+    }
+  ]
+}
+EOF
+
+}
 resource "aws_iam_role" "telemetry_poc_api_logging" {
   name = "${var.resource_prefix}-telemetry_poc_api_logging"
 

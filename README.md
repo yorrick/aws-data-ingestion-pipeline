@@ -32,12 +32,14 @@ Export useful variables for later usage
 export API_ID=`terraform -chdir=deploy output -raw api_id`
 export API_KEY=`terraform -chdir=deploy output -raw api_key`
 export BUCKET_NAME=`terraform -chdir=deploy output -raw bucket_name`
+export FIREHOSE_STREAM_NAME=`terraform -chdir=deploy output -raw firehose_stream_name`
 ```
 
-```fish
+```bash
 set API_ID (terraform -chdir=deploy output -raw api_id)
 set API_KEY (terraform -chdir=deploy output -raw api_key)
 set BUCKET_NAME (terraform -chdir=deploy output -raw bucket_name)
+set FIREHOSE_STREAM_NAME (terraform -chdir=deploy output -raw firehose_stream_name)
 ```
 
 
@@ -58,7 +60,6 @@ pytest -v -s
 ### Run in local
 
 ```
-export STREAM_NAME=telemetry_poc
 uvicorn api.main:app --reload
 echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http://127.0.0.1:8000/v1/events/
 ```

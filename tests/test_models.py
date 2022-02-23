@@ -1,4 +1,4 @@
-from api.v1.models import LivingBeing, create_model_dynamically, MetaModel, FieldModel
+from api.models import LivingBeing, create_model_dynamically, MetaModel, FieldModel
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional

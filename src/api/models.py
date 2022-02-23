@@ -5,75 +5,7 @@ from uuid import uuid4
 from copy import copy
 from pydantic import create_model
 import json
-from typing import Union
 import hashlib
-
-
-# TODO store this on s3/dynamo somewhere
-MODELS = [
-    """
-{
-  "title": "Animal",
-  "type": "object",
-  "properties": {
-    "event_name": {
-      "title": "Event Name",
-      "default": "animal",
-      "enum": [
-        "animal"
-      ],
-      "type": "string"
-    },
-    "name": {
-      "title": "Name",
-      "description": "Person's name",
-      "minLength": 1,
-      "pii": true,
-      "type": "string"
-    },
-    "teeth": {
-      "title": "Teeth",
-      "type": "integer"
-    }
-  },
-  "required": [
-    "name"
-  ],
-  "additionalProperties": false
-}
-    """,
-    """
-{
-  "title": "Person",
-  "type": "object",
-  "properties": {
-    "event_name": {
-      "title": "Event Name",
-      "default": "person",
-      "enum": [
-        "person"
-      ],
-      "type": "string"
-    },
-    "age": {
-      "title": "Age",
-      "type": "integer"
-    },
-    "name": {
-      "title": "Name",
-      "description": "Person's name",
-      "minLength": 1,
-      "pii": true,
-      "type": "string"
-    }
-  },
-  "required": [
-    "name"
-  ],
-  "additionalProperties": false
-}    
-    """,
-]
 
 
 class LivingBeing(BaseModel):
@@ -116,10 +48,10 @@ def to_type(string_type):
         return str
     elif string_type == "integer":
         return int
-    elif string_type == "float":
+    elif string_type in ("float", "number"):
         return float
     else:
-        raise NotImplementedError()
+        raise NotImplementedError(f'No implementation for {string_type}')
 
 
 def to_field_config(properties, required):
@@ -161,16 +93,3 @@ def create_model_dynamically(json_str):
     }
 
     return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)
-
-
-# TODO create an ModelStore, with implementations for local (in memory) and prod (dynamo)
-# create a factory for this that chooses between both implementations depending on Settings
-# A tuple will convert cleanly into a typing Union at runtime, and since this
-# gets generated once at import time it's safe. Suppress Pylance's complaints.
-# Future: if Python ever properly supports iterable-to-Union, use that instead.
-def get_living_being_events():
-    return Union[tuple(create_model_dynamically(model) for model in MODELS)]  # type: ignore
-
-
-def save_model(model):
-    MODELS.append(model.json())
