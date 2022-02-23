@@ -82,26 +82,7 @@ def test_meta_model_definition():
     )
 
 
-def test_pii_hash():
-    # from pydantic import BaseModel, validator
-    # import hashlib
-    #
-    # def hash_string(string):
-    #     return hashlib.sha1(string.encode('utf-8')).hexdigest()
-    #
-    # class User(BaseModel):
-    #     name: str
-    #     city: str
-    #     _hash_name = validator("name", allow_reuse=True)(hash_string)
-    #
-    # user = User.parse_obj({
-    #     "name": "yorrick",
-    #     "city": "montreal"
-    # })
-    #
-    # assert user.name == "6ad8621ea4a838076a274a770fe12bd265e083bf"
-    # assert user.city == "montreal"
-
+def test_dynamic_model_with_pii_hash():
     serialized_schema = """
     {
       "title": "Person",
@@ -143,4 +124,5 @@ def test_pii_hash():
     serialized_person = json.loads(person.json())
     assert serialized_person["name"] == "6ad8621ea4a838076a274a770fe12bd265e083bf"
     assert serialized_person["age"] == 8888
-    # assert
+    assert serialized_person["timestamp"] is not None
+    assert len(serialized_person["event_id"]) == 36

@@ -1,7 +1,8 @@
 import json
 from typing import Union
+# from typing_extensions import Annotated
+# from pydantic import Field
 from api.models import create_model_dynamically, LivingBeing
-# TODO remove smartopen dependency, it's not worth it
 from urllib.parse import urlparse
 import boto3
 
@@ -14,7 +15,7 @@ class ModelStore():
         raise NotImplementedError()
 
 
-class S3ModelStore(ModelStore):
+class LivingBeingS3ModelStore(ModelStore):
     def __init__(self, location):
         url = urlparse(location)
         self.bucket = url.hostname
@@ -34,7 +35,13 @@ class S3ModelStore(ModelStore):
         return self.models
 
     def save_model(self, model: LivingBeing):
-        body = model.schema_json(indent=4).encode('utf-8')
+        # remove properties from parent class
+        living_being_properties = LivingBeing.schema()["properties"].keys()
+        schema = model.schema()
+        for living_being_property in living_being_properties:
+            del schema["properties"][living_being_property]
+
+        body = json.dumps(schema, indent=4).encode('utf-8')
         self.client.put_object(Body=body, Bucket=self.bucket, Key=f'{self.prefix}{model.__name__}.json')
 
 
@@ -53,7 +60,7 @@ def build_model_store(location):
     if location is None:
         return InMemoryModelStore()
     else:
-        return S3ModelStore(location)
+        return LivingBeingS3ModelStore(location)
 
 
 # TODO store this on s3/elasticache/dynamo somewhere
@@ -129,6 +136,7 @@ DEFAULT_MODELS = [
 def get_model_union(models):
     if models:
         return Union[tuple(models)]  # type: ignore
+        # return Annotated[Union[tuple(models)], Field(discriminator='event_name')]  # type: ignore
     else:
         # return str by default when we boot app and no model is present
         return str

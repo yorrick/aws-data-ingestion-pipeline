@@ -83,7 +83,6 @@ def create_model_dynamically(json_str):
     schema = json.loads(json_str)
 
     # TODO handle nested models recursively
-    # print(schema)
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
                     for field_name, properties in schema["properties"].items()}
 
