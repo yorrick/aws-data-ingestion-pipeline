@@ -73,7 +73,8 @@ def test_meta_model_definition():
             ), 'name': FieldModel(
                 title='Name',
                 description="Person's name",
-                type='string'
+                type='string',
+                pii=True
             )
         },
         required=['name'],
@@ -142,3 +143,4 @@ def test_pii_hash():
     serialized_person = json.loads(person.json())
     assert serialized_person["name"] == "6ad8621ea4a838076a274a770fe12bd265e083bf"
     assert serialized_person["age"] == 8888
+    # assert

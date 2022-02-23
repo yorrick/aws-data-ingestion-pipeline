@@ -44,13 +44,13 @@ async def post_events(body=Body(...)):
         # raise RequestValidationError(e.errors(), body=body)
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
 
-    # TODO hash PII by introspecting Model a look for pii=True
+    serialized_events = [event.json() for event in events]
 
     # TODO implement retries? The client does that for us already, but check anyway
     # TODO add monitoring
     response = firehose_client.put_record_batch(
         DeliveryStreamName=FIREHOSE_STREAM_NAME,
-        Records=[{'Data': f'{event.json()}\n'.encode("utf-8")} for event in events]
+        Records=[{'Data': f'{serialized_event}\n'.encode("utf-8")} for serialized_event in serialized_events]
     )
 
     if response['FailedPutCount'] > 0:
