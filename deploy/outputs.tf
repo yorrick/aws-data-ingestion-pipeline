@@ -14,3 +14,7 @@ output "bucket_name" {
 output "firehose_stream_name" {
   value = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
 }
+
+output "account_id" {
+  value = data.aws_caller_identity.current.account_id
+}
