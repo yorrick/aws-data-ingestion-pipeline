@@ -5,10 +5,24 @@ This will be deployed on AWS.
 
 ### Setup
 
-Create virtualenv, install [pipenv](https://pipenv.pypa.io/en/latest/), then install deps
+Install poetry
 
 ```
-pipenv install --dev
+brew install poetry
+```
+
+Configure poetry and install dependencies
+
+```
+poetry config virtualenvs.path --unset
+poetry config virtualenvs.in-project true
+poetry install
+```
+
+Activate virtual environment
+
+```
+poetry shell
 ```
 
 

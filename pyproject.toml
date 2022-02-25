@@ -1,15 +1,17 @@
-[[source]]
-url = "https://pypi.python.org/simple"
-verify_ssl = true
-name = "pypi"
+[tool.poetry]
+name = "poetry-demo"
+version = "0.0.1-SNAPSHOT"
+description = "Telemetry proof of concept"
+authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 
-[packages]
+[tool.poetry.dependencies]
+python = "3.9.*"
 fastapi = "0.73.0"
 mangum = "==0.12.4"
 uvicorn = "==0.17.5"
 requests = "==2.27.1"
 
-[dev-packages]
+[tool.poetry.dev-dependencies]
 ipython = "*"
 awslogs = "*"
 # https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
@@ -17,6 +19,3 @@ awslogs = "*"
 boto3 = "==1.18.55"
 botocore = "==1.21.55"
 pytest = ">=7.0.0"
-
-[requires]
-python_version = "3.9"
