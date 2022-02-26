@@ -180,9 +180,47 @@ EOF
 resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
   user = aws_iam_user.datagrip_for_athena.name
   policy_arn = aws_iam_policy.datagrip_for_athena.arn
-}
 
 # Create this by hand in web console so at least credentials are not stored in TF state file
 #resource "aws_iam_access_key" "datagrip_for_athena" {
 #  user = aws_iam_user.datagrip_for_athena.id
-#}
+}
+
+
+resource "aws_iam_user" "github_actions" {
+  name = "${var.resource_prefix}-github_actions"
+}
+
+resource "aws_iam_policy" "github_actions" {
+  policy = <<EOF
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:PutObject",
+                "s3:GetObject"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry_poc.arn}/artifacts/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:UpdateFunctionCode"
+            ],
+            "Resource": [
+                "${aws_lambda_function.telemetry_poc.arn}"
+            ]
+        }
+    ]
+}
+EOF
+}
+
+resource "aws_iam_user_policy_attachment" "github_actions" {
+  user = aws_iam_user.github_actions.name
+  policy_arn = aws_iam_policy.github_actions.arn
+}

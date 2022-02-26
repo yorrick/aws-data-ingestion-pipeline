@@ -37,7 +37,8 @@ export RESOURCE_PREFIX=yorrick
 
 terraform -chdir=deploy init
 terraform -chdir=deploy apply -var="resource_prefix=$RESOURCE_PREFIX"
-deploy/package_and_update_lambda.sh
+python deploy/scripts/package.py
+python deploy/scripts/deploy.py
 ```
 
 Export useful variables for later usage

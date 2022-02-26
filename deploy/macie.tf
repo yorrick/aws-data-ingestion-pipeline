@@ -15,15 +15,15 @@ resource "aws_macie2_classification_job" "telemetry_poc" {
       buckets    = [aws_s3_bucket.telemetry_poc.bucket]
     }
 
-    scoping {
-      includes {
-        and {
-          simple_scope_term {
-            Prefixes = "events-partitioned/"
-          }
-        }
-      }
-    }
+#    scoping {
+#      includes {
+#        and {
+#          simple_scope_term {
+#            Prefixes = "events-partitioned/"
+#          }
+#        }
+#      }
+#    }
   }
 
   sampling_percentage = 100
