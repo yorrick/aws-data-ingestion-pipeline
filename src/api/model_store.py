@@ -39,8 +39,13 @@ class LivingBeingS3ModelStore(ModelStore):
         # remove properties from parent class
         living_being_properties = LivingBeing.schema()["properties"].keys()
         schema = model.schema()
+
         for living_being_property in living_being_properties:
             del schema["properties"][living_being_property]
+
+        # add required properties since there's no way of passing this to a model
+        required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
+        schema["required"] = required_fields
 
         body = json.dumps(schema, indent=4).encode('utf-8')
         self.client.put_object(Body=body, Bucket=self.bucket, Key=f'{self.prefix}{model.__name__}.json')

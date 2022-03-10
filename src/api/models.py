@@ -94,4 +94,5 @@ def create_model_dynamically(json_str):
         for field_name, properties in schema["properties"].items() if properties.get('pii', False)
     }
 
+    # TODO find a way to pass "required" property
     return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)
