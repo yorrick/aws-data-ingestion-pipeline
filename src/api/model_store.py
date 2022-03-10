@@ -26,7 +26,7 @@ class LivingBeingS3ModelStore(ModelStore):
         self.get_models()
 
     def get_models(self):
-        objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/')["Contents"]
+        objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
         self.models = [
             create_model_dynamically(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
