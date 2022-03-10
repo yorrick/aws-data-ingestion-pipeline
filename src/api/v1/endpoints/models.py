@@ -50,9 +50,21 @@ PYDANTIC_GLUE_TYPES_MAPPING = {
 }
 
 
+def glue_column(name, _type):
+    return {'Name': name, 'Type': _type}
+
+
 # TODO partitioning with https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html
 def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
     client = boto3.client("glue")
+
+    columns = [glue_column(field_name, PYDANTIC_GLUE_TYPES_MAPPING[props["type"]])
+               for field_name, props in pydantic_schema["properties"].items()]
+
+    columns.append(glue_column('year', 'int'))
+    columns.append(glue_column('month', 'int'))
+    columns.append(glue_column('day', 'int'))
+    columns.append(glue_column('hour', 'int'))
 
     response = client.create_table(
         DatabaseName=database_name,
@@ -61,8 +73,7 @@ def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
             'Description': pydantic_schema["title"],
             'Owner': 'TODO',
             'StorageDescriptor': {
-                'Columns': [{'Name': field_name, 'Type': PYDANTIC_GLUE_TYPES_MAPPING[props["type"]]} for field_name, props in
-                            pydantic_schema["properties"].items()],
+                'Columns': columns,
                 'Location': s3_path,
                 'InputFormat': 'org.apache.hadoop.mapred.TextInputFormat',
                 'OutputFormat': 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat',
@@ -71,7 +82,18 @@ def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
                     'SerializationLibrary': 'org.openx.data.jsonserde.JsonSerDe'
                 }
             },
-            'TableType': "EXTERNAL_TABLE"
+            'TableType': "EXTERNAL_TABLE",
+            # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
+            'Parameters': {
+                'projection.enabled': 'true',
+                'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
+                'projection.year.type': 'integer',
+                'projection.month.type': 'integer',
+                'projection.day.type': 'integer',
+                'projection.hour.type': 'integer',
+                'projection.hour.range': '0,23',
+                'projection.hour.digits': '2',
+            },
         }
     )
 

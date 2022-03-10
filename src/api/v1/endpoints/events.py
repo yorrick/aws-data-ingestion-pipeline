@@ -1,3 +1,4 @@
+import json
 import os
 from typing import List
 from fastapi import APIRouter, HTTPException, Body
@@ -6,7 +7,9 @@ from api.model_store import store, get_model_union
 from pydantic import BaseModel
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
+from datetime import datetime
 
+from api.models import TIMESTAMP_FORMAT
 
 router = APIRouter()
 
@@ -36,7 +39,7 @@ async def post_events(body=Body(...)):
     except ValidationError as e:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
 
-    serialized_events = [event.json() for event in events]
+    serialized_events = [json.dumps(event) for event in map(append_timestamp_value, events)]
 
     # TODO implement retries? The client does that for us already, but check anyway
     # TODO add monitoring
@@ -49,3 +52,15 @@ async def post_events(body=Body(...)):
         raise HTTPException(status_code=503, detail=f"Could not save {response['FailedPutCount']} items out of {len(events)}")
 
     return {'events saved': len(events)}
+
+
+def append_timestamp_value(event):
+    event_dict = event.dict()
+    event_dict["event_id"] = str(event_dict["event_id"])
+    timestamp = datetime.strptime(event_dict['timestamp'], TIMESTAMP_FORMAT)
+    event_dict['year'] = timestamp.year
+    event_dict['month'] = timestamp.month
+    event_dict['day'] = timestamp.day
+    event_dict['hour'] = timestamp.hour
+
+    return event_dict
