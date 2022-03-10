@@ -6,6 +6,7 @@ from api.models import create_model_dynamically, LivingBeing
 from urllib.parse import urlparse
 import boto3
 import os
+from copy import deepcopy
 
 
 class ModelStore():

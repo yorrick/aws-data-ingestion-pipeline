@@ -18,3 +18,11 @@ output "firehose_stream_name" {
 output "account_id" {
   value = data.aws_caller_identity.current.account_id
 }
+
+output "glue_database_name" {
+  value = aws_athena_database.telemetry_poc.name
+}
+
+output "firehose_output_path" {
+  value = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
+}

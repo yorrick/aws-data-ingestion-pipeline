@@ -7,3 +7,9 @@ variable "resource_prefix" {
     error_message = "Resource prefix cannot be empty."
   }
 }
+
+variable "output_prefix" {
+  type = string
+  description = "Output prefix on S3 bucket"
+  default = "events-partitioned"
+}

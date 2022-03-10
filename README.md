@@ -48,13 +48,8 @@ export API_ID=`terraform -chdir=deploy output -raw api_id`
 export API_KEY=`terraform -chdir=deploy output -raw api_key`
 export BUCKET_NAME=`terraform -chdir=deploy output -raw bucket_name`
 export FIREHOSE_STREAM_NAME=`terraform -chdir=deploy output -raw firehose_stream_name`
-```
-
-```fish
-set API_ID (terraform -chdir=deploy output -raw api_id)
-set API_KEY (terraform -chdir=deploy output -raw api_key)
-set BUCKET_NAME (terraform -chdir=deploy output -raw bucket_name)
-set FIREHOSE_STREAM_NAME (terraform -chdir=deploy output -raw firehose_stream_name)
+export GLUE_DATABASE_NAME=`terraform -chdir=deploy output -raw glue_database_name`
+export FIREHOSE_OUTPUT_PATH=`terraform -chdir=deploy output -raw firehose_output_path`
 ```
 
 
