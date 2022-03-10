@@ -50,6 +50,7 @@ PYDANTIC_GLUE_TYPES_MAPPING = {
 }
 
 
+# TODO partitioning with https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html
 def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
     client = boto3.client("glue")
 
