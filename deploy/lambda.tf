@@ -10,6 +10,10 @@ resource "aws_s3_object" "bootstrap_lambda" {
   bucket = aws_s3_bucket.telemetry_poc.bucket
   key    = "artifacts/lambda.zip"
   source = "../tmp/bootstrap_lambda.zip"
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 
@@ -37,5 +41,9 @@ resource "aws_lambda_function" "telemetry_poc" {
   lifecycle {
     # lambda code is update using bash script for now
     ignore_changes = [s3_key]
+  }
+
+  tags = {
+    Name = terraform.workspace
   }
 }

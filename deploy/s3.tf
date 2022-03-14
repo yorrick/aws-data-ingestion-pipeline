@@ -1,5 +1,9 @@
 resource "aws_s3_bucket" "telemetry_poc" {
   bucket = "${replace(terraform.workspace, "_", "-")}-telemetry-poc"
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_poc" {

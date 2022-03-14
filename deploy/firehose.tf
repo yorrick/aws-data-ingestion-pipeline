@@ -16,6 +16,10 @@ resource "aws_iam_role" "telemetry_poc_firehose_role" {
   ]
 }
 EOF
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 
@@ -63,7 +67,6 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
   ]
 }
 EOF
-
 }
 
 
@@ -128,5 +131,9 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
         }
       }
     }
+  }
+
+  tags = {
+    Name = terraform.workspace
   }
 }

@@ -23,6 +23,10 @@ resource "aws_api_gateway_rest_api" "telemetry_poc" {
   endpoint_configuration {
     types = ["REGIONAL"]
   }
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_api_gateway_resource" "telemetry_poc_proxy" {
@@ -150,6 +154,11 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
   lifecycle {
     ignore_changes = [deployment_id]
   }
+
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 
@@ -169,6 +178,11 @@ resource "aws_api_gateway_usage_plan" "telemetry_poc" {
     api_id = aws_api_gateway_rest_api.telemetry_poc.id
     stage  = aws_api_gateway_stage.telemetry_poc.stage_name
   }
+
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_api_gateway_usage_plan_key" "telemetry_poc" {
@@ -180,4 +194,8 @@ resource "aws_api_gateway_usage_plan_key" "telemetry_poc" {
 resource "aws_api_gateway_api_key" "telemetry_poc" {
   name = "${terraform.workspace}-telemetry_poc"
   description = "Default key to access POC API"
+
+  tags = {
+    Name = terraform.workspace
+  }
 }

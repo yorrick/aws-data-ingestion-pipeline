@@ -15,6 +15,10 @@ resource "aws_iam_role" "telemetry_poc_lambda" {
   ]
 }
 EOF
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 # TODO restrict those permissions
@@ -103,6 +107,9 @@ resource "aws_iam_role" "telemetry_poc_api_logging" {
 }
 EOF
 
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "telemetry_poc_api_logging" {
@@ -126,6 +133,10 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
 # this is the easiest way of giving access to Athena for datagrip
 resource "aws_iam_user" "datagrip_for_athena" {
   name = "${terraform.workspace}-datagrip_for_athena"
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 # TODO clean up this policy
@@ -202,6 +213,10 @@ resource "aws_iam_policy" "datagrip_for_athena" {
     ]
 }
 EOF
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
@@ -216,6 +231,10 @@ resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
 
 resource "aws_iam_user" "github_actions" {
   name = "${terraform.workspace}-github_actions"
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_iam_policy" "github_actions" {
@@ -245,6 +264,10 @@ resource "aws_iam_policy" "github_actions" {
     ]
 }
 EOF
+
+  tags = {
+    Name = terraform.workspace
+  }
 }
 
 resource "aws_iam_user_policy_attachment" "github_actions" {

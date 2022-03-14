@@ -16,4 +16,8 @@ resource "aws_athena_workgroup" "telemetry_poc" {
       output_location = "s3://${aws_s3_bucket.telemetry_poc.bucket}/athena-results/"
     }
   }
+
+  tags = {
+    Name = terraform.workspace
+  }
 }

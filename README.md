@@ -67,6 +67,12 @@ python deploy/scripts/package.py
 python deploy/scripts/deploy.py
 ```
 
+
+Create your access key for your Athena user by going [here](https://console.aws.amazon.com/iam/home#/users/<terraform-workspace>-datagrip_for_athena?section=security_credentials).
+
+This access key can then be used as credentials from Datagrip for instance.
+
+
 #### CI/CD
 
 Github actions are responsible for testing and deploying the code.

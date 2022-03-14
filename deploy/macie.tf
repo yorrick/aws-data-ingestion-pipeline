@@ -29,4 +29,8 @@ resource "aws_macie2_classification_job" "telemetry_poc" {
   sampling_percentage = 100
 
 #  depends_on = [aws_macie2_account.telemetry_poc]
+
+#  tags = {
+#    Name = terraform.workspace
+#  }
 }
