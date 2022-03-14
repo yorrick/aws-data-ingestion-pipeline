@@ -13,6 +13,19 @@ GLUE_DATABASE_NAME = os.environ.get("GLUE_DATABASE_NAME")
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 
 
+# TODO add remaining types
+PYDANTIC_TO_GLUE_TYPES_MAPPING = {
+    "string": "string",
+    "timestamp": "timestamp",
+    "number": "float",
+    "integer": "int",
+}
+
+
+def glue_column(name, _type):
+    return {'Name': name, 'Type': _type}
+
+
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def register_model(model: MetaModel):
@@ -41,30 +54,12 @@ async def register_model(model: MetaModel):
     return {'model_registered': model}
 
 
-# TODO add remaining types
-PYDANTIC_GLUE_TYPES_MAPPING = {
-    "string": "string",
-    "timestamp": "timestamp",
-    "number": "float",
-    "integer": "int",
-}
-
-
-def glue_column(name, _type):
-    return {'Name': name, 'Type': _type}
-
-
 # TODO partitioning with https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html
 def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
     client = boto3.client("glue")
 
-    columns = [glue_column(field_name, PYDANTIC_GLUE_TYPES_MAPPING[props["type"]])
+    columns = [glue_column(field_name, PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]])
                for field_name, props in pydantic_schema["properties"].items()]
-
-    columns.append(glue_column('year', 'int'))
-    columns.append(glue_column('month', 'int'))
-    columns.append(glue_column('day', 'int'))
-    columns.append(glue_column('hour', 'int'))
 
     response = client.create_table(
         DatabaseName=database_name,
@@ -86,14 +81,27 @@ def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
             # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
             'Parameters': {
                 'projection.enabled': 'true',
-                'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
+                # 'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
+                'storage.location.template': f'{s3_path}${{year}}/${{month}}/',
+
                 'projection.year.type': 'integer',
+                'projection.year.range': '2022,2024',
+                'projection.year.digits': '4',
+
                 'projection.month.type': 'integer',
-                'projection.day.type': 'integer',
-                'projection.hour.type': 'integer',
-                'projection.hour.range': '0,23',
-                'projection.hour.digits': '2',
+                'projection.month.range': '01,12',
+                'projection.month.digits': '2',
+
+                # 'projection.day.type': 'integer',
+                # 'projection.day.range': '01,31',
+                # 'projection.day.digits': '2',
+                #
+                # 'projection.hour.type': 'integer',
+                # 'projection.hour.range': '0,23',
+                # 'projection.hour.digits': '2',
             },
+            'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month')]
+            # 'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day', 'hour')]
         }
     )
 
