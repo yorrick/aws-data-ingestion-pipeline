@@ -1,5 +1,5 @@
 resource "aws_iam_role" "telemetry_poc_firehose_role" {
-  name = "${var.resource_prefix}-telemetry_poc_firehose_role"
+  name = "${terraform.workspace}-telemetry_poc_firehose_role"
 
   assume_role_policy = <<EOF
 {
@@ -20,7 +20,7 @@ EOF
 
 
 resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
-  name = "${var.resource_prefix}-telemetry_poc_firehose_role"
+  name = "${terraform.workspace}-telemetry_poc_firehose_role"
   role = aws_iam_role.telemetry_poc_firehose_role.id
 
   policy = <<EOF
@@ -68,7 +68,7 @@ EOF
 
 
 resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
-  name        = "${var.resource_prefix}-telemetry_poc"
+  name        = "${terraform.workspace}-telemetry_poc"
   destination = "extended_s3"
 
   extended_s3_configuration {

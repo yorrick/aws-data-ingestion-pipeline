@@ -1,5 +1,5 @@
 resource "aws_iam_role" "telemetry_poc_lambda" {
-  name               = "${var.resource_prefix}-telemetry_poc_lambda"
+  name               = "${terraform.workspace}-telemetry_poc_lambda"
   assume_role_policy = <<EOF
 {
   "Version": "2012-10-17",
@@ -34,7 +34,7 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
 
 # TODO this role gives too much access to s3
 resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
-  name = "${var.resource_prefix}-s3_telemetry_poc_lambda"
+  name = "${terraform.workspace}-s3_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
 
   policy = <<EOF
@@ -58,7 +58,7 @@ EOF
 
 }
 resource "aws_iam_role" "telemetry_poc_api_logging" {
-  name = "${var.resource_prefix}-telemetry_poc_api_logging"
+  name = "${terraform.workspace}-telemetry_poc_api_logging"
 
   assume_role_policy = <<EOF
 {
@@ -98,7 +98,7 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
 
 # this is the easiest way of giving access to Athena for datagrip
 resource "aws_iam_user" "datagrip_for_athena" {
-  name = "${var.resource_prefix}-datagrip_for_athena"
+  name = "${terraform.workspace}-datagrip_for_athena"
 }
 
 # TODO clean up this policy
@@ -188,7 +188,7 @@ resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
 
 
 resource "aws_iam_user" "github_actions" {
-  name = "${var.resource_prefix}-github_actions"
+  name = "${terraform.workspace}-github_actions"
 }
 
 resource "aws_iam_policy" "github_actions" {

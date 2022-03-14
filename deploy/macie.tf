@@ -7,7 +7,7 @@
 
 resource "aws_macie2_classification_job" "telemetry_poc" {
   job_type = "ONE_TIME"
-  name     = "${var.resource_prefix} Bronze data inspection"
+  name     = "${terraform.workspace} Bronze data inspection"
 
   s3_job_definition {
     bucket_definitions {

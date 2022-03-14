@@ -1,10 +1,10 @@
 resource "aws_athena_database" "telemetry_poc" {
-  name   = "${var.resource_prefix}_telemetry_poc"
+  name   = "${terraform.workspace}_telemetry_poc"
   bucket = aws_s3_bucket.telemetry_poc.bucket
 }
 
 resource "aws_athena_workgroup" "telemetry_poc" {
-  name = "${var.resource_prefix}-telemetry_poc"
+  name = "${terraform.workspace}-telemetry_poc"
 
   configuration {
     enforce_workgroup_configuration    = true

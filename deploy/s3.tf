@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "telemetry_poc" {
-  bucket = "${var.resource_prefix}-telemetry-poc"
+  bucket = "${terraform.workspace}-telemetry-poc"
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_poc" {

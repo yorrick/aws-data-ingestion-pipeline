@@ -14,7 +14,7 @@ resource "aws_s3_object" "bootstrap_lambda" {
 
 
 resource "aws_lambda_function" "telemetry_poc" {
-  function_name = "${var.resource_prefix}-telemetry-poc"
+  function_name = "${terraform.workspace}-telemetry-poc"
   runtime       = "python3.9"
   role          = aws_iam_role.telemetry_poc_lambda.arn
 

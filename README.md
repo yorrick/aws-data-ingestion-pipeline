@@ -35,10 +35,13 @@ Install Terraform 1.1.5 (using [tfenv](https://github.com/tfutils/tfenv)), confi
 For now, state is stored in local in `deploy/.state/telemetry-poc.tf`.
 
 ```
-export RESOURCE_PREFIX=yorrick
-
-terraform -chdir=deploy init
-terraform -chdir=deploy apply -var="resource_prefix=$RESOURCE_PREFIX"
+<choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
+cd deploy
+terraform init
+terraform workspace new phxlabs_yorrick
+export TF_WORKSPACE=phxlabs_yorrick
+cd ..
+terraform -chdir=deploy apply
 ```
 
 Export useful variables for later usage
@@ -136,5 +139,5 @@ awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --timestamp --start=1m -
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/$RESOURCE_PREFIX-telemetry-poc ALL --timestamp --start=1m --watch
+awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --timestamp --start=1m --watch
 ```

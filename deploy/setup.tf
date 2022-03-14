@@ -7,13 +7,19 @@ terraform {
     archive = {}
   }
 
-  backend "local" {
-    path = ".state/telemetry-poc.tf"
+  backend "s3" {
+    bucket = "phxlabs-test-ops"
+    workspace_key_prefix = "poc"
+    region = "ca-central-1"
   }
+
+#  backend "local" {
+#    path = ".state/telemetry-poc.tf"
+#  }
 
   required_version = ">=1.1.7"
 }
 
 provider "aws" {
-  region = "us-east-1"
+  region = "ca-central-1"
 }

@@ -17,7 +17,7 @@ resource "aws_api_gateway_method_settings" "telemetry_poc" {
 }
 
 resource "aws_api_gateway_rest_api" "telemetry_poc" {
-  name        = "${var.resource_prefix}-telemetry_event_capture"
+  name        = "${terraform.workspace}-telemetry_event_capture"
   description = "Event ingestion POC"
 
   endpoint_configuration {
@@ -155,7 +155,7 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
 
 
 resource "aws_api_gateway_usage_plan" "telemetry_poc" {
-  name        = "${var.resource_prefix}-telemetry_poc"
+  name        = "${terraform.workspace}-telemetry_poc"
   description = "Default usage plan for telemetry_poc"
 
   # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
@@ -178,6 +178,6 @@ resource "aws_api_gateway_usage_plan_key" "telemetry_poc" {
 }
 
 resource "aws_api_gateway_api_key" "telemetry_poc" {
-  name = "${var.resource_prefix}-telemetry_poc"
+  name = "${terraform.workspace}-telemetry_poc"
   description = "Default key to access POC API"
 }
