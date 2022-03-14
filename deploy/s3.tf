@@ -28,3 +28,21 @@ resource "aws_s3_bucket_public_access_block" "telemetry_poc" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry_poc" {
+  bucket = aws_s3_bucket.telemetry_poc.bucket
+  name   = "event-transition-to-intelligent-tiering"
+
+  filter {
+    prefix = "${var.output_prefix}/"
+  }
+
+  tiering {
+    access_tier = "ARCHIVE_ACCESS"
+    days        = 365
+  }
+
+  tiering {
+    access_tier = "DEEP_ARCHIVE_ACCESS"
+    days        = 730
+  }
+}
