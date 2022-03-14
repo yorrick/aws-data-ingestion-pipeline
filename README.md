@@ -49,24 +49,8 @@ terraform -chdir=deploy apply
 
 Export useful variables for later usage
 
-```bash
-export REGION=`terraform -chdir=deploy output -raw region`
-export API_ID=`terraform -chdir=deploy output -raw api_id`
-export API_KEY=`terraform -chdir=deploy output -raw api_key`
-export BUCKET_NAME=`terraform -chdir=deploy output -raw bucket_name`
-export FIREHOSE_STREAM_NAME=`terraform -chdir=deploy output -raw firehose_stream_name`
-export GLUE_DATABASE_NAME=`terraform -chdir=deploy output -raw glue_database_name`
-export FIREHOSE_OUTPUT_PATH=`terraform -chdir=deploy output -raw firehose_output_path`
 ```
-
-```fish
-export REGION=(terraform -chdir=deploy output -raw region)
-export API_ID=(terraform -chdir=deploy output -raw api_id)
-export API_KEY=(terraform -chdir=deploy output -raw api_key)
-export BUCKET_NAME=(terraform -chdir=deploy output -raw bucket_name)
-export FIREHOSE_STREAM_NAME=(terraform -chdir=deploy output -raw firehose_stream_name)
-export GLUE_DATABASE_NAME=(terraform -chdir=deploy output -raw glue_database_name)
-export FIREHOSE_OUTPUT_PATH=(terraform -chdir=deploy output -raw firehose_output_path)
+python deploy/scripts/exports.py | source
 ```
 
 

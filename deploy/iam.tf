@@ -17,6 +17,8 @@ resource "aws_iam_role" "telemetry_poc_lambda" {
 EOF
 }
 
+# TODO restrict those permissions
+
 resource "aws_iam_role_policy_attachment" "firehose_telemetry_poc_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFirehoseFullAccess"
   role       = aws_iam_role.telemetry_poc_lambda.name
@@ -32,7 +34,31 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
   role       = aws_iam_role.telemetry_poc_lambda.name
 }
 
-# TODO this role gives too much access to s3
+resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
+  name = "${terraform.workspace}-glue_telemetry_poc_lambda"
+  role = aws_iam_role.telemetry_poc_lambda.id
+
+  policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateTable"
+      ],
+      "Resource": [
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry_poc.name}",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry_poc.name}/*",
+        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog"
+      ]
+    }
+  ]
+}
+EOF
+}
+
 resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
   name = "${terraform.workspace}-s3_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
@@ -55,8 +81,9 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
   ]
 }
 EOF
-
 }
+
+
 resource "aws_iam_role" "telemetry_poc_api_logging" {
   name = "${terraform.workspace}-telemetry_poc_api_logging"
 
