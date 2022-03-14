@@ -14,7 +14,7 @@ def subprocess_run(command, capture=True, cwd='.'):
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
 TF_WORKSPACE = os.environ["TF_WORKSPACE"]
-BUCKET_NAME = f"{TF_WORKSPACE}-telemetry-poc"
+BUCKET_NAME = f"{TF_WORKSPACE.replace('_', '-')}-telemetry-poc"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
 GIT_HASH = subprocess_run('git rev-parse --verify HEAD').stdout.decode('utf-8').rstrip('\n')
