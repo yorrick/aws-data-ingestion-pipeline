@@ -57,6 +57,12 @@ def test_firehose_put_fails(mocker):
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
     mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 1})
+    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+    
     assert client.post('/v1/model/', json=TIM_BIT_MODEL).status_code == 201
     assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 503
     store.get_models.assert_called_once()
@@ -72,6 +78,12 @@ def test_register_model(mocker):
 
     mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
 
+    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+
     # we cannot send tim bit before defining tim bit model
     assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 422
 
@@ -79,7 +91,8 @@ def test_register_model(mocker):
     store.save_model.assert_not_called()
 
     response = client.post('/v1/model/', json=TIM_BIT_MODEL)
-    assert response.status_code == 201
+    assert response.status_code == 201, response.json()
+
     TestCase().assertDictEqual(response.json()['model_registered'], {
         "title": "TimBit",
         "type": "object",
