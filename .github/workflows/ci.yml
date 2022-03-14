@@ -46,12 +46,12 @@ jobs:
           export PYTHONPATH=$PWD/src
           poetry run pytest --cov=./ --cov-report=xml -v -s
 
-      - uses: codecov/codecov-action@v2
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
-          fail_ci_if_error: true
-          verbose: true
+#      - uses: codecov/codecov-action@v2
+#        with:
+#          token: ${{ secrets.CODECOV_TOKEN }}
+#          files: ./coverage.xml
+#          fail_ci_if_error: true
+#          verbose: true
 
   package_deploy:
     needs: pytest
