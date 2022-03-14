@@ -7,7 +7,8 @@ from os import path
 def subprocess_run(command, capture=True, cwd='.'):
     result = subprocess.run(command.split(), cwd=cwd, capture_output=capture)
     if not result.returncode == 0:
-        raise Exception(f'Command {command} failed')
+        if capture:
+            raise Exception(f'Command {command} failed: {result.stderr}')
     return result
 
 
