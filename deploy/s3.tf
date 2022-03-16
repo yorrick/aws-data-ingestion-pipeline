@@ -52,3 +52,4 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry_poc" {
     days        = 730
   }
 }
+
