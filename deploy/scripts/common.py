@@ -14,8 +14,8 @@ def subprocess_run(command, capture=True, cwd='.'):
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
 TF_WORKSPACE = os.environ["TF_WORKSPACE"]
-AWS_REGION = os.environ["AWS_REGION"]
 TEST_SECRET = os.environ["TEST_SECRET"]
+AWS_REGION = os.environ["AWS_REGION"]
 BUCKET_NAME = f"{TF_WORKSPACE.replace('_', '-')}-telemetry-poc"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
