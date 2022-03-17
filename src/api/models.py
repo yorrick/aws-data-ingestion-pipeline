@@ -86,6 +86,12 @@ def hash_string_validator(cls, string):
 
 
 def create_model_dynamically(json_str):
+    """
+    Creates a Pydantic model using a json string. Useful for model deserialization, as well as dynamic model creation
+    using http payloads
+    :param json_str: example { "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }
+    :return: a Pydantic model
+    """
     schema = json.loads(json_str)
 
     # TODO handle nested models recursively
