@@ -31,6 +31,6 @@ resource "aws_macie2_classification_job" "telemetry_poc" {
 #  depends_on = [aws_macie2_account.telemetry_poc]
 
 #  tags = {
-#    Name = terraform.workspace
+#    tf_workspace = terraform.workspace
 #  }
 }

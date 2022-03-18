@@ -25,7 +25,7 @@ resource "aws_api_gateway_rest_api" "telemetry_poc" {
   }
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -157,7 +157,7 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
 
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -181,7 +181,7 @@ resource "aws_api_gateway_usage_plan" "telemetry_poc" {
 
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -196,6 +196,6 @@ resource "aws_api_gateway_api_key" "telemetry_poc" {
   description = "Default key to access POC API"
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }

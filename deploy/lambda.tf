@@ -12,7 +12,7 @@ resource "aws_s3_object" "bootstrap_lambda" {
   source = "../tmp/bootstrap_lambda.zip"
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -44,6 +44,6 @@ resource "aws_lambda_function" "telemetry_poc" {
   }
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }

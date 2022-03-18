@@ -17,7 +17,7 @@ resource "aws_iam_role" "telemetry_poc_lambda" {
 EOF
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -108,7 +108,7 @@ resource "aws_iam_role" "telemetry_poc_api_logging" {
 EOF
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -135,7 +135,7 @@ resource "aws_iam_user" "datagrip_for_athena" {
   name = "${terraform.workspace}-datagrip_for_athena"
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -215,7 +215,7 @@ resource "aws_iam_policy" "datagrip_for_athena" {
 EOF
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -233,7 +233,7 @@ resource "aws_iam_user" "github_actions" {
   name = "${terraform.workspace}-github_actions"
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 
@@ -266,7 +266,7 @@ resource "aws_iam_policy" "github_actions" {
 EOF
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 

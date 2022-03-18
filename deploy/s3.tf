@@ -2,7 +2,7 @@ resource "aws_s3_bucket" "telemetry_poc" {
   bucket = "${replace(terraform.workspace, "_", "-")}-telemetry-poc"
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
 

@@ -18,6 +18,6 @@ resource "aws_athena_workgroup" "telemetry_poc" {
   }
 
   tags = {
-    Name = terraform.workspace
+    tf_workspace = terraform.workspace
   }
 }
