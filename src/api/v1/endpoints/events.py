@@ -20,8 +20,8 @@ FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 
 config = Config(
    retries = {
-      'max_attempts': 10,
-      'mode': 'adaptive'
+      'max_attempts': 20,
+      'mode': 'standard'
    }
 )
 firehose_client = boto3.client('firehose', config=config)
