@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 from datetime import datetime
-
+from cachetools import cached, TTLCache
 from api.models import TIMESTAMP_FORMAT
 
 router = APIRouter()
@@ -18,6 +18,11 @@ FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 firehose_client = boto3.client('firehose')
 
 
+@cached(cache=TTLCache(maxsize=10, ttl=300))
+def get_cached_models():
+    return store.get_models()
+
+
 @router.post("/events/", status_code=201)
 # async def post_events(events: List[living_being_events]):
 async def post_events(body=Body(...)):
@@ -25,7 +30,7 @@ async def post_events(body=Body(...)):
     :param body: generic json
     :return:
     """
-    models = store.get_models()
+    models = get_cached_models()
 
     if not models:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')

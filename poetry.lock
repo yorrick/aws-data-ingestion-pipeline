@@ -125,6 +125,14 @@ urllib3 = ">=1.25.4,<1.27"
 crt = ["awscrt (==0.11.24)"]
 
 [[package]]
+name = "cachetools"
+version = "5.0.0"
+description = "Extensible memoizing collections and decorators"
+category = "main"
+optional = false
+python-versions = "~=3.7"
+
+[[package]]
 name = "certifi"
 version = "2021.10.8"
 description = "Python package for providing Mozilla's CA Bundle."
@@ -691,7 +699,7 @@ python-versions = "*"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "f1d6b0b6e068762395d133f7a63dd23fcf7899d38b8673675299a401d15d9545"
+content-hash = "bd66b7e1694d7b733594b983df505b4cccdf075f4a477ed6891d2ce0eb75c9c8"
 
 [metadata.files]
 anyio = [
@@ -733,6 +741,10 @@ boto3 = [
 botocore = [
     {file = "botocore-1.21.55-py3-none-any.whl", hash = "sha256:0a7102556adcb2416d3a8deda42adf276b661dbd76073ea766250c9f5e208b80"},
     {file = "botocore-1.21.55.tar.gz", hash = "sha256:93d72ed993f2065debc7bb90335c947f6ed6fb1b16863647b79ffe19abe2867b"},
+]
+cachetools = [
+    {file = "cachetools-5.0.0-py3-none-any.whl", hash = "sha256:8fecd4203a38af17928be7b90689d8083603073622229ca7077b72d8e5a976e4"},
+    {file = "cachetools-5.0.0.tar.gz", hash = "sha256:486471dfa8799eb7ec503a8059e263db000cdda20075ce5e48903087f79d5fd6"},
 ]
 certifi = [
     {file = "certifi-2021.10.8-py2.py3-none-any.whl", hash = "sha256:d62a0163eb4c2344ac042ab2bdf75399a71a2d8c7d47eac2e2ee91b9d6339569"},
