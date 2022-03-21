@@ -168,11 +168,11 @@ resource "aws_api_gateway_usage_plan" "telemetry_poc" {
   description = "Default usage plan for telemetry_poc"
 
   # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
-  throttle_settings {
-    // per second
-    burst_limit = 10
-    rate_limit  = 10
-  }
+#  throttle_settings {
+#    // per second
+#    burst_limit = 10
+#    rate_limit  = 10
+#  }
 
   api_stages {
     api_id = aws_api_gateway_rest_api.telemetry_poc.id

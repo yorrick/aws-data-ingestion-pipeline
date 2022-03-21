@@ -9,12 +9,22 @@ from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 from datetime import datetime
 from api.models import TIMESTAMP_FORMAT
+from botocore.config import Config
+
 
 router = APIRouter()
 
 
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
-firehose_client = boto3.client('firehose')
+
+
+config = Config(
+   retries = {
+      'max_attempts': 10,
+      'mode': 'adaptive'
+   }
+)
+firehose_client = boto3.client('firehose', config=config)
 
 
 @router.post("/events/", status_code=201)
