@@ -76,11 +76,15 @@ jobs:
         run: |
           poetry install --no-dev
 
+      - name: List dependencies
+        run: |
+          poetry run pip freeze
+
       - name: Zip file for lambda deployment
         run: |
           mkdir build
-          python deploy/scripts/package.py
+          poetry run python deploy/scripts/package.py
 
       - name: Deploy code
         run: |
-          python deploy/scripts/deploy.py
+          poetry run python deploy/scripts/deploy.py
