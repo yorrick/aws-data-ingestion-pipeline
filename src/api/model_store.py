@@ -6,7 +6,7 @@ from api.models import create_model_dynamically, LivingBeing
 from urllib.parse import urlparse
 import boto3
 import os
-from copy import deepcopy
+from cachetools import cached, TTLCache
 
 
 class ModelStore():
@@ -26,6 +26,7 @@ class LivingBeingS3ModelStore(ModelStore):
         self.models = []
         self.get_models()
 
+    @cached(cache=TTLCache(maxsize=10, ttl=60))
     def get_models(self):
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
