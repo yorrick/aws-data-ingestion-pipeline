@@ -1,0 +1,23 @@
+{
+  "title": "TimBit",
+  "type": "object",
+  "properties": {
+    "event_name": {
+      "default": "tim_bit",
+      "type": "string"
+    },
+    "size": {
+      "type": "float"
+    },
+    "name": {
+      "description": "name of timbit",
+      "pii": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "size"
+  ],
+  "additionalProperties": false
+}

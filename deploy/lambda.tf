@@ -35,6 +35,7 @@ resource "aws_lambda_function" "telemetry_poc" {
       MODEL_STORE_LOCATION = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
       GLUE_DATABASE_NAME = aws_athena_database.telemetry_poc.name
       FIREHOSE_OUTPUT_PATH = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
+      REGION = var.region
     }
   }
 

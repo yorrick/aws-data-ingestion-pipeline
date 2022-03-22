@@ -4,7 +4,7 @@ from api.model_store import store, create_model_dynamically
 import boto3
 from botocore.exceptions import ClientError
 import os
-
+from botocore.config import Config
 
 router = APIRouter()
 
@@ -20,6 +20,18 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "number": "float",
     "integer": "int",
 }
+
+
+REGION = os.environ.get("REGION")
+
+
+config = Config(
+    region_name=REGION,
+    retries={
+        'max_attempts': 3,
+        'mode': 'standard'
+    }
+)
 
 
 def glue_column(name, _type):
@@ -56,7 +68,7 @@ async def register_model(model: MetaModel):
 
 # TODO partitioning with https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html
 def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
-    client = boto3.client("glue")
+    client = boto3.client("glue", config=config)
 
     columns = [glue_column(field_name, PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]])
                for field_name, props in pydantic_schema["properties"].items()]
@@ -82,7 +94,7 @@ def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
             'Parameters': {
                 'projection.enabled': 'true',
                 # 'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
-                'storage.location.template': f'{s3_path}${{year}}/${{month}}/',
+                'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/',
 
                 'projection.year.type': 'integer',
                 'projection.year.range': '2022,2024',
@@ -92,15 +104,15 @@ def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
                 'projection.month.range': '01,12',
                 'projection.month.digits': '2',
 
-                # 'projection.day.type': 'integer',
-                # 'projection.day.range': '01,31',
-                # 'projection.day.digits': '2',
-                #
+                'projection.day.type': 'integer',
+                'projection.day.range': '01,31',
+                'projection.day.digits': '2',
+
                 # 'projection.hour.type': 'integer',
                 # 'projection.hour.range': '0,23',
                 # 'projection.hour.digits': '2',
             },
-            'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month')]
+            'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day')]
             # 'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day', 'hour')]
         }
     )

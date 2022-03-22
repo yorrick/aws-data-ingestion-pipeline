@@ -145,7 +145,7 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-echo -n '{ "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }' | http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/model/ "x-api-key:$API_KEY"
+http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/model/ "x-api-key:$API_KEY" @tests/tim_bit.json
 ```
 
 This time, tim bit event capture will work

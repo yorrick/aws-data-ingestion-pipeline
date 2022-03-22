@@ -1,0 +1,40 @@
+{
+  "title": "GameEnd",
+  "type": "object",
+  "properties": {
+    "event_name": {
+      "default": "game_end",
+      "type": "string"
+    },
+    "player_name": {
+      "type": "string",
+      "pii": true
+    },
+    "seconds_remaining": {
+      "type": "integer"
+    },
+    "feedback": {
+      "type": "string"
+    },
+    "ending_ship_id": {
+      "type": "string"
+    },
+    "respawn_counter": {
+      "type": "integer"
+    },
+    "client_game_end_timestamp": {
+      "type": "timestamp"
+    },
+    "ending_condition": {
+      "type": "string"
+    },
+    "cash_remaining": {
+      "type": "float"
+    }
+  },
+  "required": [
+    "player_name",
+    "client_game_end_timestamp"
+  ],
+  "additionalProperties": false
+}

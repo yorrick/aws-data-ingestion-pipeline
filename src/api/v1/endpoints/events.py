@@ -16,11 +16,11 @@ router = APIRouter()
 
 
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
-AWS_REGION = os.environ.get("AWS_REGION")
+REGION = os.environ.get("REGION")
 
 
 config = Config(
-    region_name=AWS_REGION,
+    region_name=REGION,
     retries={
         'max_attempts': 20,
         'mode': 'standard'

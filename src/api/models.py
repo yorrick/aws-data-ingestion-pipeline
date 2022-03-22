@@ -29,7 +29,7 @@ class LivingBeing(BaseModel):
 
 
 class FieldModel(BaseModel):
-    title: str
+    # title: str
     description: str = Field(
         default=None
     )
@@ -56,6 +56,8 @@ def to_type(string_type):
         return int
     elif string_type in ("float", "number"):
         return float
+    elif string_type == "timestamp":
+        return datetime
     else:
         raise NotImplementedError(f'No implementation for {string_type}')
 
