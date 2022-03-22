@@ -76,7 +76,12 @@ def test_register_model(mocker):
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
 
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
+        'FailedPutCount': 0,
+        'ResponseMetadata': {
+            'RetryAttempts': 0
+        }
+    })
 
     mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
         'ResponseMetadata': {
