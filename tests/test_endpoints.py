@@ -13,16 +13,13 @@ TIM_BIT_MODEL = {
   "type": "object",
   "properties": {
     "event_name": {
-      "title": "Event Name",
       "default": "tim_bit",
       "type": "string",
     },
     "size": {
-      "title": "Size",
       "type": "float",
     },
     "name": {
-      "title": "Name",
       "description": "name of timbit",
       "pii": True,
       "type": "string"
@@ -104,21 +101,18 @@ def test_register_model(mocker):
         "description": None,
         "properties": {
             "event_name": {
-                "title": "Event Name",
                 "description": None,
                 "type": "string",
                 "default": "tim_bit",
                 "pii": False
             },
             "size": {
-                "title": "Size",
                 "description": None,
                 "type": "float",
                 "default": None,
                 "pii": False
             },
             "name": {
-                "title": "Name",
                 "description": "name of timbit",
                 "type": "string",
                 "default": None,
