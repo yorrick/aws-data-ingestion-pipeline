@@ -30,3 +30,7 @@ output "glue_database_name" {
 output "firehose_output_path" {
   value = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
 }
+
+output "model_store_location" {
+  value = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
+}

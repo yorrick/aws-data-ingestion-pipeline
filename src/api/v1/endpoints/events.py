@@ -16,19 +16,20 @@ router = APIRouter()
 
 
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
+AWS_REGION = os.environ.get("AWS_REGION")
 
 
 config = Config(
-   retries = {
-      'max_attempts': 20,
-      'mode': 'standard'
-   }
+    region_name=AWS_REGION,
+    retries={
+        'max_attempts': 20,
+        'mode': 'standard'
+    }
 )
 firehose_client = boto3.client('firehose', config=config)
 
 
 @router.post("/events/", status_code=201)
-# async def post_events(events: List[living_being_events]):
 async def post_events(body=Body(...)):
     """
     :param body: generic json
@@ -50,7 +51,6 @@ async def post_events(body=Body(...)):
 
     serialized_events = [json.dumps(event) for event in map(append_timestamp_value, events)]
 
-    # TODO implement retries? The client does that for us already, but check anyway
     # TODO add monitoring
     response = firehose_client.put_record_batch(
         DeliveryStreamName=FIREHOSE_STREAM_NAME,
@@ -60,7 +60,11 @@ async def post_events(body=Body(...)):
     if response['FailedPutCount'] > 0:
         raise HTTPException(status_code=503, detail=f"Could not save {response['FailedPutCount']} items out of {len(events)}")
 
-    return {'events saved': len(events)}
+    return {
+        'events saved': len(events),
+        # TODO log this but do not return this to client
+        'firehose_retry_attempts': response['ResponseMetadata']['RetryAttempts']
+    }
 
 
 def append_timestamp_value(event):

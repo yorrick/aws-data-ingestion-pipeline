@@ -87,9 +87,24 @@ python deploy/scripts/deploy.py
 
 ### Tests
 
+#### Unit tests
+
 ```
 export PYTHONPATH=$PWD/src
 pytest -v -s
+```
+
+
+#### Load tests
+
+Install k6
+
+```
+brew install k6
+```
+
+```
+k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/events/" tests/k6_load_tests.js
 ```
 
 

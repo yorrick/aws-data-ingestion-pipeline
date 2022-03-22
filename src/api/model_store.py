@@ -23,19 +23,16 @@ class LivingBeingS3ModelStore(ModelStore):
         self.bucket = url.hostname
         self.prefix = f"{url.path.strip('/')}/"
         self.client = boto3.client('s3')
-        self.models = []
         self.get_models()
 
     @cached(cache=TTLCache(maxsize=10, ttl=60))
     def get_models(self):
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
-        self.models = [
+        return [
             create_model_dynamically(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
             for obj in objects
         ]
-
-        return self.models
 
     def save_model(self, model: LivingBeing):
         # remove properties from parent class
