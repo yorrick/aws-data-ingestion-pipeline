@@ -10,8 +10,6 @@ export default function() {
 
     let events = [
         {
-          "timestamp": "2021-08-20T02:18:46.576Z",
-          "event_id": "4437f966-e747-4a3e-a5d6-af3f8e236123",
           "player_name": "a fake name",
           "seconds_remaining": "84",
           "feedback": "some feedback",
@@ -19,15 +17,9 @@ export default function() {
           "respawn_counter": "84",
           "client_game_end_timestamp": "2021-08-19T19:17:00Z",
           "ending_condition": "won",
-          "cash_remaining": "84",
-          "activity_feed": [
-            "line 1",
-            "line 2"
-          ]
+          "cash_remaining": "84"
         },
         {
-          "timestamp": "2021-08-11T17:42:04.819Z",
-          "event_id": "9c129804-fa72-48f8-8d3a-1866c6deddaa",
           "player_name": "a test event",
           "seconds_remaining": "42",
           "feedback": "some test feedback",
@@ -35,15 +27,9 @@ export default function() {
           "respawn_counter": "42",
           "client_game_end_timestamp": "2021-08-11T04:20:00Z",
           "ending_condition": "won",
-          "cash_remaining": "42",
-          "activity_feed": [
-            "a line",
-            "another line"
-          ]
+          "cash_remaining": "42"
         },
         {
-          "timestamp": "2021-08-20T02:18:46.576Z",
-          "event_id": "4437f966-e747-4a3e-a5d6-af3f8e236123",
           "player_name": "a fake name",
           "seconds_remaining": "84",
           "feedback": "some feedback",
@@ -51,15 +37,9 @@ export default function() {
           "respawn_counter": "84",
           "client_game_end_timestamp": "2021-08-19T19:17:00Z",
           "ending_condition": "won",
-          "cash_remaining": "84",
-          "activity_feed": [
-            "line 1",
-            "line 2"
-          ]
+          "cash_remaining": "84"
         },
         {
-          "timestamp": "2021-08-11T17:42:04.819Z",
-          "event_id": "9c129804-fa72-48f8-8d3a-1866c6deddaa",
           "player_name": "a test event",
           "seconds_remaining": "42",
           "feedback": "some test feedback",
@@ -67,11 +47,7 @@ export default function() {
           "respawn_counter": "42",
           "client_game_end_timestamp": "2021-08-11T04:20:00Z",
           "ending_condition": "won",
-          "cash_remaining": "42",
-          "activity_feed": [
-            "a line",
-            "another line"
-          ]
+          "cash_remaining": "42"
         }
 
     ];
