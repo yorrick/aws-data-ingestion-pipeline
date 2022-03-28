@@ -14,6 +14,9 @@ resource "aws_athena_workgroup" "telemetry_poc" {
 
     result_configuration {
       output_location = "s3://${aws_s3_bucket.telemetry_poc.bucket}/athena-results/"
+      encryption_configuration {
+        encryption_option = "SSE_S3"
+      }
     }
   }
 
