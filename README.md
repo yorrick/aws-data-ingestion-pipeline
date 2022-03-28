@@ -38,19 +38,19 @@ Please note that Macie may need to be enabled first for new AWS accounts.
 ```
 <choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
 unset TF_WORKSPACE
-cd deploy
+cd deploy-version
 terraform init -backend-config="key=default"
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
 cd ..
-terraform -chdir=deploy apply
+terraform -chdir=deploy-version apply
 ```
 
 
 Export useful variables for later usage
 
 ```
-python deploy/scripts/exports.py | source
+python deploy-version/scripts/exports.py | source
 ```
 
 
@@ -63,8 +63,8 @@ aws apigateway create-deployment --rest-api-id $API_ID
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/scripts/package.py
-python deploy/scripts/deploy.py
+python deploy-version/scripts/package.py
+python deploy-version/scripts/deploy.py
 ```
 
 
@@ -80,8 +80,8 @@ Github actions are responsible for testing and deploying the code.
 Alternatively, you can manually package and deploy your code with 
 
 ```
-python deploy/scripts/package.py
-python deploy/scripts/deploy.py
+python deploy-version/scripts/package.py
+python deploy-version/scripts/deploy.py
 ```
 
 

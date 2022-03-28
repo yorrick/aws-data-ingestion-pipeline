@@ -83,8 +83,8 @@ jobs:
       - name: Zip file for lambda deployment
         run: |
           mkdir build
-          poetry run python deploy/scripts/package.py
+          poetry run python deploy-version/scripts/package.py
 
       - name: Deploy code
         run: |
-          poetry run python deploy/scripts/deploy.py
+          poetry run python deploy-version/scripts/deploy.py
