@@ -46,6 +46,16 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
       "Sid": "",
       "Effect": "Allow",
       "Action": [
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "${aws_cloudwatch_log_group.telemetry_poc.arn}"
+      ]
+    },
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Action": [
         "glue:GetTable",
         "glue:GetTableVersion",
         "glue:GetTableVersions"
@@ -69,6 +79,15 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
 EOF
 }
 
+resource "aws_cloudwatch_log_group" "telemetry_poc" {
+  name              = "/aws/kinesisfirehose/${terraform.workspace}-telemetry_poc"
+  retention_in_days = 7
+}
+
+resource "aws_cloudwatch_log_stream" "telemetry_poc" {
+  name           = "S3Delivery"
+  log_group_name = aws_cloudwatch_log_group.telemetry_poc.name
+}
 
 resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
   name        = "${terraform.workspace}-telemetry_poc"
@@ -85,8 +104,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
 
     cloudwatch_logging_options {
       enabled         = true
-      log_group_name  = "/aws/kinesisfirehose/telemetry_poc"
-      log_stream_name = "DestinationDelivery"
+      log_group_name  = aws_cloudwatch_log_group.telemetry_poc.name
+      log_stream_name = aws_cloudwatch_log_stream.telemetry_poc.name
     }
 
     # see https://github.com/hashicorp/terraform-provider-aws/issues/22934
@@ -98,12 +117,15 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
 #      }
     }
 
-    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{timestamp:yyyy}/!{timestamp:MM}/!{timestamp:dd}/!{timestamp:HH}/"
+#    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{timestamp:yyyy}/!{timestamp:MM}/!{timestamp:dd}/!{timestamp:HH}/"
+    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:year}/!{partitionKeyFromQuery:month}/!{partitionKeyFromQuery:day}/!{partitionKeyFromQuery:hour}/"
     error_output_prefix = "events-partitioned-errors/"
 
     processing_configuration {
       enabled = true
 
+      # TODO test record deaggregation (Open a ticket for support and try to find out whether we could indeed lose messages
+      # by using deaggregation)
   #    # Multi record deaggregation = enabled, Multi record deaggregation type = JSON
   #    processors {
   #      type = "RecordDeAggregation"
@@ -122,9 +144,10 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
       processors {
         type = "MetadataExtraction"
         parameters {
-          parameter_name  = "MetadataExtractionQuery"
-          parameter_value = "{event_name:.event_name}"
+          parameter_name = "MetadataExtractionQuery"
+          parameter_value = "{event_name:.event_name,year:.year,month:.month,day:.day,hour:.hour}"
         }
+
         parameters {
           parameter_name  = "JsonParsingEngine"
           parameter_value = "JQ-1.6"
