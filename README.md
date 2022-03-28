@@ -30,16 +30,28 @@ poetry shell
 
 #### Create resources 
 
-Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), configure your AWS credentials, then run
-State is stored s3 in `s3://phxlabs-test-ops/poc/<workspace>/default.tf`.
-
-Please note that Macie may need to be enabled first for new AWS accounts.
-
-
 Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
  - resources that are global to AWS account (in deploy-account)
  - resource that are specific to a deployment/version of POC (in deploy-version); those use terraform workspaces to handle multiple states (one per POC version)
+ 
+Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
+Terraform states are stored s3 in 
+ - `s3://phxlabs-test-ops/poc/<workspace>/default.tf`
+ - `s3://phxlabs-test-ops/poc/account.tf`
+
+Please note that Macie may need to be enabled first for new AWS accounts.
+
+
+In order to use Terraform, a S3 Bucket must be created first, so TF states can be stored here. The bucket is versioned.
+
+```
+export REGION=ca-central-1
+export BUCKET=phxlabs-test-ops
+
+./deploy-account/scripts/create_ops_bucket.sh
+```
+
 
 First, the account level resources must be created:
 
