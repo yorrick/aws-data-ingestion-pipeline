@@ -2,7 +2,7 @@ import json
 from typing import Union
 # from typing_extensions import Annotated
 # from pydantic import Field
-from api.models import create_model_dynamically, LivingBeing
+from api.models import create_model_dynamically, TelemetryModel
 from urllib.parse import urlparse
 import boto3
 import os
@@ -10,14 +10,14 @@ from cachetools import cached, TTLCache
 
 
 class ModelStore():
-    def save_model(self, model: LivingBeing):
+    def save_model(self, model: TelemetryModel):
         raise NotImplementedError()
 
     def get_models(self):
         raise NotImplementedError()
 
 
-class LivingBeingS3ModelStore(ModelStore):
+class TelemetryModelS3ModelStore(ModelStore):
     def __init__(self, location):
         url = urlparse(location)
         self.bucket = url.hostname
@@ -34,9 +34,9 @@ class LivingBeingS3ModelStore(ModelStore):
             for obj in objects
         ]
 
-    def save_model(self, model: LivingBeing):
+    def save_model(self, model: TelemetryModel):
         # remove properties from parent class
-        living_being_properties = LivingBeing.schema()["properties"].keys()
+        living_being_properties = TelemetryModel.schema()["properties"].keys()
         schema = model.schema()
 
         for living_being_property in living_being_properties:
@@ -57,7 +57,7 @@ class InMemoryModelStore(ModelStore):
     def get_models(self):
         return self.models
 
-    def save_model(self, model: LivingBeing):
+    def save_model(self, model: TelemetryModel):
         self.models.append(model)
 
 
@@ -65,7 +65,7 @@ def build_model_store(location):
     if location is None:
         return InMemoryModelStore()
     else:
-        return LivingBeingS3ModelStore(location)
+        return TelemetryModelS3ModelStore(location)
 
 
 # A tuple will convert cleanly into a typing Union at runtime, and since this

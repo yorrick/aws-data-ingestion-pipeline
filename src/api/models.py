@@ -12,7 +12,7 @@ import hashlib
 TIMESTAMP_FORMAT = '%Y-%m-%d %H:%M:%S'
 
 
-class LivingBeing(BaseModel):
+class TelemetryModel(BaseModel):
     timestamp: datetime = Field(
         description='The UTC timestamp of the event (defaults to time this event was received)',
         default_factory=lambda: datetime.now(timezone.utc).strftime(TIMESTAMP_FORMAT)
@@ -106,4 +106,4 @@ def create_model_dynamically(json_str):
     }
 
     # TODO find a way to pass "required" property
-    return create_model(schema['title'], __base__=LivingBeing, __validators__=validators, **field_config)
+    return create_model(schema['title'], __base__=TelemetryModel, __validators__=validators, **field_config)

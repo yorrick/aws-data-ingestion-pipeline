@@ -1,4 +1,4 @@
-from api.models import LivingBeing, create_model_dynamically, MetaModel, FieldModel
+from api.models import TelemetryModel, create_model_dynamically, MetaModel, FieldModel
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional
@@ -6,7 +6,7 @@ import json
 
 
 def test_dynamic_schema_creation():
-    class Animal(LivingBeing):
+    class Animal(TelemetryModel):
         event_name: Literal['animal'] = 'animal'
         name: str = Field(
             default=...,  # Field is required
