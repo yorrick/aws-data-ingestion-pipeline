@@ -16,9 +16,12 @@ resource "aws_s3_object" "bootstrap_lambda" {
   }
 }
 
+locals {
+  function_name = "${terraform.workspace}-telemetry-poc"
+}
 
 resource "aws_lambda_function" "telemetry_poc" {
-  function_name = "${terraform.workspace}-telemetry-poc"
+  function_name = local.function_name
   runtime       = "python3.9"
   role          = aws_iam_role.telemetry_poc_lambda.arn
 
@@ -43,6 +46,20 @@ resource "aws_lambda_function" "telemetry_poc" {
     # lambda code is update using bash script for now
     ignore_changes = [s3_key]
   }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+
+  depends_on = [
+    aws_cloudwatch_log_group.telemetry_poc_lambda
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "telemetry_poc_lambda" {
+  name              = "/aws/lambda/${local.function_name}"
+  retention_in_days = 30
+  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace

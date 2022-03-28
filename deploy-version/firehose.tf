@@ -81,7 +81,12 @@ EOF
 
 resource "aws_cloudwatch_log_group" "telemetry_poc" {
   name              = "/aws/kinesisfirehose/${terraform.workspace}-telemetry_poc"
-  retention_in_days = 7
+  retention_in_days = 30
+  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }
 
 resource "aws_cloudwatch_log_stream" "telemetry_poc" {
