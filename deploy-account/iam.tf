@@ -40,7 +40,7 @@ resource "aws_iam_policy" "github_actions" {
                 "s3:GetObject"
             ],
             "Resource": [
-                "*"
+                "${aws_s3_bucket.telemetry_artifacts.arn}/artifacts/*"
             ]
         },
         {

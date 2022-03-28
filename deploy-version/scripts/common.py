@@ -15,7 +15,7 @@ ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
 TF_WORKSPACE = os.environ["TF_WORKSPACE"]
 AWS_REGION = os.environ["AWS_REGION"]
-BUCKET_NAME = f"{TF_WORKSPACE.replace('_', '-')}-telemetry-poc"
+BUCKET_NAME = f"phxlabs-telemetry-artifacts"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
 
