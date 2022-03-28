@@ -23,3 +23,12 @@ terraform {
 provider "aws" {
   region = "ca-central-1"
 }
+
+data "terraform_remote_state" "deploy-account" {
+  backend = "s3"
+  config = {
+    bucket = "phxlabs-test-ops"
+    key    = "poc/account"
+    region = var.region
+  }
+}

@@ -87,36 +87,6 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
 EOF
 }
 
-
-resource "aws_iam_role" "telemetry_poc_api_logging" {
-  name = "${terraform.workspace}-telemetry_poc_api_logging"
-
-  assume_role_policy = <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "apigateway.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    }
-  ]
-}
-EOF
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "telemetry_poc_api_logging" {
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs"
-  role       = aws_iam_role.telemetry_poc_api_logging.name
-}
-
 resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
   statement_id  = "telemetry_poc_api_lambda_permission"
   action        = "lambda:InvokeFunction"

@@ -1,9 +1,4 @@
 # We use API gateway v1 for API key support that v2 does not have
-
-resource "aws_api_gateway_account" "telemetry_poc" {
-  cloudwatch_role_arn = aws_iam_role.telemetry_poc_api_logging.arn
-}
-
 resource "aws_api_gateway_method_settings" "telemetry_poc" {
   rest_api_id = aws_api_gateway_rest_api.telemetry_poc.id
   stage_name  = aws_api_gateway_stage.telemetry_poc.stage_name

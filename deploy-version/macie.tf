@@ -1,10 +1,3 @@
-# Use this if Macie has not been enabled yet
-#resource "aws_macie2_account" "telemetry_poc" {
-#  finding_publishing_frequency = "FIFTEEN_MINUTES"
-#  status                       = "ENABLED"
-#}
-
-
 resource "aws_macie2_classification_job" "telemetry_poc" {
   job_type = "ONE_TIME"
   name     = "${terraform.workspace} Bronze data inspection"

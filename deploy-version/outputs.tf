@@ -34,3 +34,15 @@ output "firehose_output_path" {
 output "model_store_location" {
   value = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
 }
+
+output "api_stage_name" {
+  value = "${aws_api_gateway_stage.telemetry_poc.stage_name}"
+}
+
+output "api_domain_name" {
+  value = "${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.region}.amazonaws.com"
+}
+
+output "api_endpoint" {
+  value = "https://${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.region}.amazonaws.com/${aws_api_gateway_stage.telemetry_poc.stage_name}"
+}

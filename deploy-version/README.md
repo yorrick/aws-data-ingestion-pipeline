@@ -1,0 +1,1 @@
+Contains resources to deploy a version of Telemetry POC.

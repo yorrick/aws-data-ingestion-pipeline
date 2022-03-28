@@ -153,5 +153,8 @@ cython_debug/
 
 
 # terraform
+deploy-account/.terraform/
+deploy-account/.state/
+
 deploy-version/.terraform/
 deploy-version/.state/

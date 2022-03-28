@@ -28,22 +28,37 @@ poetry shell
 
 ### Deploy
 
-#### Create resources
+#### Create resources 
 
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), configure your AWS credentials, then run
 State is stored s3 in `s3://phxlabs-test-ops/poc/<workspace>/default.tf`.
 
 Please note that Macie may need to be enabled first for new AWS accounts.
 
+
+Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
+hence we have 2 groups of terraform resources: 
+ - resources that are global to AWS account (in deploy-account)
+ - resource that are specific to a deployment/version of POC (in deploy-version); those use terraform workspaces to handle multiple states (one per POC version)
+
+First, the account level resources must be created:
+
+```
+cd deploy-account
+terraform init
+terraform apply
+```
+
+Then, version resources can be created:
+
 ```
 <choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
 unset TF_WORKSPACE
 cd deploy-version
-terraform init -backend-config="key=default"
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
+terraform apply
 cd ..
-terraform -chdir=deploy-version apply
 ```
 
 
@@ -104,7 +119,7 @@ brew install k6
 ```
 
 ```
-k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/events/" tests/k6_load_tests.js
+k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDPOINT/v1/events/" tests/k6_load_tests.js
 ```
 
 
@@ -122,7 +137,7 @@ echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http
 Send data
 
 ```
-echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
 ```
 
 Watch for changes
@@ -137,7 +152,7 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -145,13 +160,13 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/model/ "x-api-key:$API_KEY" @tests/tim_bit.json
+http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/tim_bit.json
 ```
 
-This time, tim bit event capture will work
+This time, tim bit event capture will work (please wait for model cache to be invalidated)
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56, "name": "green tim"}]' | http POST https://$API_ID.execute-api.$REGION.amazonaws.com/prod/v1/events/ "x-api-key:$API_KEY"
+echo -n '[{"event_name": "tim_bit", "size": 12.56, "name": "green tim"}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
 ```
 
 ### Monitoring
