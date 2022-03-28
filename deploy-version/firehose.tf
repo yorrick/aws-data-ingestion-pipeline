@@ -93,6 +93,11 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
   name        = "${terraform.workspace}-telemetry_poc"
   destination = "extended_s3"
 
+  server_side_encryption {
+    enabled = true
+    key_type = "AWS_OWNED_CMK"
+  }
+
   extended_s3_configuration {
     role_arn   = aws_iam_role.telemetry_poc_firehose_role.arn
     bucket_arn = aws_s3_bucket.telemetry_poc.arn
