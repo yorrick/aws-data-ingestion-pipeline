@@ -54,6 +54,18 @@ resource "aws_lambda_function" "telemetry_poc" {
   depends_on = [
     aws_cloudwatch_log_group.telemetry_poc_lambda
   ]
+
+#  vpc_config {
+#    subnet_ids         = [
+#      aws_subnet.private_without_internet_access_a.id,
+#      aws_subnet.private_without_internet_access_b.id,
+#      aws_subnet.private_without_internet_access_d.id
+#    ]
+#    security_group_ids = [
+#      # TODO restrict access
+#      aws_security_group.allow_all.id
+#    ]
+#  }
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_poc_lambda" {

@@ -63,6 +63,30 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
 EOF
 }
 
+# Lambda functions that run in your VPC require ec2:DescribeNetworkInterfaces, ec2:CreateNetworkInterface, and ec2:DeleteNetworkInterface, so that it can provision and delete ENIs
+resource "aws_iam_role_policy" "network_telemetry_poc_lambda" {
+  name = "${terraform.workspace}-network_telemetry_poc_lambda"
+  role = aws_iam_role.telemetry_poc_lambda.id
+
+  policy = <<EOF
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
+EOF
+
+}
+
 resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
   name = "${terraform.workspace}-s3_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
