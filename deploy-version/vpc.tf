@@ -275,7 +275,7 @@ resource "aws_route_table_association" "public_d" {
 }
 
 
-resource "aws_network_acl" "private_with_internet_access_subnet_acls_a" {
+resource "aws_network_acl" "private_with_internet_access_subnet_acls" {
   vpc_id     = aws_vpc.default.id
   subnet_ids = [
     aws_subnet.private_with_internet_access_a.id,
@@ -343,13 +343,13 @@ resource "aws_network_acl" "private_without_internet_access_subnet_acls" {
     aws_subnet.private_without_internet_access_d.id
   ]
 
-  # Ephemeral ports
+  # All TCP, necessary for lambda comunication
   ingress {
     rule_no    = 2
     protocol   = "tcp"
     action     = "allow"
     cidr_block = "0.0.0.0/0"
-    from_port  = 1024
+    from_port  = 0
     to_port    = 65535
   }
 

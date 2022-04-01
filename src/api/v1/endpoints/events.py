@@ -11,6 +11,7 @@ from datetime import datetime
 from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
 from api.logging_config import *
+from timeit import default_timer
 
 
 router = APIRouter()
@@ -55,17 +56,20 @@ async def post_events(body=Body(...)):
     logger.debug('Parsed events', extra={'count': len(events)})
     serialized_events = [json.dumps(event) for event in map(append_timestamp_value, events)]
 
+    start = default_timer()
     response = firehose_client.put_record_batch(
         DeliveryStreamName=FIREHOSE_STREAM_NAME,
         Records=[{'Data': f'{serialized_event}\n'.encode("utf-8")} for serialized_event in serialized_events]
     )
+    end = default_timer()
 
     if response['FailedPutCount'] > 0:
         raise HTTPException(status_code=503, detail=f"Could not save {response['FailedPutCount']} items out of {len(events)}")
 
     logger.info('Pushed events to Firehose', extra={
         'retry_attempts': response['ResponseMetadata']['RetryAttempts'],
-        'events_pushed': len(events)
+        'events_pushed': len(events),
+        'firehose_put_record_batch_in_seconds': end - start
     })
 
     return {'events saved': len(events)}
