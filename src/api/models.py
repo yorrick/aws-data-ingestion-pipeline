@@ -28,7 +28,7 @@ class TelemetryModel(BaseModel):
         allow_mutation = False
 
 
-class FieldModel(BaseModel):
+class MetaField(BaseModel):
     # title: str
     description: str = Field(
         default=None
@@ -38,12 +38,11 @@ class FieldModel(BaseModel):
     pii: bool = False
 
 
-# TODO create a meta model so we can safely create models of models through the API
 class MetaModel(BaseModel):
     title: str
     type: str
     description: str = None
-    properties: Dict[str, FieldModel]
+    properties: Dict[str, MetaField]
     required: List[str] = []
     additionalProperties: bool = False
 

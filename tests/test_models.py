@@ -1,4 +1,4 @@
-from api.models import TelemetryModel, create_model_dynamically, MetaModel, FieldModel
+from api.models import TelemetryModel, create_model_dynamically, MetaModel, MetaField
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional
@@ -63,19 +63,19 @@ def test_meta_model_definition():
         title='Person',
         type='object',
         properties={
-            'event_name': FieldModel(
+            'event_name': MetaField(
                 title='Event Name',
                 description=None,
                 type='string',
                 default='person',
                 pii=False
-            ), 'age': FieldModel(
+            ), 'age': MetaField(
                 title='Age',
                 description=None,
                 type='integer',
                 default=None,
                 pii=False
-            ), 'name': FieldModel(
+            ), 'name': MetaField(
                 title='Name',
                 description="Person's name",
                 type='string',
