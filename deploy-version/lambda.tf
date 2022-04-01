@@ -25,9 +25,10 @@ resource "aws_lambda_function" "telemetry_poc" {
   runtime       = "python3.9"
   role          = aws_iam_role.telemetry_poc_lambda.arn
 
-  memory_size = 128
+  memory_size = 256
   timeout     = 30
   handler     = "api.main.handler"
+  publish     = true
 
   s3_bucket = aws_s3_object.bootstrap_lambda.bucket
   s3_key    = aws_s3_object.bootstrap_lambda.key
@@ -36,15 +37,14 @@ resource "aws_lambda_function" "telemetry_poc" {
     variables = {
       FIREHOSE_STREAM_NAME = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
       MODEL_STORE_LOCATION = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
-      GLUE_DATABASE_NAME = aws_athena_database.telemetry_poc.name
+      GLUE_DATABASE_NAME   = aws_athena_database.telemetry_poc.name
       FIREHOSE_OUTPUT_PATH = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
-      REGION = var.region
+      REGION               = var.region
+      LOGGING_LEVEL        = var.log_level
     }
   }
 
-
-
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = 500
 
   lifecycle {
     # lambda code is update using bash script for now
@@ -70,6 +70,12 @@ resource "aws_lambda_function" "telemetry_poc" {
       aws_security_group.lambda_sg.id
     ]
   }
+}
+
+resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
+  function_name                     = aws_lambda_function.telemetry_poc.function_name
+  provisioned_concurrent_executions = 1
+  qualifier                         = aws_lambda_function.telemetry_poc.version
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_poc_lambda" {

@@ -10,6 +10,7 @@ from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 from datetime import datetime
 from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
+from api.logging_config import *
 
 
 router = APIRouter()
@@ -17,6 +18,7 @@ router = APIRouter()
 
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 REGION = os.environ.get("REGION")
+logger = logging.getLogger('events')
 
 
 config = Config(
@@ -35,6 +37,7 @@ async def post_events(body=Body(...)):
     :param body: generic json
     :return:
     """
+    logger.debug('Receiving events payload')
     models = store.get_models()
 
     if not models:
@@ -49,9 +52,9 @@ async def post_events(body=Body(...)):
     except ValidationError as e:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
 
+    logger.debug('Parsed events', extra={'count': len(events)})
     serialized_events = [json.dumps(event) for event in map(append_timestamp_value, events)]
 
-    # TODO add monitoring
     response = firehose_client.put_record_batch(
         DeliveryStreamName=FIREHOSE_STREAM_NAME,
         Records=[{'Data': f'{serialized_event}\n'.encode("utf-8")} for serialized_event in serialized_events]
@@ -60,11 +63,13 @@ async def post_events(body=Body(...)):
     if response['FailedPutCount'] > 0:
         raise HTTPException(status_code=503, detail=f"Could not save {response['FailedPutCount']} items out of {len(events)}")
 
-    return {
-        'events saved': len(events),
-        # TODO log this but do not return this to client
-        'firehose_retry_attempts': response['ResponseMetadata']['RetryAttempts']
-    }
+    logger.debug('Pushed events to Firehose', extra={
+        'retry_attempts': response['ResponseMetadata']['RetryAttempts'],
+        'events_pushed': len(events),
+        'response': str(response)
+    })
+
+    return {'events saved': len(events)}
 
 
 def append_timestamp_value(event):
