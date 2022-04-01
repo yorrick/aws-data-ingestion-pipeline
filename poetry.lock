@@ -315,11 +315,11 @@ python-versions = ">=2.6, !=3.0.*, !=3.1.*, !=3.2.*"
 
 [[package]]
 name = "mangum"
-version = "0.12.4"
-description = "AWS Lambda & API Gateway support for ASGI"
+version = "0.14.1"
+description = "AWS Lambda support for ASGI applications"
 category = "main"
 optional = false
-python-versions = ">=3.6"
+python-versions = ">=3.7"
 
 [package.dependencies]
 typing-extensions = "*"
@@ -707,7 +707,7 @@ python-versions = "*"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "23fd14c172e7fe87ee026d62b36cdc37044212486bbe2dddf8dd3ab454c4c8e1"
+content-hash = "6ba874998bb7bea63d135e510b60dda503ef4d1d622ccc6ff79f9d8da7ca3368"
 
 [metadata.files]
 anyio = [
@@ -854,8 +854,8 @@ jmespath = [
     {file = "jmespath-0.10.0.tar.gz", hash = "sha256:b85d0567b8666149a93172712e68920734333c0ce7e89b78b3e987f71e5ed4f9"},
 ]
 mangum = [
-    {file = "mangum-0.12.4-py3-none-any.whl", hash = "sha256:fd002d95dcef9dee9c3326604d821bda21195c6e9c7b5fe538502aa8475e403f"},
-    {file = "mangum-0.12.4.tar.gz", hash = "sha256:95732ebe2d205d9161eb7467ea1b9b0db3ae95a515f213916438d31126f09ef9"},
+    {file = "mangum-0.14.1-py3-none-any.whl", hash = "sha256:cf941325c8dbbde861f7e71e456d581004283fada0c499df5a21eb71c7ff37dd"},
+    {file = "mangum-0.14.1.tar.gz", hash = "sha256:0909390363266d2d3c3794cd564901991b0ae23235b5a363c4265efd965a0af4"},
 ]
 matplotlib-inline = [
     {file = "matplotlib-inline-0.1.3.tar.gz", hash = "sha256:a04bfba22e0d1395479f866853ec1ee28eea1485c1d69a6faf00dc3e24ff34ee"},
