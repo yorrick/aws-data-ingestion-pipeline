@@ -159,14 +159,29 @@ resource "aws_nat_gateway" "nat_gateway_d" {
 
 resource "aws_eip" "eip_a" {
   vpc = true
+
+  tags = {
+    Name = terraform.workspace
+    tf_workspace = terraform.workspace
+  }
 }
 
 resource "aws_eip" "eip_b" {
   vpc = true
+
+  tags = {
+    Name = terraform.workspace
+    tf_workspace = terraform.workspace
+  }
 }
 
 resource "aws_eip" "eip_d" {
   vpc = true
+
+  tags = {
+    Name = terraform.workspace
+    tf_workspace = terraform.workspace
+  }
 }
 
 resource "aws_internet_gateway" "default" {

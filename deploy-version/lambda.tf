@@ -42,6 +42,8 @@ resource "aws_lambda_function" "telemetry_poc" {
     }
   }
 
+
+
   reserved_concurrent_executions = 1
 
   lifecycle {
@@ -50,6 +52,7 @@ resource "aws_lambda_function" "telemetry_poc" {
   }
 
   tags = {
+    Name = terraform.workspace
     tf_workspace = terraform.workspace
   }
 
