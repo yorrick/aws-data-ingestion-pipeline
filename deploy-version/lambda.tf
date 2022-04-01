@@ -42,6 +42,8 @@ resource "aws_lambda_function" "telemetry_poc" {
     }
   }
 
+  reserved_concurrent_executions = 1
+
   lifecycle {
     # lambda code is update using bash script for now
     ignore_changes = [s3_key]
