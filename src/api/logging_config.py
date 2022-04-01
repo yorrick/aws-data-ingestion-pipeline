@@ -28,6 +28,11 @@ logging.config.dictConfig({
             'level': 'WARNING',
             'propagate': False,
         },
+        'mangum': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
     },
     'handlers': {
         'console': {

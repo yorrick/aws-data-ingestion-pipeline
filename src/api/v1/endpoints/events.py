@@ -63,10 +63,9 @@ async def post_events(body=Body(...)):
     if response['FailedPutCount'] > 0:
         raise HTTPException(status_code=503, detail=f"Could not save {response['FailedPutCount']} items out of {len(events)}")
 
-    logger.debug('Pushed events to Firehose', extra={
+    logger.info('Pushed events to Firehose', extra={
         'retry_attempts': response['ResponseMetadata']['RetryAttempts'],
-        'events_pushed': len(events),
-        'response': str(response)
+        'events_pushed': len(events)
     })
 
     return {'events saved': len(events)}
