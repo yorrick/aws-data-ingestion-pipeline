@@ -10,9 +10,9 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 
 [tool.poetry.dependencies]
 python = "3.9.*"
-fastapi = "==0.73.0"
+fastapi = "=0.75.0"
 mangum = "=0.14.1"
-uvicorn = "==0.17.5"
+uvicorn = "=0.17.6"
 requests = "==2.27.1"
 cachetools = "^5.0.0"
 python-json-logger = "^2.0.2"
