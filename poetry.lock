@@ -71,20 +71,6 @@ tests = ["coverage[toml] (>=5.0.2)", "hypothesis", "pympler", "pytest (>=4.3.0)"
 tests_no_zope = ["coverage[toml] (>=5.0.2)", "hypothesis", "pympler", "pytest (>=4.3.0)", "six", "mypy", "pytest-mypy-plugins", "cloudpickle"]
 
 [[package]]
-name = "awslogs"
-version = "0.14.0"
-description = "awslogs is a simple command line tool to read aws cloudwatch logs."
-category = "dev"
-optional = false
-python-versions = ">=3.5.*"
-
-[package.dependencies]
-boto3 = ">=1.5.0"
-jmespath = ">=0.7.1,<1.0.0"
-python-dateutil = ">=2.4.0"
-termcolor = ">=1.1.0"
-
-[[package]]
 name = "backcall"
 version = "0.2.0"
 description = "Specifications for callback functions passed in to an API"
@@ -633,14 +619,6 @@ anyio = ">=3.0.0,<4"
 full = ["itsdangerous", "jinja2", "python-multipart", "pyyaml", "requests"]
 
 [[package]]
-name = "termcolor"
-version = "1.1.0"
-description = "ANSII Color formatting for output in terminal."
-category = "dev"
-optional = false
-python-versions = "*"
-
-[[package]]
 name = "tomli"
 version = "2.0.1"
 description = "A lil' TOML parser"
@@ -707,7 +685,7 @@ python-versions = "*"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "76dcdf5a6de57b40f2304333b77aa2e0ad539181fe44c9db7af4d795f6bb3fb2"
+content-hash = "3545b6e108c8bc3d155ba1028d49c45a6d61ac339705e95c75b6a766643ca989"
 
 [metadata.files]
 anyio = [
@@ -733,10 +711,6 @@ atomicwrites = [
 attrs = [
     {file = "attrs-21.4.0-py2.py3-none-any.whl", hash = "sha256:2d27e3784d7a565d36ab851fe94887c5eccd6a463168875832a1be79c82828b4"},
     {file = "attrs-21.4.0.tar.gz", hash = "sha256:626ba8234211db98e869df76230a137c4c40a12d72445c45d5f5b716f076e2fd"},
-]
-awslogs = [
-    {file = "awslogs-0.14.0-py2.py3-none-any.whl", hash = "sha256:a47d368329679876c90ba9a5391dcdcb6c7fe237768dd1487c54752f835e2e76"},
-    {file = "awslogs-0.14.0.tar.gz", hash = "sha256:1b249f87fa2adfae39b9867f3066ac00b9baf401f4783583ab28fcdea338f77e"},
 ]
 backcall = [
     {file = "backcall-0.2.0-py2.py3-none-any.whl", hash = "sha256:fbbce6a29f263178a1f7915c1940bde0ec2b2a967566fe1c65c1dfb7422bd255"},
@@ -997,9 +971,6 @@ stack-data = [
 starlette = [
     {file = "starlette-0.17.1-py3-none-any.whl", hash = "sha256:26a18cbda5e6b651c964c12c88b36d9898481cd428ed6e063f5f29c418f73050"},
     {file = "starlette-0.17.1.tar.gz", hash = "sha256:57eab3cc975a28af62f6faec94d355a410634940f10b30d68d31cb5ec1b44ae8"},
-]
-termcolor = [
-    {file = "termcolor-1.1.0.tar.gz", hash = "sha256:1d6d69ce66211143803fbc56652b41d73b4a400a2891d7bf7a1cdf4c02de613b"},
 ]
 tomli = [
     {file = "tomli-2.0.1-py3-none-any.whl", hash = "sha256:939de3e7a6161af0c887ef91b7d41a53e7c5a1ca976325f429cb46ea9bc30ecc"},
