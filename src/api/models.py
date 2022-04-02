@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field, validator
-from typing import Any
-from typing import Dict, List
+from typing import Dict, List, Any, Literal
 from datetime import datetime, timezone
 from uuid import uuid4
 from copy import copy
@@ -29,18 +28,22 @@ class TelemetryModel(BaseModel):
 
 
 class MetaField(BaseModel):
-    # title: str
     description: str = Field(
         default=None
     )
-    type: str
+    # TODO add object and other types
+    # TODO use hypothesis to generate all types of fields
+    type: Literal['boolean', 'float', 'integer', 'string', 'timestamp', 'list']
     default: Any
     pii: bool = False
 
 
+# TODO test list of strings
+# TODO test list of objects
+# TODO port all models from Perfomance/Ember models
 class MetaModel(BaseModel):
     title: str
-    type: str
+    type: str = "object"
     description: str = None
     properties: Dict[str, MetaField]
     required: List[str] = []
@@ -53,6 +56,8 @@ def to_type(string_type):
         return str
     elif string_type == "integer":
         return int
+    elif string_type == "boolean":
+        return bool
     elif string_type in ("float", "number"):
         return float
     elif string_type == "timestamp":

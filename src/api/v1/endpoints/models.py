@@ -19,6 +19,7 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "timestamp": "timestamp",
     "number": "float",
     "integer": "int",
+    "boolean": "bool"
 }
 
 
@@ -41,27 +42,34 @@ def glue_column(name, _type):
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def register_model(model: MetaModel):
+    print(model)
     # MetaModel is only used to validate input, then we create a model from json we get
     # FIXME save_model changes the schema but it should not
-    store.save_model(create_model_dynamically(model.json()))
+    try:
+        store.save_model(create_model_dynamically(model.json()))
 
-    # create model in glue store
-    schema = create_model_dynamically(model.json()).schema()
-    table_name = schema["properties"]["event_name"]["default"]
+        # create model in glue store
+        schema = create_model_dynamically(model.json()).schema()
+        table_name = schema["properties"]["event_name"]["default"]
+    except Exception as e:
+        print(e)
+        raise e
 
     try:
         response = create_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
     except ClientError as e:
         if e.response['Error']['Code'] == 'AlreadyExistsException':
             # TODO logging
-            pass
+            print('AlreadyExistsException')
         else:
             raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
+    except Exception as e:
+        print(f'error: {e}')
+        raise e
     else:
         if not response['ResponseMetadata']['HTTPStatusCode'] == 200:
             # TODO logging
             raise HTTPException(status_code=503, detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}")
-
 
     return {'model_registered': model}
 

@@ -1,6 +1,5 @@
 {
   "title": "GameEnd",
-  "type": "object",
   "properties": {
     "event_name": {
       "default": "game_end",
@@ -35,6 +34,5 @@
   "required": [
     "player_name",
     "client_game_end_timestamp"
-  ],
-  "additionalProperties": false
+  ]
 }

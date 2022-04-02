@@ -1,6 +1,5 @@
 {
   "title": "TimBit",
-  "type": "object",
   "properties": {
     "event_name": {
       "default": "tim_bit",
@@ -18,6 +17,5 @@
   "required": [
     "name",
     "size"
-  ],
-  "additionalProperties": false
+  ]
 }

@@ -1,0 +1,19 @@
+{
+  "title": "Nested",
+  "properties": {
+    "event_name": {
+      "default": "nested",
+      "type": "string"
+    },
+    "size": {
+      "type": "float"
+    },
+    "name": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name",
+    "size"
+  ]
+}
