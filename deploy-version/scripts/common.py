@@ -30,7 +30,9 @@ VENV_DIR=path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{P
 
 def package(local_zip_file_name=f"{BUILD_DIR}/{GIT_HASH}.zip"):
     print(f'Building zip file {local_zip_file_name}')
+    # TODO build a layer if necessary
     subprocess_run(f'zip -r9 {local_zip_file_name} .', cwd=VENV_DIR)
+    # TODO run this every time
     subprocess_run(f'zip -g {local_zip_file_name} -r .', cwd=f'{ROOT_DIR}/src')
     print(f'Built zip file {local_zip_file_name}')
 
