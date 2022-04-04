@@ -90,7 +90,7 @@ aws apigateway create-deployment --rest-api-id $API_ID
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy-version/scripts/package.py
+python deploy-version/scripts/package_and_upload.py
 python deploy-version/scripts/deploy.py
 ```
 
@@ -107,7 +107,7 @@ Github actions are responsible for testing and deploying the code.
 Alternatively, you can manually package and deploy your code with 
 
 ```
-python deploy-version/scripts/package.py
+python deploy-version/scripts/package_and_upload.py
 python deploy-version/scripts/deploy.py
 ```
 

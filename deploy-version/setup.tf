@@ -5,6 +5,10 @@ terraform {
       version = ">=4.4.0"
     }
     archive = {}
+    null = {
+      source = "hashicorp/null"
+      version = "3.1.1"
+    }
   }
 
   backend "s3" {

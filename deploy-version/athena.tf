@@ -17,6 +17,9 @@ resource "aws_athena_workgroup" "telemetry_poc" {
       encryption_configuration {
         encryption_option = "SSE_S3"
       }
+      acl_configuration {
+        s3_acl_option = "BUCKET_OWNER_FULL_CONTROL"
+      }
     }
   }
 

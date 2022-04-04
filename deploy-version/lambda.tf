@@ -20,10 +20,23 @@ locals {
   function_name = "${terraform.workspace}-telemetry-poc"
 }
 
+resource "aws_lambda_layer_version" "telemetry_poc_libs" {
+  s3_bucket  = aws_s3_object.bootstrap_lambda.bucket
+  s3_key     = aws_s3_object.bootstrap_lambda.key
+  layer_name = "${terraform.workspace}-telemetry_poc_libs"
+
+  compatible_runtimes = ["python3.9"]
+
+  lifecycle {
+    ignore_changes = [filename]
+  }
+}
+
 resource "aws_lambda_function" "telemetry_poc" {
   function_name = local.function_name
   runtime       = "python3.9"
   role          = aws_iam_role.telemetry_poc_lambda.arn
+  description   = "Ingest API backend for ${terraform.workspace}"
 
   memory_size = 256
   timeout     = 30
@@ -32,6 +45,10 @@ resource "aws_lambda_function" "telemetry_poc" {
 
   s3_bucket = aws_s3_object.bootstrap_lambda.bucket
   s3_key    = aws_s3_object.bootstrap_lambda.key
+
+  layers = [
+    aws_lambda_layer_version.telemetry_poc_libs.arn
+  ]
 
   environment {
     variables = {
@@ -47,7 +64,7 @@ resource "aws_lambda_function" "telemetry_poc" {
   reserved_concurrent_executions = 500
 
   lifecycle {
-    # lambda code is update using bash script for now
+    # lambda code is updated using bash script for now
     ignore_changes = [s3_key]
   }
 

@@ -1,14 +1,31 @@
 import os
 from os import path, pardir
 import subprocess
+import re
 
 
-def subprocess_run(command, capture=True, cwd='.'):
+def subprocess_run(command, capture=True, cwd='.', raise_exception=True):
     result = subprocess.run(command.split(), cwd=cwd, capture_output=capture)
-    if not result.returncode == 0:
+    if raise_exception and not result.returncode == 0:
         detail = result.stderr if capture else ''
         raise Exception(f'Command {command} failed: {detail}')
     return result
+
+
+def extract_first_match(file_name, regexp):
+    with open(file_name, 'r', encoding='utf-8') as file:
+        for line in file:
+            if match := re.search(regexp, line):
+                return match.group(1)
+    raise ValueError(f'Cannot get {regexp} from file {file_name}')
+
+
+def get_python_version(poetry_file_path):
+    return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
+
+
+def get_poetry_content_hash(lock_file_path):
+    return extract_first_match(lock_file_path, '^content-hash\s+=\s+"(.+)"$')
 
 
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir))
@@ -18,26 +35,44 @@ AWS_REGION = os.environ["AWS_REGION"]
 BUCKET_NAME = f"phxlabs-telemetry-artifacts"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
-
-
+LAYER_NAME=f"{TF_WORKSPACE}-telemetry_poc_libs"
 GIT_HASH = subprocess_run('git rev-parse --verify HEAD').stdout.decode('utf-8').rstrip('\n')
-
-
+POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
 PYTHON_EXEC_PATH=subprocess_run('which python').stdout.decode('utf-8')
-PYTHON_VERSION=3.9
+PYTHON_VERSION=get_python_version(f'{ROOT_DIR}/pyproject.toml')
 VENV_DIR=path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{PYTHON_VERSION}/site-packages/'))
 
 
-def package(local_zip_file_name=f"{BUILD_DIR}/{GIT_HASH}.zip"):
-    print(f'Building zip file {local_zip_file_name}')
-    # TODO build a layer if necessary
-    subprocess_run(f'zip -r9 {local_zip_file_name} .', cwd=VENV_DIR)
-    # TODO run this every time
-    subprocess_run(f'zip -g {local_zip_file_name} -r .', cwd=f'{ROOT_DIR}/src')
-    print(f'Built zip file {local_zip_file_name}')
+def package_and_upload():
+    app_zip_file_name = f"{BUILD_DIR}/{GIT_HASH}.zip"
+
+    # make sure current libraries match lock file
+    subprocess_run('poetry install --remove-untracked --no-dev', capture=False)
+    layer_already_exists = subprocess_run(f'aws s3 ls s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', raise_exception=False).returncode == 0
+
+    if not layer_already_exists:
+        layer_zip_file_name = f"{BUILD_DIR}/{POETRY_CONTENT_HASH}-libs.zip"
+        print(f'Building and uploading layer zip file {layer_zip_file_name}')
+
+        subprocess_run(f'rm -rf build/python')
+        target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/site-packages'
+        subprocess_run(f'mkdir -p {target_libs_path}')
+        subprocess_run(f'cp -r {VENV_DIR}/ {target_libs_path}')
+
+        subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
+        subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
+    else:
+        print(f'Layer s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip already exists, skipping')
+
+    # app zip file is always built
+    print(f'Building and uploading app zip file {app_zip_file_name}')
+    subprocess_run(f'zip -g {app_zip_file_name} -r .', cwd=f'{ROOT_DIR}/src')
+    subprocess_run(f'aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
+    print(f'Built zip file {app_zip_file_name}')
 
 
-def deploy(local_zip_file_name=f"{BUILD_DIR}/{GIT_HASH}.zip"):
-    file_name = path.basename(local_zip_file_name)
-    subprocess_run(f'aws s3 cp {local_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
-    subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} --s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{file_name}', capture=False)
+def deploy():
+    subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --compatible-runtimes python{PYTHON_VERSION} '
+                   f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=False)
+    subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
+                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
