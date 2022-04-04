@@ -12,7 +12,6 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 python = "3.9.*"
 fastapi = "=0.75.0"
 mangum = "=0.14.1"
-uvicorn = "=0.17.6"
 requests = "==2.27.1"
 cachetools = "^5.0.0"
 python-json-logger = "^2.0.2"
@@ -29,3 +28,5 @@ pytest = "^7.0.1"
 pytest-cov = "^3.0.0"
 flake8 = "^4.0.1"
 pytest-mock = "^3.7.0"
+
+uvicorn = "=0.17.6"

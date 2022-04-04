@@ -61,6 +61,15 @@ resource "aws_iam_policy" "github_actions" {
             "Resource": [
                 "arn:aws:lambda:ca-central-1:112254386722:layer:*"
             ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:GetLayerVersion"
+            ],
+            "Resource": [
+                "arn:aws:lambda:ca-central-1:112254386722:layer:*:*"
+            ]
         }
     ]
 }
