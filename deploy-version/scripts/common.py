@@ -1,3 +1,4 @@
+import json
 import os
 from os import path, pardir
 import subprocess
@@ -72,7 +73,10 @@ def package_and_upload():
 
 
 def deploy():
-    subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
-                   f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=False)
+    layer_deploy = subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
+                   f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=True).stdout
+    layer_version_arn = json.loads(layer_deploy)['LayerVersionArn']
     subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
+    subprocess_run(f'aws lambda update-function-configuration --function-name {FUNCTION_NAME} '
+                   f'--layers {layer_version_arn}', capture=False)
