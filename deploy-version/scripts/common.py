@@ -72,7 +72,7 @@ def package_and_upload():
 
 
 def deploy():
-    subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --compatible-runtimes python{PYTHON_VERSION} '
+    subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
                    f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=False)
     subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
