@@ -78,5 +78,5 @@ def deploy():
     layer_version_arn = json.loads(layer_deploy)['LayerVersionArn']
     subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
-    subprocess_run(f'aws lambda update-function-configuration --function-name {FUNCTION_NAME} '
+    subprocess_run(f'aws lambda update-function-configuration --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--layers {layer_version_arn}', capture=False)
