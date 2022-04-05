@@ -56,7 +56,7 @@ def package_and_upload():
         print(f'Building and uploading layer zip file {layer_zip_file_name}')
 
         subprocess_run(f'rm -rf build/python')
-        target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/site-packages'
+        target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/'
         subprocess_run(f'mkdir -p {target_libs_path}')
         subprocess_run(f'cp -r {VENV_DIR} {target_libs_path}')
 
