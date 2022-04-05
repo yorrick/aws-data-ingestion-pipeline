@@ -65,7 +65,7 @@ resource "aws_lambda_function" "telemetry_poc" {
 
   lifecycle {
     # lambda code is updated using bash script for now
-    ignore_changes = [s3_key]
+    ignore_changes = [s3_key, layers]
   }
 
   tags = {

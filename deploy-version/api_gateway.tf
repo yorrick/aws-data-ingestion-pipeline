@@ -46,7 +46,7 @@ resource "aws_api_gateway_integration" "telemetry_poc_proxy_integration" {
   http_method             = aws_api_gateway_method.telemetry_poc_proxy_any.http_method
   integration_http_method = "POST"
   type                    = "AWS_PROXY"
-  uri                     = "arn:aws:apigateway:${var.region}:lambda:path/2015-03-31/functions/${aws_lambda_function.telemetry_poc.arn}/invocations"
+  uri                     = "arn:aws:apigateway:${var.region}:lambda:path/2015-03-31/functions/${aws_lambda_alias.telemetry_poc.arn}/invocations"
   passthrough_behavior    = "WHEN_NO_MATCH"
   content_handling        = "CONVERT_TO_TEXT"
 }

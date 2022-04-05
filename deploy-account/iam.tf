@@ -47,7 +47,8 @@ resource "aws_iam_policy" "github_actions" {
             "Effect": "Allow",
             "Action": [
                 "lambda:UpdateFunctionCode",
-                "lambda:UpdateFunctionConfiguration"
+                "lambda:UpdateFunctionConfiguration",
+                "lambda:GetFunctionConfiguration"
             ],
             "Resource": [
                 "arn:aws:lambda:ca-central-1:112254386722:function:*"
