@@ -58,7 +58,7 @@ def package_and_upload():
         subprocess_run(f'rm -rf build/python')
         target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/site-packages'
         subprocess_run(f'mkdir -p {target_libs_path}')
-        subprocess_run(f'cp -r {VENV_DIR}/ {target_libs_path}/')
+        subprocess_run(f'cp -r {VENV_DIR} {target_libs_path}')
 
         subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
         subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
