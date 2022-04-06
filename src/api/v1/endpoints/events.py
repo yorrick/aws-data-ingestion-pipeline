@@ -66,7 +66,8 @@ async def post_events(body=Body(...)):
     if response['FailedPutCount'] > 0:
         logger.warning("Could not push events to Firehose", extra={
             "failures": response['FailedPutCount'],
-            "total": len(events)
+            "total": len(events),
+            "response": str(response)
         })
         raise HTTPException(status_code=503, detail=f"Could push records to Firehose ({response['FailedPutCount']} failures out of {len(events)})")
 
