@@ -1,8 +1,10 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
+from api.models import TelemetryModel
 from api.v1.endpoints.events import firehose_client
 from api.model_store import InMemoryModelStore
+from pydantic import BaseModel
 
 
 client = TestClient(app)
@@ -76,6 +78,29 @@ def test_firehose_put_fails_service_unavailable(mocker):
 
     store.get_models.assert_called_once()
     store.save_model.assert_called_once()
+
+
+def test_send_events(mocker):
+    store = InMemoryModelStore()
+
+    class User(TelemetryModel):
+        id: int
+        name = 'Jane Doe'
+
+    store.save_model(User)
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
+        'FailedPutCount': 0,
+        'ResponseMetadata': {
+            'RetryAttempts': 0
+        }
+    })
+
+    assert client.post('/v1/events/', json=[{"id": 1, "name": "a name"}]).status_code == 201
 
 
 def test_register_model(mocker):
