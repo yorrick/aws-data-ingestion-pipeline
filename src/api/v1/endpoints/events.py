@@ -1,7 +1,7 @@
 import json
 import os
 from typing import List
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store, get_model_union
 from pydantic import BaseModel
@@ -33,9 +33,10 @@ firehose_client = boto3.client('firehose', config=config)
 
 
 @router.post("/events/", status_code=201)
-async def post_events(body=Body(...)):
+async def post_events(body=Body(...), response: Response = Response()):
     """
     :param body: generic json
+    :param response: http response
     :return:
     """
     logger.debug('Receiving events payload')
@@ -57,27 +58,34 @@ async def post_events(body=Body(...)):
     serialized_events = [json.dumps(event) for event in map(append_timestamp_value, events)]
 
     start = default_timer()
-    response = firehose_client.put_record_batch(
+    firehose_response = firehose_client.put_record_batch(
         DeliveryStreamName=FIREHOSE_STREAM_NAME,
         Records=[{'Data': f'{serialized_event}\n'.encode("utf-8")} for serialized_event in serialized_events]
     )
     end = default_timer()
 
-    if response['FailedPutCount'] > 0:
+    if firehose_response['FailedPutCount'] > 0:
         logger.warning("Could not push events to Firehose", extra={
-            "failures": response['FailedPutCount'],
+            "failures": firehose_response['FailedPutCount'],
             "total": len(events),
-            "response": str(response)
+            "response": str(firehose_response)
         })
-        raise HTTPException(status_code=503, detail=f"Could push records to Firehose ({response['FailedPutCount']} failures out of {len(events)})")
+        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+        return {
+            'events_saved': len(events) - firehose_response['FailedPutCount'],
+            'failures': firehose_response['FailedPutCount']
+        }
 
     logger.info('Pushed events to Firehose', extra={
-        'retry_attempts': response['ResponseMetadata']['RetryAttempts'],
+        'retry_attempts': firehose_response['ResponseMetadata']['RetryAttempts'],
         'events_pushed': len(events),
         'firehose_put_record_batch_in_seconds': end - start
     })
 
-    return {'events saved': len(events)}
+    return {
+        'events_saved': len(events),
+        'failures': 0
+    }
 
 
 def append_timestamp_value(event):

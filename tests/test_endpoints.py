@@ -47,13 +47,19 @@ def test_no_model_registered(mocker):
     firehose_client.put_record_batch.assert_not_called()
 
 
-def test_firehose_put_fails(mocker):
+def test_firehose_put_fails_service_unavailable(mocker):
     store = InMemoryModelStore()
     mocker.patch('api.v1.endpoints.events.store', store)
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 1})
+
+    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
+        'FailedPutCount': 1,
+        'Encrypted': True,
+        'RequestResponses': [{'ErrorCode': 'ServiceUnavailableException', 'ErrorMessage': 'Slow down.'}],
+        'ResponseMetadata': {'RetryAttempts': 0}
+    })
     mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
         'ResponseMetadata': {
             'HTTPStatusCode': 200
@@ -61,7 +67,13 @@ def test_firehose_put_fails(mocker):
     })
     
     assert client.post('/v1/model/', json=TIM_BIT_MODEL).status_code == 201
-    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 503
+    response = client.post('/v1/events/', json=TIM_BIT_INSTANCE)
+    assert response.status_code == 429
+    assert response.json() == {
+        'events_saved': 0,
+        'failures': 1
+    }
+
     store.get_models.assert_called_once()
     store.save_model.assert_called_once()
 
@@ -129,7 +141,8 @@ def test_register_model(mocker):
     store.get_models.assert_called_once()
     store.save_model.assert_called_once()
 
-    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 201
+    response = client.post('/v1/events/', json=TIM_BIT_INSTANCE)
+    assert response.status_code == 201
 
     assert store.get_models.call_count == 2
     store.save_model.assert_called_once()
