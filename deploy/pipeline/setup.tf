@@ -28,7 +28,7 @@ provider "aws" {
   region = "ca-central-1"
 }
 
-data "terraform_remote_state" "deploy-account" {
+data "terraform_remote_state" "game-account" {
   backend = "s3"
   config = {
     bucket = "phxlabs-test-ops"

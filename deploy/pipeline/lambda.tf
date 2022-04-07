@@ -1,13 +1,13 @@
 data "archive_file" "telemetry_poc" {
   type             = "zip"
-  source_dir      = "../src"
+  source_dir      = "../../src"
   output_file_mode = "0666"
   output_path      = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
 }
 
 # resource to bootstrap lambda definition, real lambda def will be uploaded using our packaging script
 resource "aws_s3_object" "bootstrap_lambda" {
-  bucket = data.terraform_remote_state.deploy-account.outputs.telemetry_artifacts_bucket
+  bucket = data.terraform_remote_state.game-account.outputs.telemetry_artifacts_bucket
   key    = "artifacts/${terraform.workspace}-lambda.zip"
   source = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
 

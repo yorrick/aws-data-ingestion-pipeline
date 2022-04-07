@@ -29,7 +29,7 @@ def get_poetry_content_hash(lock_file_path):
     return extract_first_match(lock_file_path, '^content-hash\s+=\s+"(.+)"$')
 
 
-ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir))
+ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
 TF_WORKSPACE = os.environ["TF_WORKSPACE"]
 AWS_REGION = os.environ["AWS_REGION"]

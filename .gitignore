@@ -153,8 +153,8 @@ cython_debug/
 
 
 # terraform
-deploy-account/.terraform/
-deploy-account/.state/
+deploy/game-account/.terraform/
+deploy/game-account/.state/
 
-deploy-version/.terraform/
-deploy-version/.state/
+deploy/pipeline/.terraform/
+deploy/pipeline/.state/

@@ -113,6 +113,7 @@ resource "aws_iam_role" "ec2_glue_databricks_de_poc" {
 EOF
 }
 
+# TODO restrict S3 access
 resource "aws_iam_role_policy" "ec2_glue_databricks_de_poc" {
   name   = "ec2_glue_databricks_de_poc"
   role   = aws_iam_role.ec2_glue_databricks_de_poc.id
@@ -120,6 +121,19 @@ resource "aws_iam_role_policy" "ec2_glue_databricks_de_poc" {
 {
   "Version": "2012-10-17",
   "Statement": [
+    {
+        "Action": [
+            "s3:ListBucket",
+            "s3:PutObject",
+            "s3:GetObject",
+            "s3:DeleteObject",
+            "s3:PutObjectAcl"
+        ],
+        "Resource": [
+            "*"
+        ],
+        "Effect": "Allow"
+    },
     {
       "Sid": "GrantCatalogAccessToGlue",
       "Effect": "Allow",

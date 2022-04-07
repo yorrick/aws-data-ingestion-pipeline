@@ -32,8 +32,8 @@ poetry shell
 
 Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
- - resources that are global to AWS account (in deploy-account)
- - resource that are specific to a deployment/version of POC (in deploy-version); those use terraform workspaces to handle multiple states (one per POC version)
+ - resources that are global to AWS account (in deploy/game-account)
+ - resource that are specific to a pipeline version of POC (in deploy/pipeline); those use terraform workspaces to handle multiple states (one per POC version)
  
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
 Terraform states are stored s3 in 
@@ -49,14 +49,14 @@ In order to use Terraform, a S3 Bucket must be created first, so TF states can b
 export REGION=ca-central-1
 export BUCKET=phxlabs-test-ops
 
-./deploy-account/scripts/create_ops_bucket.sh
+.deploy/game-account/scripts/create_ops_bucket.sh
 ```
 
 
 First, the account level resources must be created:
 
 ```
-cd deploy-account
+cd deploy/game-account
 terraform init
 terraform apply
 ```
@@ -66,7 +66,7 @@ Then, version resources can be created:
 ```
 <choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
 unset TF_WORKSPACE
-cd deploy-version
+cd deploy/pipeline
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
 terraform apply
@@ -77,7 +77,7 @@ cd ..
 Export useful variables for later usage
 
 ```
-python deploy-version/scripts/exports.py | source
+python deploy/pipeline/scripts/exports.py | source
 ```
 
 
@@ -90,8 +90,8 @@ aws apigateway create-deployment --rest-api-id $API_ID
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy-version/scripts/package_and_upload.py
-python deploy-version/scripts/deploy.py
+python deploy/pipeline/scripts/package_and_upload.py
+python deploy/pipeline/scripts/deploy.py
 ```
 
 
@@ -107,8 +107,8 @@ Github actions are responsible for testing and deploying the code.
 Alternatively, you can manually package and deploy your code with 
 
 ```
-python deploy-version/scripts/package_and_upload.py
-python deploy-version/scripts/deploy.py
+python deploy/pipeline/scripts/package_and_upload.py
+python deploy/pipeline/scripts/deploy.py
 ```
 
 
