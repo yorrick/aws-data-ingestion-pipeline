@@ -4,3 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "terraform"
+    directory: "deploy/game-account"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "terraform"
+    directory: "deploy/pipeline"
+    schedule:
+      interval: "weekly"
