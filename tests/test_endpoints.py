@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
 from api.models import TelemetryModel
-from api.v1.endpoints.events import firehose_client
+from api.v1.endpoints.events import firehose_client, remove_successful_records
 from api.model_store import InMemoryModelStore
 from pydantic import BaseModel
 
@@ -92,13 +92,7 @@ def test_send_events(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
-        'FailedPutCount': 0,
-        'ResponseMetadata': {
-            'RetryAttempts': 0
-        }
-    })
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
     assert client.post('/v1/events/', json=[{"id": 1, "name": "a name"}]).status_code == 201
 
@@ -109,13 +103,7 @@ def test_register_model(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
-        'FailedPutCount': 0,
-        'ResponseMetadata': {
-            'RetryAttempts': 0
-        }
-    })
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
     mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
         'ResponseMetadata': {
@@ -171,3 +159,20 @@ def test_register_model(mocker):
 
     assert store.get_models.call_count == 2
     store.save_model.assert_called_once()
+
+
+def test_remove_successful_records():
+    records = [{'Data': '1'}, {'Data': '2'}, {'Data': '3'}, {'Data': '4'}, {'Data': '5'}]
+    remove_successful_records(
+        records,
+        [{'RecordId': '11'}, {'ErrorCode': '22'}, {'RecordId': '33'}, {'ErrorCode': '44'}, {'RecordId': '55'}]
+    )
+
+    assert records == [{'Data': '2'}, {'Data': '4'}]
+
+
+# def test_retry_put_record_batch():
+#     l = list(range(20))
+#     print(l)
+#     print(retry_put_record_batch(l))
+#     print(l)

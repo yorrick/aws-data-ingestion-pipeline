@@ -16,6 +16,7 @@ requests = "==2.27.1"
 cachetools = "^5.0.0"
 python-json-logger = "^2.0.2"
 botocore = "=1.23.32"
+tenacity = "^8.0.1"
 
 [tool.poetry.dev-dependencies]
 ipython = "*"
