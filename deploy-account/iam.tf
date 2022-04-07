@@ -81,3 +81,79 @@ resource "aws_iam_user_policy_attachment" "github_actions" {
   user = aws_iam_user.github_actions.name
   policy_arn = aws_iam_policy.github_actions.arn
 }
+
+
+# https://docs.databricks.com/data/metastores/aws-glue-metastore.html#step-1-create-an-instance-profile-to-access-a-glue-data-catalog
+resource "aws_iam_instance_profile" "ec2_glue_databricks_de_poc" {
+  name = "ec2_glue_databricks_de_poc"
+  path = "/"
+  role = aws_iam_role.ec2_glue_databricks_de_poc.name
+}
+
+resource "aws_iam_role" "ec2_glue_databricks_de_poc" {
+  name = "ec2_glue_databricks_de_poc"
+
+  assume_role_policy = <<EOF
+{
+  "Version": "2008-10-17",
+  "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+          "Service": [
+            "ec2.amazonaws.com"
+          ]
+        },
+        "Action": [
+            "sts:AssumeRole"
+        ]
+      }
+  ]
+}
+EOF
+}
+
+resource "aws_iam_role_policy" "ec2_glue_databricks_de_poc" {
+  name   = "ec2_glue_databricks_de_poc"
+  role   = aws_iam_role.ec2_glue_databricks_de_poc.id
+  policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GrantCatalogAccessToGlue",
+      "Effect": "Allow",
+      "Action": [
+        "glue:BatchCreatePartition",
+        "glue:BatchDeletePartition",
+        "glue:BatchGetPartition",
+        "glue:CreateDatabase",
+        "glue:CreateTable",
+        "glue:CreateUserDefinedFunction",
+        "glue:DeleteDatabase",
+        "glue:DeletePartition",
+        "glue:DeleteTable",
+        "glue:DeleteUserDefinedFunction",
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetUserDefinedFunction",
+        "glue:GetUserDefinedFunctions",
+        "glue:UpdateDatabase",
+        "glue:UpdatePartition",
+        "glue:UpdateTable",
+        "glue:UpdateUserDefinedFunction"
+      ],
+      "Resource": [
+        "*"
+      ]
+    }
+  ]
+}
+
+EOF
+}
+
