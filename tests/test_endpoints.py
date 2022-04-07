@@ -97,6 +97,25 @@ def test_send_events(mocker):
     assert client.post('/v1/events/', json=[{"id": 1, "name": "a name"}]).status_code == 201
 
 
+def test_send_events_throttled(mocker):
+    store = InMemoryModelStore()
+
+    class User(TelemetryModel):
+        id: int
+        name = 'Jane Doe'
+
+    store.save_model(User)
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+
+    event = {"id": 1, "name": "a name"}
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([event], 0, 0))
+
+    assert client.post('/v1/events/', json=[event]).status_code == 429
+
+
 def test_register_model(mocker):
     store = InMemoryModelStore()
     mocker.patch('api.v1.endpoints.events.store', store)
