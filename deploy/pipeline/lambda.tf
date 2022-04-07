@@ -61,7 +61,7 @@ resource "aws_lambda_function" "telemetry_poc" {
     }
   }
 
-  reserved_concurrent_executions = 500
+  reserved_concurrent_executions = 200
 
   lifecycle {
     # lambda code is updated using bash script for now
@@ -95,11 +95,11 @@ resource "aws_lambda_alias" "telemetry_poc" {
   name             = "${terraform.workspace}-telemetry_poc-latest"
 }
 
-resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
-  function_name                     = aws_lambda_alias.telemetry_poc.function_name
-  provisioned_concurrent_executions = 1
-  qualifier                         = aws_lambda_alias.telemetry_poc.name
-}
+#resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
+#  function_name                     = aws_lambda_alias.telemetry_poc.function_name
+#  provisioned_concurrent_executions = 1
+#  qualifier                         = aws_lambda_alias.telemetry_poc.name
+#}
 
 resource "aws_cloudwatch_log_group" "telemetry_poc_lambda" {
   name              = "/aws/lambda/${local.function_name}"
