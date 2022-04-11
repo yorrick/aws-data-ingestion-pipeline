@@ -1,11 +1,6 @@
 name: ci
 on: [push, pull_request]
 
-env:
-  PYTHON_VERSION: 3.9
-  POETRY_VERSION: 1.1
-  OS: ubuntu-20.04
-
 jobs:
   pytest:
     runs-on: ubuntu-20.04
@@ -13,11 +8,11 @@ jobs:
       - uses: actions/checkout@v2
       - uses: actions/setup-python@v2
         with:
-          python-version: $PYTHON_VERSION
+          python-version: 3.9
 
       - name: Run image
         run: |
-          pip install poetry==$POETRY_VERSION
+          pip install poetry==1.1
 
       - name: Install dependencies
         run: |
@@ -50,8 +45,8 @@ jobs:
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
-      PYTHON_VERSION: $PYTHON_VERSION
-      POETRY_VERSION: $POETRY_VERSION
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
 
     secrets:
@@ -65,8 +60,8 @@ jobs:
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick
-      PYTHON_VERSION: $PYTHON_VERSION
-      POETRY_VERSION: $POETRY_VERSION
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
 
     secrets:
