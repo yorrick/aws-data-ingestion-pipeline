@@ -35,28 +35,31 @@ jobs:
     needs: pytest
     runs-on: ${{ inputs.OS }}
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-python@v2
-        with:
-          python-version: ${{ inputs.PYTHON_VERSION }}
-
-      - name: Run image
+      - name: Hello
         run: |
-          pip install poetry==${{ inputs.POETRY_VERSION }}
-
-      - name: Install dependencies
-        run: |
-          poetry install --no-dev
-
-      - name: List dependencies
-        run: |
-          poetry run pip freeze
-
-      - name: Zip file for lambda deployment
-        run: |
-          mkdir build
-          poetry run python deploy/game-pipeline/scripts/package_and_upload.py
-
-      - name: Deploy code
-        run: |
-          poetry run python deploy/game-pipeline/scripts/deploy.py
+          echo "Hello World!"
+#      - uses: actions/checkout@v2
+#      - uses: actions/setup-python@v2
+#        with:
+#          python-version: ${{ inputs.PYTHON_VERSION }}
+#
+#      - name: Run image
+#        run: |
+#          pip install poetry==${{ inputs.POETRY_VERSION }}
+#
+#      - name: Install dependencies
+#        run: |
+#          poetry install --no-dev
+#
+#      - name: List dependencies
+#        run: |
+#          poetry run pip freeze
+#
+#      - name: Zip file for lambda deployment
+#        run: |
+#          mkdir build
+#          poetry run python deploy/game-pipeline/scripts/package_and_upload.py
+#
+#      - name: Deploy code
+#        run: |
+#          poetry run python deploy/game-pipeline/scripts/deploy.py
