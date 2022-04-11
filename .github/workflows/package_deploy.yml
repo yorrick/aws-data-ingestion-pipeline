@@ -32,7 +32,7 @@ env:
 
 jobs:
   package_deploy:
-    needs: pytest
+#    needs: pytest
     runs-on: ${{ inputs.OS }}
     steps:
       - name: Hello
