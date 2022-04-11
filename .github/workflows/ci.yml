@@ -4,7 +4,7 @@ on: [push, pull_request]
 env:
   PYTHON_VERSION: 3.9
   POETRY_VERSION: 1.1
-  OS: ubuntu-18.04
+  OS: ubuntu-20.04
 
 jobs:
   pytest:
