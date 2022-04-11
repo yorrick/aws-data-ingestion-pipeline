@@ -1,32 +1,22 @@
 name: ci
-on: [push]
+on: [push, pull_request]
 
 env:
-  TF_WORKSPACE: phxlabs_yorrick_dev
-  AWS_DEFAULT_REGION: us-east-1
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   AWS_REGION: ${{ secrets.AWS_REGION }}
+  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
 jobs:
   pytest:
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: [3.9]
-        poetry-version: [1.1]
-#        os: [ubuntu-18.04, macos-latest, windows-latest]
-        os: [ubuntu-18.04]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-20.04
     steps:
       - uses: actions/checkout@v2
       - uses: actions/setup-python@v2
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: 3.9
 
       - name: Run image
         run: |
-          pip install poetry==${{ matrix.poetry-version }}
+          pip install poetry==1.1
 
       - name: Install dependencies
         run: |
@@ -53,38 +43,33 @@ jobs:
 #          fail_ci_if_error: true
 #          verbose: true
 
-  package_deploy:
+  package_deploy_phxlabs_yorrick_dev:
     needs: pytest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: [3.9]
-        poetry-version: [1.1]
-        os: [ubuntu-18.04]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-python@v2
-        with:
-          python-version: ${{ matrix.python-version }}
+    if: github.ref_name == 'phxlabs_yorrick_dev'
+    uses: ./.github/workflows/package_deploy.yml
+    with:
+      TF_WORKSPACE: phxlabs_yorrick_dev
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
 
-      - name: Run image
-        run: |
-          pip install poetry==${{ matrix.poetry-version }}
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
 
-      - name: Install dependencies
-        run: |
-          poetry install --no-dev
+  package_deploy_phxlabs_yorrick:
+    needs: pytest
+    if: github.ref_name == 'phxlabs_yorrick'
+    uses: ./.github/workflows/package_deploy.yml
+    with:
+      TF_WORKSPACE: phxlabs_yorrick
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
 
-      - name: List dependencies
-        run: |
-          poetry run pip freeze
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
 
-      - name: Zip file for lambda deployment
-        run: |
-          mkdir build
-          poetry run python deploy/game-pipeline/scripts/package_and_upload.py
-
-      - name: Deploy code
-        run: |
-          poetry run python deploy/game-pipeline/scripts/deploy.py
