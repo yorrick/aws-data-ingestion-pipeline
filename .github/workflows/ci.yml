@@ -45,7 +45,7 @@ jobs:
 #          verbose: true
 
   package_deploy_phxlabs_yorrick_dev:
-    uses: .github/workflows/package_deploy.yml@HEAD
+    uses: ./.github/workflows/package_deploy.yml@HEAD
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
       PYTHON_VERSION: ${{ env.PYTHON_VERSION }}
