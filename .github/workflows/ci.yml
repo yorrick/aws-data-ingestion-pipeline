@@ -48,7 +48,7 @@ jobs:
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
-      PYTHON_VERSION: ${{ env.PYTHON_VERSION }}
+      PYTHON_VERSION: $PYTHON_VERSION
 
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
