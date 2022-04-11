@@ -102,7 +102,8 @@ This access key can then be used as credentials from Datagrip for instance.
 
 #### CI/CD
 
-Github actions are responsible for testing and deploying the code on the environment identified by Terraform Workspace [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L5)
+Github actions are responsible for testing and deploying the code if need be.
+Mapping between Github branch name and game pipeline (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
 
 Alternatively, you can manually package and deploy your code on any Game Pipeline with 
 
