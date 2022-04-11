@@ -8,16 +8,16 @@ env:
 
 jobs:
   pytest:
-    runs-on: ${{ env.OS }}
+    runs-on: $OS
     steps:
       - uses: actions/checkout@v2
       - uses: actions/setup-python@v2
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: $PYTHON_VERSION
 
       - name: Run image
         run: |
-          pip install poetry==${{ env.POETRY_VERSION }}
+          pip install poetry==$POETRY_VERSION
 
       - name: Install dependencies
         run: |
