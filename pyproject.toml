@@ -15,7 +15,7 @@ mangum = "=0.14.1"
 requests = "==2.27.1"
 cachetools = "^5.0.0"
 python-json-logger = "^2.0.2"
-botocore = "=1.23.32"
+botocore = "=1.23.54"
 tenacity = "^8.0.1"
 
 [tool.poetry.dev-dependencies]
@@ -23,7 +23,7 @@ ipython = "*"
 # https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
 # those are provided at runtime by AWS
 boto3 = "==1.20.32"
-botocore = "==1.23.32"
+botocore = "==1.23.54"
 
 pytest = "^7.0.1"
 pytest-cov = "^3.0.0"
