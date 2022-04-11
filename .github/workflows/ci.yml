@@ -46,7 +46,7 @@ jobs:
 
   package_deploy_phxlabs_yorrick_dev:
     needs: pytest
-    if: ${{ $GITHUB_REF_NAME == 'phxlabs_yorrick_dev' }}
+    if: $GITHUB_REF_NAME == 'phxlabs_yorrick_dev'
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
@@ -61,7 +61,7 @@ jobs:
 
   package_deploy_phxlabs_yorrick:
     needs: pytest
-    if: ${{ $GITHUB_REF_NAME == 'phxlabs_yorrick' }}
+    if: $GITHUB_REF_NAME == 'phxlabs_yorrick'
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick
