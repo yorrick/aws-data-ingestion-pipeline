@@ -33,7 +33,7 @@ poetry shell
 Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
  - resources that are global to AWS account (in deploy/game-account)
- - resource that are specific to a pipeline version of POC (in deploy/pipeline); those use terraform workspaces to handle multiple states (one per POC version)
+ - resource that are specific to a pipeline version of POC (in deploy/game-pipeline); those use terraform workspaces to handle multiple states (one per POC version)
  
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
 Terraform states are stored s3 in 
@@ -66,7 +66,7 @@ Then, version resources can be created:
 ```
 <choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
 unset TF_WORKSPACE
-cd deploy/pipeline
+cd deploy/game-pipeline
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
 terraform apply
@@ -77,7 +77,7 @@ cd ..
 Export useful variables for later usage
 
 ```
-python deploy/pipeline/scripts/exports.py | source
+python deploy/game-pipeline/scripts/exports.py | source
 ```
 
 
@@ -90,8 +90,8 @@ aws apigateway create-deployment --rest-api-id $API_ID
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/pipeline/scripts/package_and_upload.py
-python deploy/pipeline/scripts/deploy.py
+python deploy/game-pipeline/scripts/package_and_upload.py
+python deploy/game-pipeline/scripts/deploy.py
 ```
 
 
@@ -102,13 +102,13 @@ This access key can then be used as credentials from Datagrip for instance.
 
 #### CI/CD
 
-Github actions are responsible for testing and deploying the code.
+Github actions are responsible for testing and deploying the code on the environment identified by Terraform Workspace [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L5)
 
-Alternatively, you can manually package and deploy your code with 
+Alternatively, you can manually package and deploy your code on any Game Pipeline with 
 
 ```
-python deploy/pipeline/scripts/package_and_upload.py
-python deploy/pipeline/scripts/deploy.py
+python deploy/game-pipeline/scripts/package_and_upload.py
+python deploy/game-pipeline/scripts/deploy.py
 ```
 
 

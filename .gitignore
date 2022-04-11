@@ -156,5 +156,5 @@ cython_debug/
 deploy/game-account/.terraform/
 deploy/game-account/.state/
 
-deploy/pipeline/.terraform/
-deploy/pipeline/.state/
+deploy/game-pipeline/.terraform/
+deploy/game-pipeline/.state/
