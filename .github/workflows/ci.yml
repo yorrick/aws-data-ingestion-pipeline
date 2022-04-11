@@ -59,7 +59,7 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
 
   package_deploy_phxlabs_yorrick:
-#    needs: pytest
+    needs: pytest
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick
