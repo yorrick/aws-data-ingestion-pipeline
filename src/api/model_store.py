@@ -1,7 +1,4 @@
 import json
-from typing import Union
-# from typing_extensions import Annotated
-# from pydantic import Field
 from api.models import create_model_dynamically, TelemetryModel
 from urllib.parse import urlparse
 import boto3
@@ -76,14 +73,6 @@ def serialize_model(model: TelemetryModel):
     del schema['additionalProperties']
 
     return schema
-
-
-# A tuple will convert cleanly into a typing Union at runtime, and since this
-# gets generated once at import time it's safe. Suppress Pylance's complaints.
-# Future: if Python ever properly supports iterable-to-Union, use that instead.
-def get_model_union(models):
-    return Union[tuple(models)]  # type: ignore
-    # return Annotated[Union[tuple(models)], Field(discriminator='event_name')]  # type: ignore
 
 
 MODEL_STORE_LOCATION = os.environ.get("MODEL_STORE_LOCATION")

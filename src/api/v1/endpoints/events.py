@@ -1,10 +1,10 @@
 import json
 import os
-from typing import List
+from typing import List, Union
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
-from api.model_store import store, get_model_union
-from pydantic import BaseModel
+from api.model_store import store
+from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 from datetime import datetime
@@ -47,13 +47,10 @@ async def post_events(body=Body(...), response: Response = Response()):
     if not models:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')
 
-    # is there a more elegant way to validate List[Union[]]?
-    class ModelWrapper(BaseModel):
-        value: List[get_model_union(models)]
-
     try:
-        events = ModelWrapper.parse_obj({'value': body}).value
+        events = parse_obj_as(List[Union[tuple(models)]], body)
     except ValidationError as e:
+        logger.warning('Invalid data: %s', e)
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
 
     logger.debug('Parsed events', extra={'count': len(events)})
