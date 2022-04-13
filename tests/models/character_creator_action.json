@@ -1,5 +1,5 @@
 {
-  "title": "CharacterCreatorActionEvent",
+  "title": "CharacterCreatorAction",
   "properties": {
     "event_name": {
       "default": "character_creator_action",
@@ -22,7 +22,6 @@
     }
   },
   "required": [
-    "event_name",
     "server_id",
     "session_id",
     "player_id",

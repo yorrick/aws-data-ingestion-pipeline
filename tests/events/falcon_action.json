@@ -1,0 +1,15 @@
+[
+  {
+    "event_name": "falcon_action",
+    "server_id": "dBXBnSlUunfGlAqqBulrMsTCw",
+    "session_id": "uwvizDPyUOTXuxqnAMMp",
+    "player_id": "iGcQQoCVwgWCeUsVhtdKQOiCGpMWvOH",
+    "action_name": "\u00a5",
+    "action_result": "\u00fc\udb85\udf15\u0001\udad4\udc855\udbc5\udc1b\uda7a\uddc4\u0006\u0006\u0098\u00dc0\u009c3\u00e0I\ud991\udd15\u00fb\u0015%\ud86d\udd21\u00a7\u0003\u008ff\u00faJ\u00a9_\u00ec",
+    "poi_id": null,
+    "poi_name": null,
+    "currency_used": null,
+    "items_used": [],
+    "loot_gained": []
+  }
+]

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, validator
-from typing import Dict, List, Any, Literal
+from typing import Dict, List, Any, Literal, Optional
 from datetime import datetime, timezone
 from uuid import uuid4
 from copy import copy
@@ -31,16 +31,13 @@ class MetaField(BaseModel):
     description: str = Field(
         default=None
     )
-    # TODO add object and other types
-    # TODO use hypothesis to generate all types of fields
-    type: Literal['boolean', 'float', 'integer', 'string', 'timestamp', 'list']
+    type: Literal['boolean', 'float', 'number', 'integer', 'string', 'timestamp', 'array']
     default: Any
     pii: bool = False
+    # if type is array, then items_type will be used
+    items_type: Optional[Literal['boolean', 'float', 'number', 'integer', 'string', 'timestamp', 'array']]
 
 
-# TODO test list of strings
-# TODO test list of objects
-# TODO port all models from Perfomance/Ember models
 class MetaModel(BaseModel):
     title: str
     type: str = "object"
@@ -51,23 +48,26 @@ class MetaModel(BaseModel):
 
 
 # TODO once in python 3.10, use pattern matching
-def to_type(string_type):
-    if string_type == "string":
+def to_type(type_name, items_type_name=None):
+    if type_name == "string":
         return str
-    elif string_type == "integer":
+    elif type_name == "integer":
         return int
-    elif string_type == "boolean":
+    elif type_name == "boolean":
         return bool
-    elif string_type in ("float", "number"):
+    elif type_name in ("float", "number"):
         return float
-    elif string_type == "timestamp":
+    elif type_name == "timestamp":
         return datetime
+    elif type_name == "array":
+        items_type = to_type(items_type_name)
+        return list[items_type]
     else:
-        raise NotImplementedError(f'No implementation for {string_type}')
+        raise NotImplementedError(f'No implementation for {type_name}')
 
 
 def to_field_config(properties, required):
-    type_ = to_type(properties["type"])
+    type_ = to_type(properties["type"], properties.get('items_type'))
 
     if "default" in properties:
         default = properties["default"]

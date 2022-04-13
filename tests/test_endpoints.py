@@ -39,7 +39,7 @@ def test_firehose_put_fails_service_unavailable(mocker):
         'RequestResponses': [{'ErrorCode': 'ServiceUnavailableException', 'ErrorMessage': 'Slow down.'}],
         'ResponseMetadata': {'RetryAttempts': 0}
     })
-    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
             'HTTPStatusCode': 200
         }
@@ -100,7 +100,7 @@ def test_get_model_list(mocker):
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
 
-    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
             'HTTPStatusCode': 200
         }
@@ -121,15 +121,18 @@ def test_get_model_list(mocker):
             "event_name": {
                 "default": "tim_bit",
                 "type": "string",
+                "items_type": None,
                 "pii": False
             },
             "size": {
                 "type": "number",
+                "items_type": None,
                 "pii": False
             },
             "name": {
                 "description": "name of timbit",
                 "type": "string",
+                "items_type": None,
                 "pii": True
             }
         },
@@ -147,7 +150,7 @@ def test_get_model(mocker):
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
 
-    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
             'HTTPStatusCode': 200
         }
@@ -167,15 +170,18 @@ def test_get_model(mocker):
             "event_name": {
                 "default": "tim_bit",
                 "type": "string",
+                "items_type": None,
                 "pii": False
             },
             "size": {
                 "type": "number",
+                "items_type": None,
                 "pii": False
             },
             "name": {
                 "description": "name of timbit",
                 "type": "string",
+                "items_type": None,
                 "pii": True
             }
         },
@@ -194,7 +200,7 @@ def test_create_model(mocker):
     mocker.spy(store, 'save_model')
     mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
-    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
             'HTTPStatusCode': 200
         }
@@ -217,18 +223,21 @@ def test_create_model(mocker):
             "event_name": {
                 "description": None,
                 "type": "string",
+                "items_type": None,
                 "default": "tim_bit",
                 "pii": False
             },
             "size": {
                 "description": None,
                 "type": "float",
+                "items_type": None,
                 "default": None,
                 "pii": False
             },
             "name": {
                 "description": "name of timbit",
                 "type": "string",
+                "items_type": None,
                 "default": None,
                 "pii": True
             }
