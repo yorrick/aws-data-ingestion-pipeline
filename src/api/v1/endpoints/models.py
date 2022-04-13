@@ -46,9 +46,8 @@ def glue_column(name, _type):
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def register_model(model: MetaModel):
     logger.debug(model)
-    # MetaModel is only used to validate input, then we create a model from json we get
-    # FIXME save_model changes the schema but it should not
     try:
+        # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(create_model_dynamically(model.json()))
     except Exception as e:
         logger.warning('Could not save model in store %s', e)
@@ -56,11 +55,12 @@ async def register_model(model: MetaModel):
 
     try:
         # create model in glue store
-        logger.debug('Creating table in glue for model %s')
+        logger.debug('Creating table in glue for model %s', model.json())
+        # FIXME save_model changes the schema but it should not
         schema = create_model_dynamically(model.json()).schema()
         table_name = schema["properties"]["event_name"]["default"]
-        # logger.de
         response = create_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
+        logger.debug('Glue table created %s', response)
     except ClientError as e:
         if e.response['Error']['Code'] == 'AlreadyExistsException':
             # TODO logging
