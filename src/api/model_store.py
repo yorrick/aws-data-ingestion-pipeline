@@ -70,7 +70,6 @@ def serialize_model(model: TelemetryModel):
     schema["required"] = required_fields
 
     for property_values in schema['properties'].values():
-        print(property_values)
         del property_values['title']
 
     del schema['type']
