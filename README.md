@@ -173,7 +173,7 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/tim_bit.json
+http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/models/tim_bit.json
 ```
 
 This time, tim bit event capture will work (please wait for model cache to be invalidated)

@@ -10,7 +10,7 @@ import json
 client = TestClient(app)
 
 
-TIM_BIT_MODEL = json.loads(open('tests/tim_bit.json', 'r', encoding='utf-8').read())
+TIM_BIT_MODEL = json.loads(open('tests/models/tim_bit.json', 'r', encoding='utf-8').read())
 TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56}]
 
 
