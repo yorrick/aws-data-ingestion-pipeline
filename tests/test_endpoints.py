@@ -100,6 +100,12 @@ def test_get_model_list(mocker):
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
 
+    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+
     response = client.get('/v1/models/')
     assert response.status_code == 200
     assert response.json() == []
