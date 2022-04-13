@@ -106,14 +106,14 @@ def test_get_model_list(mocker):
         }
     })
 
-    response = client.get('/v1/models/')
+    response = client.get('/v1/model/')
     assert response.status_code == 200
     assert response.json() == []
 
     response = client.post('/v1/model/', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
-    response = client.get('/v1/models/')
+    response = client.get('/v1/model/')
     assert response.status_code == 200
     assert response.json() == [{
         "title": "TimBit",
@@ -138,6 +138,52 @@ def test_get_model_list(mocker):
             "name"
         ]
     }]
+
+
+def test_get_model(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+
+    mocker.patch('api.v1.endpoints.models.create_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+
+    response = client.get('/v1/model/does-not-exist')
+    assert response.status_code == 404
+
+    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    assert response.status_code == 201, response.json()
+
+    response = client.get('/v1/model/TimBit')
+    assert response.status_code == 200
+    assert response.json() == {
+        "title": "TimBit",
+        "properties": {
+            "event_name": {
+                "default": "tim_bit",
+                "type": "string",
+                "pii": False
+            },
+            "size": {
+                "type": "number",
+                "pii": False
+            },
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True
+            }
+        },
+        "required": [
+            "size",
+            "name"
+        ]
+    }
 
 
 def test_create_model(mocker):

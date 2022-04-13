@@ -6,6 +6,7 @@ from botocore.exceptions import ClientError
 import os
 from botocore.config import Config
 from api.logging_config import *
+from starlette.status import HTTP_404_NOT_FOUND
 
 
 router = APIRouter()
@@ -42,11 +43,20 @@ def glue_column(name, _type):
     return {'Name': name, 'Type': _type}
 
 
-# @router.post("/model/", status_code=201)
-@router.get("/models/", status_code=200)
+@router.get("/model/", status_code=200)
 def get_model_list():
     logger.debug('Fetching models from store')
     return [serialize_model(model) for model in store.get_models()]
+
+
+@router.get("/model/{model_title}", status_code=200)
+def get_model(model_title: str):
+    for model in store.get_models():
+        serialized_model = serialize_model(model)
+        if serialized_model['title'] == model_title:
+            return serialized_model
+
+    raise HTTPException(status_code=HTTP_404_NOT_FOUND)
 
 
 @router.post("/model/", status_code=201)
