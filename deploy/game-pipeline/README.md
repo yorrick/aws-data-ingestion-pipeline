@@ -2,7 +2,7 @@ Contains resources to deploy a version of Telemetry POC.
 
 
 
-## How to service endpoints work
+## How to make sure service endpoints work
 
 Service endpoints allow for traffic to be routed directly to AWS's services instead of going through the internet. It's more secure, and decreases egress costs.
 
