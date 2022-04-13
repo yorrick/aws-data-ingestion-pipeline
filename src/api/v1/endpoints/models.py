@@ -5,12 +5,15 @@ import boto3
 from botocore.exceptions import ClientError
 import os
 from botocore.config import Config
+from api.logging_config import *
+
 
 router = APIRouter()
 
 
 GLUE_DATABASE_NAME = os.environ.get("GLUE_DATABASE_NAME")
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
+logger = logging.getLogger('models')
 
 
 # TODO add remaining types
@@ -42,29 +45,30 @@ def glue_column(name, _type):
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def register_model(model: MetaModel):
-    print(model)
+    logger.debug(model)
     # MetaModel is only used to validate input, then we create a model from json we get
     # FIXME save_model changes the schema but it should not
     try:
         store.save_model(create_model_dynamically(model.json()))
-
-        # create model in glue store
-        schema = create_model_dynamically(model.json()).schema()
-        table_name = schema["properties"]["event_name"]["default"]
     except Exception as e:
-        print(e)
+        logger.warning('Could not save model in store %s', e)
         raise e
 
     try:
+        # create model in glue store
+        logger.debug('Creating table in glue for model %s')
+        schema = create_model_dynamically(model.json()).schema()
+        table_name = schema["properties"]["event_name"]["default"]
+        # logger.de
         response = create_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
     except ClientError as e:
         if e.response['Error']['Code'] == 'AlreadyExistsException':
             # TODO logging
-            print('AlreadyExistsException')
+            logger.warning('AlreadyExistsException')
         else:
             raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
     except Exception as e:
-        print(f'error: {e}')
+        logger.warning(f'error: {e}')
         raise e
     else:
         if not response['ResponseMetadata']['HTTPStatusCode'] == 200:

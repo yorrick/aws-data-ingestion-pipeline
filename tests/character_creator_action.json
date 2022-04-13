@@ -1,0 +1,31 @@
+{
+  "title": "CharacterCreatorActionEvent",
+  "properties": {
+    "event_name": {
+      "default": "character_creator_action",
+      "type": "string"
+    },
+    "server_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "player_id": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "initial_character_class": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_name",
+    "server_id",
+    "session_id",
+    "player_id",
+    "action"
+  ]
+}
