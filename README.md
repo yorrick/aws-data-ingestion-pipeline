@@ -140,7 +140,7 @@ k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDP
 
 ```
 uvicorn api.main:app --reload
-echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http://127.0.0.1:8000/v1/events/
+http POST http://127.0.0.1:8000/v1/events/ @tests/events/tim_bit.json
 ```
 
 
@@ -150,7 +150,7 @@ echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http
 Send data
 
 ```
-echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
 
 Watch for changes
@@ -165,7 +165,7 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -179,7 +179,7 @@ http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/models/tim_bit.jso
 This time, tim bit event capture will work (please wait for model cache to be invalidated)
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56, "name": "green tim"}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
 
 ### Monitoring
