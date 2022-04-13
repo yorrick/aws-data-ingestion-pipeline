@@ -4,36 +4,13 @@ from api.main import app
 from api.models import TelemetryModel
 from api.v1.endpoints.events import firehose_client, remove_successful_records
 from api.model_store import InMemoryModelStore
-from pydantic import BaseModel
+import json
 
 
 client = TestClient(app)
 
 
-TIM_BIT_MODEL = {
-  "title": "TimBit",
-  "type": "object",
-  "properties": {
-    "event_name": {
-      "default": "tim_bit",
-      "type": "string",
-    },
-    "size": {
-      "type": "float",
-    },
-    "name": {
-      "description": "name of timbit",
-      "pii": True,
-      "type": "string"
-    }
-  },
-  "required": [
-    "name",
-    "size"
-  ],
-  "additionalProperties": False
-}
-
+TIM_BIT_MODEL = json.loads(open('tests/tim_bit.json', 'r', encoding='utf-8').read())
 TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56}]
 
 
@@ -116,7 +93,48 @@ def test_send_events_throttled(mocker):
     assert client.post('/v1/events/', json=[event]).status_code == 429
 
 
-def test_register_model(mocker):
+def test_get_model_list(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+
+    response = client.get('/v1/models/')
+    assert response.status_code == 200
+    assert response.json() == []
+
+    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    assert response.status_code == 201, response.json()
+
+    response = client.get('/v1/models/')
+    assert response.status_code == 200
+    assert response.json() == [{
+        "title": "TimBit",
+        "properties": {
+            "event_name": {
+                "default": "tim_bit",
+                "type": "string",
+                "pii": False
+            },
+            "size": {
+                "type": "number",
+                "pii": False
+            },
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True
+            }
+        },
+        "required": [
+            "size",
+            "name"
+        ]
+    }]
+
+
+def test_create_model(mocker):
     store = InMemoryModelStore()
     mocker.patch('api.v1.endpoints.events.store', store)
     mocker.patch('api.v1.endpoints.models.store', store)

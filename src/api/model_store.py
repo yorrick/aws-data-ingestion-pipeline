@@ -35,17 +35,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         ]
 
     def save_model(self, model: TelemetryModel):
-        # remove properties from parent class
-        living_being_properties = TelemetryModel.schema()["properties"].keys()
-        schema = model.schema()
-
-        for living_being_property in living_being_properties:
-            del schema["properties"][living_being_property]
-
-        # add required properties since there's no way of passing this to a model
-        required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
-        schema["required"] = required_fields
-
+        schema = serialize_model(model)
         body = json.dumps(schema, indent=4).encode('utf-8')
         self.client.put_object(Body=body, Bucket=self.bucket, Key=f'{self.prefix}{model.__name__}.json')
 
@@ -66,6 +56,27 @@ def build_model_store(location):
         return InMemoryModelStore()
     else:
         return TelemetryModelS3ModelStore(location)
+
+
+def serialize_model(model: TelemetryModel):
+    living_being_properties = TelemetryModel.schema()["properties"].keys()
+    schema = model.schema()
+
+    for living_being_property in living_being_properties:
+        del schema["properties"][living_being_property]
+
+    # add required properties since there's no way of passing this to a model
+    required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
+    schema["required"] = required_fields
+
+    for property_values in schema['properties'].values():
+        print(property_values)
+        del property_values['title']
+
+    del schema['type']
+    del schema['additionalProperties']
+
+    return schema
 
 
 # A tuple will convert cleanly into a typing Union at runtime, and since this

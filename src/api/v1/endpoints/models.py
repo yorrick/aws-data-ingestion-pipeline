@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from api.models import MetaModel
-from api.model_store import store, create_model_dynamically
+from api.model_store import store, create_model_dynamically, serialize_model
 import boto3
 from botocore.exceptions import ClientError
 import os
@@ -42,9 +42,16 @@ def glue_column(name, _type):
     return {'Name': name, 'Type': _type}
 
 
+# @router.post("/model/", status_code=201)
+@router.get("/models/", status_code=200)
+def get_model_list():
+    logger.debug('Fetching models from store')
+    return [serialize_model(model) for model in store.get_models()]
+
+
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
-async def register_model(model: MetaModel):
+async def create_model(model: MetaModel):
     logger.debug(model)
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
