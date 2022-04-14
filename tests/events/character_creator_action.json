@@ -4,6 +4,7 @@
     "server_id": "OvZpzszpeyDiKffAdAAGIDodAOZhqupXMVgyFcWKse",
     "session_id": "UPQgDCOXesbJVHddUKdwVaaCkfP",
     "player_id": "uUNpoSzOGekFgSAvxKugjmSgPZLFgMuBQbcJKOKRdEAVgfculOPniDVUhDMEpqFDFyIgxKyQ",
-    "action": "00d1s00bfn"
+    "action": "00d1s00bfn",
+    "initial_character_class": "some-class"
   }
 ]
