@@ -1,4 +1,4 @@
-from api.models import TelemetryModel, deserialize_model, MetaModel, MetaField
+from api.models import TelemetryModel, deserialize_model, serialize_model, MetaModel, MetaField
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional

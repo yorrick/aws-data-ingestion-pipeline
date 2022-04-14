@@ -128,7 +128,4 @@ def deserialize_model(json_str):
         for field_name, properties in schema["properties"].items() if properties.get('pii', False)
     }
 
-    # TODO add default value for event_name here?
-
-    # TODO find a way to pass "required" property
     return create_model(schema['title'], __base__=TelemetryModel, __validators__=validators, **field_config)
