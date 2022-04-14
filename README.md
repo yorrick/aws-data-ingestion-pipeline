@@ -11,6 +11,12 @@ Install poetry
 brew install poetry
 ```
 
+Optionally, you can install httpie as a replacement for curl
+
+```
+brew install httpie
+```
+
 Configure poetry and install dependencies
 
 ```
@@ -181,6 +187,25 @@ This time, tim bit event capture will work (please wait for model cache to be in
 ```
 http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
+
+
+To save all models under tests/models you can do:
+
+```fish
+for model_name in tests/models/*.json
+    http POST http://localhost:8000/v1/model/ "x-api-key:$API_KEY" @$model_name
+end
+```
+
+And then send all test events under tests/events:
+
+```fish
+for event_name in tests/events/*.json
+    echo $event_name
+    http POST http://localhost:8000/v1/events/ "x-api-key:$API_KEY" @$event_name
+end
+```
+
 
 ### Monitoring
 
