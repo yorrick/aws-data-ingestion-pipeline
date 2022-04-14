@@ -92,6 +92,11 @@ def hash_string_validator(cls, string):
 
 
 def serialize_model(model: TelemetryModel) -> dict:
+    """
+    Transforms a pydantic model into a dict
+    :param model: pydantic modle
+    :return: a dict representation of that model
+    """
     living_being_properties = TelemetryModel.schema()["properties"].keys()
     schema = model.schema()
 
@@ -115,7 +120,7 @@ def deserialize_model(schema: dict) -> TelemetryModel:
     """
     Creates a Pydantic model using a json string. Useful for model deserialization, as well as dynamic model creation
     using http payloads
-    :param json_str: example { "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }
+    :param schema: example { "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }
     :return: a Pydantic model
     """
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
