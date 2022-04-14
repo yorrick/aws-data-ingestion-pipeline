@@ -30,7 +30,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
         return [
-            deserialize_model(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
+            self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8')
             for obj in objects
         ]
 
@@ -48,7 +48,7 @@ class InMemoryModelStore(ModelStore):
         return self.models
 
     def save_model(self, model: TelemetryModel):
-        self.models.append(model)
+        self.models.append(serialize_model(model))
 
 
 def build_model_store(location):
