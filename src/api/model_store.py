@@ -30,7 +30,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
         return [
-            self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8')
+            json.loads(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
             for obj in objects
         ]
 

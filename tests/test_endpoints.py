@@ -11,7 +11,7 @@ client = TestClient(app)
 
 
 TIM_BIT_MODEL = json.loads(open('tests/models/tim_bit.json', 'r', encoding='utf-8').read())
-TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56}]
+TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
 
 
 def test_no_model_registered(mocker):

@@ -17,11 +17,11 @@ def test_dynamic_schema_creation():
         teeth: Optional[int] = None
 
     # serialize Animal model definition
-    animal_json_schema = Animal.schema_json(indent=2)
+    animal_json_schema = Animal.schema()
     dynamic_model_schema = deserialize_model(animal_json_schema).schema()
 
     assert type(dynamic_model_schema) == dict
-    assert json.loads(animal_json_schema) == dynamic_model_schema
+    assert animal_json_schema == dynamic_model_schema
 
 
 def test_meta_model_definition():
@@ -89,8 +89,7 @@ def test_meta_model_definition():
 
 
 def test_dynamic_model_with_pii_hash():
-    serialized_schema = """
-    {
+    schema = {
       "title": "Person",
       "type": "object",
       "properties": {
@@ -110,18 +109,17 @@ def test_dynamic_model_with_pii_hash():
           "title": "Name",
           "description": "Person's name",
           "minLength": 1,
-          "pii": true,
+          "pii": True,
           "type": "string"
         }
       },
       "required": [
         "name"
       ],
-      "additionalProperties": false
+      "additionalProperties": False
     }    
-        """
 
-    PersonModel = deserialize_model(serialized_schema)
+    PersonModel = deserialize_model(schema)
     person = PersonModel.parse_obj({"name": "yorrick", "age": 8888})
 
     assert person.age == 8888
