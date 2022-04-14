@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
-from api.models import MetaModel
-from api.model_store import store, create_model_dynamically, serialize_model
+from api.models import MetaModel, deserialize_model, serialize_model
+from api.model_store import store
 import boto3
 from botocore.exceptions import ClientError
 import os
@@ -20,6 +20,7 @@ logger = logging.getLogger('models')
 PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
+    "float": "float",
     "number": "float",
     "integer": "int",
     "boolean": "bool",
@@ -65,7 +66,7 @@ async def save_model(model: MetaModel):
     logger.debug(model)
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(create_model_dynamically(model.json()))
+        store.save_model(deserialize_model(model.json()))
     except Exception as e:
         logger.warning('Could not save model in store %s', e)
         raise e
@@ -74,7 +75,7 @@ async def save_model(model: MetaModel):
         # create model in glue store
         logger.debug('Creating table in glue for model %s', model.json())
         # FIXME save_model changes the schema but it should not
-        schema = create_model_dynamically(model.json()).schema()
+        schema = deserialize_model(model.json()).schema()
         table_name = schema["properties"]["event_name"]["default"]
         response = create_or_update_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
         logger.debug('Glue table saved %s', response)
@@ -85,10 +86,11 @@ async def save_model(model: MetaModel):
         raise e
     else:
         if not response['ResponseMetadata']['HTTPStatusCode'] == 200:
-            # TODO logging
+            logger.error("Could not create glue table %s in database %s: %s", table_name, GLUE_DATABASE_NAME, response)
             raise HTTPException(status_code=503, detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}")
 
-    return {'model_registered': model}
+    # TODO add comment in response that points to dynamic Unreal code generation
+    return {'model_registered': serialize_model(deserialize_model(model.json()))}
 
 
 def table_exists(client, database_name, table_name):

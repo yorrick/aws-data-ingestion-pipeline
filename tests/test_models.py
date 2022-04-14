@@ -1,4 +1,4 @@
-from api.models import TelemetryModel, create_model_dynamically, MetaModel, MetaField
+from api.models import TelemetryModel, deserialize_model, MetaModel, MetaField
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional
@@ -18,7 +18,7 @@ def test_dynamic_schema_creation():
 
     # serialize Animal model definition
     animal_json_schema = Animal.schema_json(indent=2)
-    dynamic_model_schema = create_model_dynamically(animal_json_schema).schema()
+    dynamic_model_schema = deserialize_model(animal_json_schema).schema()
 
     assert type(dynamic_model_schema) == dict
     assert json.loads(animal_json_schema) == dynamic_model_schema
@@ -121,7 +121,7 @@ def test_dynamic_model_with_pii_hash():
     }    
         """
 
-    PersonModel = create_model_dynamically(serialized_schema)
+    PersonModel = deserialize_model(serialized_schema)
     person = PersonModel.parse_obj({"name": "yorrick", "age": 8888})
 
     assert person.age == 8888

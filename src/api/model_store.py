@@ -1,5 +1,5 @@
 import json
-from api.models import create_model_dynamically, TelemetryModel
+from api.models import deserialize_model, serialize_model, TelemetryModel
 from urllib.parse import urlparse
 import boto3
 import os
@@ -27,7 +27,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
         return [
-            create_model_dynamically(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
+            deserialize_model(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
             for obj in objects
         ]
 
@@ -53,26 +53,6 @@ def build_model_store(location):
         return InMemoryModelStore()
     else:
         return TelemetryModelS3ModelStore(location)
-
-
-def serialize_model(model: TelemetryModel):
-    living_being_properties = TelemetryModel.schema()["properties"].keys()
-    schema = model.schema()
-
-    for living_being_property in living_being_properties:
-        del schema["properties"][living_being_property]
-
-    # add required properties since there's no way of passing this to a model
-    required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
-    schema["required"] = required_fields
-
-    for property_values in schema['properties'].values():
-        del property_values['title']
-
-    del schema['type']
-    del schema['additionalProperties']
-
-    return schema
 
 
 MODEL_STORE_LOCATION = os.environ.get("MODEL_STORE_LOCATION")

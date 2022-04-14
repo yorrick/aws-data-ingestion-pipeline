@@ -137,8 +137,8 @@ def test_get_model_list(mocker):
             }
         },
         "required": [
+            "name",
             "size",
-            "name"
         ]
     }]
 
@@ -186,8 +186,8 @@ def test_get_model(mocker):
             }
         },
         "required": [
+            "name",
             "size",
-            "name"
         ]
     }
 
@@ -217,36 +217,29 @@ def test_create_model(mocker):
 
     TestCase().assertDictEqual(response.json()['model_registered'], {
         "title": "TimBit",
-        "type": "object",
-        "description": None,
         "properties": {
             "event_name": {
-                "description": None,
                 "type": "string",
                 "items_type": None,
                 "default": "tim_bit",
                 "pii": False
             },
             "size": {
-                "description": None,
-                "type": "float",
+                "type": "number",
                 "items_type": None,
-                "default": None,
                 "pii": False
             },
             "name": {
                 "description": "name of timbit",
                 "type": "string",
                 "items_type": None,
-                "default": None,
                 "pii": True
             }
         },
         "required": [
             "name",
             "size"
-        ],
-        "additionalProperties": False
+        ]
     })
 
     store.get_models.assert_called_once()

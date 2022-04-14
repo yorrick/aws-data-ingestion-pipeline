@@ -31,11 +31,11 @@ class MetaField(BaseModel):
     description: str = Field(
         default=None
     )
-    type: Literal['boolean', 'float', 'number', 'integer', 'string', 'timestamp', 'array']
+    type: Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']
     default: Any
     pii: bool = False
     # if type is array, then items_type will be used
-    items_type: Optional[Literal['boolean', 'float', 'number', 'integer', 'string', 'timestamp', 'array']]
+    items_type: Optional[Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']]
 
 
 class MetaModel(BaseModel):
@@ -55,7 +55,7 @@ def to_type(type_name, items_type_name=None):
         return int
     elif type_name == "boolean":
         return bool
-    elif type_name in ("float", "number"):
+    elif type_name in ("number", "float"):
         return float
     elif type_name == "timestamp":
         return datetime
@@ -91,7 +91,27 @@ def hash_string_validator(cls, string):
     return hash_string(string)
 
 
-def create_model_dynamically(json_str):
+def serialize_model(model: TelemetryModel):
+    living_being_properties = TelemetryModel.schema()["properties"].keys()
+    schema = model.schema()
+
+    for living_being_property in living_being_properties:
+        del schema["properties"][living_being_property]
+
+    # add required properties since there's no way of passing this to a model
+    required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
+    schema["required"] = sorted(required_fields)
+
+    for property_values in schema['properties'].values():
+        del property_values['title']
+
+    del schema['type']
+    del schema['additionalProperties']
+
+    return schema
+
+
+def deserialize_model(json_str):
     """
     Creates a Pydantic model using a json string. Useful for model deserialization, as well as dynamic model creation
     using http payloads
@@ -100,7 +120,6 @@ def create_model_dynamically(json_str):
     """
     schema = json.loads(json_str)
 
-    # TODO handle nested models recursively
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
                     for field_name, properties in schema["properties"].items()}
 
@@ -108,6 +127,8 @@ def create_model_dynamically(json_str):
         f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
         for field_name, properties in schema["properties"].items() if properties.get('pii', False)
     }
+
+    # TODO add default value for event_name here?
 
     # TODO find a way to pass "required" property
     return create_model(schema['title'], __base__=TelemetryModel, __validators__=validators, **field_config)

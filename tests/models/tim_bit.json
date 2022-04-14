@@ -6,7 +6,7 @@
       "type": "string"
     },
     "size": {
-      "type": "float"
+      "type": "number"
     },
     "name": {
       "description": "name of timbit",
