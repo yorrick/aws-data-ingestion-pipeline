@@ -1,10 +1,6 @@
 {
-  "title": "GameEnd",
+  "event_name": "game_end",
   "properties": {
-    "event_name": {
-      "default": "game_end",
-      "type": "string"
-    },
     "player_name": {
       "type": "string",
       "pii": true

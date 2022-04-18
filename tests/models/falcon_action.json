@@ -1,10 +1,6 @@
 {
-  "title": "FalconAction",
+  "event_name": "falcon_action",
   "properties": {
-    "event_name": {
-      "default": "falcon_action",
-      "type": "string"
-    },
     "server_id": {
       "description": "Primary key to uniquely identify server",
       "type": "string"

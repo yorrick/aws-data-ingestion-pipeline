@@ -1,10 +1,6 @@
 {
-  "title": "CharacterCreatorAction",
+  "event_name": "character_creator_action",
   "properties": {
-    "event_name": {
-      "default": "character_creator_action",
-      "type": "string"
-    },
     "server_id": {
       "type": "string"
     },
