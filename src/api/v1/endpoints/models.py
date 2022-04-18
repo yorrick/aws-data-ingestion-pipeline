@@ -63,6 +63,9 @@ def get_model(model_title: str):
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def save_model(model: MetaModel):
     logger.debug(model)
+
+    # TODO check that event_name is here
+
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(deserialize_model(model.dict()))

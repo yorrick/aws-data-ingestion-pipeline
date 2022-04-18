@@ -43,18 +43,20 @@ async def post_events(body=Body(...), response: Response = Response()):
     :return:
     """
     logger.debug('Receiving events payload')
-    # TODO models should be returned as a Map[event_name: str, dict]
-    models = [deserialize_model(m) for m in store.get_models()]
+    models = {m['properties']['event_name']['default']: deserialize_model(m) for m in store.get_models()}
 
     if not models:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')
 
     try:
         # TODO get rid of Union, and parse events manually
-        events = parse_obj_as(List[Union[tuple(models)]], body)
+        events = parse_obj_as(List[Union[tuple(models.values())]], body)
     except ValidationError as e:
         logger.warning('Invalid data: %s', e)
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
+    except Exception as e:
+        logger.error(e)
+        raise e
 
     logger.debug('Parsed events', extra={'count': len(events)})
     serialized_events = [
