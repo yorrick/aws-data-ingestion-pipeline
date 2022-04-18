@@ -106,18 +106,13 @@ def serialize_store_model(model: TelemetryModel) -> dict:
     parent_properties.discard('event_name')
     schema = model.schema()
 
+    # those need to be removed so they don't hide TelemetryModel field when Model is deserialized
     for parent_property in parent_properties:
         del schema["properties"][parent_property]
 
     # add required properties since there's no way of passing this to a model
     required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
     schema["required"] = sorted(required_fields)
-
-    for property_values in schema['properties'].values():
-        del property_values['title']
-
-    del schema['type']
-    del schema['additionalProperties']
 
     return schema
 
