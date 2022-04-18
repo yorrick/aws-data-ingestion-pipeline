@@ -118,14 +118,8 @@ def test_get_model_list(mocker):
     response = client.get('/v1/model/')
     assert response.status_code == 200
     assert response.json() == [{
-        "title": "TimBit",
+        "event_name": "tim_bit",
         "properties": {
-            "event_name": {
-                "default": "tim_bit",
-                "type": "string",
-                "items_type": None,
-                "pii": False
-            },
             "size": {
                 "type": "number",
                 "items_type": None,
@@ -164,17 +158,11 @@ def test_get_model(mocker):
     response = client.post('/v1/model/', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
-    response = client.get('/v1/model/TimBit')
+    response = client.get('/v1/model/tim_bit')
     assert response.status_code == 200
     assert response.json() == {
-        "title": "TimBit",
+        "event_name": "tim_bit",
         "properties": {
-            "event_name": {
-                "default": "tim_bit",
-                "type": "string",
-                "items_type": None,
-                "pii": False
-            },
             "size": {
                 "type": "number",
                 "items_type": None,
@@ -218,14 +206,8 @@ def test_create_model(mocker):
     assert response.status_code == 201, response.json()
 
     TestCase().assertDictEqual(response.json()['model_registered'], {
-        "title": "TimBit",
+        "event_name": "tim_bit",
         "properties": {
-            "event_name": {
-                "type": "string",
-                "items_type": None,
-                "default": "tim_bit",
-                "pii": False
-            },
             "size": {
                 "type": "number",
                 "items_type": None,

@@ -1,10 +1,6 @@
 {
-  "title": "TimBit",
+  "event_name": "tim_bit",
   "properties": {
-    "event_name": {
-      "default": "tim_bit",
-      "type": "string"
-    },
     "size": {
       "type": "number"
     },

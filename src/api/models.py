@@ -44,7 +44,7 @@ class MetaField(BaseModel):
 
 
 class MetaModel(BaseModel):
-    title: str
+    event_name: str
     type: str = "object"
     description: str = None
     properties: Dict[str, MetaField]
@@ -96,10 +96,10 @@ def hash_string_validator(cls, string):
     return hash_string(string)
 
 
-def serialize_model(model: TelemetryModel) -> dict:
+def serialize_store_model(model: TelemetryModel) -> dict:
     """
     Transforms a pydantic model into a dict
-    :param model: pydantic modle
+    :param model: pydantic model
     :return: a dict representation of that model
     """
     parent_properties = set(TelemetryModel.schema()["properties"].keys())
@@ -122,13 +122,57 @@ def serialize_model(model: TelemetryModel) -> dict:
     return schema
 
 
-def deserialize_model(schema: dict) -> TelemetryModel:
+def serialize_api_model(model: TelemetryModel) -> dict:
     """
-    Creates a Pydantic model using a json string. Useful for model deserialization, as well as dynamic model creation
-    using http payloads
-    :param schema: example { "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }
+    Transforms a pydantic model into a dict
+    :param model: pydantic model
+    :return: a dict representation of that model
+    """
+    parent_properties = set(TelemetryModel.schema()["properties"].keys())
+    schema = model.schema()
+
+    for parent_property in parent_properties:
+        del schema["properties"][parent_property]
+
+    # add required properties since there's no way of passing this to a model
+    required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
+    schema["required"] = sorted(required_fields)
+
+    for property_values in schema['properties'].values():
+        del property_values['title']
+
+    del schema['type']
+    del schema['additionalProperties']
+
+    schema['event_name'] = schema.pop('title')
+
+    return schema
+
+
+def deserialize_api_model(schema: dict) -> TelemetryModel:
+    """
+    Creates a Pydantic model using a json string payload
+    :param schema
     :return: a Pydantic model
     """
+    event_name = schema['event_name']
+    schema['properties']['event_name'] = {
+        'type': 'string',
+        'default': event_name
+    }
+    return _deserialize_model(schema, event_name)
+
+
+def deserialize_store_model(schema: dict) -> TelemetryModel:
+    """
+    Creates a Pydantic model using a json string from model store
+    :param schema
+    :return: a Pydantic model
+    """
+    return _deserialize_model(schema, schema['title'])
+
+
+def _deserialize_model(schema: dict, event_name: str) -> TelemetryModel:
     field_config = {field_name: to_field_config(properties, field_name in schema["required"])
                     for field_name, properties in schema["properties"].items()}
 
@@ -137,4 +181,4 @@ def deserialize_model(schema: dict) -> TelemetryModel:
         for field_name, properties in schema["properties"].items() if properties.get('pii', False)
     }
 
-    return create_model(schema['title'], __base__=TelemetryModel, __validators__=validators, **field_config)
+    return create_model(event_name, __base__=TelemetryModel, __validators__=validators, **field_config)

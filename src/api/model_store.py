@@ -1,5 +1,5 @@
 import json
-from api.models import serialize_model, TelemetryModel
+from api.models import serialize_store_model, TelemetryModel
 from typing import Dict, List
 from urllib.parse import urlparse
 import boto3
@@ -36,7 +36,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         ]
 
     def save_model(self, model: TelemetryModel):
-        schema = serialize_model(model)
+        schema = serialize_store_model(model)
         body = json.dumps(schema, indent=4).encode('utf-8')
         self.client.put_object(Body=body, Bucket=self.bucket, Key=f'{self.prefix}{model.__name__}.json')
 
@@ -49,7 +49,7 @@ class InMemoryModelStore(ModelStore):
         return self.models
 
     def save_model(self, model: TelemetryModel):
-        self.models.append(serialize_model(model))
+        self.models.append(serialize_store_model(model))
 
 
 def build_model_store(location):

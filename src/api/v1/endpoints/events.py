@@ -4,7 +4,7 @@ from typing import List, Union
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
-from api.models import deserialize_model
+from api.models import deserialize_store_model
 from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
@@ -43,7 +43,7 @@ async def post_events(body=Body(...), response: Response = Response()):
     :return:
     """
     logger.debug('Receiving events payload')
-    models = {m['properties']['event_name']['default']: deserialize_model(m) for m in store.get_models()}
+    models = {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
 
     if not models:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')

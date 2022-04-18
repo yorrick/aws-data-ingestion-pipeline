@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from api.models import MetaModel, deserialize_model, serialize_model
+from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model
 from api.model_store import store
 import boto3
 from botocore.exceptions import ClientError
@@ -47,14 +47,14 @@ def glue_column(name, _type):
 @router.get("/model/", status_code=200)
 def get_model_list():
     logger.debug('Fetching models from store')
-    return store.get_models()
+    return [serialize_api_model(deserialize_store_model(m)) for m in store.get_models()]
 
 
 @router.get("/model/{model_title}", status_code=200)
 def get_model(model_title: str):
     for model in store.get_models():
         if model['title'] == model_title:
-            return model
+            return serialize_api_model(deserialize_store_model(model))
 
     raise HTTPException(status_code=HTTP_404_NOT_FOUND)
 
@@ -66,7 +66,7 @@ async def save_model(model: MetaModel):
 
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(deserialize_model(model.dict()))
+        store.save_model(deserialize_api_model(model.dict()))
     except Exception as e:
         logger.warning('Could not save model in store %s', e)
         raise e
@@ -75,7 +75,7 @@ async def save_model(model: MetaModel):
         # create model in glue store
         logger.debug('Creating table in glue for model %s', model.dict())
         # FIXME save_model changes the schema but it should not
-        schema = deserialize_model(model.dict()).schema()
+        schema = deserialize_api_model(model.dict()).schema()
         table_name = schema["properties"]["event_name"]["default"]
         response = create_or_update_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
         logger.debug('Glue table saved %s', response)
@@ -90,7 +90,7 @@ async def save_model(model: MetaModel):
             raise HTTPException(status_code=503, detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}")
 
     # TODO add comment in response that points to dynamic Unreal code generation
-    return {'model_registered': serialize_model(deserialize_model(model.dict()))}
+    return {'model_registered': serialize_api_model(deserialize_api_model(model.dict()))}
 
 
 def table_exists(client, database_name, table_name):

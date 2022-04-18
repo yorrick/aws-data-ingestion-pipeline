@@ -1,4 +1,4 @@
-from api.models import TelemetryModel, deserialize_model, serialize_model, MetaModel, MetaField
+from api.models import TelemetryModel, deserialize_api_model, deserialize_store_model, MetaModel, MetaField
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional
@@ -18,7 +18,7 @@ def test_dynamic_schema_creation():
 
     # serialize Animal model definition
     animal_json_schema = Animal.schema()
-    dynamic_model_schema = deserialize_model(animal_json_schema).schema()
+    dynamic_model_schema = deserialize_store_model(animal_json_schema).schema()
 
     assert type(dynamic_model_schema) == dict
     assert animal_json_schema == dynamic_model_schema
@@ -27,17 +27,8 @@ def test_dynamic_schema_creation():
 def test_meta_model_definition():
     serialized_schema = """
 {
-  "title": "Person",
-  "type": "object",
+  "event_name": "person",
   "properties": {
-    "event_name": {
-      "title": "Event Name",
-      "default": "person",
-      "enum": [
-        "person"
-      ],
-      "type": "string"
-    },
     "age": {
       "title": "Age",
       "type": "integer"
@@ -45,37 +36,29 @@ def test_meta_model_definition():
     "name": {
       "title": "Name",
       "description": "Person's name",
-      "minLength": 1,
       "pii": true,
       "type": "string"
     }
   },
   "required": [
     "name"
-  ],
-  "additionalProperties": false
+  ]
 }    
     """
 
     obj = MetaModel.parse_obj(json.loads(serialized_schema))
 
     assert obj == MetaModel(
-        title='Person',
-        type='object',
+        event_name='person',
         properties={
-            'event_name': MetaField(
-                title='Event Name',
-                description=None,
-                type='string',
-                default='person',
-                pii=False
-            ), 'age': MetaField(
+            'age': MetaField(
                 title='Age',
                 description=None,
                 type='integer',
                 default=None,
                 pii=False
-            ), 'name': MetaField(
+            ),
+            'name': MetaField(
                 title='Name',
                 description="Person's name",
                 type='string',
@@ -83,15 +66,13 @@ def test_meta_model_definition():
                 pii=True
             )
         },
-        required=['name'],
-        additionalProperties=False
+        required=['name']
     )
 
 
 def test_dynamic_model_with_pii_hash():
     schema = {
-      "title": "Person",
-      "type": "object",
+      "event_name": "person",
       "properties": {
         "event_name": {
           "title": "Event Name",
@@ -115,11 +96,10 @@ def test_dynamic_model_with_pii_hash():
       },
       "required": [
         "name"
-      ],
-      "additionalProperties": False
+      ]
     }    
 
-    PersonModel = deserialize_model(schema)
+    PersonModel = deserialize_api_model(schema)
     person = PersonModel.parse_obj({"name": "yorrick", "age": 8888})
 
     assert person.age == 8888
