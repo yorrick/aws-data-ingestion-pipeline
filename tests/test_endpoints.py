@@ -61,6 +61,7 @@ def test_send_events(mocker):
     store = InMemoryModelStore()
 
     class User(TelemetryModel):
+        event_name = 'user'
         id: int
         name = 'Jane Doe'
 
@@ -78,6 +79,7 @@ def test_send_events_throttled(mocker):
     store = InMemoryModelStore()
 
     class User(TelemetryModel):
+        event_name = 'user'
         id: int
         name = 'Jane Doe'
 

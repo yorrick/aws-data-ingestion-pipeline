@@ -1,5 +1,6 @@
 import json
-from api.models import deserialize_model, serialize_model, TelemetryModel
+from api.models import serialize_model, TelemetryModel
+from typing import Dict, List
 from urllib.parse import urlparse
 import boto3
 import os
@@ -10,10 +11,10 @@ S3_MODEL_STORE_TTL = int(os.environ.get('S3_MODEL_STORE_TTL', '60'))
 
 
 class ModelStore():
-    def save_model(self, model: TelemetryModel):
+    def save_model(self, model: TelemetryModel) -> None:
         raise NotImplementedError()
 
-    def get_models(self):
+    def get_models(self) -> List[Dict]:
         raise NotImplementedError()
 
 
@@ -26,7 +27,7 @@ class TelemetryModelS3ModelStore(ModelStore):
         self.get_models()
 
     @cached(cache=TTLCache(maxsize=10, ttl=S3_MODEL_STORE_TTL))
-    def get_models(self):
+    def get_models(self) -> List[Dict]:
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 
         return [
@@ -44,7 +45,7 @@ class InMemoryModelStore(ModelStore):
     def __init__(self):
         self.models = []
 
-    def get_models(self):
+    def get_models(self) -> List[Dict]:
         return self.models
 
     def save_model(self, model: TelemetryModel):

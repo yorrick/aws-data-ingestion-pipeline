@@ -22,6 +22,11 @@ class TelemetryModel(BaseModel):
         default_factory=uuid4
     )
 
+    event_name: str = Field(
+        ...,
+        description='type of event, used as discriminator'
+    )
+
     class Config:
         extra = 'forbid'
         allow_mutation = False
@@ -97,11 +102,12 @@ def serialize_model(model: TelemetryModel) -> dict:
     :param model: pydantic modle
     :return: a dict representation of that model
     """
-    living_being_properties = TelemetryModel.schema()["properties"].keys()
+    parent_properties = set(TelemetryModel.schema()["properties"].keys())
+    parent_properties.discard('event_name')
     schema = model.schema()
 
-    for living_being_property in living_being_properties:
-        del schema["properties"][living_being_property]
+    for parent_property in parent_properties:
+        del schema["properties"][parent_property]
 
     # add required properties since there's no way of passing this to a model
     required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
