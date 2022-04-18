@@ -75,6 +75,64 @@ def test_send_events(mocker):
     assert client.post('/v1/events/', json=[{"id": 1, "name": "a name"}]).status_code == 201
 
 
+def test_send_events_validation_error(mocker):
+    store = InMemoryModelStore()
+
+    class Person(TelemetryModel):
+        event_name = 'person'
+        id: int
+        name: str
+
+    class Animal(TelemetryModel):
+        event_name = 'animal'
+        id: int
+        name: str
+
+    store.save_model(Person)
+    store.save_model(Animal)
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
+
+    # event_name is mandatory
+    response = client.post('/v1/events/', json={"id": 1, "name": "a name"})
+    assert response.status_code == 422
+    assert response.json() == {'detail': 'Events should be a list'}
+
+    response = client.post('/v1/events/', json=[{"id": 1, "name": "a name"}])
+    assert response.status_code == 422
+    assert response.json() == {'detail': 'event_name is mandatory'}
+
+    response = client.post('/v1/events/', json=[{"event_name": "animal", "id": 1, "unknown_field": "a name"}])
+    assert response.status_code == 422
+    assert response.json() == {'detail': [
+        {
+            'loc': ['__root__', 'name'],
+            'msg': 'field required',
+            'type': 'value_error.missing'
+        }, {
+            'loc': ['__root__', 'unknown_field'],
+            'msg': 'extra fields not permitted',
+            'type': 'value_error.extra'
+        }
+    ]}
+
+    response = client.post('/v1/events/', json=[
+        {"event_name": "person", "id": 1},
+        {"event_name": "animal", "id": 1, "unknown_field": "a name"},
+    ])
+    assert response.status_code == 422
+    assert response.json() == {'detail': [
+        {
+            'loc': ['__root__', 'name'],
+            'msg': 'field required',
+            'type': 'value_error.missing'
+        }
+    ]}
+
+
 def test_send_events_throttled(mocker):
     store = InMemoryModelStore()
 

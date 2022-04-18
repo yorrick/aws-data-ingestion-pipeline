@@ -49,8 +49,20 @@ async def post_events(body=Body(...), response: Response = Response()):
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')
 
     try:
-        # TODO get rid of Union, and parse events manually
-        events = parse_obj_as(List[Union[tuple(models.values())]], body)
+        events = []
+
+        if not isinstance(body, list):
+            raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='Events should be a list')
+
+        for event in body:
+            event_name = event.get('event_name')
+            if event_name is None:
+                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='event_name is mandatory')
+
+            if event_name not in models:
+                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=f'Unknown event_name {event_name}')
+
+            events.append(parse_obj_as(models[event_name], event))
     except ValidationError as e:
         logger.warning('Invalid data: %s', e)
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
