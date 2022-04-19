@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, Body
-from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model
+from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model, ARRAY_TYPE_RE
 from api.model_store import store
 from pydantic import parse_obj_as
 import boto3
 from botocore.exceptions import ClientError
 import os
+import re
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
@@ -119,7 +120,7 @@ def to_glue_columns(pydantic_schema):
         column_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]]
 
         if column_type == "array":
-            items_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["items_type"]]
+            items_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["items"]["type"]]
             column_type = f'{column_type}<{items_type}>'
 
         columns.append(glue_column(field_name, column_type))

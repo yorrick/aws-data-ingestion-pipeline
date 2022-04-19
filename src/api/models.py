@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from copy import deepcopy, copy
 from pydantic import create_model
-import json
+import re
 import hashlib
 
 
@@ -40,11 +40,9 @@ class MetaField(BaseModel):
     description: str = Field(
         default=None
     )
-    type: Literal[SIMPLE_TYPES + ('array', )]
+    type: Literal[SIMPLE_TYPES + tuple(f'array<{simple_type}>' for simple_type in SIMPLE_TYPES)]
     default: Any
     pii: bool = False
-    # if type is array, then items_type will be used
-    items_type: Optional[Literal[SIMPLE_TYPES]]
 
 
 class MetaModel(BaseModel):
@@ -95,6 +93,14 @@ def deserialize_api_model(schema: dict) -> TelemetryModel:
         'type': 'string',
         'default': event_name
     }
+
+    # handle array types
+    for field_name, props in schema['properties'].items():
+        if match := re.search(ARRAY_TYPE_RE, props['type']):
+            items_type = match.group(1)
+            props['type'] = 'array'
+            props['items'] = {'type': items_type}
+
     return _deserialize_model(schema, event_name)
 
 
@@ -137,6 +143,9 @@ def _deserialize_model(schema: dict, event_name: str) -> TelemetryModel:
     return create_model(event_name, __base__=TelemetryModel, __validators__=validators, **field_config)
 
 
+ARRAY_TYPE_RE = re.compile(r'array<(.+)>')
+
+
 # TODO once in python 3.10, use pattern matching
 def to_type(type_name, items_type_name=None):
     if type_name == "string":
@@ -157,7 +166,7 @@ def to_type(type_name, items_type_name=None):
 
 
 def to_field_config(properties, required):
-    type_ = to_type(properties["type"], properties.get('items_type'))
+    type_ = to_type(properties["type"], properties.get('items', {}).get('type'))
 
     if "default" in properties:
         default = properties["default"]

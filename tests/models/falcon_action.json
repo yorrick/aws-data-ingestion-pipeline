@@ -37,14 +37,12 @@
     "items_used": {
       "description": "Items used during action",
       "default": [],
-      "type": "array",
-      "items_type": "integer"
+      "type": "array<integer>"
     },
     "loot_gained": {
       "description": "Items dropped by POI",
       "default": [],
-      "type": "array",
-      "items_type": "string"
+      "type": "array<string>"
     }
   },
   "required": [

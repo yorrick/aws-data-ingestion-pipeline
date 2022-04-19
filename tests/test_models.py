@@ -181,6 +181,43 @@ def test_optional_fields_and_store_serialization():
         DynamicTestModel.parse_obj({'event_name': 'test_model'})
 
 
+# def test_deserialize_store_model_with_lists():
+#     store_model = {
+#       "title": "falcon_action",
+#       "type": "object",
+#       "properties": {
+#         "event_name": {
+#           "title": "Event Name",
+#           "default": "falcon_action",
+#           "type": "string"
+#         },
+#         "items_used": {
+#           "title": "Items Used",
+#           "description": "Items used during action",
+#           "default": [],
+#           "type": "array",
+#           "items": {
+#             "type": "integer"
+#           }
+#         },
+#         "loot_gained": {
+#           "title": "Loot Gained",
+#           "description": "Items dropped by POI",
+#           "default": [],
+#           "type": "array",
+#           "items": {
+#             "type": "string"
+#           }
+#         }
+#       },
+#       "required": [],
+#       "additionalProperties": False
+#     }
+#
+#     PydanticModel = deserialize_store_model(store_model)
+#     assert PydanticModel.schema() == {}
+
+
 # def test_optional_fields_in_static_model():
 #     class TestModel(BaseModel):
 #         optional_field_with_none_default: str = None

@@ -15,6 +15,9 @@
     },
     "initial_character_class": {
       "type": "string"
+    },
+    "character_settings": {
+      "type": "map<string,string>"
     }
   },
   "required": [
