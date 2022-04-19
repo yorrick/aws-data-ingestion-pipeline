@@ -7,7 +7,6 @@ import os
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
-from copy import copy
 
 
 router = APIRouter()

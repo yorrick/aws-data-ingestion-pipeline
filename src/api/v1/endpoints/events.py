@@ -1,6 +1,5 @@
 import json
 import os
-from typing import List, Union
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
