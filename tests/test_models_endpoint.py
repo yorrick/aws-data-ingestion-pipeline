@@ -49,11 +49,23 @@ def test_get_model_list(mocker):
                 "type": "string",
                 "items_type": None,
                 "pii": True
+            },
+            'optional_field_with_default': {
+                'default': 'default-value',
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
+            },
+            'optional_field_with_null_default': {
+                'default': None,
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
             }
         },
         "required": [
-            "name",
             "size",
+            "name",
         ]
     }]
 
@@ -92,11 +104,23 @@ def test_get_model(mocker):
                 "type": "string",
                 "items_type": None,
                 "pii": True
-            }
+            },
+            'optional_field_with_default': {
+                'default': 'default-value',
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
+            },
+            'optional_field_with_null_default': {
+                'default': None,
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
+            },
         },
         "required": [
-            "name",
             "size",
+            "name",
         ]
     }
 
@@ -131,11 +155,23 @@ def test_create_model(mocker):
                 "type": "string",
                 "items_type": None,
                 "pii": True
+            },
+            'optional_field_with_default': {
+                'default': 'default-value',
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
+            },
+            'optional_field_with_null_default': {
+                'default': None,
+                'items_type': None,
+                'pii': False,
+                'type': 'string'
             }
         },
         "required": [
+            "size",
             "name",
-            "size"
         ]
     })
 

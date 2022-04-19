@@ -65,9 +65,10 @@ def serialize_api_model(model: TelemetryModel) -> dict:
     for parent_property in parent_properties:
         del schema["properties"][parent_property]
 
-    # add required properties since there's no way of passing this to a model
-    required_fields = [field_name for field_name, props in schema["properties"].items() if 'default' not in props]
-    schema["required"] = sorted(required_fields)
+    # materialize default null values for optional fields
+    for field_name, props in schema["properties"].items():
+        if field_name not in schema["required"] and "default" not in props:
+            props["default"] = None
 
     for property_values in schema['properties'].values():
         del property_values['title']

@@ -8,6 +8,14 @@
       "description": "name of timbit",
       "pii": true,
       "type": "string"
+    },
+    "optional_field_with_null_default": {
+      "type": "string",
+      "default": null
+    },
+    "optional_field_with_default": {
+      "type": "string",
+      "default": "default-value"
     }
   },
   "required": [
