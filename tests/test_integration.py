@@ -37,8 +37,6 @@ def test_create_model(mocker):
     response = client.post('/v1/model/', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
-    print(response.json()['model_registered'])
-
     TestCase().assertDictEqual(response.json()['model_registered'], {
         "event_name": "tim_bit",
         "properties": {
