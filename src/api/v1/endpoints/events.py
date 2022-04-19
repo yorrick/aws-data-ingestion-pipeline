@@ -91,7 +91,9 @@ async def post_events(body=Body(...), response: Response = Response()):
     if len(failed_records) > 0:
         logger.warning("Could not push events to Firehose", extra={
             "failures": len(failed_records),
-            "total": len(events)
+            "total": len(events),
+            "boto_retry_attempts": boto_retry_attempts,
+            "retry_attempts": retry_attempts,
         })
         response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
         return {
@@ -149,7 +151,7 @@ def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
     try:
         _put_record_batch()
     except RetryError as e:
-        # TODO log error?
+        logger.info('_put_record_batch retry error %s', e)
         pass
     finally:
         return current_records, retries['boto_retry_attempts'], retries['retry_attempts']
