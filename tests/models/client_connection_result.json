@@ -62,7 +62,6 @@
         }
     },
     "required": [
-        "event_name",
         "server_id",
         "session_id",
         "player_id",

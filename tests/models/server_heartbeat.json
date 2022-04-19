@@ -1,0 +1,18 @@
+{
+    "event_name": "server_heartbeat",
+    "description": "Event sent by a server every minute",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "players_on_server": {
+            "description": "Count of Distinct Player_IDs connected to the server at the time of the API call. Use raw int number >= 0",
+            "default": 0,
+            "type": "integer"
+        }
+    },
+    "required": [
+        "server_id"
+    ]
+}

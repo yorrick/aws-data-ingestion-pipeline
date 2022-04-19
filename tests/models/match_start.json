@@ -1,0 +1,30 @@
+{
+    "event_name": "match_start",
+    "description": "Event sent at the start of a match (one per player)",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "match_id": {
+            "description": "Unique identifier for the match",
+            "type": "string"
+        }
+    },
+    "required": [
+        "server_id",
+        "session_id",
+        "player_id",
+        "match_id",
+        "team_data",
+        "match_settings"
+    ]
+}

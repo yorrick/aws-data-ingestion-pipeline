@@ -1,0 +1,45 @@
+{
+    "event_name": "inventory_action",
+    "description": "Parent model for all events sent by servers",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "transaction_id": {
+            "description": "Unique identifier for the transaction (defaults to a uuid)",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player (defaults to a uuid)",
+            "type": "string"
+        },
+        "item_id": {
+            "description": "The unique ID for the item",
+            "type": "string"
+        },
+        "action": {
+            "description": "Indicates whether the item was purchased, found, sold, consumed, etc",
+            "type": "string"
+        },
+        "item_cost": {
+            "description": "The purchase or sell price of the item",
+            "type": "number"
+        },
+        "item_category": {
+            "description": "Tracks the heirarchy or category the item belongs to",
+            "type": "string"
+        },
+        "item_name": {
+            "description": "Player-facing name for the item",
+            "type": "string"
+        }
+    },
+    "required": [
+        "server_id",
+        "player_id",
+        "item_id",
+        "action",
+        "item_cost"
+    ]
+}

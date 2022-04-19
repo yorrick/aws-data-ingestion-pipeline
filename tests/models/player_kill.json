@@ -1,0 +1,58 @@
+{
+    "event_name": "player_kill",
+    "description": "Parent model for all session events",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "match_id": {
+            "description": "Unique identifier for the match (optional for this event)",
+            "type": "string"
+        },
+        "killer_type": {
+            "description": "Identifies what did the killing (player, npc, environment, etc)",
+            "type": "string"
+        },
+        "killer_id": {
+            "description": "Unique identifier of the killer",
+            "type": "string"
+        },
+        "victim_type": {
+            "description": "Identifies what was killed (player, npc, etc)",
+            "type": "string"
+        },
+        "victim_id": {
+            "description": "Unique identifier of the victim",
+            "type": "string"
+        },
+        "cause_of_death": {
+            "description": "What sort of thing killed the victim (weapon, ability, lava, etc)",
+            "type": "string"
+        },
+        "ability_used": {
+            "description": "ID of the ability used to kill the victim",
+            "type": "string"
+        },
+        "item_used": {
+            "description": "ID of the item used to kill the victim",
+            "type": "string"
+        }
+    },
+    "required": [
+        "server_id",
+        "session_id",
+        "player_id",
+        "killer_type",
+        "victim_type",
+        "cause_of_death"
+    ]
+}

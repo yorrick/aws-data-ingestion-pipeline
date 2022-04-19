@@ -1,0 +1,32 @@
+{
+    "event_name": "player_interaction",
+    "description": "Parent model for all session events",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "action": {
+            "description": "The action taken (e.g. open_menu, change_setting)",
+            "type": "string"
+        },
+        "id_interacted": {
+            "description": "String identifying what asset, menu, player, etc was interacted with",
+            "type": "string"
+        }
+    },
+    "required": [
+        "server_id",
+        "session_id",
+        "player_id",
+        "action"
+    ]
+}

@@ -1,0 +1,36 @@
+{
+    "event_name": "session_start",
+    "description": "Parent model for all session events",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "character_id": {
+            "description": "Unique identifier for the player's character",
+            "type": "string"
+        },
+        "platform": {
+            "description": "String identifying the platform played on",
+            "type": "string"
+        },
+        "game_version": {
+            "description": "Whatever you want: tag, build number, environment name, etc",
+            "type": "string"
+        }
+    },
+    "required": [
+        "server_id",
+        "session_id",
+        "player_id",
+        "platform"
+    ]
+}
