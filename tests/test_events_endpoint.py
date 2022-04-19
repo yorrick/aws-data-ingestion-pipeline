@@ -103,6 +103,16 @@ def test_send_events_validation_error(mocker):
     mocker.spy(store, 'save_model')
     mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
+    # invalid json
+    response = client.post('/v1/events/', data='{not json')
+    assert response.status_code == 422
+    assert response.json()['detail'][0]['type'] == 'value_error.jsondecode'
+
+    # json string (not a list)
+    response = client.post('/v1/events/', data='"not json"')
+    assert response.status_code == 422
+    assert response.json() == {'detail': 'Events should be a list'}
+
     # event_name is mandatory
     response = client.post('/v1/events/', json={"id": 1, "name": "a name"})
     assert response.status_code == 422
