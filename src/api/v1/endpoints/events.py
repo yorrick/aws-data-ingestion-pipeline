@@ -23,7 +23,7 @@ router = APIRouter()
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 REGION = os.environ.get("REGION")
 logger = logging.getLogger('events')
-MODELS_TTL = int(os.environ.get('MODELS_TTL', '0'))
+MODELS_TTL_IN_SECONDS = int(os.environ.get('MODELS_TTL_IN_SECONDS', '0'))
 
 
 config = Config(
@@ -36,7 +36,7 @@ config = Config(
 firehose_client = boto3.client('firehose', config=config)
 
 
-@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL))
+@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models():
     return {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
 
