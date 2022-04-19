@@ -1,8 +1,6 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
-from api.models import TelemetryModel
-from api.v1.endpoints.events import firehose_client, remove_successful_records
 from api.model_store import InMemoryModelStore
 import json
 
@@ -117,7 +115,7 @@ def test_create_model(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([], 0, 0, 0))
 
     mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {

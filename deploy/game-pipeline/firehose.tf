@@ -1,3 +1,6 @@
+
+
+
 resource "aws_iam_role" "telemetry_poc_firehose_role" {
   name = "${terraform.workspace}-telemetry_poc_firehose_role"
 
@@ -73,6 +76,19 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
       "Resource": [
         "*"
       ]
+    },
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Action": [
+        "kinesis:DescribeStreamSummary",
+        "kinesis:DescribeStream",
+        "kinesis:GetShardIterator",
+        "kinesis:GetRecords"
+      ],
+      "Resource": [
+        "${aws_kinesis_stream.telemetry_poc.arn}"
+      ]
     }
   ]
 }
@@ -94,13 +110,34 @@ resource "aws_cloudwatch_log_stream" "telemetry_poc" {
   log_group_name = aws_cloudwatch_log_group.telemetry_poc.name
 }
 
+resource "aws_kinesis_stream" "telemetry_poc" {
+  name             = "${terraform.workspace}-telemetry_poc"
+#  shard_count      = 10
+  retention_period = 24
+  encryption_type  = "KMS"
+  kms_key_id       = "alias/aws/kinesis"
+
+  shard_level_metrics = [
+    "IncomingBytes",
+    "OutgoingBytes",
+  ]
+
+  stream_mode_details {
+    stream_mode = "ON_DEMAND"
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
   name        = "${terraform.workspace}-telemetry_poc"
   destination = "extended_s3"
 
-  server_side_encryption {
-    enabled = true
-    key_type = "AWS_OWNED_CMK"
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.telemetry_poc.arn
+    role_arn = aws_iam_role.telemetry_poc_firehose_role.arn
   }
 
   extended_s3_configuration {

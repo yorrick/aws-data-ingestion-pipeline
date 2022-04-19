@@ -20,11 +20,11 @@ from cachetools import cached, TTLCache
 router = APIRouter()
 
 
-FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
+KINESIS_STREAM_NAME = os.environ.get("KINESIS_STREAM_NAME")
 REGION = os.environ.get("REGION")
 logger = logging.getLogger('events')
 MODELS_TTL_IN_SECONDS = int(os.environ.get('MODELS_TTL_IN_SECONDS', '0'))
-FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS = int(os.environ.get('FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS', '0'))
+KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(os.environ.get('KINESIS_RETRIES_STOP_AFTER_IN_SECONDS', '0'))
 
 
 config = Config(
@@ -34,7 +34,7 @@ config = Config(
         'mode': 'standard'
     }
 )
-firehose_client = boto3.client('firehose', config=config)
+kinesis_client = boto3.client('kinesis', config=config)
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
@@ -79,13 +79,16 @@ async def post_events(body=Body(...), response: Response = Response()):
 
     logger.debug('Parsed events', extra={'count': len(events)})
     serialized_events = [
-        {'Data': f'{json.dumps(event)}\n'.encode("utf-8")}
+        {
+            'Data': f'{json.dumps(event)}\n'.encode("utf-8"),
+            'PartitionKey': str(event['event_id'])
+        }
         for event in map(append_timestamp_value, events)
     ]
 
     # TODO use XRay
     failed_records, boto_retry_attempts, retry_attempts, total_put_time_in_seconds = \
-        retry_put_record_batch(firehose_client, serialized_events)
+        retry_put_records(kinesis_client, serialized_events)
 
     if len(failed_records) > 0:
         logger.warning("Could not push events to Firehose", extra={
@@ -127,32 +130,37 @@ def append_timestamp_value(event):
     return event_dict
 
 
-def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
+def retry_put_records(kinesis_client, records_to_send: list[dict]):
     current_records = copy(records_to_send)
     retries = {'boto_retry_attempts': 0, 'retry_attempts': 0}
 
     @retry(
         wait=wait_random_exponential(multiplier=1),
         retry=retry_if_result(lambda records: len(records) > 0),
-        stop=stop_after_delay(FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS)
+        stop=stop_after_delay(KINESIS_RETRIES_STOP_AFTER_IN_SECONDS)
     )
-    def _put_record_batch():
-        firehose_response = firehose_client.put_record_batch(
-            DeliveryStreamName=FIREHOSE_STREAM_NAME,
+    def _put_records():
+        kinesis_response = kinesis_client.put_records(
+            StreamName=KINESIS_STREAM_NAME,
             Records=current_records
         )
 
-        retries['boto_retry_attempts'] += firehose_response['ResponseMetadata']['RetryAttempts']
+        logger.debug('kinesis_response %s', kinesis_response)
+
+        retries['boto_retry_attempts'] += kinesis_response['ResponseMetadata']['RetryAttempts']
         retries['retry_attempts'] += 1
 
-        remove_successful_records(current_records, firehose_response['RequestResponses'])
+        remove_successful_records(current_records, kinesis_response['Records'])
         return current_records
 
     try:
         start = default_timer()
-        _put_record_batch()
+        _put_records()
     except RetryError as e:
-        logger.info('_put_record_batch retry error %s', e)
+        logger.info('_put_records retry error %s', e)
+    except Exception as e:
+        logger.error(e)
+        raise e
     finally:
         end = default_timer()
         return current_records, retries['boto_retry_attempts'], retries['retry_attempts'], (end - start)
@@ -160,7 +168,7 @@ def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
 
 # https://docs.aws.amazon.com/firehose/latest/APIReference/API_PutRecordBatch.html
 def is_successful_response(response: dict):
-    return 'RecordId' in response
+    return 'SequenceNumber' in response
 
 
 def remove_successful_records(records: list[dict], request_responses: list[dict]):

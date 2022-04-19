@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from api.main import app
 from api.models import TelemetryModel
-from api.v1.endpoints.events import firehose_client, remove_successful_records
+from api.v1.endpoints.events import kinesis_client, remove_successful_records
 from api.model_store import InMemoryModelStore
 import json
 
@@ -19,10 +19,10 @@ def test_no_model_registered(mocker):
     mocker.patch('api.v1.endpoints.events.store', store)
     mocker.patch.object(store, 'get_models', return_value=[])
 
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
+    mocker.patch.object(kinesis_client, 'put_records', return_value={'FailedPutCount': 0})
     assert client.post('/v1/events', json={'value': ['simple string']}).status_code == 422
     store.get_models.assert_called_once()
-    firehose_client.put_record_batch.assert_not_called()
+    kinesis_client.put_records.assert_not_called()
 
 
 # TODO speed up this test by limiting the number of retries
@@ -40,10 +40,10 @@ def test_firehose_put_fails_service_unavailable(mocker):
 
     store.save_model(Person)
 
-    mocker.patch.object(firehose_client, 'put_record_batch', return_value={
+    mocker.patch.object(kinesis_client, 'put_records', return_value={
         'FailedPutCount': 1,
         'Encrypted': True,
-        'RequestResponses': [{'ErrorCode': 'ServiceUnavailableException', 'ErrorMessage': 'Slow down.'}],
+        'Records': [{'ErrorCode': 'ServiceUnavailableException', 'ErrorMessage': 'Slow down.'}],
         'ResponseMetadata': {'RetryAttempts': 0}
     })
     mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
@@ -76,7 +76,7 @@ def test_send_events(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([], 0, 0, 0))
 
     assert client.post('/v1/events', json=[{"event_name": "user", "id": 1, "name": "a name"}]).status_code == 201
 
@@ -100,7 +100,7 @@ def test_send_events_validation_error(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([], 0, 0, 0))
 
     # invalid json
     response = client.post('/v1/events', data='{not json')
@@ -168,7 +168,7 @@ def test_send_events_throttled(mocker):
     mocker.spy(store, 'save_model')
 
     event = {"event_name": "user", "id": 1, "name": "a name"}
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([event], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([event], 0, 0, 0))
 
     assert client.post('/v1/events', json=[event]).status_code == 429
 

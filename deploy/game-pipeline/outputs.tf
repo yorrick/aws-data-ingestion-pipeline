@@ -15,8 +15,8 @@ output "bucket_name" {
   value = aws_s3_bucket.telemetry_poc.bucket
 }
 
-output "firehose_stream_name" {
-  value = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
+output "kinesis_stream_name" {
+  value = aws_kinesis_stream.telemetry_poc.name
 }
 
 output "account_id" {

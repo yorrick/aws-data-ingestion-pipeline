@@ -52,14 +52,14 @@ resource "aws_lambda_function" "telemetry_poc" {
 
   environment {
     variables = {
-      FIREHOSE_STREAM_NAME  = aws_kinesis_firehose_delivery_stream.telemetry_poc.name
+      KINESIS_STREAM_NAME   = aws_kinesis_stream.telemetry_poc.name
       MODEL_STORE_LOCATION  = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry_poc.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
       REGION                = var.region
       LOGGING_LEVEL         = var.log_level
       MODELS_TTL_IN_SECONDS = 60
-      FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS = 20
+      KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
     }
   }
 

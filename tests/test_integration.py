@@ -18,7 +18,7 @@ def test_create_model(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([], 0, 0, 0))
 
     mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
@@ -83,7 +83,7 @@ def test_create_model_with_list_field(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_records', return_value=([], 0, 0, 0))
 
     mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
         'ResponseMetadata': {
