@@ -1,0 +1,133 @@
+{
+    "event_name": "client_performance",
+    "description": "Parent model for all session events",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "character_id": {
+            "description": "Unique identifier for the player character",
+            "type": "string"
+        },
+        "build": {
+            "description": "The CL the build came from",
+            "type": "integer"
+        },
+        "platform": {
+            "description": "The platform the client is running on",
+            "type": "string"
+        },
+        "map_name": {
+            "description": "Name of the current level or map",
+            "type": "string"
+        },
+        "pos_x": {
+            "description": "X position of the character in the current map",
+            "type": "number"
+        },
+        "pos_y": {
+            "description": "Y position of the character in the current map",
+            "type": "number"
+        },
+        "pos_z": {
+            "description": "Z position of the character in the current map",
+            "type": "number"
+        },
+        "game_mode": {
+            "description": "The game mode the player is in",
+            "type": "string"
+        },
+        "switch_dockstate": {
+            "description": "Docking state for a Switch",
+            "type": "integer"
+        },
+        "cpu_usage_pct": {
+            "description": "CPU usage as a percentage",
+            "type": "number"
+        },
+        "cpu_usage_pct_relative": {
+            "description": "CPU usage as a percentage <relative to?>",
+            "type": "number"
+        },
+        "total_renderthreadtime": {
+            "description": "Total running time of the render thread",
+            "type": "number"
+        },
+        "total_gamethreadtime": {
+            "description": "Total running time of the game thread",
+            "type": "number"
+        },
+        "audio_thread_time": {
+            "description": "Total running time of the audio thread",
+            "type": "number"
+        },
+        "total_gputime": {
+            "description": "Total GPU time",
+            "type": "number"
+        },
+        "total_frametime": {
+            "description": "Total frame time",
+            "type": "number"
+        },
+        "battery_pct": {
+            "description": "Current battery power as a percentage",
+            "type": "number"
+        },
+        "memory_usage_pct": {
+            "description": "Current memory usage as a percentage",
+            "type": "number"
+        },
+        "avg_lag": {
+            "description": "The average lag the player experienced during the session",
+            "type": "number"
+        },
+        "net_in_packets_lost": {
+            "description": "Total incoming packets lost",
+            "type": "integer"
+        },
+        "net_out_packets_lost": {
+            "description": "Total outgoing packets lost",
+            "type": "integer"
+        },
+        "net_in_bytes_per_second": {
+            "description": "Total incoming bytes per second",
+            "type": "number"
+        },
+        "net_out_bytes_per_second": {
+            "description": "Total outgoing bytes per second",
+            "type": "number"
+        },
+        "area_name": {
+            "description": "Name of the area of the map (ie. mines, town, home)",
+            "type": "string"
+        },
+        "players_in_session": {
+            "description": "The player IDs in this session",
+            "type": "string"
+        }
+    },
+    "required": [
+        "event_name",
+        "server_id",
+        "session_id",
+        "player_id",
+        "character_id",
+        "build",
+        "platform",
+        "map_name",
+        "pos_x",
+        "pos_y",
+        "pos_z",
+        "area_name",
+        "players_in_session"
+    ]
+}

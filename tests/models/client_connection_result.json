@@ -1,0 +1,80 @@
+{
+    "event_name": "client_connection_result",
+    "description": "Parent model for all session events",
+    "properties": {
+        "server_id": {
+            "description": "Primary key to uniquely identify server",
+            "type": "string"
+        },
+        "session_id": {
+            "description": "Unique identifier for the session",
+            "type": "string"
+        },
+        "player_id": {
+            "description": "Unique identifier for the player",
+            "type": "string"
+        },
+        "character_id": {
+            "description": "Unique identifier for the player character",
+            "type": "string"
+        },
+        "build": {
+            "description": "The CL the build came from",
+            "type": "integer"
+        },
+        "platform": {
+            "description": "The platform the client is running on",
+            "type": "string"
+        },
+        "map_name": {
+            "description": "Name of the current level or map",
+            "type": "string"
+        },
+        "pos_x": {
+            "description": "X position of the character in the current map",
+            "type": "number"
+        },
+        "pos_y": {
+            "description": "Y position of the character in the current map",
+            "type": "number"
+        },
+        "pos_z": {
+            "description": "Z position of the character in the current map",
+            "type": "number"
+        },
+        "game_mode": {
+            "description": "The game mode the player is in",
+            "type": "string"
+        },
+        "succeeded": {
+            "description": "1: connection succeeded, 0: connection failed",
+            "type": "boolean"
+        },
+        "status_message": {
+            "description": "A message for failure details",
+            "type": "string"
+        },
+        "classes_failed_messages": {
+            "type": "string"
+        },
+        "classes_failed": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "event_name",
+        "server_id",
+        "session_id",
+        "player_id",
+        "character_id",
+        "build",
+        "platform",
+        "map_name",
+        "pos_x",
+        "pos_y",
+        "pos_z",
+        "succeeded",
+        "classes_failed_messages",
+        "classes_failed"
+    ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "event_name": "client_connection_result",
+    "server_id": "NvxqEyiYDFXPaynkBtcmgYpOwGY",
+    "session_id": "SpUekJpdIYprUlapZmLevQDlIgfnRDwvqupBOzLDlxPkrf",
+    "player_id": "MfsrRdkEqHllfXqemPbMYTFKxdrfkQSSAqaodROMpjakWeEFWZKjoTGoobtiuSbnhCRySOINkjnyOl",
+    "character_id": "\u001cZ\u00a7\t\u00a8\u00c5L\b",
+    "build": -16876,
+    "platform": "\u0089\u0013\uda1f\uddeb\u0004>\u00d5\u00ac",
+    "map_name": "\u00b3\u00cay\u008e\uda53\udcdbHx\u007f",
+    "pos_x": 1.192092896e-07,
+    "pos_y": 2.2250738585072014e-308,
+    "pos_z": 3.2514531423615736e+16,
+    "game_mode": null,
+    "succeeded": true,
+    "status_message": null,
+    "classes_failed_messages": "9vihcx9vihcxv",
+    "classes_failed": "nvcxblicxbvic"
+  }
+]

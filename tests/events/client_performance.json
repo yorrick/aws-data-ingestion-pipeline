@@ -1,0 +1,33 @@
+[
+  {
+    "event_name": "client_performance",
+    "server_id": "oKlqSvUcjNNcRDsiaycw",
+    "session_id": "MxrSznKHPjcTkvlXIglhAPxaS",
+    "player_id": "XyFiggcjLGyyqKnuICHrRTa",
+    "character_id": "\ft\f",
+    "build": -4589852957768798031,
+    "platform": "\u008d\u00cf\udb3c\ude3f S\u00a1\udb93\udd3c\u009a\ud9ff\udea8\t",
+    "map_name": "\ud81e\udf68f\udb9f\udff92\ud9e4\udda0\udbcb\udfc0\ud91e\udf7d\u00ed\u008a\udaef\ude46%\u00a1\u00d1\uda5f\ude61\udb4a\udd2f",
+    "pos_x": 7.231386311535988e+215,
+    "pos_y": 1e-05,
+    "pos_z": 1.5532183118624395e-142,
+    "area_name": "some-area_name",
+    "players_in_session": "some-players_in_session",
+    "game_mode": null,
+    "switch_dockstate": null,
+    "cpu_usage_pct": null,
+    "cpu_usage_pct_relative": null,
+    "total_renderthreadtime": null,
+    "total_gamethreadtime": null,
+    "audio_thread_time": null,
+    "total_gputime": null,
+    "total_frametime": null,
+    "battery_pct": null,
+    "memory_usage_pct": null,
+    "avg_lag": null,
+    "net_in_packets_lost": null,
+    "net_out_packets_lost": null,
+    "net_in_bytes_per_second": null,
+    "net_out_bytes_per_second": null
+  }
+]
