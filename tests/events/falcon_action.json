@@ -9,7 +9,7 @@
     "poi_id": null,
     "poi_name": null,
     "currency_used": null,
-    "items_used": [],
-    "loot_gained": []
+    "items_used": [1, 9],
+    "loot_gained": ["item1", "item4"]
   }
 ]
