@@ -33,15 +33,18 @@ class TelemetryModel(BaseModel):
         allow_mutation = False
 
 
+SIMPLE_TYPES = ('boolean', 'number', 'float', 'integer', 'string', 'timestamp')
+
+
 class MetaField(BaseModel):
     description: str = Field(
         default=None
     )
-    type: Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']
+    type: Literal[SIMPLE_TYPES + ('array', )]
     default: Any
     pii: bool = False
     # if type is array, then items_type will be used
-    items_type: Optional[Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']]
+    items_type: Optional[Literal[SIMPLE_TYPES]]
 
 
 class MetaModel(BaseModel):
