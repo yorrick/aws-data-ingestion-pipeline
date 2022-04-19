@@ -1,0 +1,16 @@
+[
+  {
+    "event_name": "player_kill",
+    "server_id": "xZFAIGjabfiBzDCFQLBWBgntumVmjvG",
+    "session_id": "rwhcyrPpmyhDIYCYwsKm",
+    "player_id": "wrKgTUdQtiOraQGXpWqMsrKLYuVaoSAIQSsEhouVa",
+    "match_id": null,
+    "killer_type": "\u0097\u00d1",
+    "killer_id": null,
+    "victim_type": "\n\udb9b\udf80\u0082",
+    "victim_id": null,
+    "cause_of_death": "\udb94\udef0#\u0083",
+    "ability_used": null,
+    "item_used": null
+  }
+]

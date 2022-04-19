@@ -1,0 +1,13 @@
+[
+  {
+    "event_name": "inventory_action",
+    "server_id": "AAAAAAAAAAAAAAAAAAAA",
+    "transaction_id": "81a088365a574492a38107248f492bd8",
+    "player_id": "AAAAAAAAAAAAAAAAAAAA",
+    "item_id": "",
+    "action": "",
+    "item_cost": 0.0,
+    "item_category": null,
+    "item_name": null
+  }
+]
