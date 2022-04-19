@@ -20,7 +20,7 @@ def test_no_model_registered(mocker):
     mocker.patch.object(store, 'get_models', return_value=[])
 
     mocker.patch.object(firehose_client, 'put_record_batch', return_value={'FailedPutCount': 0})
-    assert client.post('/v1/events/', json={'value': ['simple string']}).status_code == 422
+    assert client.post('/v1/events', json={'value': ['simple string']}).status_code == 422
     store.get_models.assert_called_once()
     firehose_client.put_record_batch.assert_not_called()
 
@@ -52,7 +52,7 @@ def test_firehose_put_fails_service_unavailable(mocker):
         }
     })
     
-    response = client.post('/v1/events/', json=[{'event_name': 'person', 'id': 1, 'name': 'toto'}])
+    response = client.post('/v1/events', json=[{'event_name': 'person', 'id': 1, 'name': 'toto'}])
     assert response.status_code == 429
     assert response.json() == {
         'events_saved': 0,
@@ -78,7 +78,7 @@ def test_send_events(mocker):
     mocker.spy(store, 'save_model')
     mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
-    assert client.post('/v1/events/', json=[{"event_name": "user", "id": 1, "name": "a name"}]).status_code == 201
+    assert client.post('/v1/events', json=[{"event_name": "user", "id": 1, "name": "a name"}]).status_code == 201
 
 
 def test_send_events_validation_error(mocker):
@@ -103,29 +103,29 @@ def test_send_events_validation_error(mocker):
     mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
 
     # invalid json
-    response = client.post('/v1/events/', data='{not json')
+    response = client.post('/v1/events', data='{not json')
     assert response.status_code == 422
     assert response.json()['detail'][0]['type'] == 'value_error.jsondecode'
 
     # json string (not a list)
-    response = client.post('/v1/events/', data='"not json"')
+    response = client.post('/v1/events', data='"not json"')
     assert response.status_code == 422
     assert response.json() == {'detail': 'Events should be a list'}
 
     # event_name is mandatory
-    response = client.post('/v1/events/', json={"id": 1, "name": "a name"})
+    response = client.post('/v1/events', json={"id": 1, "name": "a name"})
     assert response.status_code == 422
     assert response.json() == {'detail': 'Events should be a list'}
 
-    response = client.post('/v1/events/', json=[{"id": 1, "name": "a name"}])
+    response = client.post('/v1/events', json=[{"id": 1, "name": "a name"}])
     assert response.status_code == 422
     assert response.json() == {'detail': 'event_name is mandatory'}
 
-    response = client.post('/v1/events/', json=[{"event_name": "unknown", "id": 1, "name": "a name"}])
+    response = client.post('/v1/events', json=[{"event_name": "unknown", "id": 1, "name": "a name"}])
     assert response.status_code == 422
     assert response.json() == {'detail': "Unknown event_name 'unknown'"}
 
-    response = client.post('/v1/events/', json=[{"event_name": "animal", "id": 1, "unknown_field": "a name"}])
+    response = client.post('/v1/events', json=[{"event_name": "animal", "id": 1, "unknown_field": "a name"}])
     assert response.status_code == 422
     assert response.json() == {'detail': [
         {
@@ -139,7 +139,7 @@ def test_send_events_validation_error(mocker):
         }
     ]}
 
-    response = client.post('/v1/events/', json=[
+    response = client.post('/v1/events', json=[
         {"event_name": "person", "id": 1},
         {"event_name": "animal", "id": 1, "unknown_field": "a name"},
     ])
@@ -170,7 +170,7 @@ def test_send_events_throttled(mocker):
     event = {"event_name": "user", "id": 1, "name": "a name"}
     mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([event], 0, 0))
 
-    assert client.post('/v1/events/', json=[event]).status_code == 429
+    assert client.post('/v1/events', json=[event]).status_code == 429
 
 
 def test_remove_successful_records():

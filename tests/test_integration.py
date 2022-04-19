@@ -27,12 +27,12 @@ def test_create_model(mocker):
     })
 
     # we cannot send tim bit before defining tim bit model
-    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 422
+    assert client.post('/v1/events', json=TIM_BIT_INSTANCE).status_code == 422
 
     store.get_models.assert_called_once()
     store.save_model.assert_not_called()
 
-    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    response = client.post('/v1/model', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
     TestCase().assertDictEqual(response.json()['model_registered'], {
@@ -64,13 +64,13 @@ def test_create_model(mocker):
     store.get_models.assert_called_once()
     store.save_model.assert_called_once()
 
-    response = client.post('/v1/events/', json=TIM_BIT_INSTANCE)
+    response = client.post('/v1/events', json=TIM_BIT_INSTANCE)
     assert response.status_code == 201
 
     assert store.get_models.call_count == 2
     store.save_model.assert_called_once()
 
-    response = client.post('/v1/events/', json=[{"event_name": "tim_bit", "name": "chocolate tim"}])
+    response = client.post('/v1/events', json=[{"event_name": "tim_bit", "name": "chocolate tim"}])
     assert response.status_code == 422
     assert response.json() == {'detail': [{
         'loc': ['__root__', 'size'], 'msg': 'field required', 'type': 'value_error.missing'}
@@ -91,11 +91,11 @@ def test_create_model_with_list_field(mocker):
         }
     })
 
-    response = client.post('/v1/model/', json=json.loads(open('tests/models/falcon_action.json', 'r', encoding='utf-8').read()))
+    response = client.post('/v1/model', json=json.loads(open('tests/models/falcon_action.json', 'r', encoding='utf-8').read()))
     assert response.status_code == 201, response.json()
     store.save_model.assert_called_once()
 
-    response = client.post('/v1/events/', json=[{
+    response = client.post('/v1/events', json=[{
         "event_name": "falcon_action",
         "server_id": "dBXBnSlUunfGlAqqBulrMsTCw",
         "session_id": "uwvizDPyUOTXuxqnAMMp",

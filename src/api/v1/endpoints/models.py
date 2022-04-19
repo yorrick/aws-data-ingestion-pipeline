@@ -46,7 +46,7 @@ def glue_column(name, _type):
     return {'Name': name, 'Type': _type}
 
 
-@router.get("/model/", status_code=200)
+@router.get("/model", status_code=200)
 def get_model_list():
     logger.debug('Fetching models from store')
     return [serialize_api_model(deserialize_store_model(m)) for m in store.get_models()]
@@ -61,7 +61,7 @@ def get_model(model_title: str):
     raise HTTPException(status_code=HTTP_404_NOT_FOUND)
 
 
-@router.post("/model/", status_code=201)
+@router.post("/model", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 # Using json body allows us to make the difference between a value that
 # was explicitly given with None and an omitted value (Pydantic does not),

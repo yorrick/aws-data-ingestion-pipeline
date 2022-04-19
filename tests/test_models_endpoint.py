@@ -27,14 +27,14 @@ def test_get_model_list(mocker):
         }
     })
 
-    response = client.get('/v1/model/')
+    response = client.get('/v1/model')
     assert response.status_code == 200
     assert response.json() == []
 
-    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    response = client.post('/v1/model', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
-    response = client.get('/v1/model/')
+    response = client.get('/v1/model')
     assert response.status_code == 200
     assert response.json() == [{
         "event_name": "tim_bit",
@@ -79,7 +79,7 @@ def test_get_model(mocker):
     response = client.get('/v1/model/does-not-exist')
     assert response.status_code == 404
 
-    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    response = client.post('/v1/model', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
     response = client.get('/v1/model/tim_bit')
@@ -125,7 +125,7 @@ def test_create_model(mocker):
         }
     })
 
-    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    response = client.post('/v1/model', json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
     TestCase().assertDictEqual(response.json()['model_registered'], {
