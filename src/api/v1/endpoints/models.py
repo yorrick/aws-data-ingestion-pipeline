@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Body
 from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model
 from api.model_store import store
+from pydantic import parse_obj_as
 import boto3
 from botocore.exceptions import ClientError
 import os
@@ -61,19 +62,17 @@ def get_model(model_title: str):
 
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
-async def save_model(model: MetaModel):
-    logger.debug(model)
+# Using json body allows us to make the difference between a value that
+# was explicitly given with None and an omitted value (Pydantic does not),
+# for default values (no default value => mandatory field)
+async def save_model(body=Body(...)):
+    logger.debug(body)
 
-    schema = model.dict()
-    # remove default values for required fields since Pydantic makes no difference between a value that
-    # was explicitly given with None and an omitted value
-    # FIXME we could also do this by accessing raw JSON and trigger Pydantic validation manually
-    for field_name, field_props in schema['properties'].items():
-        if field_name in schema['required']:
-            del field_props['default']
+    # validate json payload
+    parse_obj_as(MetaModel, body)
 
     try:
-        PydanticModel = deserialize_api_model(schema)
+        PydanticModel = deserialize_api_model(body)
         # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(PydanticModel)
     except Exception as e:
@@ -82,7 +81,7 @@ async def save_model(model: MetaModel):
 
     try:
         # create model in glue store
-        logger.debug('Creating table in glue for model %s', schema)
+        logger.debug('Creating table in glue for model %s', body)
         schema = PydanticModel.schema()
         table_name = schema["properties"]["event_name"]["default"]
         response = create_or_update_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
