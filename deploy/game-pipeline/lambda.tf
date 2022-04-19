@@ -59,6 +59,7 @@ resource "aws_lambda_function" "telemetry_poc" {
       REGION                = var.region
       LOGGING_LEVEL         = var.log_level
       MODELS_TTL_IN_SECONDS = 60
+      FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS = 10
     }
   }
 

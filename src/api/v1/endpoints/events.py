@@ -24,6 +24,7 @@ FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 REGION = os.environ.get("REGION")
 logger = logging.getLogger('events')
 MODELS_TTL_IN_SECONDS = int(os.environ.get('MODELS_TTL_IN_SECONDS', '0'))
+FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS = int(os.environ.get('FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS', '0'))
 
 
 config = Config(
@@ -131,7 +132,7 @@ def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
     @retry(
         wait=wait_random_exponential(multiplier=1, max=10),
         retry=retry_if_result(lambda records: len(records) > 0),
-        stop=stop_after_delay(10)
+        stop=stop_after_delay(FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS)
     )
     def _put_record_batch():
         firehose_response = firehose_client.put_record_batch(
