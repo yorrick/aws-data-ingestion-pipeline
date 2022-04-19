@@ -22,12 +22,6 @@ EOF
 }
 
 # TODO restrict those permissions
-
-resource "aws_iam_role_policy_attachment" "firehose_telemetry_poc_lambda" {
-  policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFirehoseFullAccess"
-  role       = aws_iam_role.telemetry_poc_lambda.name
-}
-
 resource "aws_iam_role_policy_attachment" "kinesis_telemetry_poc_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFullAccess"
   role       = aws_iam_role.telemetry_poc_lambda.name
