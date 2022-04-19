@@ -4,10 +4,6 @@ from typing import Dict, List
 from urllib.parse import urlparse
 import boto3
 import os
-from cachetools import cached, TTLCache
-
-
-S3_MODEL_STORE_TTL = int(os.environ.get('S3_MODEL_STORE_TTL', '60'))
 
 
 class ModelStore():
@@ -26,7 +22,6 @@ class TelemetryModelS3ModelStore(ModelStore):
         self.client = boto3.client('s3')
         self.get_models()
 
-    @cached(cache=TTLCache(maxsize=10, ttl=S3_MODEL_STORE_TTL))
     def get_models(self) -> List[Dict]:
         objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
 

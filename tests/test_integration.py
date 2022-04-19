@@ -1,8 +1,6 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
-from api.models import TelemetryModel
-from api.v1.endpoints.events import firehose_client, remove_successful_records
 from api.model_store import InMemoryModelStore
 import json
 

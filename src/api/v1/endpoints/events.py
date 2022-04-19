@@ -14,6 +14,7 @@ from api.logging_config import *
 from timeit import default_timer
 from tenacity import retry, retry_if_result, wait_random_exponential, stop_after_delay, RetryError
 from copy import copy
+from cachetools import cached, TTLCache
 
 
 router = APIRouter()
@@ -22,6 +23,7 @@ router = APIRouter()
 FIREHOSE_STREAM_NAME = os.environ.get("FIREHOSE_STREAM_NAME")
 REGION = os.environ.get("REGION")
 logger = logging.getLogger('events')
+MODELS_TTL = int(os.environ.get('MODELS_TTL', '0'))
 
 
 config = Config(
@@ -34,6 +36,11 @@ config = Config(
 firehose_client = boto3.client('firehose', config=config)
 
 
+@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL))
+def get_cached_pydantic_models():
+    return {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
+
+
 @router.post("/events/", status_code=201)
 async def post_events(body=Body(...), response: Response = Response()):
     """
@@ -42,7 +49,7 @@ async def post_events(body=Body(...), response: Response = Response()):
     :return:
     """
     logger.debug('Receiving events payload')
-    models = {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
+    models = get_cached_pydantic_models()
 
     if not models:
         raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')
