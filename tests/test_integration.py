@@ -67,6 +67,12 @@ def test_create_model(mocker):
     assert store.get_models.call_count == 2
     store.save_model.assert_called_once()
 
+    response = client.post('/v1/events/', json=[{"event_name": "tim_bit", "name": "chocolate tim"}])
+    assert response.status_code == 422
+    assert response.json() == {'detail': [{
+        'loc': ['__root__', 'size'], 'msg': 'field required', 'type': 'value_error.missing'}
+    ]}
+
 
 def test_create_model_with_list_field(mocker):
     store = InMemoryModelStore()
