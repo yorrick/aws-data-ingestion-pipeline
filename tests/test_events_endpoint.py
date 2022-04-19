@@ -177,7 +177,7 @@ def test_remove_successful_records():
     records = [{'Data': '1'}, {'Data': '2'}, {'Data': '3'}, {'Data': '4'}, {'Data': '5'}]
     remove_successful_records(
         records,
-        [{'RecordId': '11'}, {'ErrorCode': '22'}, {'RecordId': '33'}, {'ErrorCode': '44'}, {'RecordId': '55'}]
+        [{'SequenceNumber': '11'}, {'ErrorCode': '22'}, {'SequenceNumber': '33'}, {'ErrorCode': '44'}, {'SequenceNumber': '55'}]
     )
 
     assert records == [{'Data': '2'}, {'Data': '4'}]
