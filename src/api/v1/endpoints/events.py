@@ -132,7 +132,7 @@ def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
     retries = {'boto_retry_attempts': 0, 'retry_attempts': 0}
 
     @retry(
-        wait=wait_random_exponential(multiplier=1, max=10),
+        wait=wait_random_exponential(multiplier=1),
         retry=retry_if_result(lambda records: len(records) > 0),
         stop=stop_after_delay(FIREHOSE_RETRIES_STOP_AFTER_IN_SECONDS)
     )
