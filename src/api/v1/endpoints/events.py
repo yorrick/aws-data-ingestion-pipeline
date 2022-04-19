@@ -84,9 +84,8 @@ async def post_events(body=Body(...), response: Response = Response()):
     ]
 
     # TODO use XRay
-    start = default_timer()
-    failed_records, boto_retry_attempts, retry_attempts = retry_put_record_batch(firehose_client, serialized_events)
-    end = default_timer()
+    failed_records, boto_retry_attempts, retry_attempts, total_put_time_in_seconds = \
+        retry_put_record_batch(firehose_client, serialized_events)
 
     if len(failed_records) > 0:
         logger.warning("Could not push events to Firehose", extra={
@@ -94,6 +93,7 @@ async def post_events(body=Body(...), response: Response = Response()):
             "total": len(events),
             "boto_retry_attempts": boto_retry_attempts,
             "retry_attempts": retry_attempts,
+            "total_put_time_in_seconds": total_put_time_in_seconds,
         })
         response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
         return {
@@ -106,7 +106,7 @@ async def post_events(body=Body(...), response: Response = Response()):
         'failures': len(failed_records),
         'boto_retry_attempts': boto_retry_attempts,
         'retry_attempts': retry_attempts,
-        'firehose_put_record_batch_in_seconds': end - start
+        "total_put_time_in_seconds": total_put_time_in_seconds,
     })
 
     return {
@@ -149,12 +149,13 @@ def retry_put_record_batch(firehose_client, records_to_send: list[dict]):
         return current_records
 
     try:
+        start = default_timer()
         _put_record_batch()
     except RetryError as e:
         logger.info('_put_record_batch retry error %s', e)
-        pass
     finally:
-        return current_records, retries['boto_retry_attempts'], retries['retry_attempts']
+        end = default_timer()
+        return current_records, retries['boto_retry_attempts'], retries['retry_attempts'], (end - start)
 
 
 # https://docs.aws.amazon.com/firehose/latest/APIReference/API_PutRecordBatch.html

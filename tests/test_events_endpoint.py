@@ -76,7 +76,7 @@ def test_send_events(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
 
     assert client.post('/v1/events', json=[{"event_name": "user", "id": 1, "name": "a name"}]).status_code == 201
 
@@ -100,7 +100,7 @@ def test_send_events_validation_error(mocker):
     mocker.patch('api.v1.endpoints.models.store', store)
     mocker.spy(store, 'get_models')
     mocker.spy(store, 'save_model')
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0, 0))
 
     # invalid json
     response = client.post('/v1/events', data='{not json')
@@ -168,7 +168,7 @@ def test_send_events_throttled(mocker):
     mocker.spy(store, 'save_model')
 
     event = {"event_name": "user", "id": 1, "name": "a name"}
-    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([event], 0, 0))
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([event], 0, 0, 0))
 
     assert client.post('/v1/events', json=[event]).status_code == 429
 
