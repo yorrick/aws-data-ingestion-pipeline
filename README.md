@@ -11,6 +11,12 @@ Install poetry
 brew install poetry
 ```
 
+Optionally, you can install httpie as a replacement for curl
+
+```
+brew install httpie
+```
+
 Configure poetry and install dependencies
 
 ```
@@ -140,7 +146,7 @@ k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDP
 
 ```
 uvicorn api.main:app --reload
-echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http://127.0.0.1:8000/v1/events/
+http POST http://127.0.0.1:8000/v1/events/ @tests/events/tim_bit.json
 ```
 
 
@@ -150,7 +156,7 @@ echo -n '[{"event_name": "person", "name": "indy", "age": 66}]' | http POST http
 Send data
 
 ```
-echo -n '[{"event_name": "person", "name": "camille", "age": 1}, {"event_name": "animal", "name": "ben", "teeth": 5}, {"event_name": "animal", "name": "jeanne", "teeth": 2}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
 
 Watch for changes
@@ -165,7 +171,7 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -173,14 +179,33 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/tim_bit.json
+http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/models/tim_bit.json
 ```
 
 This time, tim bit event capture will work (please wait for model cache to be invalidated)
 
 ```
-echo -n '[{"event_name": "tim_bit", "size": 12.56, "name": "green tim"}]' | http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY"
+http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
 ```
+
+
+To save all models under tests/models you can do:
+
+```fish
+for model_name in tests/models/*.json
+    http POST http://localhost:8000/v1/model/ "x-api-key:$API_KEY" @$model_name
+end
+```
+
+And then send all test events under tests/events:
+
+```fish
+for event_name in tests/events/*.json
+    echo $event_name
+    http POST http://localhost:8000/v1/events/ "x-api-key:$API_KEY" @$event_name
+end
+```
+
 
 ### Monitoring
 

@@ -1,11 +1,13 @@
-from fastapi import APIRouter, HTTPException
-from api.models import MetaModel
-from api.model_store import store, create_model_dynamically, serialize_model
+from fastapi import APIRouter, HTTPException, Body
+from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model
+from api.model_store import store
+from pydantic import parse_obj_as
 import boto3
 from botocore.exceptions import ClientError
 import os
 from botocore.config import Config
 from api.logging_config import *
+from starlette.status import HTTP_404_NOT_FOUND
 
 
 router = APIRouter()
@@ -16,13 +18,14 @@ FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = logging.getLogger('models')
 
 
-# TODO add remaining types
 PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
+    "float": "float",
     "number": "float",
     "integer": "int",
-    "boolean": "bool"
+    "boolean": "bool",
+    "array": "array",
 }
 
 
@@ -42,97 +45,137 @@ def glue_column(name, _type):
     return {'Name': name, 'Type': _type}
 
 
-# @router.post("/model/", status_code=201)
-@router.get("/models/", status_code=200)
+@router.get("/model/", status_code=200)
 def get_model_list():
     logger.debug('Fetching models from store')
-    return [serialize_model(model) for model in store.get_models()]
+    return [serialize_api_model(deserialize_store_model(m)) for m in store.get_models()]
+
+
+@router.get("/model/{model_title}", status_code=200)
+def get_model(model_title: str):
+    for model in store.get_models():
+        if model['title'] == model_title:
+            return serialize_api_model(deserialize_store_model(model))
+
+    raise HTTPException(status_code=HTTP_404_NOT_FOUND)
 
 
 @router.post("/model/", status_code=201)
 # TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
-async def create_model(model: MetaModel):
-    logger.debug(model)
+# Using json body allows us to make the difference between a value that
+# was explicitly given with None and an omitted value (Pydantic does not),
+# for default values (no default value => mandatory field)
+async def save_model(body=Body(...)):
+    logger.debug(body)
+
+    # validate json payload
+    parse_obj_as(MetaModel, body)
+
     try:
+        PydanticModel = deserialize_api_model(body)
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(create_model_dynamically(model.json()))
+        store.save_model(PydanticModel)
     except Exception as e:
         logger.warning('Could not save model in store %s', e)
         raise e
 
     try:
         # create model in glue store
-        logger.debug('Creating table in glue for model %s', model.json())
-        # FIXME save_model changes the schema but it should not
-        schema = create_model_dynamically(model.json()).schema()
+        logger.debug('Creating table in glue for model %s', body)
+        schema = PydanticModel.schema()
         table_name = schema["properties"]["event_name"]["default"]
-        response = create_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
-        logger.debug('Glue table created %s', response)
+        response = create_or_update_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
+        logger.debug('Glue table saved %s', response)
     except ClientError as e:
-        if e.response['Error']['Code'] == 'AlreadyExistsException':
-            # TODO logging
-            logger.warning('AlreadyExistsException')
-        else:
-            raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
+        raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
     except Exception as e:
         logger.warning(f'error: {e}')
         raise e
     else:
         if not response['ResponseMetadata']['HTTPStatusCode'] == 200:
-            # TODO logging
+            logger.error("Could not create glue table %s in database %s: %s", table_name, GLUE_DATABASE_NAME, response)
             raise HTTPException(status_code=503, detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}")
 
-    return {'model_registered': model}
+    # TODO add comment in response that points to dynamic Unreal code generation
+    return {'model_registered': serialize_api_model(PydanticModel)}
 
 
-def create_glue_table(database_name, table_name, s3_path, pydantic_schema):
+def table_exists(client, database_name, table_name):
+    try:
+        client.get_table(DatabaseName=database_name, Name=table_name)
+    except ClientError as e:
+        if e.response['Error']['Code'] == 'EntityNotFoundException':
+            return False
+        else:
+            raise e
+    else:
+        return True
+
+
+def to_glue_columns(pydantic_schema):
+    columns = []
+
+    for field_name, props in pydantic_schema["properties"].items():
+        column_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]]
+
+        if column_type == "array":
+            items_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["items_type"]]
+            column_type = f'{column_type}<{items_type}>'
+
+        columns.append(glue_column(field_name, column_type))
+
+    return columns
+
+
+def create_or_update_glue_table(database_name, table_name, s3_path, pydantic_schema):
     client = boto3.client("glue", config=config)
+    columns = to_glue_columns(pydantic_schema)
+    logger.debug('Pydantic schema mapped to glue columns: %s', columns)
 
-    columns = [glue_column(field_name, PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]])
-               for field_name, props in pydantic_schema["properties"].items()]
+    table_input = {
+        'Name': table_name,
+        'Description': pydantic_schema["title"],
+        'Owner': 'PHX Insights',
+        'StorageDescriptor': {
+            'Columns': columns,
+            'Location': s3_path,
+            'InputFormat': 'org.apache.hadoop.mapred.TextInputFormat',
+            'OutputFormat': 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat',
+            'Compressed': False,
+            'SerdeInfo': {
+                'SerializationLibrary': 'org.openx.data.jsonserde.JsonSerDe'
+            }
+        },
+        'TableType': "EXTERNAL_TABLE",
+        # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
+        'Parameters': {
+            'projection.enabled': 'true',
+            # 'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
+            'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/',
 
-    response = client.create_table(
-        DatabaseName=database_name,
-        TableInput={
-            'Name': table_name,
-            'Description': pydantic_schema["title"],
-            'Owner': 'TODO',
-            'StorageDescriptor': {
-                'Columns': columns,
-                'Location': s3_path,
-                'InputFormat': 'org.apache.hadoop.mapred.TextInputFormat',
-                'OutputFormat': 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat',
-                'Compressed': False,
-                'SerdeInfo': {
-                    'SerializationLibrary': 'org.openx.data.jsonserde.JsonSerDe'
-                }
-            },
-            'TableType': "EXTERNAL_TABLE",
-            # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
-            'Parameters': {
-                'projection.enabled': 'true',
-                # 'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
-                'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/',
+            'projection.year.type': 'integer',
+            'projection.year.range': '2022,2024',
+            'projection.year.digits': '4',
 
-                'projection.year.type': 'integer',
-                'projection.year.range': '2022,2024',
-                'projection.year.digits': '4',
+            'projection.month.type': 'integer',
+            'projection.month.range': '01,12',
+            'projection.month.digits': '2',
 
-                'projection.month.type': 'integer',
-                'projection.month.range': '01,12',
-                'projection.month.digits': '2',
+            'projection.day.type': 'integer',
+            'projection.day.range': '01,31',
+            'projection.day.digits': '2',
 
-                'projection.day.type': 'integer',
-                'projection.day.range': '01,31',
-                'projection.day.digits': '2',
+            # 'projection.hour.type': 'integer',
+            # 'projection.hour.range': '0,23',
+            # 'projection.hour.digits': '2',
+        },
+        'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day')]
+        # 'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day', 'hour')]
+    }
 
-                # 'projection.hour.type': 'integer',
-                # 'projection.hour.range': '0,23',
-                # 'projection.hour.digits': '2',
-            },
-            'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day')]
-            # 'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day', 'hour')]
-        }
-    )
+    if table_exists(client, database_name, table_name):
+        response = client.update_table(DatabaseName=database_name, TableInput=table_input)
+    else:
+        response = client.create_table(DatabaseName=database_name, TableInput=table_input)
 
     return response

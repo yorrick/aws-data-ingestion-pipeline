@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field, validator
-from typing import Dict, List, Any, Literal
+from pydantic.fields import FieldInfo
+from typing import Dict, List, Any, Literal, Optional
 from datetime import datetime, timezone
 from uuid import uuid4
-from copy import copy
+from copy import deepcopy, copy
 from pydantic import create_model
 import json
 import hashlib
@@ -22,6 +23,11 @@ class TelemetryModel(BaseModel):
         default_factory=uuid4
     )
 
+    event_name: str = Field(
+        ...,
+        description='type of event, used as discriminator'
+    )
+
     class Config:
         extra = 'forbid'
         allow_mutation = False
@@ -31,18 +37,15 @@ class MetaField(BaseModel):
     description: str = Field(
         default=None
     )
-    # TODO add object and other types
-    # TODO use hypothesis to generate all types of fields
-    type: Literal['boolean', 'float', 'integer', 'string', 'timestamp', 'list']
+    type: Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']
     default: Any
     pii: bool = False
+    # if type is array, then items_type will be used
+    items_type: Optional[Literal['boolean', 'number', 'float', 'integer', 'string', 'timestamp', 'array']]
 
 
-# TODO test list of strings
-# TODO test list of objects
-# TODO port all models from Perfomance/Ember models
 class MetaModel(BaseModel):
-    title: str
+    event_name: str
     type: str = "object"
     description: str = None
     properties: Dict[str, MetaField]
@@ -50,24 +53,108 @@ class MetaModel(BaseModel):
     additionalProperties: bool = False
 
 
+def serialize_api_model(model: TelemetryModel) -> dict:
+    """
+    Transforms a pydantic model into a dict
+    :param model: pydantic model
+    :return: a dict representation of that model
+    """
+    parent_properties = set(TelemetryModel.schema()["properties"].keys())
+    schema = model.schema()
+
+    for parent_property in parent_properties:
+        del schema["properties"][parent_property]
+
+    # materialize default null values for optional fields
+    for field_name, props in schema["properties"].items():
+        if field_name not in schema["required"] and "default" not in props:
+            props["default"] = None
+
+    for property_values in schema['properties'].values():
+        del property_values['title']
+
+    del schema['type']
+    del schema['additionalProperties']
+
+    schema['event_name'] = schema.pop('title')
+
+    return schema
+
+
+def deserialize_api_model(schema: dict) -> TelemetryModel:
+    """
+    Creates a Pydantic model using a json string payload
+    :param schema
+    :return: a Pydantic model
+    """
+    event_name = schema['event_name']
+    schema['properties']['event_name'] = {
+        'type': 'string',
+        'default': event_name
+    }
+    return _deserialize_model(schema, event_name)
+
+
+def serialize_store_model(model: TelemetryModel) -> dict:
+    """
+    Transforms a pydantic model into a dict
+    :param model: pydantic model
+    :return: a dict representation of that model
+    """
+    parent_properties = set(TelemetryModel.schema()["properties"].keys())
+    parent_properties.discard('event_name')
+    # deepcopy is necessary since modifying schema will modify underlying model otherwise.
+    schema = deepcopy(model.schema())
+
+    # those need to be removed so they don't hide TelemetryModel field when Model is deserialized
+    for parent_property in parent_properties:
+        del schema["properties"][parent_property]
+
+    return schema
+
+
+def deserialize_store_model(schema: dict) -> TelemetryModel:
+    """
+    Creates a Pydantic model using a json string from model store
+    :param schema
+    :return: a Pydantic model
+    """
+    return _deserialize_model(schema, schema['title'])
+
+
+def _deserialize_model(schema: dict, event_name: str) -> TelemetryModel:
+    field_config = {field_name: to_field_config(properties, field_name in schema["required"])
+                    for field_name, properties in schema["properties"].items()}
+
+    validators = {
+        f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
+        for field_name, properties in schema["properties"].items() if properties.get('pii', False)
+    }
+
+    return create_model(event_name, __base__=TelemetryModel, __validators__=validators, **field_config)
+
+
 # TODO once in python 3.10, use pattern matching
-def to_type(string_type):
-    if string_type == "string":
+def to_type(type_name, items_type_name=None):
+    if type_name == "string":
         return str
-    elif string_type == "integer":
+    elif type_name == "integer":
         return int
-    elif string_type == "boolean":
+    elif type_name == "boolean":
         return bool
-    elif string_type in ("float", "number"):
+    elif type_name in ("number", "float"):
         return float
-    elif string_type == "timestamp":
+    elif type_name == "timestamp":
         return datetime
+    elif type_name == "array":
+        items_type = to_type(items_type_name)
+        return list[items_type]
     else:
-        raise NotImplementedError(f'No implementation for {string_type}')
+        raise NotImplementedError(f'No implementation for {type_name}')
 
 
 def to_field_config(properties, required):
-    type_ = to_type(properties["type"])
+    type_ = to_type(properties["type"], properties.get('items_type'))
 
     if "default" in properties:
         default = properties["default"]
@@ -79,7 +166,7 @@ def to_field_config(properties, required):
     new_properties = copy(properties)
     new_properties.pop("default", None)
 
-    field = Field(default=default, **new_properties)
+    field = FieldInfo(default=default, **new_properties)
     return type_, field
 
 
@@ -89,25 +176,3 @@ def hash_string(string):
 
 def hash_string_validator(cls, string):
     return hash_string(string)
-
-
-def create_model_dynamically(json_str):
-    """
-    Creates a Pydantic model using a json string. Useful for model deserialization, as well as dynamic model creation
-    using http payloads
-    :param json_str: example { "title": "TimBit", "type": "object", "properties": { "event_name": { "title": "Event Name", "default": "tim_bit", "type": "string" }, "size": { "title": "Size", "type": "float" }, "name": {"title": "Name", "description": "name of timbit", "pii": true, "type": "string"} }, "required": [ "name", "size" ], "additionalProperties": false }
-    :return: a Pydantic model
-    """
-    schema = json.loads(json_str)
-
-    # TODO handle nested models recursively
-    field_config = {field_name: to_field_config(properties, field_name in schema["required"])
-                    for field_name, properties in schema["properties"].items()}
-
-    validators = {
-        f'{field_name}_validator': validator(field_name, allow_reuse=True)(hash_string_validator)
-        for field_name, properties in schema["properties"].items() if properties.get('pii', False)
-    }
-
-    # TODO find a way to pass "required" property
-    return create_model(schema['title'], __base__=TelemetryModel, __validators__=validators, **field_config)

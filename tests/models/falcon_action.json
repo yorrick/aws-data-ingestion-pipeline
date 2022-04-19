@@ -1,0 +1,58 @@
+{
+  "event_name": "falcon_action",
+  "properties": {
+    "server_id": {
+      "description": "Primary key to uniquely identify server",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Unique identifier for the session",
+      "type": "string"
+    },
+    "player_id": {
+      "description": "Unique identifier for the player",
+      "type": "string"
+    },
+    "action_name": {
+      "description": "The player action that triggered this event (mine, salvage, hunt, etc)",
+      "type": "string"
+    },
+    "action_result": {
+      "description": "Success or failure of the action (may include more contextual detail)",
+      "type": "string"
+    },
+    "poi_id": {
+      "description": "Unique identifier for the Point of Interest",
+      "type": "string",
+      "default": null
+    },
+    "poi_name": {
+      "description": "Player facing name of the Point of Interest",
+      "type": "string"
+    },
+    "currency_used": {
+      "description": "Amount of currency contributed to action",
+      "type": "number"
+    },
+    "items_used": {
+      "description": "Items used during action",
+      "default": [],
+      "type": "array",
+      "items_type": "integer"
+    },
+    "loot_gained": {
+      "description": "Items dropped by POI",
+      "default": [],
+      "type": "array",
+      "items_type": "string"
+    }
+  },
+  "required": [
+    "event_name",
+    "server_id",
+    "session_id",
+    "player_id",
+    "action_name",
+    "action_result"
+  ]
+}
