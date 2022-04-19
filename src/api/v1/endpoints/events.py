@@ -41,7 +41,7 @@ def get_cached_pydantic_models():
     return {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
 
 
-@router.post("/events/", status_code=201)
+@router.post("/events", status_code=201)
 async def post_events(body=Body(...), response: Response = Response()):
     """
     :param body: generic json
