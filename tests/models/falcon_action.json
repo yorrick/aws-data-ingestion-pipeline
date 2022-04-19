@@ -23,7 +23,8 @@
     },
     "poi_id": {
       "description": "Unique identifier for the Point of Interest",
-      "type": "string"
+      "type": "string",
+      "default": null
     },
     "poi_name": {
       "description": "Player facing name of the Point of Interest",

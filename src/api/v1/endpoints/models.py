@@ -7,6 +7,7 @@ import os
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
+from copy import copy
 
 
 router = APIRouter()
@@ -64,18 +65,26 @@ def get_model(model_title: str):
 async def save_model(model: MetaModel):
     logger.debug(model)
 
+    schema = model.dict()
+    # remove default values for required fields since Pydantic makes no difference between a value that
+    # was explicitly given with None and an omitted value
+    # FIXME we could also do this by accessing raw JSON and trigger Pydantic validation manually
+    for field_name, field_props in schema['properties'].items():
+        if field_name in schema['required']:
+            del field_props['default']
+
     try:
+        PydanticModel = deserialize_api_model(schema)
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(deserialize_api_model(model.dict()))
+        store.save_model(PydanticModel)
     except Exception as e:
         logger.warning('Could not save model in store %s', e)
         raise e
 
     try:
         # create model in glue store
-        logger.debug('Creating table in glue for model %s', model.dict())
-        # FIXME save_model changes the schema but it should not
-        schema = deserialize_api_model(model.dict()).schema()
+        logger.debug('Creating table in glue for model %s', schema)
+        schema = PydanticModel.schema()
         table_name = schema["properties"]["event_name"]["default"]
         response = create_or_update_glue_table(GLUE_DATABASE_NAME, table_name, f'{FIREHOSE_OUTPUT_PATH}{table_name}/', schema)
         logger.debug('Glue table saved %s', response)
@@ -90,7 +99,7 @@ async def save_model(model: MetaModel):
             raise HTTPException(status_code=503, detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}")
 
     # TODO add comment in response that points to dynamic Unreal code generation
-    return {'model_registered': serialize_api_model(deserialize_api_model(model.dict()))}
+    return {'model_registered': serialize_api_model(PydanticModel)}
 
 
 def table_exists(client, database_name, table_name):

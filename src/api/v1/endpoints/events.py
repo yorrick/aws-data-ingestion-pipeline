@@ -60,7 +60,7 @@ async def post_events(body=Body(...), response: Response = Response()):
                 raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='event_name is mandatory')
 
             if event_name not in models:
-                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=f'Unknown event_name {event_name}')
+                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Unknown event_name '{event_name}'")
 
             events.append(parse_obj_as(models[event_name], event))
     except ValidationError as e:

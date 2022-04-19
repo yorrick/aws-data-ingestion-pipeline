@@ -1,0 +1,103 @@
+from fastapi.testclient import TestClient
+from unittest import TestCase
+from api.main import app
+from api.models import TelemetryModel
+from api.v1.endpoints.events import firehose_client, remove_successful_records
+from api.model_store import InMemoryModelStore
+import json
+
+
+client = TestClient(app)
+
+
+TIM_BIT_MODEL = json.loads(open('tests/models/tim_bit.json', 'r', encoding='utf-8').read())
+TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
+
+
+def test_create_model(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
+
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+
+    # we cannot send tim bit before defining tim bit model
+    assert client.post('/v1/events/', json=TIM_BIT_INSTANCE).status_code == 422
+
+    store.get_models.assert_called_once()
+    store.save_model.assert_not_called()
+
+    response = client.post('/v1/model/', json=TIM_BIT_MODEL)
+    assert response.status_code == 201, response.json()
+
+    TestCase().assertDictEqual(response.json()['model_registered'], {
+        "event_name": "tim_bit",
+        "properties": {
+            "size": {
+                "type": "number",
+                "items_type": None,
+                "pii": False
+            },
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "items_type": None,
+                "pii": True
+            }
+        },
+        "required": [
+            "name",
+            "size"
+        ]
+    })
+
+    store.get_models.assert_called_once()
+    store.save_model.assert_called_once()
+
+    response = client.post('/v1/events/', json=TIM_BIT_INSTANCE)
+    assert response.status_code == 201
+
+    assert store.get_models.call_count == 2
+    store.save_model.assert_called_once()
+
+
+def test_create_model_with_list_field(mocker):
+    store = InMemoryModelStore()
+    mocker.patch('api.v1.endpoints.events.store', store)
+    mocker.patch('api.v1.endpoints.models.store', store)
+    mocker.spy(store, 'get_models')
+    mocker.spy(store, 'save_model')
+    mocker.patch('api.v1.endpoints.events.retry_put_record_batch', return_value=([], 0, 0))
+
+    mocker.patch('api.v1.endpoints.models.create_or_update_glue_table', return_value={
+        'ResponseMetadata': {
+            'HTTPStatusCode': 200
+        }
+    })
+
+    response = client.post('/v1/model/', json=json.loads(open('tests/models/falcon_action.json', 'r', encoding='utf-8').read()))
+    assert response.status_code == 201, response.json()
+    store.save_model.assert_called_once()
+
+    response = client.post('/v1/events/', json=[{
+        "event_name": "falcon_action",
+        "server_id": "dBXBnSlUunfGlAqqBulrMsTCw",
+        "session_id": "uwvizDPyUOTXuxqnAMMp",
+        "player_id": "iGcQQoCVwgWCeUsVhtdKQOiCGpMWvOH",
+        "action_name": "\u00a5",
+        "action_result": "\u00fc\udb85\udf15\u0001\udad4\udc855\udbc5\udc1b\uda7a\uddc4\u0006\u0006\u0098\u00dc0\u009c3\u00e0I\ud991\udd15\u00fb\u0015%\ud86d\udd21\u00a7\u0003\u008ff\u00faJ\u00a9_\u00ec",
+        "poi_id": None,
+        "poi_name": None,
+        "currency_used": None,
+        "items_used": [1, 9],
+        "loot_gained": ["item3"]
+    }])
+    assert response.status_code == 201, response.json()
+    store.get_models.assert_called_once()
