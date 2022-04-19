@@ -98,34 +98,6 @@ def test_optional_fields_and_serialization():
         DynamicTestModel.parse_obj({'event_name': 'test_model'})
 
 
-def test_optional_fields_and_serialization_2():
-    TimBitModel = deserialize_api_model({
-      "event_name": "tim_bit",
-      "properties": {
-        "size": {
-          "type": "number"
-        },
-        "name": {
-          "description": "name of timbit",
-          "pii": True,
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "size"
-      ]
-    })
-
-    DynamicTimBitModel = deserialize_store_model(serialize_store_model(TimBitModel))
-    obj = DynamicTimBitModel.parse_obj({'event_name': 'tim_bit', 'size': 1.23, 'name': 'green tim'})
-    assert obj.size == 1.23
-    assert obj.name == 'a10d6e0ca8d90e97c3c355fff8b4700456ae8937'
-
-    with pytest.raises(ValidationError):
-        DynamicTimBitModel.parse_obj({'event_name': 'tim_bit'})
-
-
 def test_optional_fields_and_api_serialization():
     TestModel = deserialize_api_model({
         'event_name': 'test_model',
