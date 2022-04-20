@@ -66,7 +66,7 @@ unset TF_WORKSPACE
 cd deploy/game-pipeline
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
-terraform apply [--var-file=phxlabs_yorrick_dev.tfvars]
+terraform apply [--var-file=$TF_WORKSPACE.tfvars]
 cd ..
 ```
 
