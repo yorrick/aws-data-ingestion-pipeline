@@ -5,17 +5,8 @@ This will be deployed on AWS.
 
 ### Setup
 
-Install poetry
-
-```
-brew install poetry
-```
-
-Optionally, you can install httpie as a replacement for curl
-
-```
-brew install httpie
-```
+Install [poetry](https://python-poetry.org/docs/#installation)
+Optionally, you can install [httpie](https://httpie.io/docs/cli/installation) as a replacement for curl
 
 Configure poetry and install dependencies
 
@@ -138,7 +129,7 @@ brew install k6
 ```
 
 ```
-k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDPOINT/v1/events/" tests/k6_load_tests.js
+k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDPOINT/v1/events" tests/k6_load_tests.js
 ```
 
 
@@ -146,7 +137,8 @@ k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDP
 
 ```
 uvicorn api.main:app --reload
-http POST http://127.0.0.1:8000/v1/events/ @tests/events/tim_bit.json
+http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json
 ```
 
 
@@ -156,7 +148,8 @@ http POST http://127.0.0.1:8000/v1/events/ @tests/events/tim_bit.json
 Send data
 
 ```
-http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
 ```
 
 Watch for changes
@@ -171,7 +164,8 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -179,13 +173,15 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-http POST $API_ENDPOINT/v1/model/ "x-api-key:$API_KEY" @tests/models/tim_bit.json
+http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @tests/models/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @tests/models/tim_bit.json
 ```
 
 This time, tim bit event capture will work (please wait for model cache to be invalidated)
 
 ```
-http POST $API_ENDPOINT/v1/events/ "x-api-key:$API_KEY" @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
 ```
 
 
@@ -193,7 +189,8 @@ To save all models under tests/models you can do:
 
 ```fish
 for model_name in tests/models/*.json
-    http POST http://localhost:8000/v1/model/ "x-api-key:$API_KEY" @$model_name
+    http POST http://localhost:8000/v1/model "x-api-key:$API_KEY" @$model_name
+    curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @$model_name
 end
 ```
 
@@ -202,7 +199,8 @@ And then send all test events under tests/events:
 ```fish
 for event_name in tests/events/*.json
     echo $event_name
-    http POST http://localhost:8000/v1/events/ "x-api-key:$API_KEY" @$event_name
+    http POST http://localhost:8000/v1/events "x-api-key:$API_KEY" @$event_name
+    curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @$event_name
 end
 ```
 

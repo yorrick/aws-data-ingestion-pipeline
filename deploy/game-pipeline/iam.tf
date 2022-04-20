@@ -45,7 +45,8 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
       "Effect": "Allow",
       "Action": [
         "glue:CreateTable",
-        "glue:GetTable"
+        "glue:GetTable",
+        "glue:UpdateTable"
       ],
       "Resource": [
         "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry_poc.name}",
