@@ -63,7 +63,7 @@ resource "aws_lambda_function" "telemetry_poc" {
     }
   }
 
-  reserved_concurrent_executions = 200
+  reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
     # lambda code is updated using bash script for now

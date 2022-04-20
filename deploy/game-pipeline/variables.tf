@@ -9,5 +9,9 @@ variable "region" {
 }
 
 variable "log_level" {
-  default = "DEBUG"
+  default = "WARNING"
+}
+
+variable "lambda_reserved_concurrent_executions" {
+  default = 50
 }

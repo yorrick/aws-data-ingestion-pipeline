@@ -75,7 +75,7 @@ unset TF_WORKSPACE
 cd deploy/game-pipeline
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
-terraform apply
+terraform apply [--var log_level=WARNING --var lambda_reserved_concurrent_executions=500]
 cd ..
 ```
 
