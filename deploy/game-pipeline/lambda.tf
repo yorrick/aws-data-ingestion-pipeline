@@ -99,7 +99,7 @@ resource "aws_lambda_alias" "telemetry_poc" {
 
 resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
   function_name                     = aws_lambda_alias.telemetry_poc.function_name
-  provisioned_concurrent_executions = 1
+  provisioned_concurrent_executions = var.lambda_provisioned_concurrent_executions
   qualifier                         = aws_lambda_alias.telemetry_poc.name
 }
 
