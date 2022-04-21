@@ -20,8 +20,8 @@ ssh -i ~/.ssh/phx-yorrick.pem -p 22000 ec2-user@127.0.0.1
 ```
 8. Traceroute should not give you any hops, thus validating that traffic is indeed routed straight to endpoint
 ```
-sudo traceroute -n -T -p 443 s3.ca-central-1.amazonaws.com
-traceroute to s3.ca-central-1.amazonaws.com (52.95.145.241), 30 hops max, 60 byte packets
+sudo traceroute -n -T -p 443 s3.<region>.amazonaws.com
+traceroute to s3.<region>.amazonaws.com (52.95.145.241), 30 hops max, 60 byte packets
  1  * * *
  2  * * *
  3  * * *

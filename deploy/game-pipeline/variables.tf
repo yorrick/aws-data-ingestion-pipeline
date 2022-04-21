@@ -5,7 +5,6 @@ variable "output_prefix" {
 }
 
 variable "region" {
-  default = "ca-central-1"
 }
 
 variable "log_level" {

@@ -13,19 +13,15 @@ terraform {
 
   backend "s3" {
     bucket = "phxlabs-test-ops"
+    key = "default"
     workspace_key_prefix = "poc"
-    region = "ca-central-1"
   }
-
-#  backend "local" {
-#    path = ".state/telemetry-poc.tf"
-#  }
 
   required_version = ">=1.1.7"
 }
 
 provider "aws" {
-  region = "ca-central-1"
+  region = var.region
 }
 
 data "terraform_remote_state" "game-account" {

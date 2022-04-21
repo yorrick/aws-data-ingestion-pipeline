@@ -43,7 +43,7 @@ Please note that Macie may need to be enabled first for new AWS accounts.
 In order to use Terraform, a S3 Bucket must be created first, so TF states can be stored here. The bucket is versioned.
 
 ```
-export REGION=ca-central-1
+export TF_VAR_region=ca-central-1
 export BUCKET=phxlabs-test-ops
 
 .deploy/game-account/scripts/create_ops_bucket.sh

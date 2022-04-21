@@ -51,7 +51,7 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:GetFunctionConfiguration"
             ],
             "Resource": [
-                "arn:aws:lambda:${var.region}-1:112254386722:function:*"
+                "arn:aws:lambda:${var.region}:112254386722:function:*"
             ]
         },
         {
