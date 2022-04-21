@@ -1,5 +1,7 @@
 import json
 import os
+
+from aws_xray_sdk.core.exceptions.exceptions import SegmentNotFoundException
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
@@ -15,6 +17,11 @@ from timeit import default_timer
 from tenacity import retry, retry_if_result, wait_random_exponential, stop_after_delay, RetryError
 from copy import copy
 from cachetools import cached, TTLCache
+from aws_xray_sdk.core import patch, xray_recorder
+
+
+libs_to_patch = ('boto3', )
+patch(libs_to_patch)
 
 
 router = APIRouter()
@@ -37,6 +44,15 @@ config = Config(
 kinesis_client = boto3.client('kinesis', config=config)
 
 
+def run_in_current_segment(fn):
+    try:
+        xray_recorder.current_segment()
+    except SegmentNotFoundException:
+        pass
+    else:
+        fn()
+
+
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models():
     return {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
@@ -49,6 +65,8 @@ async def post_events(body=Body(...), response: Response = Response()):
     :param response: http response
     :return:
     """
+    run_in_current_segment(lambda: xray_recorder.begin_subsegment('event_validation'))
+
     logger.debug('Receiving events payload')
     models = get_cached_pydantic_models()
 
@@ -76,6 +94,10 @@ async def post_events(body=Body(...), response: Response = Response()):
     except Exception as e:
         logger.error(e)
         raise e
+    finally:
+        run_in_current_segment(lambda: xray_recorder.end_subsegment())
+
+    run_in_current_segment(lambda: xray_recorder.begin_subsegment('event_push_to_kinesis'))
 
     logger.debug('Parsed events', extra={'count': len(events)})
     serialized_events = [
@@ -86,35 +108,29 @@ async def post_events(body=Body(...), response: Response = Response()):
         for event in map(append_timestamp_value, events)
     ]
 
-    # TODO use XRay
     failed_records, boto_retry_attempts, retry_attempts, total_put_time_in_seconds = \
         retry_put_records(kinesis_client, serialized_events)
 
-    if len(failed_records) > 0:
-        logger.warning("Could not push events to Firehose", extra={
-            "failures": len(failed_records),
-            "total": len(events),
-            "boto_retry_attempts": boto_retry_attempts,
-            "retry_attempts": retry_attempts,
-            "total_put_time_in_seconds": total_put_time_in_seconds,
-        })
-        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
-        return {
-            'events_saved': len(events) - len(failed_records),
-            'failures': len(failed_records)
-        }
-
-    logger.info('Pushed events to Firehose', extra={
-        'events_saved': len(events),
-        'failures': len(failed_records),
-        'boto_retry_attempts': boto_retry_attempts,
-        'retry_attempts': retry_attempts,
+    logging_extra = {
+        "events_saved": len(events) - len(failed_records),
+        "failures": len(failed_records),
+        "total": len(events),
+        "boto_retry_attempts": boto_retry_attempts,
+        "retry_attempts": retry_attempts,
         "total_put_time_in_seconds": total_put_time_in_seconds,
-    })
+    }
+
+    if len(failed_records) > 0:
+        logger.warning("Could not push events to Firehose", extra=logging_extra)
+        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    else:
+        logger.info('Pushed events to Firehose', extra=logging_extra)
+
+    run_in_current_segment(lambda: xray_recorder.end_subsegment())
 
     return {
-        'events_saved': len(events),
-        'failures': 0
+        'events_saved': len(events) - len(failed_records),
+        'failures': len(failed_records)
     }
 
 

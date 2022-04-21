@@ -50,6 +50,10 @@ resource "aws_lambda_function" "telemetry_poc" {
     aws_lambda_layer_version.telemetry_poc_libs.arn
   ]
 
+  tracing_config {
+    mode = "Active"
+  }
+
   environment {
     variables = {
       KINESIS_STREAM_NAME   = aws_kinesis_stream.telemetry_poc.name

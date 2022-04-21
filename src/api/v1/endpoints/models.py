@@ -1,14 +1,18 @@
 from fastapi import APIRouter, HTTPException, Body
-from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model, ARRAY_TYPE_RE
+from api.models import MetaModel, deserialize_api_model, serialize_api_model, deserialize_store_model
 from api.model_store import store
 from pydantic import parse_obj_as
 import boto3
 from botocore.exceptions import ClientError
 import os
-import re
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
+from aws_xray_sdk.core import patch
+
+
+libs_to_patch = ('boto3', )
+patch(libs_to_patch)
 
 
 router = APIRouter()

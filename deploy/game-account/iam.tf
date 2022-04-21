@@ -51,7 +51,7 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:GetFunctionConfiguration"
             ],
             "Resource": [
-                "arn:aws:lambda:ca-central-1:112254386722:function:*"
+                "arn:aws:lambda:${var.region}-1:112254386722:function:*"
             ]
         },
         {
@@ -60,7 +60,7 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:PublishLayerVersion"
             ],
             "Resource": [
-                "arn:aws:lambda:ca-central-1:112254386722:layer:*"
+                "arn:aws:lambda:${var.region}:112254386722:layer:*"
             ]
         },
         {
@@ -69,7 +69,7 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:GetLayerVersion"
             ],
             "Resource": [
-                "arn:aws:lambda:ca-central-1:112254386722:layer:*:*"
+                "arn:aws:lambda:${var.region}:112254386722:layer:*:*"
             ]
         }
     ]

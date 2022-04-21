@@ -150,6 +150,7 @@ resource "aws_api_gateway_stage" "telemetry_poc" {
     ignore_changes = [deployment_id]
   }
 
+  xray_tracing_enabled  = true
 
   tags = {
     tf_workspace = terraform.workspace
