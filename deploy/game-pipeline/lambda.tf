@@ -98,7 +98,7 @@ resource "aws_lambda_function" "telemetry_poc" {
 resource "aws_lambda_alias" "telemetry_poc" {
   function_name    = aws_lambda_function.telemetry_poc.function_name
   function_version = aws_lambda_function.telemetry_poc.version
-  name             = "${terraform.workspace}-telemetry_poc-latest"
+  name             = "prod"
 }
 
 #resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
