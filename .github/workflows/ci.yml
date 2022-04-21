@@ -45,7 +45,7 @@ jobs:
 
   package_deploy_phxlabs_yorrick_dev:
     needs: pytest
-    if: github.ref_name == 'phxlabs_yorrick_dev'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
