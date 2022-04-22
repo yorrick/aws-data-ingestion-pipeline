@@ -10,7 +10,7 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 
 [tool.poetry.dependencies]
 python = "3.9.*"
-fastapi = "=0.75.0"
+fastapi = "=0.75.2"
 mangum = "=0.14.1"
 requests = "==2.27.1"
 cachetools = "^5.0.0"
@@ -23,7 +23,7 @@ ipython = "*"
 # https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
 # those are provided at runtime by AWS
 boto3 = "==1.20.32"
-botocore = "==1.23.32"
+botocore = "==1.23.54"
 
 pytest = "^7.0.1"
 pytest-cov = "^3.0.0"
