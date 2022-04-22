@@ -98,7 +98,7 @@ resource "aws_lambda_function" "telemetry_poc" {
 resource "aws_lambda_alias" "telemetry_poc" {
   function_name    = aws_lambda_function.telemetry_poc.function_name
   function_version = aws_lambda_function.telemetry_poc.version
-  name             = "prod"
+  name             = var.lambda_alias_name
 
   lifecycle {
     ignore_changes = [function_version]

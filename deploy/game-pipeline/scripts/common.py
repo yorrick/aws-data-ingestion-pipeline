@@ -1,5 +1,6 @@
 import json
 import os
+from json import JSONDecodeError
 from os import path, pardir
 import subprocess
 import re
@@ -42,6 +43,9 @@ LAYER_NAME = f"{POETRY_CONTENT_HASH}-telemetry_poc_libs"
 PYTHON_EXEC_PATH = subprocess_run('which python').stdout.decode('utf-8')
 PYTHON_VERSION = get_python_version(f'{ROOT_DIR}/pyproject.toml')
 VENV_DIR = path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{PYTHON_VERSION}/site-packages/'))
+# This value is defined in Terraform variables
+LAMBDA_ALIAS_NAME = 'prod'
+PROVISIONED_CONCURRENCY = 1
 
 
 def package_and_upload():
@@ -58,8 +62,30 @@ def package_and_upload():
 
 def deploy():
     update_function_layer_if_necessary(FUNCTION_NAME, LAYER_NAME)
-    subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
-                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
+    run_aws_cli(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
+                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip')
+
+    versions = run_aws_cli(f'aws lambda list-aliases --function-name {FUNCTION_NAME}',
+                lambda r: {a['Name']: a['FunctionVersion'] for a in r['Aliases']})
+
+    if LAMBDA_ALIAS_NAME not in versions:
+        raise Exception(f'Could not find alias {LAMBDA_ALIAS_NAME}')
+
+    previous_version = versions[LAMBDA_ALIAS_NAME]
+
+    # provisioned_concurrency = \
+    #     run_aws_cli(f'aws lambda get-provisioned-concurrency-config --function-name {FUNCTION_NAME} --qualifier {previous_version}',
+    #                 lambda r: r['RequestedProvisionedConcurrentExecutions'])
+
+    current_version = run_aws_cli(f'aws lambda publish-version --function-name {FUNCTION_NAME}', lambda r: r['Version'])
+    print(f'Setting alias {LAMBDA_ALIAS_NAME} target to {FUNCTION_NAME}:{current_version} ')
+    run_aws_cli(f'aws lambda update-alias --function-name {FUNCTION_NAME} --name {LAMBDA_ALIAS_NAME} --function-version {current_version}')
+
+    # migrate provisioned concurrency over to new lambda
+    print(f'Migrating provisioned concurrency from version {previous_version} to version {current_version}: {PROVISIONED_CONCURRENCY}')
+    run_aws_cli(f'aws lambda delete-provisioned-concurrency-config --function-name {FUNCTION_NAME} --qualifier {previous_version}')
+    run_aws_cli(f'aws lambda put-provisioned-concurrency-config --function-name {FUNCTION_NAME} '
+                f'--qualifier {current_version} --provisioned-concurrent-executions {PROVISIONED_CONCURRENCY}')
 
     # f'aws lambda get-provisioned-concurrency-config --function-name phxlabs_yorrick_dev-telemetry-poc --qualifier 15'
     # f'aws lambda publish-version --function-name {FUNCTION_NAME}'
@@ -118,3 +144,14 @@ def get_latest_layer_version_arn(layer_name):
         return None
 
     return versions[0]['LayerVersionArn']
+
+
+def run_aws_cli(command: str, json_extract_fn: Callable[Dict, Any] = lambda r: r) -> Any:
+    stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
+    try:
+        response_dict = json.loads(stdout) if stdout else {}
+    except JSONDecodeError as e:
+        print(f'Could not parse output {stdout} of command {command}')
+        raise e
+
+    return json_extract_fn(response_dict)

@@ -18,3 +18,8 @@ variable "lambda_reserved_concurrent_executions" {
 variable "lambda_provisioned_concurrent_executions" {
   default = 0
 }
+
+variable "lambda_alias_name" {
+  # Update packaging script in case of update of this value (common.py)
+  default = "prod"
+}
