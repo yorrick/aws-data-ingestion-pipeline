@@ -3,6 +3,7 @@ import os
 from os import path, pardir
 import subprocess
 import re
+from typing import Callable, Any, Dict
 
 
 def subprocess_run(command, capture=True, cwd='.', raise_exception=True):
@@ -87,10 +88,8 @@ def publish_function_layer_if_necessary(layer_name):
 
 
 def update_function_layer_if_necessary(function_name, layer_name):
-    layer_arn = \
-    json.loads(subprocess_run(f'aws lambda get-function --function-name {function_name}', capture=True).stdout)[
-        'Configuration']['Layers'][0]['Arn']
-    current_layer_name = layer_arn.split(':')[-2]
+    current_layer_name = run_aws_cli(f'aws lambda get-function --function-name {function_name}',
+                            lambda r: r['Configuration']['Layers'][0]['Arn'].split(':')[-2])
 
     if not current_layer_name == layer_name:
         print(f'Updating lambda function {function_name} to use the latest layer {layer_name}')
@@ -107,11 +106,16 @@ def update_function_layer_if_necessary(function_name, layer_name):
 
 
 def get_latest_layer_version_arn(layer_name):
-    versions = \
-    json.loads(subprocess_run(f'aws lambda list-layer-versions --layer-name {layer_name}', capture=True).stdout)[
-        'LayerVersions']
+    versions = run_aws_cli(f'aws lambda list-layer-versions --layer-name {layer_name}', lambda r: r['LayerVersions'])
 
     if not versions:
         return None
 
     return versions[0]['LayerVersionArn']
+
+
+def run_aws_cli(command: str, json_extract_fn: Callable[Dict, Any]) -> Any:
+    stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
+    response_dict = json.loads(stdout)
+    return json_extract_fn(response_dict)
+
