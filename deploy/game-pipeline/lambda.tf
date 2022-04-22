@@ -28,7 +28,7 @@ resource "aws_lambda_layer_version" "telemetry_poc_libs" {
   compatible_runtimes = ["python3.9"]
 
   lifecycle {
-    ignore_changes = [filename]
+    ignore_changes = [s3_key]
   }
 }
 
@@ -99,6 +99,10 @@ resource "aws_lambda_alias" "telemetry_poc" {
   function_name    = aws_lambda_function.telemetry_poc.function_name
   function_version = aws_lambda_function.telemetry_poc.version
   name             = "prod"
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
 }
 
 resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
@@ -106,6 +110,10 @@ resource "aws_lambda_provisioned_concurrency_config" "telemetry_poc" {
   function_name                     = aws_lambda_function.telemetry_poc.function_name
   provisioned_concurrent_executions = var.lambda_provisioned_concurrent_executions
   qualifier                         = aws_lambda_function.telemetry_poc.version
+
+  lifecycle {
+    ignore_changes = [qualifier]
+  }
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_poc_lambda" {

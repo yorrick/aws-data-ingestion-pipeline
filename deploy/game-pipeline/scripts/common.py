@@ -36,9 +36,9 @@ AWS_REGION = os.environ["AWS_REGION"]
 BUCKET_NAME = f"phxlabs-telemetry-artifacts"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
-LAYER_NAME=f"{TF_WORKSPACE}-telemetry_poc_libs"
 GIT_HASH = subprocess_run('git rev-parse --verify HEAD').stdout.decode('utf-8').rstrip('\n')
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
+LAYER_NAME=f"{POETRY_CONTENT_HASH}-telemetry_poc_libs"
 PYTHON_EXEC_PATH=subprocess_run('which python').stdout.decode('utf-8')
 PYTHON_VERSION=get_python_version(f'{ROOT_DIR}/pyproject.toml')
 VENV_DIR=path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{PYTHON_VERSION}/site-packages/'))
@@ -62,6 +62,8 @@ def package_and_upload():
 
         subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
         subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
+        subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
+                       f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=True).stdout
     else:
         print(f'Layer s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip already exists, skipping')
 
@@ -73,11 +75,13 @@ def package_and_upload():
 
 
 def deploy():
-    layer_deploy = subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
-                   f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip', capture=True).stdout
-    layer_version_arn = json.loads(layer_deploy)['LayerVersionArn']
-    subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
-                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
+    # TODO see if we could avoid publishing a new layer version when layer code has not changed
+    
+    # layer_version_arn = json.loads(layer_deploy)['LayerVersionArn']
+    # subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
+    #                f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
+
+    f'aws lambda get-provisioned-concurrency-config --function-name phxlabs_yorrick_dev-telemetry-poc --qualifier 15'
 
     f'aws lambda publish-version --function-name {FUNCTION_NAME}'
 
