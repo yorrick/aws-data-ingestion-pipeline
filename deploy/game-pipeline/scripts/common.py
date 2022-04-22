@@ -35,37 +35,19 @@ TF_WORKSPACE = os.environ["TF_WORKSPACE"]
 AWS_REGION = os.environ["AWS_REGION"]
 BUCKET_NAME = f"phxlabs-telemetry-artifacts"
 BUCKET_PATH = "artifacts"
-FUNCTION_NAME=f"{TF_WORKSPACE}-telemetry-poc"
+FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry-poc"
 GIT_HASH = subprocess_run('git rev-parse --verify HEAD').stdout.decode('utf-8').rstrip('\n')
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
-LAYER_NAME=f"{POETRY_CONTENT_HASH}-telemetry_poc_libs"
-PYTHON_EXEC_PATH=subprocess_run('which python').stdout.decode('utf-8')
-PYTHON_VERSION=get_python_version(f'{ROOT_DIR}/pyproject.toml')
-VENV_DIR=path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{PYTHON_VERSION}/site-packages/'))
+LAYER_NAME = f"{POETRY_CONTENT_HASH}-telemetry_poc_libs"
+PYTHON_EXEC_PATH = subprocess_run('which python').stdout.decode('utf-8')
+PYTHON_VERSION = get_python_version(f'{ROOT_DIR}/pyproject.toml')
+VENV_DIR = path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python{PYTHON_VERSION}/site-packages/'))
 
 
 def package_and_upload():
     app_zip_file_name = f"{BUILD_DIR}/{GIT_HASH}.zip"
 
-    # make sure current libraries match lock file
-    subprocess_run('poetry install --remove-untracked --no-dev', capture=False)
-    target_layer_arn = get_latest_layer_version_arn(LAYER_NAME)
-
-    if not target_layer_arn:
-        layer_zip_file_name = f"{BUILD_DIR}/{POETRY_CONTENT_HASH}-libs.zip"
-        print(f'Building and creating layer {LAYER_NAME} with file {layer_zip_file_name}')
-
-        subprocess_run(f'rm -rf build/python')
-        target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/'
-        subprocess_run(f'mkdir -p {target_libs_path}')
-        subprocess_run(f'cp -r {VENV_DIR} {target_libs_path}')
-
-        subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
-        subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
-        subprocess_run(f'aws lambda publish-layer-version --layer-name {LAYER_NAME} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
-                       f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip')
-    else:
-        print(f'Layer s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip already exists, skipping')
+    publish_function_layer_if_necessary(LAYER_NAME)
 
     # app zip file is always built
     print(f'Building and uploading app zip file {app_zip_file_name}')
@@ -75,27 +57,59 @@ def package_and_upload():
 
 
 def deploy():
-    layer_arn = json.loads(subprocess_run(f'aws lambda get-function --function-name {FUNCTION_NAME}', capture=True).stdout)['Configuration']['Layers'][0]['Arn']
-    current_layer_name = layer_arn.split(':')[-2]
-
-    if not current_layer_name == LAYER_NAME:
-        print(f'Updating lambda function {FUNCTION_NAME} to use the latest layer {LAYER_NAME}')
-        # update layer when necessary
-        target_layer_arn = get_latest_layer_version_arn(LAYER_NAME)
-        if not target_layer_arn:
-            raise Exception(f'Could not find layer with name {LAYER_NAME}')
-        subprocess_run(f'aws lambda update-function-configuration --region {AWS_REGION} --function-name {FUNCTION_NAME} '
-                       f'--layers {target_layer_arn}', capture=False)
-        subprocess_run(f'aws lambda wait function-updated --region {AWS_REGION} --function-name {FUNCTION_NAME}')
-    else:
-        print(f'No layer update to perform for function {FUNCTION_NAME} (layer {LAYER_NAME} is already in use)')
-
+    update_function_layer_if_necessary(FUNCTION_NAME, LAYER_NAME)
     subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
 
 
+def publish_function_layer_if_necessary(layer_name):
+    target_layer_arn = get_latest_layer_version_arn(layer_name)
+
+    if not target_layer_arn:
+        # make sure current libraries match lock file
+        subprocess_run('poetry install --remove-untracked --no-dev', capture=False)
+
+        layer_zip_file_name = f"{BUILD_DIR}/{POETRY_CONTENT_HASH}-libs.zip"
+        print(f'Building and creating layer {layer_name} with file {layer_zip_file_name}')
+
+        subprocess_run(f'rm -rf build/python')
+        target_libs_path = f'build/python/lib/python{PYTHON_VERSION}/'
+        subprocess_run(f'mkdir -p {target_libs_path}')
+        subprocess_run(f'cp -r {VENV_DIR} {target_libs_path}')
+
+        subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
+        subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
+        subprocess_run(
+            f'aws lambda publish-layer-version --layer-name {layer_name} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
+            f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip')
+    else:
+        print(f'Layer s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip already exists, skipping')
+
+
+def update_function_layer_if_necessary(function_name, layer_name):
+    layer_arn = \
+    json.loads(subprocess_run(f'aws lambda get-function --function-name {function_name}', capture=True).stdout)[
+        'Configuration']['Layers'][0]['Arn']
+    current_layer_name = layer_arn.split(':')[-2]
+
+    if not current_layer_name == layer_name:
+        print(f'Updating lambda function {function_name} to use the latest layer {layer_name}')
+        # update layer when necessary
+        target_layer_arn = get_latest_layer_version_arn(layer_name)
+        if not target_layer_arn:
+            raise Exception(f'Could not find layer with name {layer_name}')
+        subprocess_run(
+            f'aws lambda update-function-configuration --region {AWS_REGION} --function-name {function_name} '
+            f'--layers {target_layer_arn}', capture=False)
+        subprocess_run(f'aws lambda wait function-updated --region {AWS_REGION} --function-name {function_name}')
+    else:
+        print(f'No layer update to perform for function {function_name} (layer {layer_name} is already in use)')
+
+
 def get_latest_layer_version_arn(layer_name):
-    versions = json.loads(subprocess_run(f'aws lambda list-layer-versions --layer-name {layer_name}', capture=True).stdout)['LayerVersions']
+    versions = \
+    json.loads(subprocess_run(f'aws lambda list-layer-versions --layer-name {layer_name}', capture=True).stdout)[
+        'LayerVersions']
 
     if not versions:
         return None
