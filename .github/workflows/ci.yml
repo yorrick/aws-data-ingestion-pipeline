@@ -1,5 +1,13 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    paths-ignore:
+      - 'deploy/**'
+  pull_request:
+    paths-ignore:
+      - 'deploy/**'
+
+
 
 env:
   AWS_REGION: ${{ secrets.AWS_REGION }}
