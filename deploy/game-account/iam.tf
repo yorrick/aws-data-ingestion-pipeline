@@ -29,7 +29,7 @@ resource "aws_iam_user" "github_actions" {
 
 # TODO create a bucket to store artifacts, and allow Put|Get Object only on this bucket
 resource "aws_iam_policy" "github_actions" {
-  policy = <<EOF
+  policy = jsonencode(
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -41,7 +41,7 @@ resource "aws_iam_policy" "github_actions" {
                 "s3:ListBucket"
             ],
             "Resource": [
-                "${aws_s3_bucket.telemetry_artifacts.arn}"
+                "${aws_s3_bucket.telemetry_artifacts.arn}",
                 "${aws_s3_bucket.telemetry_artifacts.arn}/artifacts/*"
             ]
         },
@@ -50,7 +50,8 @@ resource "aws_iam_policy" "github_actions" {
             "Action": [
                 "lambda:UpdateFunctionCode",
                 "lambda:UpdateFunctionConfiguration",
-                "lambda:GetFunctionConfiguration"
+                "lambda:GetFunctionConfiguration",
+                "lambda:GetFunction"
             ],
             "Resource": [
                 "arn:aws:lambda:${var.region}:112254386722:function:*"
@@ -59,7 +60,8 @@ resource "aws_iam_policy" "github_actions" {
         {
             "Effect": "Allow",
             "Action": [
-                "lambda:PublishLayerVersion"
+                "lambda:PublishLayerVersion",
+                "lambda:ListLayerVersions"
             ],
             "Resource": [
                 "arn:aws:lambda:${var.region}:112254386722:layer:*"
@@ -75,8 +77,7 @@ resource "aws_iam_policy" "github_actions" {
             ]
         }
     ]
-}
-EOF
+})
 }
 
 resource "aws_iam_user_policy_attachment" "github_actions" {
