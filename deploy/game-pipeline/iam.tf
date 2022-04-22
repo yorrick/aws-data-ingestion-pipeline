@@ -123,6 +123,30 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
 }
 
+resource "aws_lambda_permission" "telemetry_poc_api_lambda_alias_permission" {
+  statement_id  = "telemetry_poc_api_lambda_alias_permission"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.telemetry_poc.function_name
+  principal     = "apigateway.amazonaws.com"
+  qualifier     = aws_lambda_alias.telemetry_poc.name
+
+  # The /*/*/* part allows invocation from any stage, method and resource path
+  # within API Gateway REST API.
+  source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
+}
+
+resource "aws_lambda_permission" "telemetry_poc_api_lambda_version_permission" {
+  statement_id  = "telemetry_poc_api_lambda_version_permission"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.telemetry_poc.function_name
+  principal     = "apigateway.amazonaws.com"
+  qualifier     = aws_lambda_function.telemetry_poc.version
+
+  # The /*/*/* part allows invocation from any stage, method and resource path
+  # within API Gateway REST API.
+  source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
+}
+
 
 
 # this is the easiest way of giving access to Athena for datagrip

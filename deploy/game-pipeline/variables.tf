@@ -15,6 +15,6 @@ variable "lambda_reserved_concurrent_executions" {
   default = 50
 }
 
-#variable "lambda_provisioned_concurrent_executions" {
-#  default = 1
-#}
+variable "lambda_provisioned_concurrent_executions" {
+  default = 0
+}
