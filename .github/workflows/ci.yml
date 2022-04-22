@@ -53,7 +53,7 @@ jobs:
 
   package_deploy_phxlabs_yorrick_dev:
     needs: pytest
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'test/provisionned-concurency'
     uses: ./.github/workflows/package_deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
