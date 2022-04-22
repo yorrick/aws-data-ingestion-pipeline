@@ -37,9 +37,11 @@ resource "aws_iam_policy" "github_actions" {
             "Effect": "Allow",
             "Action": [
                 "s3:PutObject",
-                "s3:GetObject"
+                "s3:GetObject",
+                "s3:ListBucket"
             ],
             "Resource": [
+                "${aws_s3_bucket.telemetry_artifacts.arn}"
                 "${aws_s3_bucket.telemetry_artifacts.arn}/artifacts/*"
             ]
         },
