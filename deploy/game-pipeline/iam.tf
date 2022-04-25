@@ -1,6 +1,6 @@
 resource "aws_iam_role" "telemetry_poc_lambda" {
   name               = "${terraform.workspace}-telemetry_poc_lambda"
-  assume_role_policy = <<EOF
+  assume_role_policy = jsonencode(
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -14,7 +14,7 @@ resource "aws_iam_role" "telemetry_poc_lambda" {
     }
   ]
 }
-EOF
+)
 
   tags = {
     tf_workspace = terraform.workspace
@@ -41,7 +41,7 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
   name = "${terraform.workspace}-glue_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
 
-  policy = <<EOF
+  policy = jsonencode(
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -61,7 +61,7 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
     }
   ]
 }
-EOF
+)
 }
 
 # Lambda functions that run in your VPC require ec2:DescribeNetworkInterfaces, ec2:CreateNetworkInterface, and ec2:DeleteNetworkInterface, so that it can provision and delete ENIs
@@ -69,7 +69,7 @@ resource "aws_iam_role_policy" "network_telemetry_poc_lambda" {
   name = "${terraform.workspace}-network_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
 
-  policy = <<EOF
+  policy = jsonencode(
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -84,7 +84,7 @@ resource "aws_iam_role_policy" "network_telemetry_poc_lambda" {
         }
     ]
 }
-EOF
+)
 
 }
 
@@ -92,7 +92,7 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
   name = "${terraform.workspace}-s3_telemetry_poc_lambda"
   role = aws_iam_role.telemetry_poc_lambda.id
 
-  policy = <<EOF
+  policy = jsonencode(
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -109,7 +109,7 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
     }
   ]
 }
-EOF
+)
 }
 
 resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
@@ -136,7 +136,9 @@ resource "aws_iam_user" "datagrip_for_athena" {
 
 # TODO clean up this policy
 resource "aws_iam_policy" "datagrip_for_athena" {
-  policy = <<EOF
+  name = "${terraform.workspace}-datagrip_for_athena"
+
+  policy = jsonencode(
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -207,7 +209,7 @@ resource "aws_iam_policy" "datagrip_for_athena" {
         }
     ]
 }
-EOF
+)
 
   tags = {
     tf_workspace = terraform.workspace
@@ -217,8 +219,4 @@ EOF
 resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
   user = aws_iam_user.datagrip_for_athena.name
   policy_arn = aws_iam_policy.datagrip_for_athena.arn
-
-# Create this by hand in web console so at least credentials are not stored in TF state file
-#resource "aws_iam_access_key" "datagrip_for_athena" {
-#  user = aws_iam_user.datagrip_for_athena.id
 }
