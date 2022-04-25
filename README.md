@@ -122,15 +122,7 @@ pytest -v -s
 
 #### Load tests
 
-Install k6
-
-```
-brew install k6
-```
-
-```
-k6 run --vus 200 --duration 10m -e API_KEY=$API_KEY -e HTTPS_ENDPOINT="$API_ENDPOINT/v1/events" tests/k6_load_tests.js
-```
+[This repo](https://github.com/PhoenixLabsCanada/hydra-telemetry-tools) contains all the necessary information to perform manual load tests.
 
 
 ### Run in local
