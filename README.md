@@ -214,3 +214,18 @@ Fetch Lambda logs with
 ```
 awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --aws-region $TF_VAR_pipeline_region --timestamp --start=1m --watch
 ```
+
+### Update the dependencies
+
+Dependabot is configured and scan the project's dependencies, for both python and Terraform deps. PRs are opened by Dependabot (FIXME PRs builds fail for now)
+
+#### Terraform providers 
+
+Inside `deploy/game-account` or `deploy/game-pipeline`, simply run
+
+```
+terraform init --upgrade
+```
+
+To upgrade provider dependencies (Terraform lock file will be updated).
+
