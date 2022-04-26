@@ -76,7 +76,7 @@ jobs:
 
   deploy_dev:
     needs: package_upload_us_east_1
-    if: github.ref_name == 'feature/flexible-region-deployments'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: dev
