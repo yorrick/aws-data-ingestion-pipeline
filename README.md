@@ -37,6 +37,8 @@ Terraform states are stored s3 in
  - `s3://phxlabs-test-ops/poc/<workspace>/default.tf`
  - `s3://phxlabs-test-ops/poc/account.tf`
 
+Note: Terraform version constraints is defined in `setup.tf` files.
+
 Please note that Macie may need to be enabled first for new AWS accounts/regions.
 
 
@@ -218,6 +220,13 @@ awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --aws-region $TF_VAR_pip
 ### Update the dependencies
 
 Dependabot is configured and scan the project's dependencies, for both python and Terraform deps. PRs are opened by Dependabot (FIXME PRs builds fail for now)
+
+
+#### Terraform
+
+Terraform patches are allowed, but minor versions bump need required to update the `setup.tf` files.
+Installing a new version of Terraform can be done with `tvenv`.
+
 
 #### Terraform providers 
 
