@@ -12,7 +12,7 @@ resource "aws_vpc" "default" {
 
 resource "aws_subnet" "private_with_internet_access_a" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}a"
+  availability_zone       = "${var.pipeline_region}a"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.0.0/20"
   map_public_ip_on_launch = false
@@ -25,7 +25,7 @@ resource "aws_subnet" "private_with_internet_access_a" {
 
 resource "aws_subnet" "private_with_internet_access_b" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}b"
+  availability_zone       = "${var.pipeline_region}b"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.16.0/20"
   map_public_ip_on_launch = false
@@ -38,7 +38,7 @@ resource "aws_subnet" "private_with_internet_access_b" {
 
 resource "aws_subnet" "private_with_internet_access_d" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}d"
+  availability_zone       = "${var.pipeline_region}d"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.32.0/20"
   map_public_ip_on_launch = false
@@ -51,7 +51,7 @@ resource "aws_subnet" "private_with_internet_access_d" {
 
 resource "aws_subnet" "private_without_internet_access_a" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}a"
+  availability_zone       = "${var.pipeline_region}a"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.48.0/20"
   map_public_ip_on_launch = false
@@ -64,7 +64,7 @@ resource "aws_subnet" "private_without_internet_access_a" {
 
 resource "aws_subnet" "private_without_internet_access_b" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}b"
+  availability_zone       = "${var.pipeline_region}b"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.64.0/20"
   map_public_ip_on_launch = false
@@ -77,7 +77,7 @@ resource "aws_subnet" "private_without_internet_access_b" {
 
 resource "aws_subnet" "private_without_internet_access_d" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}d"
+  availability_zone       = "${var.pipeline_region}d"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = "10.0.80.0/20"
   map_public_ip_on_launch = false
@@ -90,7 +90,7 @@ resource "aws_subnet" "private_without_internet_access_d" {
 
 resource "aws_subnet" "public_a" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}a"
+  availability_zone       = "${var.pipeline_region}a"
   cidr_block              = "10.0.127.0/24"
   map_public_ip_on_launch = true
 
@@ -102,7 +102,7 @@ resource "aws_subnet" "public_a" {
 
 resource "aws_subnet" "public_b" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}b"
+  availability_zone       = "${var.pipeline_region}b"
   cidr_block              = "10.0.128.0/24"
   map_public_ip_on_launch = true
 
@@ -114,7 +114,7 @@ resource "aws_subnet" "public_b" {
 
 resource "aws_subnet" "public_d" {
   vpc_id                  = aws_vpc.default.id
-  availability_zone       = "${var.region}d"
+  availability_zone       = "${var.pipeline_region}d"
   cidr_block              = "10.0.129.0/24"
   map_public_ip_on_launch = true
 

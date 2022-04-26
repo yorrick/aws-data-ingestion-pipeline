@@ -1,3 +1,5 @@
+data "aws_region" "current" {}
+
 data "archive_file" "telemetry_poc" {
   type             = "zip"
   source_dir      = "../../src"
@@ -7,7 +9,7 @@ data "archive_file" "telemetry_poc" {
 
 # resource to bootstrap lambda definition, real lambda def will be uploaded using our packaging script
 resource "aws_s3_object" "bootstrap_lambda" {
-  bucket = data.terraform_remote_state.game-account.outputs.telemetry_artifacts_bucket
+  bucket = data.terraform_remote_state.game-account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
   key    = "artifacts/${terraform.workspace}-lambda.zip"
   source = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
 
@@ -43,7 +45,7 @@ resource "aws_lambda_function" "telemetry_poc" {
   handler     = "api.main.handler"
   publish     = true
 
-  s3_bucket = aws_s3_object.bootstrap_lambda.bucket
+  s3_bucket = data.terraform_remote_state.game-account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
   s3_key    = aws_s3_object.bootstrap_lambda.key
 
   layers = [
@@ -60,7 +62,7 @@ resource "aws_lambda_function" "telemetry_poc" {
       MODEL_STORE_LOCATION  = "s3://${aws_s3_bucket.telemetry_poc.bucket}/models/"
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry_poc.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry_poc.bucket}/${var.output_prefix}/"
-      REGION                = var.region
+      REGION                = var.pipeline_region
       LOGGING_LEVEL         = var.log_level
       MODELS_TTL_IN_SECONDS = 60
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
@@ -98,6 +100,7 @@ resource "aws_lambda_function" "telemetry_poc" {
 resource "aws_lambda_alias" "telemetry_poc" {
   function_name    = aws_lambda_function.telemetry_poc.function_name
   function_version = aws_lambda_function.telemetry_poc.version
+  # update packing script when changing this value
   name             = "prod"
 }
 

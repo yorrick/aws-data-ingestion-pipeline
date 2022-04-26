@@ -21,7 +21,7 @@ resource "aws_kms_key" "cloudwatch_log_group" {
     },
     {
       "Effect": "Allow",
-      "Principal": { "Service": "logs.${var.region}.amazonaws.com" },
+      "Principal": { "Service": "logs.${var.pipeline_region}.amazonaws.com" },
       "Action": [
         "kms:Encrypt*",
         "kms:Decrypt*",

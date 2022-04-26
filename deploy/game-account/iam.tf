@@ -27,8 +27,9 @@ resource "aws_iam_user" "github_actions" {
   name = "github_actions"
 }
 
-# TODO create a bucket to store artifacts, and allow Put|Get Object only on this bucket
-resource "aws_iam_policy" "github_actions" {
+resource "aws_iam_policy" "github_actions_s3" {
+  name = "github_actions_s3"
+
   policy = jsonencode(
 {
     "Version": "2012-10-17",
@@ -40,21 +41,39 @@ resource "aws_iam_policy" "github_actions" {
                 "s3:GetObject",
                 "s3:ListBucket"
             ],
+            # FIXME use for_each once TF allows it (https://github.com/hashicorp/terraform/issues/24476)
             "Resource": [
-                "${aws_s3_bucket.telemetry_artifacts.arn}",
-                "${aws_s3_bucket.telemetry_artifacts.arn}/artifacts/*"
+              "${module.ca-central-1_telemetry_artifacts.bucket_arn}",
+              "${module.ca-central-1_telemetry_artifacts.bucket_arn}/artifacts/*",
+              "${module.us-east-1_telemetry_artifacts.bucket_arn}",
+              "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*"
             ]
-        },
+        }
+    ]
+})
+}
+
+resource "aws_iam_policy" "github_actions_lambda" {
+  for_each = var.supported_pipeline_regions
+
+  name = "github_actions_lambda-${each.value}"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
         {
             "Effect": "Allow",
             "Action": [
                 "lambda:UpdateFunctionCode",
                 "lambda:UpdateFunctionConfiguration",
                 "lambda:GetFunctionConfiguration",
-                "lambda:GetFunction"
+                "lambda:GetFunction",
+                "lambda:PublishVersion",
+                "lambda:UpdateAlias"
             ],
             "Resource": [
-                "arn:aws:lambda:${var.region}:112254386722:function:*"
+                "arn:aws:lambda:${each.value}:112254386722:function:*"
             ]
         },
         {
@@ -64,7 +83,7 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:ListLayerVersions"
             ],
             "Resource": [
-                "arn:aws:lambda:${var.region}:112254386722:layer:*"
+                "arn:aws:lambda:${each.value}:112254386722:layer:*"
             ]
         },
         {
@@ -73,16 +92,22 @@ resource "aws_iam_policy" "github_actions" {
                 "lambda:GetLayerVersion"
             ],
             "Resource": [
-                "arn:aws:lambda:${var.region}:112254386722:layer:*:*"
+                "arn:aws:lambda:${each.value}:112254386722:layer:*:*"
             ]
         }
     ]
 })
 }
 
-resource "aws_iam_user_policy_attachment" "github_actions" {
+resource "aws_iam_user_policy_attachment" "github_actions_s3" {
   user = aws_iam_user.github_actions.name
-  policy_arn = aws_iam_policy.github_actions.arn
+  policy_arn = aws_iam_policy.github_actions_s3.arn
+}
+
+resource "aws_iam_user_policy_attachment" "github_actions_lambda" {
+  for_each = var.supported_pipeline_regions
+  user = aws_iam_user.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_lambda[each.value].arn
 }
 
 

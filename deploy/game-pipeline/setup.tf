@@ -21,7 +21,12 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region = var.pipeline_region
+}
+
+provider "aws" {
+  region = var.main_region
+  alias = "main_region"
 }
 
 data "terraform_remote_state" "game-account" {
@@ -29,6 +34,6 @@ data "terraform_remote_state" "game-account" {
   config = {
     bucket = "phxlabs-test-ops"
     key    = "poc/account"
-    region = var.region
+    region = var.main_region
   }
 }

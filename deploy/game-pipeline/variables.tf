@@ -4,7 +4,12 @@ variable "output_prefix" {
   default = "events-partitioned"
 }
 
-variable "region" {
+variable "pipeline_region" {
+  description = "Region where pipeline is deployed"
+}
+
+variable "main_region" {
+  description = "Region that hosts Terraform state files"
 }
 
 variable "log_level" {

@@ -1,5 +1,5 @@
-output "region" {
-  value = var.region
+output "pipeline_region" {
+  value = var.pipeline_region
 }
 
 output "api_id" {
@@ -40,9 +40,9 @@ output "api_stage_name" {
 }
 
 output "api_domain_name" {
-  value = "${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.region}.amazonaws.com"
+  value = "${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.pipeline_region}.amazonaws.com"
 }
 
 output "api_endpoint" {
-  value = "https://${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.region}.amazonaws.com/${aws_api_gateway_stage.telemetry_poc.stage_name}"
+  value = "https://${aws_api_gateway_rest_api.telemetry_poc.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry_poc.stage_name}"
 }

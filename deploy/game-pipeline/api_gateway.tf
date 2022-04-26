@@ -1,4 +1,12 @@
 # We use API gateway v1 for API key support that v2 does not have
+
+# Provides a way to specify settings for the API Gateway service per AWS account.
+# Currently, it only supports one argument: cloudwatch_role_arn,
+# which specifies the IAM role that API Gateway will assume to talk to other AWS services
+resource "aws_api_gateway_account" "account" {
+  cloudwatch_role_arn = data.terraform_remote_state.game-account.outputs.api_gateway_cloudwatch_role_arn
+}
+
 resource "aws_api_gateway_method_settings" "telemetry_poc" {
   rest_api_id = aws_api_gateway_rest_api.telemetry_poc.id
   stage_name  = aws_api_gateway_stage.telemetry_poc.stage_name

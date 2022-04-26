@@ -1,11 +1,8 @@
-name: Package and deploy
+name: Package and upload
 
 on:
   workflow_call:
     inputs:
-      TF_WORKSPACE:
-        required: true
-        type: string
       PYTHON_VERSION:
         required: true
         type: string
@@ -15,24 +12,25 @@ on:
       OS:
         required: true
         type: string
+      TF_VAR_pipeline_region:
+        required: true
+        type: string
 
     secrets:
-      AWS_REGION:
-        required: true
       AWS_ACCESS_KEY_ID:
         required: true
       AWS_SECRET_ACCESS_KEY:
         required: true
 
 env:
-  TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
+  TF_VAR_pipeline_region: ${{ inputs.TF_VAR_pipeline_region }}
+  AWS_REGION: ${{ inputs.TF_VAR_pipeline_region }}
+  AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_pipeline_region }}
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  AWS_REGION: ${{ secrets.AWS_REGION }}
-  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
 jobs:
-  package_deploy:
+  package_upload:
     runs-on: ${{ inputs.OS }}
     steps:
       - uses: actions/checkout@v2
@@ -40,15 +38,12 @@ jobs:
         with:
           python-version: ${{ inputs.PYTHON_VERSION }}
 
-      - name: Run image
+      - name: Install poetry
         run: |
-          pip install poetry==${{ inputs.POETRY_VERSION }}
+            pip install poetry==${{ inputs.POETRY_VERSION }}
 
-      - name: Zip file for lambda deployment (also installs dependencies)
+      - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
           mkdir build
           poetry run python deploy/game-pipeline/scripts/package_and_upload.py
 
-      - name: Deploy code
-        run: |
-          poetry run python deploy/game-pipeline/scripts/deploy.py

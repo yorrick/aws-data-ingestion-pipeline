@@ -1,5 +1,6 @@
 import json
 import os
+from json import JSONDecodeError
 from os import path, pardir
 import subprocess
 import re
@@ -32,11 +33,12 @@ def get_poetry_content_hash(lock_file_path):
 
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
-TF_WORKSPACE = os.environ["TF_WORKSPACE"]
-AWS_REGION = os.environ["AWS_REGION"]
-BUCKET_NAME = f"phxlabs-telemetry-artifacts"
+TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
+AWS_REGION = os.environ["TF_VAR_pipeline_region"]
+BUCKET_NAME = f"phxlabs-telemetry-artifacts.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry-poc"
+FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = subprocess_run('git rev-parse --verify HEAD').stdout.decode('utf-8').rstrip('\n')
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
 LAYER_NAME = f"{POETRY_CONTENT_HASH}-telemetry_poc_libs"
@@ -53,14 +55,18 @@ def package_and_upload():
     # app zip file is always built
     print(f'Building and uploading app zip file {app_zip_file_name}')
     subprocess_run(f'zip -g {app_zip_file_name} -r .', cwd=f'{ROOT_DIR}/src')
-    subprocess_run(f'aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
+    run_aws_cli(f'aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', parse_output=False)
     print(f'Built zip file {app_zip_file_name}')
 
 
 def deploy():
     update_function_layer_if_necessary(FUNCTION_NAME, LAYER_NAME)
-    subprocess_run(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
-                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip', capture=False)
+    run_aws_cli(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
+                   f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{GIT_HASH}.zip')
+
+    run_aws_cli(f'aws lambda wait function-updated --function-name {FUNCTION_NAME} --region {AWS_REGION}')
+    new_version = run_aws_cli(f'aws lambda publish-version --function-name {FUNCTION_NAME} --region {AWS_REGION}', lambda r: r['Version'])
+    run_aws_cli(f'aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name prod --function-version {new_version}')
 
 
 def publish_function_layer_if_necessary(layer_name):
@@ -79,8 +85,8 @@ def publish_function_layer_if_necessary(layer_name):
         subprocess_run(f'cp -r {VENV_DIR} {target_libs_path}')
 
         subprocess_run(f'zip -r9 {layer_zip_file_name} python/', cwd='build')
-        subprocess_run(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', capture=False)
-        subprocess_run(
+        run_aws_cli(f'aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', parse_output=False)
+        run_aws_cli(
             f'aws lambda publish-layer-version --layer-name {layer_name} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} '
             f'--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip')
     else:
@@ -88,7 +94,7 @@ def publish_function_layer_if_necessary(layer_name):
 
 
 def update_function_layer_if_necessary(function_name, layer_name):
-    current_layer_name = run_aws_cli(f'aws lambda get-function --function-name {function_name}',
+    current_layer_name = run_aws_cli(f'aws lambda get-function --region {AWS_REGION} --function-name {function_name}',
                             lambda r: r['Configuration']['Layers'][0]['Arn'].split(':')[-2])
 
     if not current_layer_name == layer_name:
@@ -97,16 +103,16 @@ def update_function_layer_if_necessary(function_name, layer_name):
         target_layer_arn = get_latest_layer_version_arn(layer_name)
         if not target_layer_arn:
             raise Exception(f'Could not find layer with name {layer_name}')
-        subprocess_run(
+        run_aws_cli(
             f'aws lambda update-function-configuration --region {AWS_REGION} --function-name {function_name} '
-            f'--layers {target_layer_arn}', capture=False)
-        subprocess_run(f'aws lambda wait function-updated --region {AWS_REGION} --function-name {function_name}')
+            f'--layers {target_layer_arn}')
+        run_aws_cli(f'aws lambda wait function-updated --region {AWS_REGION} --function-name {function_name}')
     else:
         print(f'No layer update to perform for function {function_name} (layer {layer_name} is already in use)')
 
 
 def get_latest_layer_version_arn(layer_name):
-    versions = run_aws_cli(f'aws lambda list-layer-versions --layer-name {layer_name}', lambda r: r['LayerVersions'])
+    versions = run_aws_cli(f'aws lambda list-layer-versions --region {AWS_REGION} --layer-name {layer_name}', lambda r: r['LayerVersions'])
 
     if not versions:
         return None
@@ -114,8 +120,17 @@ def get_latest_layer_version_arn(layer_name):
     return versions[0]['LayerVersionArn']
 
 
-def run_aws_cli(command: str, json_extract_fn: Callable[Dict, Any]) -> Any:
+def run_aws_cli(command: str, json_extract_fn: Callable[Dict, Any] = lambda r: r, parse_output=True) -> Any:
+    print(command)
     stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
-    response_dict = json.loads(stdout)
-    return json_extract_fn(response_dict)
 
+    if not parse_output:
+        return stdout
+
+    try:
+        response_dict = json.loads(stdout) if stdout else {}
+    except JSONDecodeError as e:
+        print(f'Could not parse "{stdout}" as json')
+        raise e
+
+    return json_extract_fn(response_dict)

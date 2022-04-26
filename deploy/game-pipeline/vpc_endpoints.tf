@@ -1,6 +1,6 @@
 resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   vpc_id            = aws_vpc.default.id
-  service_name      = "com.amazonaws.${var.region}.kinesis-streams"
+  service_name      = "com.amazonaws.${var.pipeline_region}.kinesis-streams"
 
   subnet_ids        = [
     # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
@@ -24,7 +24,7 @@ resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
   vpc_id            = aws_vpc.default.id
-  service_name      = "com.amazonaws.${var.region}.kinesis-firehose"
+  service_name      = "com.amazonaws.${var.pipeline_region}.kinesis-firehose"
 
   subnet_ids        = [
     # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
@@ -48,7 +48,7 @@ resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
   vpc_id            = aws_vpc.default.id
-  service_name      = "com.amazonaws.${var.region}.glue"
+  service_name      = "com.amazonaws.${var.pipeline_region}.glue"
 
   subnet_ids        = [
     # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
@@ -72,7 +72,7 @@ resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
   vpc_id            = aws_vpc.default.id
-  service_name      = "com.amazonaws.${var.region}.s3"
+  service_name      = "com.amazonaws.${var.pipeline_region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = [
     aws_route_table.public_subnet.id,
@@ -88,7 +88,7 @@ resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   vpc_id            = aws_vpc.default.id
-  service_name      = "com.amazonaws.${var.region}.dynamodb"
+  service_name      = "com.amazonaws.${var.pipeline_region}.dynamodb"
   vpc_endpoint_type = "Gateway"
 
   tags = {

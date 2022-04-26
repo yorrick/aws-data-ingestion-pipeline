@@ -30,20 +30,20 @@ poetry shell
 Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
  - resources that are global to AWS account (in deploy/game-account)
- - resource that are specific to a pipeline version of POC (in deploy/game-pipeline); those use terraform workspaces to handle multiple states (one per POC version)
+ - resource that are specific to a pipeline (in deploy/game-pipeline); those use terraform workspaces to handle multiple states (one per pipeline)
  
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
 Terraform states are stored s3 in 
  - `s3://phxlabs-test-ops/poc/<workspace>/default.tf`
  - `s3://phxlabs-test-ops/poc/account.tf`
 
-Please note that Macie may need to be enabled first for new AWS accounts.
+Please note that Macie may need to be enabled first for new AWS accounts/regions.
 
 
 In order to use Terraform, a S3 Bucket must be created first, so TF states can be stored here. The bucket is versioned.
 
 ```
-export TF_VAR_region=ca-central-1
+export TF_VAR_main_region=ca-central-1
 export BUCKET=phxlabs-test-ops
 
 .deploy/game-account/scripts/create_ops_bucket.sh
@@ -53,6 +53,7 @@ export BUCKET=phxlabs-test-ops
 First, the account level resources must be created:
 
 ```
+unset TF_WORKSPACE
 cd deploy/game-account
 terraform init
 terraform apply
@@ -62,12 +63,13 @@ Then, version resources can be created:
 
 ```
 <choose your workspace name, must be lowercase letters, numbers, or underscore ('_')>
-unset TF_WORKSPACE
 cd deploy/game-pipeline
+unset TF_WORKSPACE
 terraform workspace new phxlabs_yorrick
 export TF_WORKSPACE=phxlabs_yorrick
+export AWS_REGION='ca-central-1'  # Terraform state is stored in ca-central-1
+export TF_VAR_pipeline_region='us-east-1'  # Needed for Terraform resources creation, and packaging scripts
 terraform apply [--var-file=$TF_WORKSPACE.tfvars]
-cd ..
 ```
 
 
@@ -81,7 +83,7 @@ python deploy/game-pipeline/scripts/exports.py | source
 Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1 minute or so for changes to be propagated.
 
 ```
-aws apigateway create-deployment --rest-api-id $API_ID
+aws apigateway create-deployment --rest-api-id $API_ID --region $TF_VAR_pipeline_region
 ```
 
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
@@ -99,7 +101,7 @@ This access key can then be used as credentials from Datagrip for instance.
 
 #### CI/CD
 
-Github actions are responsible for testing and deploying the code if need be.
+Github actions are used for testing and deploying the code.
 Mapping between Github branch name and game pipeline (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
 
 Alternatively, you can manually package and deploy your code on any Game Pipeline with 
@@ -108,6 +110,8 @@ Alternatively, you can manually package and deploy your code on any Game Pipelin
 python deploy/game-pipeline/scripts/package_and_upload.py
 python deploy/game-pipeline/scripts/deploy.py
 ```
+
+Terraform resources (for both account and pipeline levels) must be provisioned manually.
 
 
 ### Tests
@@ -202,11 +206,11 @@ end
 Fetch API logs with
 
 ```
-awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --timestamp --start=1m --watch
+awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --aws-region $TF_VAR_pipeline_region --timestamp --start=1m --watch
 ```
 
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --timestamp --start=1m --watch
+awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --aws-region $TF_VAR_pipeline_region --timestamp --start=1m --watch
 ```

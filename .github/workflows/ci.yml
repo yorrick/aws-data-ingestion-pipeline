@@ -3,15 +3,12 @@ on:
   push:
     paths-ignore:
       - 'deploy/**'
-  pull_request:
-    paths-ignore:
-      - 'deploy/**'
 
 
-
+# used for unit tests to be able to create boto3 clients
 env:
-  AWS_REGION: ${{ secrets.AWS_REGION }}
-  AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+  AWS_REGION: 'ca-central-1'
+  AWS_DEFAULT_REGION: 'ca-central-1'
 
 jobs:
   pytest:
@@ -22,7 +19,7 @@ jobs:
         with:
           python-version: 3.9
 
-      - name: Run image
+      - name: Install poetry
         run: |
           pip install poetry==1.1
 
@@ -51,33 +48,71 @@ jobs:
 #          fail_ci_if_error: true
 #          verbose: true
 
-  package_deploy_phxlabs_yorrick_dev:
+  # lambda layers and source code need to be hosted in the same region we run lambdas
+  package_upload_ca_central_1:
     needs: pytest
+    uses: ./.github/workflows/package_upload.yml
+    with:
+      TF_VAR_pipeline_region: ca-central-1
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  package_upload_us_east_1:
+    needs: pytest
+    uses: ./.github/workflows/package_upload.yml
+    with:
+      TF_VAR_pipeline_region: us-east-1
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+
+  deploy_dev:
+    needs: package_upload_us_east_1
+    if: github.ref_name == 'feature/flexible-region-deployments'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      TF_WORKSPACE: dev
+      TF_VAR_pipeline_region: us-east-1
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+  deploy_phxlabs_yorrick_dev:
+    needs: package_upload_ca_central_1
     if: github.ref_name == 'main'
-    uses: ./.github/workflows/package_deploy.yml
+    uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick_dev
+      TF_VAR_pipeline_region: ca-central-1
       PYTHON_VERSION: 3.9
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
-
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
 
-  package_deploy_phxlabs_yorrick:
-    needs: pytest
+  deploy_phxlabs_yorrick:
+    needs: package_upload_ca_central_1
     if: github.ref_name == 'phxlabs_yorrick'
-    uses: ./.github/workflows/package_deploy.yml
+    uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: phxlabs_yorrick
+      TF_VAR_pipeline_region: ca-central-1
       PYTHON_VERSION: 3.9
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
-
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
 

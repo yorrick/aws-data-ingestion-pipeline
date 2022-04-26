@@ -54,9 +54,9 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
         "glue:UpdateTable"
       ],
       "Resource": [
-        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry_poc.name}",
-        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry_poc.name}/*",
-        "arn:aws:glue:${var.region}:${data.aws_caller_identity.current.account_id}:catalog"
+        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry_poc.name}",
+        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry_poc.name}/*",
+        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:catalog"
       ]
     }
   ]
@@ -117,6 +117,18 @@ resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.telemetry_poc.function_name
   principal     = "apigateway.amazonaws.com"
+
+  # The /*/*/* part allows invocation from any stage, method and resource path
+  # within API Gateway REST API.
+  source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
+}
+
+resource "aws_lambda_permission" "telemetry_poc_api_lambda_alias_permission" {
+  statement_id  = "telemetry_poc_api_lambda_permission"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.telemetry_poc.function_name
+  principal     = "apigateway.amazonaws.com"
+  qualifier     = aws_lambda_alias.telemetry_poc.name
 
   # The /*/*/* part allows invocation from any stage, method and resource path
   # within API Gateway REST API.

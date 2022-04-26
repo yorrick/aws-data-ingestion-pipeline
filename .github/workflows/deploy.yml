@@ -1,0 +1,47 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      TF_WORKSPACE:
+        required: true
+        type: string
+      PYTHON_VERSION:
+        required: true
+        type: string
+      POETRY_VERSION:
+        required: true
+        type: string
+      OS:
+        required: true
+        type: string
+      TF_VAR_pipeline_region:
+        required: true
+        type: string
+
+    secrets:
+      AWS_ACCESS_KEY_ID:
+        required: true
+      AWS_SECRET_ACCESS_KEY:
+        required: true
+
+env:
+  TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
+  TF_VAR_pipeline_region: ${{ inputs.TF_VAR_pipeline_region }}
+  AWS_REGION: ${{ inputs.TF_VAR_pipeline_region }}
+  AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_pipeline_region }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+  deploy:
+    runs-on: ${{ inputs.OS }}
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-python@v2
+        with:
+          python-version: ${{ inputs.PYTHON_VERSION }}
+
+      - name: Deploy code
+        run: |
+          python deploy/game-pipeline/scripts/deploy.py

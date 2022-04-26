@@ -16,5 +16,15 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region = var.main_region
+}
+
+provider "aws" {
+  region = "ca-central-1"
+  alias = "ca-central-1"
+}
+
+provider "aws" {
+  region = "us-east-1"
+  alias = "us-east-1"
 }
