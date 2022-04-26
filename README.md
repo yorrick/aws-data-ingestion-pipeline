@@ -187,7 +187,7 @@ To save all models under tests/models you can do:
 
 ```fish
 for model_name in tests/models/*.json
-    http POST http://localhost:8000/v1/model "x-api-key:$API_KEY" @$model_name
+    http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @$model_name
     curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @$model_name
 end
 ```
@@ -197,7 +197,7 @@ And then send all test events under tests/events:
 ```fish
 for event_name in tests/events/*.json
     echo $event_name
-    http POST http://localhost:8000/v1/events "x-api-key:$API_KEY" @$event_name
+    http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @$event_name
     curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @$event_name
 end
 ```
