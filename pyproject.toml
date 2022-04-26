@@ -11,7 +11,7 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 [tool.poetry.dependencies]
 python = "3.9.*"
 fastapi = "=0.75.2"
-mangum = "=0.14.1"
+mangum = "=0.15.0"
 requests = "==2.27.1"
 cachetools = "^5.0.0"
 python-json-logger = "^2.0.2"
