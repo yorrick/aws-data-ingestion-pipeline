@@ -238,3 +238,12 @@ terraform init --upgrade
 
 To upgrade provider dependencies (Terraform lock file will be updated).
 
+#### Python dependencies
+
+Python dependencies are managed by Poetry. For instance, to update a pytest to `7.1.1` for dev deps, run
+
+```
+poetry add pytest="==7.1.1" --dev
+```
+
+This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
