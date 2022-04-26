@@ -51,6 +51,7 @@ jobs:
   # lambda layers and source code need to be hosted in the same region we run lambdas
   package_upload_ca_central_1:
     needs: pytest
+    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
       TF_VAR_pipeline_region: ca-central-1
@@ -63,6 +64,7 @@ jobs:
 
   package_upload_us_east_1:
     needs: pytest
+    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
       TF_VAR_pipeline_region: us-east-1

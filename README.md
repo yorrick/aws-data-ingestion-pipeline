@@ -219,8 +219,9 @@ awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --aws-region $TF_VAR_pip
 
 ### Update the dependencies
 
-Dependabot is configured and scan the project's dependencies, for both python and Terraform deps. PRs are opened by Dependabot (FIXME PRs builds fail for now)
+Dependabot is configured and scan the project's dependencies, for both python and Terraform deps. PRs are opened by Dependabot, that can be merged.
 
+If you want to manually update the dependencies for Terraform or Python, read below:
 
 #### Terraform
 
