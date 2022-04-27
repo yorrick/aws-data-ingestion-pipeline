@@ -31,3 +31,4 @@ flake8 = "^4.0.1"
 pytest-mock = "^3.7.0"
 
 uvicorn = "=0.17.6"
+black = "^22.3.0"

@@ -6,7 +6,7 @@ import boto3
 import os
 
 
-class ModelStore():
+class ModelStore:
     def save_model(self, model: TelemetryModel) -> None:
         raise NotImplementedError()
 
@@ -19,21 +19,29 @@ class TelemetryModelS3ModelStore(ModelStore):
         url = urlparse(location)
         self.bucket = url.hostname
         self.prefix = f"{url.path.strip('/')}/"
-        self.client = boto3.client('s3')
+        self.client = boto3.client("s3")
         self.get_models()
 
     def get_models(self) -> List[Dict]:
-        objects = self.client.list_objects(Bucket=self.bucket, Prefix=self.prefix, Delimiter='/').get("Contents", [])
+        objects = self.client.list_objects(
+            Bucket=self.bucket, Prefix=self.prefix, Delimiter="/"
+        ).get("Contents", [])
 
         return [
-            json.loads(self.client.get_object(Bucket=self.bucket, Key=obj['Key'])['Body'].read().decode('utf-8'))
+            json.loads(
+                self.client.get_object(Bucket=self.bucket, Key=obj["Key"])["Body"]
+                .read()
+                .decode("utf-8")
+            )
             for obj in objects
         ]
 
     def save_model(self, model: TelemetryModel):
         schema = serialize_store_model(model)
-        body = json.dumps(schema, indent=4).encode('utf-8')
-        self.client.put_object(Body=body, Bucket=self.bucket, Key=f'{self.prefix}{model.__name__}.json')
+        body = json.dumps(schema, indent=4).encode("utf-8")
+        self.client.put_object(
+            Body=body, Bucket=self.bucket, Key=f"{self.prefix}{model.__name__}.json"
+        )
 
 
 class InMemoryModelStore(ModelStore):

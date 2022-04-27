@@ -14,13 +14,19 @@ from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
 from api.logging_config import *
 from timeit import default_timer
-from tenacity import retry, retry_if_result, wait_random_exponential, stop_after_delay, RetryError
+from tenacity import (
+    retry,
+    retry_if_result,
+    wait_random_exponential,
+    stop_after_delay,
+    RetryError,
+)
 from copy import copy
 from cachetools import cached, TTLCache
 from aws_xray_sdk.core import patch, xray_recorder
 
 
-libs_to_patch = ('boto3', )
+libs_to_patch = ("boto3",)
 patch(libs_to_patch)
 
 
@@ -29,33 +35,32 @@ router = APIRouter()
 
 KINESIS_STREAM_NAME = os.environ.get("KINESIS_STREAM_NAME")
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
-logger = logging.getLogger('events')
-MODELS_TTL_IN_SECONDS = int(os.environ.get('MODELS_TTL_IN_SECONDS', '0'))
-KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(os.environ.get('KINESIS_RETRIES_STOP_AFTER_IN_SECONDS', '0'))
-
-
-config = Config(
-    region_name=REGION,
-    retries={
-        'max_attempts': 20,
-        'mode': 'standard'
-    }
+logger = logging.getLogger("events")
+MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
+KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
+    os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
 )
-kinesis_client = boto3.client('kinesis', config=config)
+
+
+config = Config(region_name=REGION, retries={"max_attempts": 20, "mode": "standard"})
+kinesis_client = boto3.client("kinesis", config=config)
 
 
 def run_in_current_segment(fn):
     try:
         xray_recorder.current_segment()
     except SegmentNotFoundException:
-        pass
+        ...
     else:
         fn()
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models():
-    return {m['properties']['event_name']['default']: deserialize_store_model(m) for m in store.get_models()}
+    return {
+        m["properties"]["event_name"]["default"]: deserialize_store_model(m)
+        for m in store.get_models()
+    }
 
 
 @router.post("/events", status_code=201)
@@ -65,51 +70,71 @@ async def post_events(body=Body(...), response: Response = Response()):
     :param response: http response
     :return:
     """
-    run_in_current_segment(lambda: xray_recorder.begin_subsegment('event_validation'))
+    run_in_current_segment(lambda: xray_recorder.begin_subsegment("event_validation"))
 
-    logger.debug('Receiving events payload')
+    logger.debug("Receiving events payload")
     models = get_cached_pydantic_models()
 
     if not models:
-        raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='No models are registered yet')
+        raise HTTPException(
+            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="No models are registered yet",
+        )
 
     try:
         events = []
 
         if not isinstance(body, list):
-            raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='Events should be a list')
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Events should be a list",
+            )
 
         for event in body:
-            event_name = event.get('event_name')
+            event_name = event.get("event_name")
             if event_name is None:
-                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail='event_name is mandatory')
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="event_name is mandatory",
+                )
 
             if event_name not in models:
-                raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Unknown event_name '{event_name}'")
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Unknown event_name '{event_name}'",
+                )
 
             events.append(parse_obj_as(models[event_name], event))
     except ValidationError as e:
-        logger.warning('Invalid data: %s', e)
-        raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors())
+        logger.warning("Invalid data: %s", e)
+        raise HTTPException(
+            status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors()
+        )
     except Exception as e:
         logger.error(e)
         raise e
     finally:
         run_in_current_segment(lambda: xray_recorder.end_subsegment())
 
-    run_in_current_segment(lambda: xray_recorder.begin_subsegment('event_push_to_kinesis'))
+    run_in_current_segment(
+        lambda: xray_recorder.begin_subsegment("event_push_to_kinesis")
+    )
 
-    logger.debug('Parsed events', extra={'count': len(events)})
+    logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
-            'Data': f'{json.dumps(event)}\n'.encode("utf-8"),
-            'PartitionKey': str(event['event_id'])
+            "Data": f"{json.dumps(event)}\n".encode("utf-8"),
+            "PartitionKey": str(event["event_id"]),
         }
         for event in map(append_timestamp_value, events)
     ]
 
-    failed_records, boto_retry_attempts, retry_attempts, total_put_time_in_seconds = \
-        retry_put_records(kinesis_client, serialized_events)
+    (
+        failed_records,
+        boto_retry_attempts,
+        retry_attempts,
+        total_put_time_in_seconds,
+    ) = retry_put_records(kinesis_client, serialized_events)
 
     logging_extra = {
         "events_saved": len(events) - len(failed_records),
@@ -124,67 +149,73 @@ async def post_events(body=Body(...), response: Response = Response()):
         logger.warning("Could not push events to Firehose", extra=logging_extra)
         response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
     else:
-        logger.info('Pushed events to Firehose', extra=logging_extra)
+        logger.info("Pushed events to Firehose", extra=logging_extra)
 
     run_in_current_segment(lambda: xray_recorder.end_subsegment())
 
     return {
-        'events_saved': len(events) - len(failed_records),
-        'failures': len(failed_records)
+        "events_saved": len(events) - len(failed_records),
+        "failures": len(failed_records),
     }
 
 
 def append_timestamp_value(event):
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
-    timestamp = datetime.strptime(event_dict['timestamp'], TIMESTAMP_FORMAT)
-    event_dict['year'] = timestamp.year
-    event_dict['month'] = timestamp.month
-    event_dict['day'] = timestamp.day
-    event_dict['hour'] = timestamp.hour
+    timestamp = datetime.strptime(event_dict["timestamp"], TIMESTAMP_FORMAT)
+    event_dict["year"] = timestamp.year
+    event_dict["month"] = timestamp.month
+    event_dict["day"] = timestamp.day
+    event_dict["hour"] = timestamp.hour
 
     return event_dict
 
 
 def retry_put_records(kinesis_client, records_to_send: list[dict]):
     current_records = copy(records_to_send)
-    retries = {'boto_retry_attempts': 0, 'retry_attempts': 0}
+    retries = {"boto_retry_attempts": 0, "retry_attempts": 0}
 
     @retry(
         wait=wait_random_exponential(multiplier=1),
         retry=retry_if_result(lambda records: len(records) > 0),
-        stop=stop_after_delay(KINESIS_RETRIES_STOP_AFTER_IN_SECONDS)
+        stop=stop_after_delay(KINESIS_RETRIES_STOP_AFTER_IN_SECONDS),
     )
     def _put_records():
         kinesis_response = kinesis_client.put_records(
-            StreamName=KINESIS_STREAM_NAME,
-            Records=current_records
+            StreamName=KINESIS_STREAM_NAME, Records=current_records
         )
 
-        logger.debug('kinesis_response %s', kinesis_response)
+        logger.debug("kinesis_response %s", kinesis_response)
 
-        retries['boto_retry_attempts'] += kinesis_response['ResponseMetadata']['RetryAttempts']
-        retries['retry_attempts'] += 1
+        retries["boto_retry_attempts"] += kinesis_response["ResponseMetadata"][
+            "RetryAttempts"
+        ]
+        retries["retry_attempts"] += 1
 
-        remove_successful_records(current_records, kinesis_response['Records'])
+        remove_successful_records(current_records, kinesis_response["Records"])
         return current_records
 
     try:
         start = default_timer()
         _put_records()
     except RetryError as e:
-        logger.info('_put_records retry error %s', e)
+        logger.info("_put_records retry error %s", e)
     except Exception as e:
         logger.error(e)
         raise e
     finally:
         end = default_timer()
-        return current_records, retries['boto_retry_attempts'], retries['retry_attempts'], (end - start)
+        return (
+            current_records,
+            retries["boto_retry_attempts"],
+            retries["retry_attempts"],
+            (end - start),
+        )
 
 
 # https://docs.aws.amazon.com/firehose/latest/APIReference/API_PutRecordBatch.html
 def is_successful_response(response: dict):
-    return 'SequenceNumber' in response
+    return "SequenceNumber" in response
 
 
 def remove_successful_records(records: list[dict], request_responses: list[dict]):
