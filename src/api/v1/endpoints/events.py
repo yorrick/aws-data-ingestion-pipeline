@@ -1,11 +1,12 @@
 import json
 import os
+from typing import Callable, List
 
 from aws_xray_sdk.core.exceptions.exceptions import SegmentNotFoundException
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
-from api.models import deserialize_store_model
+from api.models import deserialize_store_model, TelemetryModel
 from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
@@ -44,23 +45,6 @@ KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
 
 config = Config(region_name=REGION, retries={"max_attempts": 20, "mode": "standard"})
 kinesis_client = boto3.client("kinesis", config=config)
-
-
-def run_in_current_segment(fn):
-    try:
-        xray_recorder.current_segment()
-    except SegmentNotFoundException:
-        ...
-    else:
-        fn()
-
-
-@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
-def get_cached_pydantic_models():
-    return {
-        m["properties"]["event_name"]["default"]: deserialize_store_model(m)
-        for m in store.get_models()
-    }
 
 
 @router.post("/events", status_code=201)
@@ -159,7 +143,25 @@ async def post_events(body=Body(...), response: Response = Response()):
     }
 
 
-def append_timestamp_value(event):
+def run_in_current_segment(fn: Callable[[], None]) -> None:
+    try:
+        xray_recorder.current_segment()
+    except SegmentNotFoundException:
+        # catch SegmentNotFoundException to be able to run code in local
+        ...
+    else:
+        fn()
+
+
+@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
+def get_cached_pydantic_models() -> List[TelemetryModel]:
+    return {
+        m["properties"]["event_name"]["default"]: deserialize_store_model(m)
+        for m in store.get_models()
+    }
+
+
+def append_timestamp_value(event: TelemetryModel) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
     timestamp = datetime.strptime(event_dict["timestamp"], TIMESTAMP_FORMAT)
@@ -171,7 +173,7 @@ def append_timestamp_value(event):
     return event_dict
 
 
-def retry_put_records(kinesis_client, records_to_send: list[dict]):
+def retry_put_records(client, records_to_send: list[dict[str, str]]):
     current_records = copy(records_to_send)
     retries = {"boto_retry_attempts": 0, "retry_attempts": 0}
 
@@ -181,7 +183,7 @@ def retry_put_records(kinesis_client, records_to_send: list[dict]):
         stop=stop_after_delay(KINESIS_RETRIES_STOP_AFTER_IN_SECONDS),
     )
     def _put_records():
-        kinesis_response = kinesis_client.put_records(
+        kinesis_response = client.put_records(
             StreamName=KINESIS_STREAM_NAME, Records=current_records
         )
 
@@ -214,11 +216,13 @@ def retry_put_records(kinesis_client, records_to_send: list[dict]):
 
 
 # https://docs.aws.amazon.com/firehose/latest/APIReference/API_PutRecordBatch.html
-def is_successful_response(response: dict):
+def is_successful_response(response: dict[str, ...]) -> bool:
     return "SequenceNumber" in response
 
 
-def remove_successful_records(records: list[dict], request_responses: list[dict]):
+def remove_successful_records(
+    records: list[dict], request_responses: list[dict]
+) -> None:
     removed = 0
     for index, response in enumerate(request_responses):
         if is_successful_response(response):
