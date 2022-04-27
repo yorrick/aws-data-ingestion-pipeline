@@ -5,6 +5,8 @@ This will be deployed on AWS.
 
 ### Setup
 
+Note: The setup of the project has been tested on Windows WSL v1 and MacOS.
+
 Install [poetry](https://python-poetry.org/docs/#installation)
 Optionally, you can install [httpie](https://httpie.io/docs/cli/installation) as a replacement for curl
 

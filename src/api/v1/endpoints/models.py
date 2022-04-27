@@ -34,7 +34,7 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
 }
 
 
-REGION = os.environ.get("REGION")
+REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
 
 config = Config(

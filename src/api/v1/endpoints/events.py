@@ -28,7 +28,7 @@ router = APIRouter()
 
 
 KINESIS_STREAM_NAME = os.environ.get("KINESIS_STREAM_NAME")
-REGION = os.environ.get("REGION")
+REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 logger = logging.getLogger('events')
 MODELS_TTL_IN_SECONDS = int(os.environ.get('MODELS_TTL_IN_SECONDS', '0'))
 KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(os.environ.get('KINESIS_RETRIES_STOP_AFTER_IN_SECONDS', '0'))
