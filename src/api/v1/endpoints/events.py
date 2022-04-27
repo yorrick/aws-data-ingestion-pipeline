@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Callable, List
+from typing import Callable, List, Dict
 
 from aws_xray_sdk.core.exceptions.exceptions import SegmentNotFoundException
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -66,29 +66,7 @@ async def post_events(body=Body(...), response: Response = Response()):
         )
 
     try:
-        events = []
-
-        if not isinstance(body, list):
-            raise HTTPException(
-                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Events should be a list",
-            )
-
-        for event in body:
-            event_name = event.get("event_name")
-            if event_name is None:
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="event_name is mandatory",
-                )
-
-            if event_name not in models:
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Unknown event_name '{event_name}'",
-                )
-
-            events.append(parse_obj_as(models[event_name], event))
+        events = validate_events(body, models)
     except ValidationError as e:
         logger.warning("Invalid data: %s", e)
         raise HTTPException(
@@ -141,6 +119,34 @@ async def post_events(body=Body(...), response: Response = Response()):
         "events_saved": len(events) - len(failed_records),
         "failures": len(failed_records),
     }
+
+
+def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[Dict]:
+    events = []
+
+    if not isinstance(body, list):
+        raise HTTPException(
+            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Events should be a list",
+        )
+
+    for event in body:
+        event_name = event.get("event_name")
+        if event_name is None:
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="event_name is mandatory",
+            )
+
+        if event_name not in models:
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Unknown event_name '{event_name}'",
+            )
+
+        events.append(parse_obj_as(models[event_name], event))
+
+    return events
 
 
 def run_in_current_segment(fn: Callable[[], None]) -> None:
