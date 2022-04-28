@@ -55,19 +55,54 @@ async def post_events(body=Body(...), response: Response = Response()):
     :param response: http response
     :return:
     """
-    run_in_current_segment(lambda: xray_recorder.begin_subsegment("event_validation"))
+    logger.debug("Receiving events payload %s", body)
 
-    logger.debug("Receiving events payload")
-    models = get_cached_pydantic_models()
+    with xray_subsegment("models_loading"):
+        models = get_cached_pydantic_models()
 
-    if not models:
-        raise HTTPException(
-            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="No models are registered yet",
-        )
+        if not models:
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="No models are registered yet",
+            )
+
+    with xray_subsegment("event_validation"):
+        events = validate_events(body, models)
+
+    with xray_subsegment("event_push_to_kinesis"):
+        events_saved, failures = send_events_to_kinesis(events)
+
+    if failures > 0:
+        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+
+    return {"events_saved": events_saved, "failures": failures}
+
+
+def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[Dict]:
+    events = []
 
     try:
-        events = validate_events(body, models)
+        if not isinstance(body, list):
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Events should be a list",
+            )
+
+        for event in body:
+            event_name = event.get("event_name")
+            if event_name is None:
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="event_name is mandatory",
+                )
+
+            if event_name not in models:
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Unknown event_name '{event_name}'",
+                )
+
+            events.append(parse_obj_as(models[event_name], event))
     except ValidationError as e:
         logger.warning("Invalid data: %s", e)
         raise HTTPException(
@@ -76,13 +111,11 @@ async def post_events(body=Body(...), response: Response = Response()):
     except Exception as e:
         logger.error(e)
         raise e
-    finally:
-        run_in_current_segment(lambda: xray_recorder.end_subsegment())
+    else:
+        return events
 
-    run_in_current_segment(
-        lambda: xray_recorder.begin_subsegment("event_push_to_kinesis")
-    )
 
+def send_events_to_kinesis(events: List[Dict]) -> Dict[str, int]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
@@ -110,47 +143,36 @@ async def post_events(body=Body(...), response: Response = Response()):
 
     if len(failed_records) > 0:
         logger.warning("Could not push events to Firehose", extra=logging_extra)
-        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
     else:
         logger.info("Pushed events to Firehose", extra=logging_extra)
 
-    run_in_current_segment(lambda: xray_recorder.end_subsegment())
-
-    return {
-        "events_saved": len(events) - len(failed_records),
-        "failures": len(failed_records),
-    }
+    return len(events) - len(failed_records), len(failed_records)
 
 
-def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[Dict]:
-    events = []
+class xray_subsegment(object):
+    def __init__(self, subsegment_name):
+        self.subsegment_name = subsegment_name
 
-    if not isinstance(body, list):
-        raise HTTPException(
-            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Events should be a list",
+    def __enter__(self):
+        _run_if_current_segment_exists(
+            lambda: xray_recorder.begin_subsegment(self.subsegment_name)
         )
 
-    for event in body:
-        event_name = event.get("event_name")
-        if event_name is None:
-            raise HTTPException(
-                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="event_name is mandatory",
-            )
-
-        if event_name not in models:
-            raise HTTPException(
-                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Unknown event_name '{event_name}'",
-            )
-
-        events.append(parse_obj_as(models[event_name], event))
-
-    return events
+    def __exit__(self, type, value, traceback):
+        safe_xray_end_subsegment()
 
 
-def run_in_current_segment(fn: Callable[[], None]) -> None:
+def safe_xray_begin_subsegment(subsegment_name: str) -> None:
+    _run_if_current_segment_exists(
+        lambda: xray_recorder.begin_subsegment(subsegment_name)
+    )
+
+
+def safe_xray_end_subsegment() -> None:
+    _run_if_current_segment_exists(lambda: xray_recorder.end_subsegment())
+
+
+def _run_if_current_segment_exists(fn: Callable[[], None]) -> None:
     try:
         xray_recorder.current_segment()
     except SegmentNotFoundException:
