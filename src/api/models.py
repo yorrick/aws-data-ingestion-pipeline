@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, validator
 from pydantic.fields import FieldInfo
-from typing import Dict, List, Any, Literal, Optional
+from typing import Dict, List, Any, Literal, Optional, Type
 from datetime import datetime, timezone
 from uuid import uuid4
 from copy import deepcopy, copy
@@ -45,7 +45,7 @@ class MetaField(BaseModel):
 class MetaModel(BaseModel):
     event_name: str
     type: str = "object"
-    description: str = None
+    description: Optional[str] = None
     properties: Dict[str, MetaField]
     required: List[str] = []
     additionalProperties: bool = False
@@ -79,7 +79,7 @@ def serialize_api_model(model: TelemetryModel) -> dict:
     return schema
 
 
-def deserialize_api_model(schema: dict) -> TelemetryModel:
+def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string payload
     :param schema
@@ -116,7 +116,7 @@ def serialize_store_model(model: TelemetryModel) -> dict:
     return schema
 
 
-def deserialize_store_model(schema: dict) -> TelemetryModel:
+def deserialize_store_model(schema: dict) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string from model store
     :param schema
@@ -125,7 +125,7 @@ def deserialize_store_model(schema: dict) -> TelemetryModel:
     return _deserialize_model(schema, schema["title"])
 
 
-def _deserialize_model(schema: dict, event_name: str) -> TelemetryModel:
+def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     field_config = {
         field_name: to_field_config(properties, field_name in schema["required"])
         for field_name, properties in schema["properties"].items()

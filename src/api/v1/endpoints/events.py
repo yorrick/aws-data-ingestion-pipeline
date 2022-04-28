@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Callable, List, Dict
+from typing import Callable, List, Dict, Sequence
 
 from aws_xray_sdk.core.exceptions.exceptions import SegmentNotFoundException
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -14,6 +14,7 @@ from datetime import datetime
 from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
 from api.logging_config import *
+import logging
 from timeit import default_timer
 from tenacity import (
     retry,
@@ -160,7 +161,7 @@ def run_in_current_segment(fn: Callable[[], None]) -> None:
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
-def get_cached_pydantic_models() -> List[TelemetryModel]:
+def get_cached_pydantic_models() -> Dict[str, TelemetryModel]:
     return {
         m["properties"]["event_name"]["default"]: deserialize_store_model(m)
         for m in store.get_models()
@@ -179,7 +180,7 @@ def append_timestamp_value(event: TelemetryModel) -> dict[str, ...]:
     return event_dict
 
 
-def retry_put_records(client, records_to_send: list[dict[str, str]]):
+def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]):
     current_records = copy(records_to_send)
     retries = {"boto_retry_attempts": 0, "retry_attempts": 0}
 

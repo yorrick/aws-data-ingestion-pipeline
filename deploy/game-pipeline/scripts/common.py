@@ -120,7 +120,7 @@ def get_latest_layer_version_arn(layer_name):
     return versions[0]['LayerVersionArn']
 
 
-def run_aws_cli(command: str, json_extract_fn: Callable[Dict, Any] = lambda r: r, parse_output=True) -> Any:
+def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True) -> Any:
     print(command)
     stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
 

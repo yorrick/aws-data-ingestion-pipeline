@@ -10,6 +10,7 @@ from pydantic import parse_obj_as
 import boto3
 from botocore.exceptions import ClientError
 import os
+import logging
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
