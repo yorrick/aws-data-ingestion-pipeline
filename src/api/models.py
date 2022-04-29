@@ -44,11 +44,9 @@ class MetaField(BaseModel):
 
 class MetaModel(BaseModel):
     event_name: str
-    type: str = "object"
     description: Optional[str] = None
     properties: Dict[str, MetaField]
     required: List[str] = []
-    additionalProperties: bool = False
 
 
 def serialize_api_model(model: TelemetryModel) -> dict:
