@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Create a new event type</title>
+    <link rel="stylesheet" style="text/css" href="deps/opt/bootstrap.css" />
+  </head>
+  <body>
+    <h1>Create a new event type</h1>
+    <form></form>
+    <div id="res" class="alert"></div>
+    <script type="text/javascript" src="deps/jquery.min.js"></script>
+    <script type="text/javascript" src="deps/underscore.js"></script>
+    <script type="text/javascript" src="deps/opt/jsv.js"></script>
+    <script type="text/javascript" src="lib/jsonform.js"></script>
+    <script type="text/javascript">
+      $('form').jsonForm({
+  "form": [
+    "*",
+<!--    {-->
+<!--      "type": "tabarray",-->
+<!--      "items": {-->
+<!--        "type": "section",-->
+<!--        "items": [-->
+<!--          "fields[].name"-->
+<!--        ]-->
+<!--      }-->
+<!--    },-->
+    {
+      "type": "submit",
+      "title": "Create new event type"
+    }
+  ],
+  "schema": {
+    "event_name": {
+      "type": "string",
+      "required": true,
+      "title": "Event name (must be unique)"
+    },
+    "description": {
+      "type": "string",
+      "title": "Event description"
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "title": "Field definitions",
+      "items": {
+        "type": "object",
+        "title": "Fields",
+        "properties": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "title": "Field name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Field description"
+          },
+          "type": {
+            "type": "string",
+            "required": true,
+            "title": "Field type",
+            "enum": [
+              "boolean",
+              "number",
+              "float",
+              "integer",
+              "string",
+              "timestamp",
+              "array[boolean]",
+              "array[number]",
+              "array[float]",
+              "array[integer]",
+              "array[string]",
+              "array[timestamp] "
+            ]
+          },
+          "default": {
+            "title": "Field default value",
+            "type": "string"
+          },
+          "pii": {
+            "title": "Is PII?",
+            "default": false,
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+        onSubmit: function (errors, values) {
+          if (errors) {
+            $('#res').html('<p>I beg your pardon?</p>');
+          }
+          else {
+            $('#res').html('<p>Event definition ' + JSON.stringify(values, null, 2) + '.' +
+              (values.age ? '<br/>You are ' + values + '.' : '') +
+              '</p>');
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

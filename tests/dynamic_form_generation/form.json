@@ -1,0 +1,58 @@
+{
+  "schema": {
+    "message": {
+      "type": "string",
+      "title": "Event name (must be unique)"
+    },
+    "description": {
+      "type": "string",
+      "title": "Event description"
+    },
+    "properties ": {
+      "type": "array",
+      "title": "Field definitions",
+      "items": {
+        "type": "object",
+        "title": "Fields",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Field name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Field description"
+          },
+          "type": {
+            "type": "string",
+            "title": "Field type",
+            "enum": [
+              "boolean",
+              "number",
+              "float",
+              "integer",
+              "string",
+              "timestamp",
+              "array[boolean]",
+              "array[number]",
+              "array[float]",
+              "array[integer]",
+              "array[string]",
+              "array[timestamp] "
+            ]
+          },
+          "default": {
+            "title": "Field default value",
+            "type": "string"
+          },
+          "pii": {
+            "title": "Is PII?",
+            "default": false,
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "required": ["event_name"]
+}
