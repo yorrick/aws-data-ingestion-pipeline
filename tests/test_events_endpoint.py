@@ -1,4 +1,8 @@
+from typing import List
+
 from fastapi.testclient import TestClient
+from pydantic import Field, StrictInt
+
 from api.main import app
 from api.models import TelemetryModel
 from api.v1.endpoints.events import kinesis_client, remove_successful_records
@@ -186,6 +190,112 @@ def test_send_events_validation_error(mocker):
             }
         ]
     }
+
+
+def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
+    store = InMemoryModelStore()
+
+    class Person(TelemetryModel):
+        event_name = "person"
+        id: int
+        items: List[int] = Field(
+            default=[],
+            description='Items used during action'
+        )
+
+    store.save_model(Person)
+    mocker.patch("api.v1.endpoints.events.store", store)
+    mocker.patch("api.v1.endpoints.models.store", store)
+    mocker.spy(store, "get_models")
+    mocker.spy(store, "save_model")
+    mocker.patch(
+        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
+    )
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {"event_name": "person", "id": 1, "items": [1, 9]},
+        ],
+    )
+    assert response.status_code == 201
+
+    # implicit cast from string to int should not work
+    response = client.post(
+        "/v1/events",
+        json=[
+            {"event_name": "person", "id": "1", "items": ["4", "3"]},
+        ],
+    )
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": [
+                    "__root__",
+                    "id"
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            },
+            {
+                "loc": [
+                    "__root__",
+                    "items",
+                    0
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            },
+            {
+                "loc": [
+                    "__root__",
+                    "items",
+                    1
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            }
+        ]
+    }
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {"event_name": "person", "id": "definitely-not-a-number-1", "items": ["definitely-not-a-number-4", "definitely-not-a-number-3"]},
+        ],
+    )
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": [
+                    "__root__",
+                    "id"
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            },
+            {
+                "loc": [
+                    "__root__",
+                    "items",
+                    0
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            },
+            {
+                "loc": [
+                    "__root__",
+                    "items",
+                    1
+                ],
+                "msg": "value is not a valid integer",
+                "type": "type_error.integer"
+            }
+        ]
+        }
 
 
 def test_send_events_throttled(mocker):

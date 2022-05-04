@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, StrictFloat
 from pydantic.fields import FieldInfo
 from typing import Dict, List, Any, Literal, Optional, Type
 from datetime import datetime, timezone
@@ -148,13 +148,13 @@ ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
 # TODO once in python 3.10, use pattern matching
 def to_type(type_name, items_type_name=None):
     if type_name == "string":
-        return str
+        return StrictStr
     elif type_name == "integer":
-        return int
+        return StrictInt
     elif type_name == "boolean":
-        return bool
+        return StrictBool
     elif type_name in ("number", "float"):
-        return float
+        return StrictFloat
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":
