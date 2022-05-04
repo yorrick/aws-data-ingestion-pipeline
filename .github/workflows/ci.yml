@@ -75,35 +75,6 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
-
-#  deploy_dev:
-#    needs: package_upload_us_east_1
-#    if: github.ref_name == 'main'
-#    uses: ./.github/workflows/deploy.yml
-#    with:
-#      TF_WORKSPACE: dev
-#      TF_VAR_pipeline_region: us-east-1
-#      PYTHON_VERSION: 3.9
-#      POETRY_VERSION: 1.1
-#      OS: ubuntu-20.04
-#    secrets:
-#      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-#      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-#
-#  deploy_phxlabs_yorrick_dev:
-#    needs: package_upload_ca_central_1
-#    if: github.ref_name == 'main'
-#    uses: ./.github/workflows/deploy.yml
-#    with:
-#      TF_WORKSPACE: phxlabs_yorrick_dev
-#      TF_VAR_pipeline_region: ca-central-1
-#      PYTHON_VERSION: 3.9
-#      POETRY_VERSION: 1.1
-#      OS: ubuntu-20.04
-#    secrets:
-#      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-#      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-
   deploy_phxlabs_yorrick:
     needs: package_upload_ca_central_1
     if: github.ref_name == 'phxlabs_yorrick'

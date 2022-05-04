@@ -31,7 +31,7 @@ resource "aws_lambda_layer_version" "telemetry_poc_libs" {
   compatible_runtimes = ["python3.9"]
 
   lifecycle {
-    ignore_changes = [filename]
+    ignore_changes = [s3_key]
   }
 }
 

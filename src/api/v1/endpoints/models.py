@@ -1,9 +1,13 @@
+from typing import Type, Dict, List
+
 from fastapi import APIRouter, HTTPException, Body
 from api.models import (
     MetaModel,
     deserialize_api_model,
     serialize_api_model,
     deserialize_store_model,
+    serialize_store_model,
+    TelemetryModel,
 )
 from api.model_store import store
 from pydantic import parse_obj_as
@@ -11,6 +15,7 @@ import boto3
 from botocore.exceptions import ClientError
 import os
 import logging
+from jsf import JSF
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
@@ -81,7 +86,7 @@ async def save_model(body=Body(...)):
         # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(PydanticModel)
     except Exception as e:
-        logger.warning("Could not save model in store %s", e)
+        logger.warning("Could not save model in store: %s", e)
         raise e
 
     try:
@@ -114,8 +119,31 @@ async def save_model(body=Body(...)):
                 detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}",
             )
 
-    # TODO add comment in response that points to dynamic Unreal code generation
-    return {"model_registered": serialize_api_model(PydanticModel)}
+    return {
+        "model_registered": serialize_api_model(PydanticModel),
+        "testing_events": generate_testing_events(PydanticModel, 4),
+        "link_to_unreal_plugin_auto_generated_code": "TODO",
+    }
+
+
+@router.get("/model/example/{model_title}", status_code=200)
+async def get_model_example_event(model_title: str, n: int = 1):
+    for model in store.get_models():
+        if model["title"] == model_title:
+            return generate_testing_events(deserialize_store_model(model), n)
+
+    raise HTTPException(status_code=HTTP_404_NOT_FOUND)
+
+
+def generate_testing_events(model: Type[TelemetryModel], number_of_events: int) -> List[Dict]:
+    store_model = serialize_store_model(model)
+    testing_events = JSF(store_model).generate(number_of_events)
+    testing_events = [testing_events] if number_of_events == 1 else testing_events
+
+    for testing_event in testing_events:
+        testing_event["event_name"] = store_model["title"]
+
+    return testing_events
 
 
 def table_exists(client, database_name, table_name):

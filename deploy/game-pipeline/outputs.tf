@@ -2,6 +2,10 @@ output "pipeline_region" {
   value = var.pipeline_region
 }
 
+output "region" {
+  value = var.pipeline_region
+}
+
 output "api_id" {
   value = aws_api_gateway_rest_api.telemetry_poc.id
 }

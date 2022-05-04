@@ -56,7 +56,7 @@ def serialize_api_model(model: TelemetryModel) -> dict:
     :return: a dict representation of that model
     """
     parent_properties = set(TelemetryModel.schema()["properties"].keys())
-    schema = model.schema()
+    schema = deepcopy(model.schema())
 
     for parent_property in parent_properties:
         del schema["properties"][parent_property]
