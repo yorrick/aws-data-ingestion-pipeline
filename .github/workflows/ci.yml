@@ -49,43 +49,45 @@ jobs:
 #          verbose: true
 
   # lambda layers and source code need to be hosted in the same region we run lambdas
-  package_upload_ca_central_1:
+  package_upload_insights_dev_ca_central_1:
     needs: pytest
     if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
-      TF_VAR_pipeline_region: ca-central-1
+      PIPELINE_REGION: ca-central-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
 
-  package_upload_us_east_1:
+  package_upload_insights_dev_us_east_1:
     needs: pytest
     if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
-      TF_VAR_pipeline_region: us-east-1
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
 
-  deploy_phxlabs_yorrick:
-    needs: package_upload_ca_central_1
-    if: github.ref_name == 'phxlabs_yorrick'
+  deploy_insights_dev:
+    needs: package_upload_insights_dev_us_east_1
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/deploy.yml
     with:
-      TF_WORKSPACE: phxlabs_yorrick
-      TF_VAR_pipeline_region: ca-central-1
+      TF_WORKSPACE: dev
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-
+      AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}

@@ -1,4 +1,8 @@
-variable "main_region" {
+variable "account_name" {
+  description = "Logical name of account, such as insights-dev"
+}
+
+variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
 }
 

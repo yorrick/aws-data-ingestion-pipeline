@@ -12,7 +12,10 @@ on:
       OS:
         required: true
         type: string
-      TF_VAR_pipeline_region:
+      PIPELINE_REGION:
+        required: true
+        type: string
+      ARTIFACTS_BUCKET_PREFIX:
         required: true
         type: string
 
@@ -23,8 +26,9 @@ on:
         required: true
 
 env:
-  TF_VAR_pipeline_region: ${{ inputs.TF_VAR_pipeline_region }}
-  AWS_REGION: ${{ inputs.TF_VAR_pipeline_region }}
+  PIPELINE_REGION: ${{ inputs.PIPELINE_REGION }}
+  ARTIFACTS_BUCKET_PREFIX: ${{ inputs.ARTIFACTS_BUCKET_PREFIX }}
+  AWS_REGION: ${{ inputs.PIPELINE_REGION }}
   AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_pipeline_region }}
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -45,5 +49,5 @@ jobs:
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
           mkdir build
-          poetry run python deploy/game-pipeline/scripts/package_and_upload.py
+          poetry run python deploy/game_pipeline/scripts/package_and_upload.py
 

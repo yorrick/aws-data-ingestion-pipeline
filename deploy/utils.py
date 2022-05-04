@@ -1,0 +1,57 @@
+import json
+from json import JSONDecodeError
+import subprocess
+from typing import Callable, Any, Dict
+import os
+
+
+def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True) -> Any:
+    stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
+
+    if not parse_output:
+        return stdout
+
+    try:
+        response_dict = json.loads(stdout) if stdout else {}
+    except JSONDecodeError as e:
+        print(f'Could not parse "{stdout}" as json')
+        raise e
+
+    return json_extract_fn(response_dict)
+
+
+def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=None):
+    print(command)
+
+    kwargs = {
+        "cwd": cwd,
+        "capture_output": capture,
+    }
+
+    if env is not None:
+        kwargs["env"] = env
+
+    result = subprocess.run(command.split(), **kwargs)
+
+    if raise_exception and not result.returncode == 0:
+        detail = result.stderr.decode('utf-8') if capture else ''
+        raise Exception(f'Command {command} failed: {detail}')
+    return result
+
+
+def env_drop(*variables):
+    env = os.environ.copy()
+    for var in variables:
+        if var in env:
+            env.pop(var)
+
+    return env
+
+
+def env_add(**variables):
+    env = os.environ.copy()
+
+    for var, value in variables.items():
+        env[var] = value
+
+    return env

@@ -8,8 +8,12 @@ variable "pipeline_region" {
   description = "Region where pipeline is deployed"
 }
 
-variable "main_region" {
+# TODO rename this into TF state region
+variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
+}
+
+variable "game_account_remote_state_bucket" {
 }
 
 variable "log_level" {
@@ -17,5 +21,5 @@ variable "log_level" {
 }
 
 variable "lambda_reserved_concurrent_executions" {
-  default = 50
+  default = -1
 }

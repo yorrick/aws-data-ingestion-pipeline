@@ -12,9 +12,8 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "phxlabs-test-ops"
-    key = "default"
-    workspace_key_prefix = "poc"
+    key = "pipeline"
+    workspace_key_prefix = ""
   }
 
   required_version = "~> 1.1.7"
@@ -25,15 +24,15 @@ provider "aws" {
 }
 
 provider "aws" {
-  region = var.main_region
-  alias = "main_region"
+  region = var.terraform_backend_region
+  alias = "terraform_backend_region"
 }
 
-data "terraform_remote_state" "game-account" {
+data "terraform_remote_state" "game_account" {
   backend = "s3"
   config = {
-    bucket = "phxlabs-test-ops"
-    key    = "poc/account"
-    region = var.main_region
+    bucket = var.game_account_remote_state_bucket
+    key    = "account"
+    region = var.terraform_backend_region
   }
 }

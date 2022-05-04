@@ -8,15 +8,14 @@ terraform {
   }
 
   backend "s3" {
-    bucket = "phxlabs-test-ops"
-    key = "poc/account"
+    key = "account"
   }
 
   required_version = "~> 1.1.7"
 }
 
 provider "aws" {
-  region = var.main_region
+  region = var.terraform_backend_region
 }
 
 provider "aws" {

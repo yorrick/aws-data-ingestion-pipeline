@@ -1,18 +1,12 @@
-import json
 import os
-from json import JSONDecodeError
 from os import path, pardir
-import subprocess
 import re
-from typing import Callable, Any, Dict
+import sys
 
+deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
+sys.path.insert(0, deploy_dir)
 
-def subprocess_run(command, capture=True, cwd='.', raise_exception=True):
-    result = subprocess.run(command.split(), cwd=cwd, capture_output=capture)
-    if raise_exception and not result.returncode == 0:
-        detail = result.stderr if capture else ''
-        raise Exception(f'Command {command} failed: {detail}')
-    return result
+from utils import subprocess_run, run_aws_cli
 
 
 def extract_first_match(file_name, regexp):
@@ -34,8 +28,8 @@ def get_poetry_content_hash(lock_file_path):
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, 'build'))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
-AWS_REGION = os.environ["TF_VAR_pipeline_region"]
-BUCKET_NAME = f"phxlabs-telemetry-artifacts.{AWS_REGION}"
+AWS_REGION = os.environ["PIPELINE_REGION"]
+BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry-poc"
 FUNCTION_ALIAS_NAME = "prod"
@@ -118,19 +112,3 @@ def get_latest_layer_version_arn(layer_name):
         return None
 
     return versions[0]['LayerVersionArn']
-
-
-def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True) -> Any:
-    print(command)
-    stdout = subprocess_run(command, capture=True).stdout.decode('utf-8')
-
-    if not parse_output:
-        return stdout
-
-    try:
-        response_dict = json.loads(stdout) if stdout else {}
-    except JSONDecodeError as e:
-        print(f'Could not parse "{stdout}" as json')
-        raise e
-
-    return json_extract_fn(response_dict)

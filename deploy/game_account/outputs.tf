@@ -1,9 +1,13 @@
-output "main_region" {
-  value = var.main_region
+output "terraform_backend_region" {
+  value = var.terraform_backend_region
 }
 
 output "api_gateway_cloudwatch_role_arn" {
   value = aws_iam_role.aws_api_gateway_account.arn
+}
+
+output "artifacts_bucket_prefix" {
+  value = local.bucket_prefix
 }
 
 output "telemetry_artifacts_buckets" {

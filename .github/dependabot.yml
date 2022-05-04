@@ -5,10 +5,10 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "terraform"
-    directory: "deploy/game-account"
+    directory: "deploy/game_account"
     schedule:
       interval: "weekly"
   - package-ecosystem: "terraform"
-    directory: "deploy/game-pipeline"
+    directory: "deploy/game_pipeline"
     schedule:
       interval: "weekly"

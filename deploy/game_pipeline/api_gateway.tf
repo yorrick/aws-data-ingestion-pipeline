@@ -4,7 +4,7 @@
 # Currently, it only supports one argument: cloudwatch_role_arn,
 # which specifies the IAM role that API Gateway will assume to talk to other AWS services
 resource "aws_api_gateway_account" "account" {
-  cloudwatch_role_arn = data.terraform_remote_state.game-account.outputs.api_gateway_cloudwatch_role_arn
+  cloudwatch_role_arn = data.terraform_remote_state.game_account.outputs.api_gateway_cloudwatch_role_arn
 }
 
 resource "aws_api_gateway_method_settings" "telemetry_poc" {
