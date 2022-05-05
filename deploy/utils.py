@@ -35,7 +35,7 @@ def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=Non
 
     if raise_exception and not result.returncode == 0:
         detail = result.stderr.decode('utf-8') if capture else ''
-        raise Exception(f'Command {command} failed: {detail}')
+        raise Exception(f'Command "{command}" failed: {detail}')
     return result
 
 

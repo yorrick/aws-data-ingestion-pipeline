@@ -1,8 +1,8 @@
 
 
 
-resource "aws_iam_role" "telemetry_poc_firehose_role" {
-  name = "${terraform.workspace}-telemetry_poc_firehose_role"
+resource "aws_iam_role" "telemetry_firehose_role" {
+  name = "${terraform.workspace}-telemetry_firehose_role"
 
   assume_role_policy = <<EOF
 {
@@ -26,9 +26,9 @@ EOF
 }
 
 
-resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
-  name = "${terraform.workspace}-telemetry_poc_firehose_role"
-  role = aws_iam_role.telemetry_poc_firehose_role.id
+resource "aws_iam_role_policy" "telemetry_firehose_role" {
+  name = "${terraform.workspace}-telemetry_firehose_role"
+  role = aws_iam_role.telemetry_firehose_role.id
 
   policy = <<EOF
 {
@@ -41,8 +41,8 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
         "s3:*"
       ],
       "Resource": [
-        "${aws_s3_bucket.telemetry_poc.arn}",
-        "${aws_s3_bucket.telemetry_poc.arn}/*"
+        "${aws_s3_bucket.telemetry.arn}",
+        "${aws_s3_bucket.telemetry.arn}/*"
       ]
     },
     {
@@ -52,7 +52,7 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
         "logs:PutLogEvents"
       ],
       "Resource": [
-        "${aws_cloudwatch_log_group.telemetry_poc.arn}"
+        "${aws_cloudwatch_log_group.telemetry.arn}"
       ]
     },
     {
@@ -87,7 +87,7 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
         "kinesis:GetRecords"
       ],
       "Resource": [
-        "${aws_kinesis_stream.telemetry_poc.arn}"
+        "${aws_kinesis_stream.telemetry.arn}"
       ]
     }
   ]
@@ -95,8 +95,8 @@ resource "aws_iam_role_policy" "telemetry_poc_firehose_role" {
 EOF
 }
 
-resource "aws_cloudwatch_log_group" "telemetry_poc" {
-  name              = "/aws/kinesisfirehose/${terraform.workspace}-telemetry_poc"
+resource "aws_cloudwatch_log_group" "telemetry" {
+  name              = "/aws/kinesisfirehose/${terraform.workspace}-telemetry"
   retention_in_days = 30
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
@@ -105,13 +105,13 @@ resource "aws_cloudwatch_log_group" "telemetry_poc" {
   }
 }
 
-resource "aws_cloudwatch_log_stream" "telemetry_poc" {
+resource "aws_cloudwatch_log_stream" "telemetry" {
   name           = "S3Delivery"
-  log_group_name = aws_cloudwatch_log_group.telemetry_poc.name
+  log_group_name = aws_cloudwatch_log_group.telemetry.name
 }
 
-resource "aws_kinesis_stream" "telemetry_poc" {
-  name             = "${terraform.workspace}-telemetry_poc"
+resource "aws_kinesis_stream" "telemetry" {
+  name             = "${terraform.workspace}-telemetry"
 #  shard_count      = 10
   retention_period = 24
   encryption_type  = "KMS"
@@ -131,18 +131,18 @@ resource "aws_kinesis_stream" "telemetry_poc" {
   }
 }
 
-resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
-  name        = "${terraform.workspace}-telemetry_poc"
+resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
+  name        = "${terraform.workspace}-telemetry"
   destination = "extended_s3"
 
   kinesis_source_configuration {
-    kinesis_stream_arn = aws_kinesis_stream.telemetry_poc.arn
-    role_arn = aws_iam_role.telemetry_poc_firehose_role.arn
+    kinesis_stream_arn = aws_kinesis_stream.telemetry.arn
+    role_arn = aws_iam_role.telemetry_firehose_role.arn
   }
 
   extended_s3_configuration {
-    role_arn   = aws_iam_role.telemetry_poc_firehose_role.arn
-    bucket_arn = aws_s3_bucket.telemetry_poc.arn
+    role_arn   = aws_iam_role.telemetry_firehose_role.arn
+    bucket_arn = aws_s3_bucket.telemetry.arn
 
     buffer_size = 64
     buffer_interval = 60
@@ -151,8 +151,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry_poc" {
 
     cloudwatch_logging_options {
       enabled         = true
-      log_group_name  = aws_cloudwatch_log_group.telemetry_poc.name
-      log_stream_name = aws_cloudwatch_log_stream.telemetry_poc.name
+      log_group_name  = aws_cloudwatch_log_group.telemetry.name
+      log_stream_name = aws_cloudwatch_log_stream.telemetry.name
     }
 
     # see https://github.com/hashicorp/terraform-provider-aws/issues/22934

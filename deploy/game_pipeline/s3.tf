@@ -1,13 +1,13 @@
-resource "aws_s3_bucket" "telemetry_poc" {
-  bucket = "${replace(terraform.workspace, "_", "-")}-telemetry-poc"
+resource "aws_s3_bucket" "telemetry" {
+  bucket = "${replace(terraform.workspace, "_", "-")}-telemetry"
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_poc" {
-  bucket = aws_s3_bucket.telemetry_poc.bucket
+resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.bucket
 
   rule {
     apply_server_side_encryption_by_default {
@@ -18,15 +18,15 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_poc" {
   }
 }
 
-resource "aws_s3_bucket_versioning" "telemetry_poc" {
-  bucket = aws_s3_bucket.telemetry_poc.id
+resource "aws_s3_bucket_versioning" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "telemetry_poc" {
-  bucket = aws_s3_bucket.telemetry_poc.id
+resource "aws_s3_bucket_public_access_block" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
 
   block_public_acls   = true
   block_public_policy = true
@@ -34,8 +34,8 @@ resource "aws_s3_bucket_public_access_block" "telemetry_poc" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry_poc" {
-  bucket = aws_s3_bucket.telemetry_poc.bucket
+resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.bucket
   name   = "event-transition-to-intelligent-tiering"
 
   filter {

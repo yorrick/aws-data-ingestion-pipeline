@@ -1,3 +1,8 @@
+variable "availability_zones" {
+  description = "Name of availability zones to use. For High Availability, use at least 2."
+  default = ["a"]
+}
+
 variable "output_prefix" {
   type = string
   description = "Output prefix on S3 bucket"
@@ -18,6 +23,10 @@ variable "game_account_remote_state_bucket" {
 
 variable "log_level" {
   default = "WARNING"
+}
+
+variable "models_client_caching_ttl_in_seconds" {
+  default = 60
 }
 
 variable "lambda_reserved_concurrent_executions" {

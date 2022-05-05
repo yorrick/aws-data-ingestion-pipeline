@@ -27,7 +27,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_p
 def apply(workspace_name, pipeline_region, exports_only, var_file):
     if exports_only:
         outputs = json.loads(
-            subprocess_run('terraform -chdir=deploy/game_pipeline output -json').stdout.decode('utf-8').rstrip('\n'))
+            subprocess_run('terraform output -json', capture=True, print_fn=lambda _: _).stdout.decode('utf-8').rstrip('\n'))
         exports = [f'export {name.upper()}="{props["value"]}"' for name, props in outputs.items()]
         print('\n'.join(exports))
         return
@@ -36,11 +36,11 @@ def apply(workspace_name, pipeline_region, exports_only, var_file):
     subprocess_run(f'terraform init --reconfigure -backend-config=bucket={os.environ["TERRAFORM_BACKEND_BUCKET"]}',
                    env=env_drop('TF_WORKSPACE'))
 
-    try:
+    workspaces = {raw_workspace.replace("*", "").strip()
+                  for raw_workspace in subprocess_run(f'terraform workspace list', capture=True).stdout.decode("utf-8").split("\n")
+                  if raw_workspace}
+    if workspace_name not in workspaces:
         subprocess_run(f'terraform workspace new {workspace_name}')
-    except Exception:
-        # the workspace already exists
-        pass
 
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
     subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} {var_file_option}',
@@ -60,6 +60,7 @@ def destroy(workspace_name, pipeline_region):
     subprocess_run(f'terraform destroy -var pipeline_region={pipeline_region}',
                    env=env_add(TF_WORKSPACE=workspace_name))
 
+    subprocess_run(f'terraform workspace select default', env=env_drop('TF_WORKSPACE'))
     subprocess_run(f'terraform workspace delete {workspace_name}', env=env_drop('TF_WORKSPACE'))
 
 

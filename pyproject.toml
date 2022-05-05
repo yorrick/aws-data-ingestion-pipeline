@@ -3,7 +3,7 @@
 #url = "https://pypi.org/simple"
 
 [tool.poetry]
-name = "telemetry-poc"
+name = "telemetry"
 version = "0.0.1-SNAPSHOT"
 description = "Telemetry proof of concept"
 authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]

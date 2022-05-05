@@ -36,8 +36,8 @@ hence we have 2 groups of terraform resources:
  
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
 Terraform states are stored s3 in 
- - `s3://phxlabs-test-ops/<workspace>/default.tf`
- - `s3://phxlabs-test-ops/account.tf`
+ - `s3://phxlabs-<$PIPELINE_NAME>-ops/<workspace>/pipeline`
+ - `s3://phxlabs-test-ops/account`
 
 Note: Terraform version constraints is defined in `setup.tf` files.
 
@@ -198,7 +198,7 @@ awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --aws-region $PIPELINE_R
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/$TF_WORKSPACE-telemetry-poc ALL --aws-region $PIPELINE_REGION --timestamp --start=1m --watch
+awslogs get /aws/lambda/$TF_WORKSPACE-telemetry ALL --aws-region $PIPELINE_REGION --timestamp --start=1m --watch
 ```
 
 ### Update the dependencies

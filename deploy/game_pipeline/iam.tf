@@ -1,5 +1,5 @@
-resource "aws_iam_role" "telemetry_poc_lambda" {
-  name               = "${terraform.workspace}-telemetry_poc_lambda"
+resource "aws_iam_role" "telemetry_lambda" {
+  name               = "${terraform.workspace}-telemetry_lambda"
   assume_role_policy = jsonencode(
 {
   "Version": "2012-10-17",
@@ -22,24 +22,24 @@ resource "aws_iam_role" "telemetry_poc_lambda" {
 }
 
 # TODO restrict those permissions
-resource "aws_iam_role_policy_attachment" "kinesis_telemetry_poc_lambda" {
+resource "aws_iam_role_policy_attachment" "kinesis_telemetry_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFullAccess"
-  role       = aws_iam_role.telemetry_poc_lambda.name
+  role       = aws_iam_role.telemetry_lambda.name
 }
 
-resource "aws_iam_role_policy_attachment" "xray_telemetry_poc_lambda" {
+resource "aws_iam_role_policy_attachment" "xray_telemetry_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
-  role       = aws_iam_role.telemetry_poc_lambda.name
+  role       = aws_iam_role.telemetry_lambda.name
 }
 
-resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_poc_lambda" {
+resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"
-  role       = aws_iam_role.telemetry_poc_lambda.name
+  role       = aws_iam_role.telemetry_lambda.name
 }
 
-resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
-  name = "${terraform.workspace}-glue_telemetry_poc_lambda"
-  role = aws_iam_role.telemetry_poc_lambda.id
+resource "aws_iam_role_policy" "glue_telemetry_lambda" {
+  name = "${terraform.workspace}-glue_telemetry_lambda"
+  role = aws_iam_role.telemetry_lambda.id
 
   policy = jsonencode(
 {
@@ -54,8 +54,8 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
         "glue:UpdateTable"
       ],
       "Resource": [
-        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry_poc.name}",
-        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry_poc.name}/*",
+        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry.name}",
+        "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry.name}/*",
         "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:catalog"
       ]
     }
@@ -65,9 +65,9 @@ resource "aws_iam_role_policy" "glue_telemetry_poc_lambda" {
 }
 
 # Lambda functions that run in your VPC require ec2:DescribeNetworkInterfaces, ec2:CreateNetworkInterface, and ec2:DeleteNetworkInterface, so that it can provision and delete ENIs
-resource "aws_iam_role_policy" "network_telemetry_poc_lambda" {
-  name = "${terraform.workspace}-network_telemetry_poc_lambda"
-  role = aws_iam_role.telemetry_poc_lambda.id
+resource "aws_iam_role_policy" "network_telemetry_lambda" {
+  name = "${terraform.workspace}-network_telemetry_lambda"
+  role = aws_iam_role.telemetry_lambda.id
 
   policy = jsonencode(
 {
@@ -88,9 +88,9 @@ resource "aws_iam_role_policy" "network_telemetry_poc_lambda" {
 
 }
 
-resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
-  name = "${terraform.workspace}-s3_telemetry_poc_lambda"
-  role = aws_iam_role.telemetry_poc_lambda.id
+resource "aws_iam_role_policy" "s3_telemetry_lambda" {
+  name = "${terraform.workspace}-s3_telemetry_lambda"
+  role = aws_iam_role.telemetry_lambda.id
 
   policy = jsonencode(
 {
@@ -103,8 +103,8 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
         "s3:*"
       ],
       "Resource": [
-        "${aws_s3_bucket.telemetry_poc.arn}",
-        "${aws_s3_bucket.telemetry_poc.arn}/*"
+        "${aws_s3_bucket.telemetry.arn}",
+        "${aws_s3_bucket.telemetry.arn}/*"
       ]
     }
   ]
@@ -112,27 +112,27 @@ resource "aws_iam_role_policy" "s3_telemetry_poc_lambda" {
 )
 }
 
-resource "aws_lambda_permission" "telemetry_poc_api_lambda_permission" {
-  statement_id  = "telemetry_poc_api_lambda_permission"
+resource "aws_lambda_permission" "telemetry_api_lambda_permission" {
+  statement_id  = "telemetry_api_lambda_permission"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.telemetry_poc.function_name
+  function_name = aws_lambda_function.telemetry.function_name
   principal     = "apigateway.amazonaws.com"
 
   # The /*/*/* part allows invocation from any stage, method and resource path
   # within API Gateway REST API.
-  source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
+  source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
-resource "aws_lambda_permission" "telemetry_poc_api_lambda_alias_permission" {
-  statement_id  = "telemetry_poc_api_lambda_permission"
+resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
+  statement_id  = "telemetry_api_lambda_permission"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.telemetry_poc.function_name
+  function_name = aws_lambda_function.telemetry.function_name
   principal     = "apigateway.amazonaws.com"
-  qualifier     = aws_lambda_alias.telemetry_poc.name
+  qualifier     = aws_lambda_alias.telemetry.name
 
   # The /*/*/* part allows invocation from any stage, method and resource path
   # within API Gateway REST API.
-  source_arn = "${aws_api_gateway_rest_api.telemetry_poc.execution_arn}/*/*/*"
+  source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
 
@@ -203,8 +203,8 @@ resource "aws_iam_policy" "datagrip_for_athena" {
                 "s3:PutObject"
             ],
             "Resource": [
-                "${aws_s3_bucket.telemetry_poc.arn}",
-                "${aws_s3_bucket.telemetry_poc.arn}/*"
+                "${aws_s3_bucket.telemetry.arn}",
+                "${aws_s3_bucket.telemetry.arn}/*"
             ]
         },
         {
@@ -215,8 +215,8 @@ resource "aws_iam_policy" "datagrip_for_athena" {
                 "s3:ListBucket"
             ],
             "Resource": [
-                "${aws_s3_bucket.telemetry_poc.arn}",
-                "${aws_s3_bucket.telemetry_poc.arn}/*"
+                "${aws_s3_bucket.telemetry.arn}",
+                "${aws_s3_bucket.telemetry.arn}/*"
             ]
         }
     ]

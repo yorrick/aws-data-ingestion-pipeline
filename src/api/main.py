@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from api.v1.routers import router
 from mangum import Mangum
 
-app = FastAPI(title="telemetry-poc", description="Event capture")
+app = FastAPI(title="telemetry", description="Event capture")
 app.include_router(router, prefix="/v1")
 
 

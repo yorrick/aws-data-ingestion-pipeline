@@ -1,10 +1,10 @@
-resource "aws_athena_database" "telemetry_poc" {
-  name   = "${terraform.workspace}_telemetry_poc"
-  bucket = aws_s3_bucket.telemetry_poc.bucket
+resource "aws_athena_database" "telemetry" {
+  name   = "${terraform.workspace}_telemetry"
+  bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_workgroup" "telemetry_poc" {
-  name = "${terraform.workspace}-telemetry_poc"
+resource "aws_athena_workgroup" "telemetry" {
+  name = "${terraform.workspace}-telemetry"
 
   configuration {
     enforce_workgroup_configuration    = true
@@ -13,7 +13,7 @@ resource "aws_athena_workgroup" "telemetry_poc" {
     bytes_scanned_cutoff_per_query     = pow(1024, 3)
 
     result_configuration {
-      output_location = "s3://${aws_s3_bucket.telemetry_poc.bucket}/athena-results/"
+      output_location = "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"
       encryption_configuration {
         encryption_option = "SSE_S3"
       }
