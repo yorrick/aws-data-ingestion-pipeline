@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "telemetry" {
-  bucket = "${replace(terraform.workspace, "_", "-")}-telemetry"
+  bucket = "${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
     tf_workspace = terraform.workspace
