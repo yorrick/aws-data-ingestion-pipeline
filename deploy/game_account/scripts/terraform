@@ -10,12 +10,17 @@ sys.path.insert(0, deploy_dir)
 from utils import run_aws_cli, subprocess_run, env_drop
 
 
-@click.command()
+@click.group()
+def tf():
+    pass
+
+
+@tf.command()
 @click.argument('account-name')
 @click.option('--terraform-backend-region', default='us-east-1', help='Region where the Terraform states will be stored')
 @click.option('--exports-only', is_flag=True, help='Use this option to generate shell exports that you can source')
 @click.option('--var-file', help='Terraform var file', type=click.Path(exists=True))
-def setup(account_name, terraform_backend_region, exports_only, var_file):
+def apply(account_name, terraform_backend_region, exports_only, var_file):
     bucket = f"phxlabs-{account_name}-ops"
 
     if exports_only:
@@ -51,4 +56,4 @@ def setup(account_name, terraform_backend_region, exports_only, var_file):
 
 
 if __name__ == '__main__':
-    setup()
+    tf()

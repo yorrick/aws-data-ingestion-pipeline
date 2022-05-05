@@ -10,12 +10,17 @@ sys.path.insert(0, deploy_dir)
 from utils import subprocess_run, env_add, env_drop
 
 
-@click.command()
+@click.group()
+def tf():
+    pass
+
+
+@tf.command()
 @click.argument('workspace-name')
 @click.option('--pipeline-region', default='us-east-1', help='Region where the Terraform states will be stored')
 @click.option('--exports-only', is_flag=True, help='Use this option to generate shell exports that you can source')
 @click.option('--var-file', help='Terraform var file', type=click.Path(exists=True))
-def setup(workspace_name, pipeline_region, exports_only, var_file):
+def apply(workspace_name, pipeline_region, exports_only, var_file):
     if exports_only:
         outputs = json.loads(
             subprocess_run('terraform -chdir=deploy/game_pipeline output -json').stdout.decode('utf-8').rstrip('\n'))
@@ -39,8 +44,17 @@ def setup(workspace_name, pipeline_region, exports_only, var_file):
                    capture=False, env=env_add(TF_WORKSPACE=workspace_name))
 
 
-
+@tf.command()
+@click.argument('workspace-name')
+def destroy(workspace_name, pipeline_region):
+    # TODO find out how to deal with lambda service that takes forever to delete ENIs: experience tells it takes between 10 to 45 minutes,
+    # as long as the ENIs are not deleted, subnets cannot be deleted
+    # see https://github.com/hashicorp/terraform-provider-aws/issues/10329
+    # TODO check that s3 bucket is empty: https://docs.aws.amazon.com/AmazonS3/latest/userguide/empty-bucket.html
+    # TODO check that glue database is empty
+    subprocess_run(f'terraform destroy -var pipeline_region={pipeline_region}', cwd='deploy/game_pipeline',
+                   capture=False, env=env_add(TF_WORKSPACE=workspace_name))
 
 
 if __name__ == '__main__':
-    setup()
+    tf()
