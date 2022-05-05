@@ -32,3 +32,11 @@ variable "models_client_caching_ttl_in_seconds" {
 variable "lambda_reserved_concurrent_executions" {
   default = -1
 }
+
+variable "firehose_buffer_size_in_mb" {
+  default = 64
+}
+
+variable "firehose_buffer_size_in_seconds" {
+  default = 60
+}
