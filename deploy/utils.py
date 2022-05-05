@@ -20,8 +20,8 @@ def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r:
     return json_extract_fn(response_dict)
 
 
-def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=None):
-    print(command)
+def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=None, print_fn=print):
+    print_fn(command)
 
     kwargs = {
         "cwd": cwd,

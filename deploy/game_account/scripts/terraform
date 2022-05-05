@@ -3,11 +3,15 @@ import os
 import click
 import json
 import sys
+from functools import partial
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 sys.path.insert(0, deploy_dir)
 
 from utils import run_aws_cli, subprocess_run, env_drop
+
+
+subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account', capture=False)
 
 
 @click.group()
@@ -47,12 +51,11 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
         click.echo(f'Bucket {bucket} already exists')
 
     click.echo(f'\n')
-    subprocess_run(f'terraform init --reconfigure -backend-config=bucket={bucket}', cwd='deploy/game_account',
-                   capture=False, env=env_drop('TF_WORKSPACE'))
+    subprocess_run(f'terraform init --reconfigure -backend-config=bucket={bucket}',
+                   env=env_drop('TF_WORKSPACE'))
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
     subprocess_run(f'terraform apply -var terraform_backend_region={terraform_backend_region} {var_file_option}',
-                   cwd='deploy/game_account',
-                   capture=False, env=env_drop('TF_WORKSPACE'))
+                   env=env_drop('TF_WORKSPACE'))
 
 
 if __name__ == '__main__':

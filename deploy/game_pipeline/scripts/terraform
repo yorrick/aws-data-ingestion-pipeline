@@ -3,6 +3,7 @@ import os
 import click
 import json
 import sys
+from functools import partial
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 sys.path.insert(0, deploy_dir)
@@ -13,6 +14,9 @@ from utils import subprocess_run, env_add, env_drop
 @click.group()
 def tf():
     pass
+
+
+subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_pipeline', capture=False)
 
 
 @tf.command()
@@ -30,8 +34,7 @@ def apply(workspace_name, pipeline_region, exports_only, var_file):
 
     click.echo(f'Setup pipeline resources in "{pipeline_region}" region\n')
     subprocess_run(f'terraform init --reconfigure -backend-config=bucket={os.environ["TERRAFORM_BACKEND_BUCKET"]}',
-                   cwd='deploy/game_pipeline',
-                   capture=False, env=env_drop('TF_WORKSPACE'))
+                   env=env_drop('TF_WORKSPACE'))
 
     try:
         subprocess_run(f'terraform workspace new {workspace_name}')
@@ -40,20 +43,23 @@ def apply(workspace_name, pipeline_region, exports_only, var_file):
         pass
 
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
-    subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} {var_file_option}', cwd='deploy/game_pipeline',
-                   capture=False, env=env_add(TF_WORKSPACE=workspace_name))
+    subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} {var_file_option}',
+                   env=env_add(TF_WORKSPACE=workspace_name))
 
 
 @tf.command()
 @click.argument('workspace-name')
+@click.option('--pipeline-region', default='us-east-1', help='Region where the Terraform states will be stored')
 def destroy(workspace_name, pipeline_region):
     # TODO find out how to deal with lambda service that takes forever to delete ENIs: experience tells it takes between 10 to 45 minutes,
     # as long as the ENIs are not deleted, subnets cannot be deleted
     # see https://github.com/hashicorp/terraform-provider-aws/issues/10329
     # TODO check that s3 bucket is empty: https://docs.aws.amazon.com/AmazonS3/latest/userguide/empty-bucket.html
     # TODO check that glue database is empty
-    subprocess_run(f'terraform destroy -var pipeline_region={pipeline_region}', cwd='deploy/game_pipeline',
-                   capture=False, env=env_add(TF_WORKSPACE=workspace_name))
+    subprocess_run(f'terraform destroy -var pipeline_region={pipeline_region}',
+                   env=env_add(TF_WORKSPACE=workspace_name))
+
+    subprocess_run(f'terraform workspace delete {workspace_name}', env=env_drop('TF_WORKSPACE'))
 
 
 if __name__ == '__main__':
