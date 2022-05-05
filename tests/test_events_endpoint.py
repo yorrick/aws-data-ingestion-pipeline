@@ -202,6 +202,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
             default=[],
             description='Items used during action'
         )
+        items_2: List[str] = []
 
     store.save_model(Person)
     mocker.patch("api.v1.endpoints.events.store", store)
@@ -295,7 +296,27 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
                 "type": "type_error.integer"
             }
         ]
-        }
+    }
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {"event_name": "person", "id": 3, "items_2": "a string"},
+        ],
+    )
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": [
+                    "__root__",
+                    "items_2"
+                ],
+                "msg": "value is not a valid list",
+                "type": "type_error.list"
+            }
+        ]
+    }
 
 
 def test_send_events_throttled(mocker):
