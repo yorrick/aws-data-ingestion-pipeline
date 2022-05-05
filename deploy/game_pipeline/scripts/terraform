@@ -56,6 +56,7 @@ def destroy(workspace_name, pipeline_region):
     # see https://github.com/hashicorp/terraform-provider-aws/issues/10329
     # TODO check that s3 bucket is empty: https://docs.aws.amazon.com/AmazonS3/latest/userguide/empty-bucket.html
     # TODO check that glue database is empty
+    # TODO delete user access keys
     subprocess_run(f'terraform destroy -var pipeline_region={pipeline_region}',
                    env=env_add(TF_WORKSPACE=workspace_name))
 
