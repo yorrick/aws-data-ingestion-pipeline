@@ -77,12 +77,29 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
 
-  deploy_insights_dev:
+  # insights_dev = AWS account name + _dev = pipeline name
+  deploy_insights_dev_dev:
     needs: package_upload_insights_dev_us_east_1
     if: github.ref_name == 'main'
     uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: dev
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
+
+  # insights_dev = AWS account name + _da_1 = pipeline name
+  deploy_insights_dev_da_1:
+    needs: package_upload_insights_dev_us_east_1
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      TF_WORKSPACE: da_1
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
