@@ -8,7 +8,7 @@ from functools import partial
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 sys.path.insert(0, deploy_dir)
 
-from utils import subprocess_run, env_add, env_drop
+from utils import subprocess_run, env_add, env_drop, no_print_fn
 
 
 @click.group()
@@ -27,7 +27,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_p
 def apply(workspace_name, pipeline_region, exports_only, var_file):
     if exports_only:
         outputs = json.loads(
-            subprocess_run('terraform output -json', capture=True, print_fn=lambda _: _,
+            subprocess_run('terraform output -json', capture=True, print_fn=no_print_fn,
                            env=env_add(TF_WORKSPACE=workspace_name)).stdout.decode('utf-8').rstrip('\n'))
         exports = [f'export {name.upper()}="{props["value"]}"' for name, props in outputs.items()]
         print('\n'.join(exports))

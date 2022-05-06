@@ -8,10 +8,11 @@ from functools import partial
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 sys.path.insert(0, deploy_dir)
 
-from utils import run_aws_cli, subprocess_run, env_drop
+from utils import run_aws_cli, subprocess_run, env_drop, no_print_fn
 
 
-subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account', capture=False)
+subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account',
+                         capture=False, env=env_drop('TF_WORKSPACE'))
 
 
 @click.group()
@@ -35,7 +36,11 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
         click.echo(f'export ARTIFACTS_BUCKET_PREFIX="phxlabs-{account_name}-telemetry-artifacts"')
         return
 
-    click.echo(f'Setup account resources in "{terraform_backend_region}" region\n')
+    click.echo(f'Setup account resources:\n'
+               f'\tAccount {run_aws_cli("aws sts get-caller-identity", lambda r: r["Account"], print_fn=no_print_fn)}\n'
+               f'\tRegion  {terraform_backend_region}\n'
+               f'\tBucket  {bucket}')
+    click.confirm('Confirm?')
 
     try:
         run_aws_cli(f'aws s3 ls {bucket}', parse_output=False)
@@ -51,11 +56,9 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
         click.echo(f'Bucket {bucket} already exists')
 
     click.echo(f'\n')
-    subprocess_run(f'terraform init --reconfigure -backend-config=bucket={bucket}',
-                   env=env_drop('TF_WORKSPACE'))
+    subprocess_run(f'terraform init --reconfigure -backend-config=bucket={bucket}')
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
-    subprocess_run(f'terraform apply -var terraform_backend_region={terraform_backend_region} {var_file_option}',
-                   env=env_drop('TF_WORKSPACE'))
+    subprocess_run(f'terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}')
 
 
 if __name__ == '__main__':
