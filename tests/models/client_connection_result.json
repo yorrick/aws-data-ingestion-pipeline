@@ -1,6 +1,5 @@
 {
     "event_name": "client_connection_result",
-    "description": "Parent model for all session events",
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
@@ -30,18 +29,6 @@
             "description": "Name of the current level or map",
             "type": "string"
         },
-        "pos_x": {
-            "description": "X position of the character in the current map",
-            "type": "number"
-        },
-        "pos_y": {
-            "description": "Y position of the character in the current map",
-            "type": "number"
-        },
-        "pos_z": {
-            "description": "Z position of the character in the current map",
-            "type": "number"
-        },
         "game_mode": {
             "description": "The game mode the player is in",
             "type": "string"
@@ -55,25 +42,29 @@
             "type": "string"
         },
         "classes_failed_messages": {
-            "type": "string"
+            "description": "More details about the failure",
+            "type": "array<string>"
         },
         "classes_failed": {
-            "type": "string"
+            "description": "A list of classifications that failed in the client",
+            "type": "array<string>"
+        },
+        "loading_time": {
+            "description": "A list of classifications that failed in the client",
+            "type": "number"
         }
     },
     "required": [
-        "server_id",
+        "event_name",
         "session_id",
         "player_id",
         "character_id",
         "build",
         "platform",
         "map_name",
-        "pos_x",
-        "pos_y",
-        "pos_z",
         "succeeded",
         "classes_failed_messages",
-        "classes_failed"
+        "classes_failed",
+        "loading_time"
     ]
 }

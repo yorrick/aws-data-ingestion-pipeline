@@ -1,6 +1,5 @@
 {
     "event_name": "session_end",
-    "description": "Parent model for all session events",
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",

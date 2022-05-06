@@ -1,6 +1,5 @@
 {
     "event_name": "match_end",
-    "description": "Event sent at the end of a match (one per player)",
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",

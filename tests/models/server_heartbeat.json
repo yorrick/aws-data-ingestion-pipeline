@@ -1,6 +1,5 @@
 {
     "event_name": "server_heartbeat",
-    "description": "Event sent by a server every minute",
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
