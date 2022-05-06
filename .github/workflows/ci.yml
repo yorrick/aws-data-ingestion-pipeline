@@ -77,6 +77,20 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
 
+  package_upload_ember_dev_us_east_1:
+    needs: pytest
+    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
+    uses: ./.github/workflows/package_upload.yml
+    with:
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-ember-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.EMBER_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.EMBER_DEV_AWS_SECRET_ACCESS_KEY }}
+
   # insights_dev = AWS account name + _dev = pipeline name
   deploy_insights_dev_dev:
     needs: package_upload_insights_dev_us_east_1
@@ -108,3 +122,19 @@ jobs:
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.INSIGHTS_DEV_AWS_SECRET_ACCESS_KEY }}
+
+  # ember_dev = AWS account name + _main = pipeline name
+  deploy_ember_dev_main:
+    needs: package_upload_ember_dev_us_east_1
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      TF_WORKSPACE: da_1
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-ember-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.EMBER_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.EMBER_DEV_AWS_SECRET_ACCESS_KEY }}
