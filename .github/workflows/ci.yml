@@ -2,7 +2,7 @@ name: ci
 on:
   push:
     paths-ignore:
-      - 'deploy/**'
+      - 'deploy/**.tf'
 
 
 # used for unit tests to be able to create boto3 clients
