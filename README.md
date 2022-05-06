@@ -44,7 +44,7 @@ Note: Terraform version constraints is defined in `setup.tf` files.
 Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
 
 ```
-ACCOUNT_NAME=insights-dev
+export ACCOUNT_NAME=insights-dev
 ./deploy/game_account/scripts/terraform apply $ACCOUNT_NAME [--terraform-backend-region xxx, --var-file account.tfvars]
 ./deploy/game_account/scripts/terraform apply $ACCOUNT_NAME --exports-only | source
 ```
@@ -54,7 +54,7 @@ Then, pipeline resources can be created:
 
 ```
 <choose your pipeline name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name>
-PIPELINE_NAME=<xxx>
+export PIPELINE_NAME=<xxx>
 
 ./deploy/game_pipeline/scripts/terraform apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
 ./deploy/game_pipeline/scripts/terraform apply $PIPELINE_NAME --exports-only | source
