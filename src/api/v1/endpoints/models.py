@@ -35,7 +35,7 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "float": "float",
     "number": "float",
     "integer": "int",
-    "boolean": "bool",
+    "boolean": "boolean",
     "array": "array",
 }
 
