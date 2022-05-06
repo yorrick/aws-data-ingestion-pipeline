@@ -8,7 +8,7 @@ from functools import partial
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 sys.path.insert(0, deploy_dir)
 
-from utils import subprocess_run, env_add, env_drop, no_print_fn
+from utils import subprocess_run, env_add, env_drop, no_print_fn, run_aws_cli, current_aws_account
 
 
 @click.group()
@@ -33,7 +33,12 @@ def apply(workspace_name, pipeline_region, exports_only, var_file):
         print('\n'.join(exports))
         return
 
-    click.echo(f'Setup pipeline resources in "{pipeline_region}" region\n')
+    click.echo(f'Setup pipeline resources:\n'
+               f'\tAccount  {current_aws_account()}\n'
+               f'\tRegion   {pipeline_region}\n'
+               f'\tPipeline {workspace_name}')
+    click.confirm('Confirm?')
+
     subprocess_run(f'terraform init --reconfigure -backend-config=bucket={os.environ["TERRAFORM_BACKEND_BUCKET"]}',
                    env=env_drop('TF_WORKSPACE'))
 

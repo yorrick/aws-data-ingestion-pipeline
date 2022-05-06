@@ -60,3 +60,7 @@ def env_add(**variables):
         env[var] = value
 
     return env
+
+
+def current_aws_account():
+    return run_aws_cli("aws sts get-caller-identity", lambda r: r["Account"], print_fn=no_print_fn)
