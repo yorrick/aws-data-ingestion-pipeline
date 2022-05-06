@@ -1,6 +1,5 @@
 {
     "event_name": "client_performance",
-    "description": "Parent model for all session events",
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
@@ -30,6 +29,10 @@
             "description": "Name of the current level or map",
             "type": "string"
         },
+        "game_mode": {
+            "description": "The game mode the player is in",
+            "type": "string"
+        },
         "pos_x": {
             "description": "X position of the character in the current map",
             "type": "number"
@@ -42,13 +45,17 @@
             "description": "Z position of the character in the current map",
             "type": "number"
         },
-        "game_mode": {
-            "description": "The game mode the player is in",
+        "area_name": {
+            "description": "Name of the area of the map (ie. mines, town, home)",
             "type": "string"
         },
-        "switch_dockstate": {
-            "description": "Docking state for a Switch",
-            "type": "integer"
+        "players_in_session": {
+            "description": "The player IDs in this session",
+            "type": "array<string>"
+        },
+        "fps": {
+            "description": "Average frames per second",
+            "type": "number"
         },
         "cpu_usage_pct": {
             "description": "CPU usage as a percentage",
@@ -106,17 +113,17 @@
             "description": "Total outgoing bytes per second",
             "type": "number"
         },
-        "area_name": {
-            "description": "Name of the area of the map (ie. mines, town, home)",
-            "type": "string"
+        "switch_dockstate": {
+            "description": "Docking state for a Switch",
+            "type": "integer"
         },
-        "players_in_session": {
-            "description": "The player IDs in this session",
+        "host_type": {
+            "description": "Identifies whether a client is hosting other clients",
             "type": "string"
         }
     },
     "required": [
-        "server_id",
+        "event_name",
         "session_id",
         "player_id",
         "character_id",
@@ -127,6 +134,7 @@
         "pos_y",
         "pos_z",
         "area_name",
-        "players_in_session"
+        "players_in_session",
+        "fps"
     ]
 }
