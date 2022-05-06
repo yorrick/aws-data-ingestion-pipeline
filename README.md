@@ -80,9 +80,20 @@ Then, query the model API (it should return an empty list, as no models have bee
 http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 ```
 
-Create your access key for your Athena user by going [here](https://console.aws.amazon.com/iam/home#/users/<terraform-workspace>-datagrip_for_athena?section=security_credentials).
+
+#### Query the data with a SQL client
+
+Create a new IAM user for your Datagrip SQL client, with an access key for your Athena user by going [here](https://console.aws.amazon.com/iam/home#/users/<terraform-workspace>-datagrip_for_athena?section=security_credentials), and associate policy `<terraform-workspace>-datagrip_for_athena` to the user.
 
 This access key can then be used as credentials from Datagrip for instance.
+
+##### Datagrip
+
+ - New "Data Source" => "Other" => "AWS Athena"
+ - Authentication should be set to "User & Password", "User" is your AWS_ACCESS_KEY_ID, "Password" is your AWS_SECRET_KEY.
+ - Under "Schema" tab, select the schema named `<terraform-workspace>-telemetry`
+ - Under "Advanced" tab, set `<terraform-workspace>-telemetry` for the "Workgroup" entry
+ - "Test Connection" should now say everything works!
 
 
 #### CI/CD

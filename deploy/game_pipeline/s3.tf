@@ -1,4 +1,5 @@
 resource "aws_s3_bucket" "telemetry" {
+  # TODO add account name here!!!!!!!!
   bucket = "${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
