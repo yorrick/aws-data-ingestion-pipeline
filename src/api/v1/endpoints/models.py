@@ -19,11 +19,6 @@ from jsf import JSF
 from botocore.config import Config
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND
-from aws_xray_sdk.core import patch
-
-
-libs_to_patch = ("boto3",)
-# patch(libs_to_patch)
 
 
 router = APIRouter()

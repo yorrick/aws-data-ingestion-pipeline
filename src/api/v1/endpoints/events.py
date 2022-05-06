@@ -1,8 +1,6 @@
 import json
 import os
-from typing import Callable, List, Dict, Sequence
-
-from aws_xray_sdk.core.exceptions.exceptions import SegmentNotFoundException
+from typing import List, Dict, Sequence
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
@@ -25,11 +23,7 @@ from tenacity import (
 )
 from copy import copy
 from cachetools import cached, TTLCache
-from aws_xray_sdk.core import patch, xray_recorder
-
-
-libs_to_patch = ("boto3",)
-# patch(libs_to_patch)
+from api.v1.endpoints import xray_subsegment
 
 
 router = APIRouter()
@@ -147,39 +141,6 @@ def send_events_to_kinesis(events: List[Dict]) -> Dict[str, int]:
         logger.info("Pushed events to Firehose", extra=logging_extra)
 
     return len(events) - len(failed_records), len(failed_records)
-
-
-class xray_subsegment(object):
-    def __init__(self, subsegment_name):
-        self.subsegment_name = subsegment_name
-
-    def __enter__(self):
-        _run_if_current_segment_exists(
-            lambda: xray_recorder.begin_subsegment(self.subsegment_name)
-        )
-
-    def __exit__(self, type, value, traceback):
-        safe_xray_end_subsegment()
-
-
-def safe_xray_begin_subsegment(subsegment_name: str) -> None:
-    _run_if_current_segment_exists(
-        lambda: xray_recorder.begin_subsegment(subsegment_name)
-    )
-
-
-def safe_xray_end_subsegment() -> None:
-    _run_if_current_segment_exists(lambda: xray_recorder.end_subsegment())
-
-
-def _run_if_current_segment_exists(fn: Callable[[], None]) -> None:
-    try:
-        xray_recorder.current_segment()
-    except SegmentNotFoundException:
-        # catch SegmentNotFoundException to be able to run code in local
-        ...
-    else:
-        fn()
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
