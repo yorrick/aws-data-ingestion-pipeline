@@ -129,7 +129,7 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/deploy.yml
     with:
-      TF_WORKSPACE: da_1
+      TF_WORKSPACE: main
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-ember-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
