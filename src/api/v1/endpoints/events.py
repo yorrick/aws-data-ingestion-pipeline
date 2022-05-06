@@ -29,7 +29,7 @@ from aws_xray_sdk.core import patch, xray_recorder
 
 
 libs_to_patch = ("boto3",)
-patch(libs_to_patch)
+# patch(libs_to_patch)
 
 
 router = APIRouter()
