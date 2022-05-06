@@ -4,13 +4,11 @@ import subprocess
 from typing import Callable, Any, Dict
 import os
 
-import click
-
 
 no_print_fn = lambda _: _
 
 
-def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True, print_fn: Callable = click.echo) -> Any:
+def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True, print_fn: Callable = print) -> Any:
     stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode('utf-8')
 
     if not parse_output:

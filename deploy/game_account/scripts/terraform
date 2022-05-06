@@ -14,6 +14,8 @@ from utils import run_aws_cli, subprocess_run, env_drop, no_print_fn, current_aw
 subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account',
                          capture=False, env=env_drop('TF_WORKSPACE'))
 
+run_aws_cli = partial(run_aws_cli, print_fn=click.echo)
+
 
 @click.group()
 def tf():
