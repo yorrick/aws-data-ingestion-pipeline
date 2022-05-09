@@ -98,7 +98,25 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
  - "Test Connection" should now say everything works!
 
 
-#### CI/CD
+### Switching environments
+
+
+First, switch accounts if needed:
+
+```
+export ACCOUNT_NAME=insights-dev
+./deploy/game_account/scripts/terraform apply $ACCOUNT_NAME --exports-only | source
+```
+
+Then, switch environment
+
+```
+export PIPELINE_NAME=dev
+./deploy/game_pipeline/scripts/terraform apply $PIPELINE_NAME --exports-only | source
+```
+
+
+### CI/CD
 
 Github actions are used for testing and deploying the code.
 Mapping between Github branch name and game pipeline (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
