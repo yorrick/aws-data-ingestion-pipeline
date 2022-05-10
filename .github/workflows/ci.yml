@@ -51,7 +51,7 @@ jobs:
   # lambda layers and source code need to be hosted in the same region we run lambdas
   package_upload_insights_dev_ca_central_1:
     needs: pytest
-    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
+    if: ${{ !startsWith(github.ref_name, 'dependabot/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
       PIPELINE_REGION: ca-central-1
@@ -65,7 +65,7 @@ jobs:
 
   package_upload_insights_dev_us_east_1:
     needs: pytest
-    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
+    if: ${{ !startsWith(github.ref_name, 'dependabot/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
       PIPELINE_REGION: us-east-1
@@ -79,7 +79,7 @@ jobs:
 
   package_upload_ember_dev_us_east_1:
     needs: pytest
-    if: ${{ !startsWith(github.ref_name, 'dependabot/pip/') }}
+    if: ${{ !startsWith(github.ref_name, 'dependabot/') }}
     uses: ./.github/workflows/package_upload.yml
     with:
       PIPELINE_REGION: us-east-1
