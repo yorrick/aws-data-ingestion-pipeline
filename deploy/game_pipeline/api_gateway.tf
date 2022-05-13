@@ -21,7 +21,30 @@ resource "aws_api_gateway_method_settings" "telemetry" {
 
 resource "aws_api_gateway_rest_api" "telemetry" {
   name        = "${terraform.workspace}-telemetry_event_capture"
-  description = "Event ingestion POC"
+  description = "Event ingestion API ${terraform.workspace}"
+
+  policy      = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "execute-api:Invoke",
+            "Resource": "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*/*",
+            "Condition": {
+                "IpAddress": {
+                    "aws:SourceIp": [for cidr in concat(values(var.phx_vpn_cidrs), values(var.extra_whitelisted_ips)): cidr]
+                }
+            }
+        },
+        {
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "execute-api:Invoke",
+            "Resource": "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*/${var.api_stage_name}/*/v1*"
+        }
+    ]
+})
 
   endpoint_configuration {
     types = ["REGIONAL"]
@@ -32,9 +55,78 @@ resource "aws_api_gateway_rest_api" "telemetry" {
   }
 }
 
-resource "aws_api_gateway_resource" "telemetry_proxy" {
+
+# /docs
+
+resource "aws_api_gateway_resource" "telemetry_docs" {
   rest_api_id = aws_api_gateway_rest_api.telemetry.id
   parent_id   = aws_api_gateway_rest_api.telemetry.root_resource_id
+  path_part   = "{proxy+}"
+}
+
+resource "aws_api_gateway_method" "telemetry_docs_get" {
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_resource.telemetry_docs.id
+
+  authorization = "NONE"
+  api_key_required = false
+
+  http_method = "GET"
+}
+
+resource "aws_api_gateway_integration" "telemetry_docs_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.telemetry.id
+  resource_id             = aws_api_gateway_resource.telemetry_docs.id
+  http_method             = aws_api_gateway_method.telemetry_docs_get.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = aws_lambda_alias.telemetry.invoke_arn
+  passthrough_behavior    = "WHEN_NO_MATCH"
+  content_handling        = "CONVERT_TO_TEXT"
+}
+
+# The response of the method to the client request
+resource "aws_api_gateway_method_response" "telemetry_docs" {
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_resource.telemetry_docs.id
+  http_method = aws_api_gateway_method.telemetry_docs_get.http_method
+  status_code = "200"
+#  response_models     = {
+#    "application/json" = "Empty"
+#  }
+}
+
+resource "aws_api_gateway_integration_response" "telemetry_docs" {
+  depends_on  = [aws_api_gateway_integration.telemetry_docs_integration]
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_resource.telemetry_docs.id
+  http_method = aws_api_gateway_method.telemetry_docs_get.http_method
+  status_code = aws_api_gateway_method_response.telemetry_docs.status_code
+
+  response_templates = {
+    "application/json" = ""
+  }
+
+  response_parameters = {
+  }
+}
+
+
+
+
+
+
+
+# /v1/{proxy}
+resource "aws_api_gateway_resource" "telemetry_v1" {
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  parent_id   = aws_api_gateway_rest_api.telemetry.root_resource_id
+  path_part   = "v1"
+}
+
+resource "aws_api_gateway_resource" "telemetry_proxy" {
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  parent_id   = aws_api_gateway_resource.telemetry_v1.id
   path_part   = "{proxy+}"
 }
 
@@ -87,20 +179,20 @@ resource "aws_api_gateway_integration_response" "telemetry_proxy" {
 
 
 
-resource "aws_api_gateway_method" "telemetry_root_any" {
+resource "aws_api_gateway_method" "telemetry_root_get" {
   rest_api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_rest_api.telemetry.root_resource_id
 
   authorization = "NONE"
-  api_key_required = true
+  api_key_required = false
 
-  http_method = "ANY"
+  http_method = "GET"
 }
 
 resource "aws_api_gateway_integration" "telemetry_root_integration" {
   rest_api_id             = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_rest_api.telemetry.root_resource_id
-  http_method             = aws_api_gateway_method.telemetry_root_any.http_method
+  http_method             = aws_api_gateway_method.telemetry_root_get.http_method
   integration_http_method = "POST"
   type                    = "AWS_PROXY"
   uri                     = aws_lambda_alias.telemetry.invoke_arn
@@ -111,7 +203,7 @@ resource "aws_api_gateway_integration" "telemetry_root_integration" {
 resource "aws_api_gateway_method_response" "telemetry_root" {
   rest_api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_rest_api.telemetry.root_resource_id
-  http_method = aws_api_gateway_method.telemetry_root_any.http_method
+  http_method = aws_api_gateway_method.telemetry_root_get.http_method
   status_code = "200"
   response_models     = {
     "application/json" = "Empty"
@@ -122,7 +214,7 @@ resource "aws_api_gateway_integration_response" "telemetry_root" {
   depends_on  = [aws_api_gateway_integration.telemetry_root_integration]
   rest_api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_rest_api.telemetry.root_resource_id
-  http_method = aws_api_gateway_method.telemetry_root_any.http_method
+  http_method = aws_api_gateway_method.telemetry_root_get.http_method
   status_code = aws_api_gateway_method_response.telemetry_root.status_code
 
 #  response_templates = {
@@ -150,7 +242,7 @@ resource "aws_api_gateway_deployment" "telemetry" {
 }
 
 resource "aws_api_gateway_stage" "telemetry" {
-  stage_name    = "prod"
+  stage_name    = var.api_stage_name
   rest_api_id   = aws_api_gateway_deployment.telemetry.rest_api_id
   deployment_id = aws_api_gateway_deployment.telemetry.id
 
@@ -197,7 +289,7 @@ resource "aws_api_gateway_usage_plan_key" "telemetry" {
 
 resource "aws_api_gateway_api_key" "telemetry" {
   name = "${terraform.workspace}-telemetry"
-  description = "Default key to access POC API"
+  description = "Default key to access Telemetry API"
 
   tags = {
     tf_workspace = terraform.workspace

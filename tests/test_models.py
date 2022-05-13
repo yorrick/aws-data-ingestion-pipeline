@@ -5,7 +5,7 @@ from api.models import (
     MetaModel,
     MetaField,
     serialize_store_model,
-    serialize_api_model,
+    serialize_api_model, ModelDifference,
 )
 from pydantic import Field
 from typing_extensions import Literal
@@ -44,7 +44,7 @@ def test_dynamic_model_with_pii_hash():
                 "enum": ["person"],
                 "type": "string",
             },
-            "age": {"title": "Age", "type": "integer"},
+            "age": {"title": "Age", "type": "integer", "default": None},
             "name": {
                 "title": "Name",
                 "description": "Person's name",
@@ -52,8 +52,7 @@ def test_dynamic_model_with_pii_hash():
                 "pii": True,
                 "type": "string",
             },
-        },
-        "required": ["name"],
+        }
     }
 
     PersonModel = deserialize_api_model(schema)
@@ -77,8 +76,7 @@ def test_optional_fields_and_serialization():
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
-            },
-            "required": ["mandatory_field"],
+            }
         }
     )
 
@@ -102,8 +100,7 @@ def test_optional_fields_and_api_serialization():
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
-            },
-            "required": ["mandatory_field"],
+            }
         }
     )
 
@@ -170,68 +167,60 @@ def test_optional_fields_and_store_serialization():
         DynamicTestModel.parse_obj({"event_name": "test_model"})
 
 
-# def test_deserialize_store_model_with_lists():
-#     store_model = {
-#       "title": "falcon_action",
-#       "type": "object",
-#       "properties": {
-#         "event_name": {
-#           "title": "Event Name",
-#           "default": "falcon_action",
-#           "type": "string"
-#         },
-#         "items_used": {
-#           "title": "Items Used",
-#           "description": "Items used during action",
-#           "default": [],
-#           "type": "array",
-#           "items": {
-#             "type": "integer"
-#           }
-#         },
-#         "loot_gained": {
-#           "title": "Loot Gained",
-#           "description": "Items dropped by POI",
-#           "default": [],
-#           "type": "array",
-#           "items": {
-#             "type": "string"
-#           }
-#         }
-#       },
-#       "required": [],
-#       "additionalProperties": False
-#     }
-#
-#     PydanticModel = deserialize_store_model(store_model)
-#     assert PydanticModel.schema() == {}
+def test_model_difference_removed_properties():
+    class OldAnimal(TelemetryModel):
+        name: str = None
+        teeth: Optional[int] = None
+
+    class NewAnimal(TelemetryModel):
+        name: str = None
+
+    assert not ModelDifference(OldAnimal, NewAnimal).is_backward_compatible
 
 
-# def test_optional_fields_in_static_model():
-#     class TestModel(BaseModel):
-#         optional_field_with_none_default: str = None
-#         optional_field_with_default = 'toto'
-#         mandatory_field: str
-#
-#     obj = TestModel.parse_obj({'mandatory_field': 'tata'})
-#     assert obj.optional_field_with_none_default is None
-#     assert obj.optional_field_with_default == 'toto'
-#     assert obj.mandatory_field == 'tata'
-#
-#
-# def test_optional_fields_in_dynamic_model():
-#     field_config = {
-#         'optional_field_with_none_default': (str, Field(default=None)),
-#         'optional_field_with_default': (str, Field(default='toto')),
-#         'mandatory_field': (str, Field())
-#     }
-#     # field_config = {
-#     #     'optional_field_with_none_default': (str, Field(default_factory=lambda : None)),
-#     #     'optional_field_with_default': (str, Field(default_factory=lambda : 'toto'))
-#     # }
-#     TestModel = create_model('test', **field_config)
-#
-#     obj = TestModel.parse_obj({'mandatory_field': 'tata'})
-#     assert obj.optional_field_with_none_default is None
-#     assert obj.optional_field_with_default == 'toto'
-#     assert obj.mandatory_field == 'tata'
+def test_model_difference_updated_properties():
+    class OldAnimal(TelemetryModel):
+        name: str = Field(description="Animal's name")
+
+    class NewAnimal(TelemetryModel):
+        name: str = Field(description="name")
+
+    assert ModelDifference(OldAnimal, NewAnimal).is_backward_compatible
+
+    class NewAnimal2(TelemetryModel):
+        name: int = Field(description="Animal's name")
+
+    assert not ModelDifference(OldAnimal, NewAnimal2).is_backward_compatible
+
+    # test that we allow mandatory => optionnal field update
+    class NewAnimal3(TelemetryModel):
+        name: str = Field(description="Animal's name", default=None)
+
+    assert ModelDifference(OldAnimal, NewAnimal3).is_backward_compatible
+
+    class NewAnimal4(TelemetryModel):
+        name: str = Field(description="Animal's name", default=None)
+
+    class NewAnimal5(TelemetryModel):
+        name: str = Field(description="Animal's name")
+
+    assert not ModelDifference(NewAnimal4, NewAnimal5).is_backward_compatible
+
+
+def test_model_difference_added_properties():
+    class OldAnimal(TelemetryModel):
+        name: str = Field(description="Animal's name")
+
+    class NewAnimal(TelemetryModel):
+        name: str = Field(description="name")
+        # null default should work
+        age_with_null_default: int = Field(default=None)
+        age_with_value_default: int = Field(default=-1)
+
+    assert ModelDifference(OldAnimal, NewAnimal).is_backward_compatible
+
+    class NewAnimal2(TelemetryModel):
+        name: int = Field(description="Animal's name")
+        age_mandatory: int
+
+    assert not ModelDifference(OldAnimal, NewAnimal2).is_backward_compatible

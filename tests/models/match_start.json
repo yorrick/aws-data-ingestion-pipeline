@@ -17,13 +17,5 @@
             "description": "Unique identifier for the match",
             "type": "string"
         }
-    },
-    "required": [
-        "server_id",
-        "session_id",
-        "player_id",
-        "match_id",
-        "team_data",
-        "match_settings"
-    ]
+    }
 }

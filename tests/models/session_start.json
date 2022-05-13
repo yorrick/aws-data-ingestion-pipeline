@@ -15,7 +15,8 @@
         },
         "character_id": {
             "description": "Unique identifier for the player's character",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "platform": {
             "description": "String identifying the platform played on",
@@ -23,13 +24,8 @@
         },
         "game_version": {
             "description": "Whatever you want: tag, build number, environment name, etc",
-            "type": "string"
+            "type": "string",
+            "default": null
         }
-    },
-    "required": [
-        "server_id",
-        "session_id",
-        "player_id",
-        "platform"
-    ]
+    }
 }

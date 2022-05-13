@@ -7,11 +7,8 @@
         },
         "players_on_server": {
             "description": "Count of Distinct Player_IDs connected to the server at the time of the API call. Use raw int number >= 0",
-            "default": 0,
-            "type": "integer"
+            "type": "integer",
+            "default": 0
         }
-    },
-    "required": [
-        "server_id"
-    ]
+    }
 }

@@ -1,6 +1,7 @@
 import json
 import os
-from typing import List, Dict, Sequence
+from functools import partial
+from typing import List, Dict, Sequence, Tuple
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from api.model_store import store
@@ -45,6 +46,7 @@ kinesis_client = boto3.client("kinesis", config=config)
 @router.post("/events", status_code=201)
 async def post_events(body=Body(...), response: Response = Response()):
     """
+    Saves events into AWS Athena.
     :param body: generic json
     :param response: http response
     :return:
@@ -64,7 +66,8 @@ async def post_events(body=Body(...), response: Response = Response()):
         events = validate_events(body, models)
 
     with xray_subsegment("event_push_to_kinesis"):
-        events_saved, failures = send_events_to_kinesis(events)
+        models_versions = {event_name: s3_path.strip("/").split("/")[-1] for event_name, (_, s3_path) in models.items()}
+        events_saved, failures = send_events_to_kinesis(events, models_versions)
 
     if failures > 0:
         response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
@@ -72,7 +75,7 @@ async def post_events(body=Body(...), response: Response = Response()):
     return {"events_saved": events_saved, "failures": failures}
 
 
-def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[Dict]:
+def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]]) -> List[Dict]:
     events = []
 
     try:
@@ -96,7 +99,7 @@ def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[
                     detail=f"Unknown event_name '{event_name}'",
                 )
 
-            events.append(parse_obj_as(models[event_name], event))
+            events.append(parse_obj_as(models[event_name][0], event))
     except ValidationError as e:
         logger.warning("Invalid data: %s", e)
         raise HTTPException(
@@ -109,14 +112,14 @@ def validate_events(body: Body(...), models: Dict[str, TelemetryModel]) -> List[
         return events
 
 
-def send_events_to_kinesis(events: List[Dict]) -> Dict[str, int]:
+def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) -> Dict[str, int]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
             "Data": f"{json.dumps(event)}\n".encode("utf-8"),
             "PartitionKey": str(event["event_id"]),
         }
-        for event in map(append_timestamp_value, events)
+        for event in map(partial(enrich_event, models_versions), events)
     ]
 
     (
@@ -144,14 +147,14 @@ def send_events_to_kinesis(events: List[Dict]) -> Dict[str, int]:
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
-def get_cached_pydantic_models() -> Dict[str, TelemetryModel]:
+def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
     return {
-        m["properties"]["event_name"]["default"]: deserialize_store_model(m)
-        for m in store.get_models()
+        m["properties"]["event_name"]["default"]: (deserialize_store_model(m), s3_path)
+        for m, s3_path in store.get_models()
     }
 
 
-def append_timestamp_value(event: TelemetryModel) -> dict[str, ...]:
+def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
     timestamp = datetime.strptime(event_dict["timestamp"], TIMESTAMP_FORMAT)
@@ -159,6 +162,8 @@ def append_timestamp_value(event: TelemetryModel) -> dict[str, ...]:
     event_dict["month"] = timestamp.month
     event_dict["day"] = timestamp.day
     event_dict["hour"] = timestamp.hour
+
+    event_dict["version"] = models_versions[event_dict["event_name"]]
 
     return event_dict
 

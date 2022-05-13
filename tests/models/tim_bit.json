@@ -17,9 +17,5 @@
       "type": "string",
       "default": "default-value"
     }
-  },
-  "required": [
-    "name",
-    "size"
-  ]
+  }
 }

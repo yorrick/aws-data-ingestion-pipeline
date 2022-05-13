@@ -6,29 +6,31 @@
       "pii": true
     },
     "seconds_remaining": {
-      "type": "integer"
+      "type": "integer",
+      "default": null
     },
     "feedback": {
-      "type": "string"
+      "type": "string",
+      "default": null
     },
     "ending_ship_id": {
-      "type": "string"
+      "type": "string",
+      "default": null
     },
     "respawn_counter": {
-      "type": "integer"
+      "type": "integer",
+      "default": null
     },
     "client_game_end_timestamp": {
       "type": "timestamp"
     },
     "ending_condition": {
-      "type": "string"
+      "type": "string",
+      "default": null
     },
     "cash_remaining": {
-      "type": "float"
+      "type": "float",
+      "default": null
     }
-  },
-  "required": [
-    "player_name",
-    "client_game_end_timestamp"
-  ]
+  }
 }

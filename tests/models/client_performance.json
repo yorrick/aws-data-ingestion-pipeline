@@ -3,7 +3,8 @@
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "session_id": {
             "description": "Unique identifier for the session",
@@ -31,7 +32,8 @@
         },
         "game_mode": {
             "description": "The game mode the player is in",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "pos_x": {
             "description": "X position of the character in the current map",
@@ -59,82 +61,83 @@
         },
         "cpu_usage_pct": {
             "description": "CPU usage as a percentage",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "cpu_usage_pct_relative": {
             "description": "CPU usage as a percentage <relative to?>",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "total_renderthreadtime": {
             "description": "Total running time of the render thread",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "total_gamethreadtime": {
             "description": "Total running time of the game thread",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "audio_thread_time": {
             "description": "Total running time of the audio thread",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "total_gputime": {
             "description": "Total GPU time",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "total_frametime": {
             "description": "Total frame time",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "battery_pct": {
             "description": "Current battery power as a percentage",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "memory_usage_pct": {
             "description": "Current memory usage as a percentage",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "avg_lag": {
             "description": "The average lag the player experienced during the session",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "net_in_packets_lost": {
             "description": "Total incoming packets lost",
-            "type": "integer"
+            "type": "integer",
+            "default": null
         },
         "net_out_packets_lost": {
             "description": "Total outgoing packets lost",
-            "type": "integer"
+            "type": "integer",
+            "default": null
         },
         "net_in_bytes_per_second": {
             "description": "Total incoming bytes per second",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "net_out_bytes_per_second": {
             "description": "Total outgoing bytes per second",
-            "type": "number"
+            "type": "number",
+            "default": null
         },
         "switch_dockstate": {
             "description": "Docking state for a Switch",
-            "type": "integer"
+            "type": "integer",
+            "default": null
         },
         "host_type": {
             "description": "Identifies whether a client is hosting other clients",
-            "type": "string"
+            "type": "string",
+            "default": null
         }
-    },
-    "required": [
-        "event_name",
-        "session_id",
-        "player_id",
-        "character_id",
-        "build",
-        "platform",
-        "map_name",
-        "pos_x",
-        "pos_y",
-        "pos_z",
-        "area_name",
-        "players_in_session",
-        "fps"
-    ]
+    }
 }

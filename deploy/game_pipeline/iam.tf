@@ -51,6 +51,7 @@ resource "aws_iam_role_policy" "glue_telemetry_lambda" {
       "Action": [
         "glue:CreateTable",
         "glue:GetTable",
+        "glue:DeleteTable",
         "glue:UpdateTable"
       ],
       "Resource": [
@@ -146,7 +147,7 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
 #  }
 #}
 
-# TODO clean up this policy
+# TODO clean up this policy => it is not used anymore at account level (AWS SSO defines it now)
 resource "aws_iam_policy" "datagrip_for_athena" {
   name = "${terraform.workspace}-datagrip_for_athena"
 

@@ -19,13 +19,8 @@
         },
         "id_interacted": {
             "description": "String identifying what asset, menu, player, etc was interacted with",
-            "type": "string"
+            "type": "string",
+            "default": null
         }
-    },
-    "required": [
-        "server_id",
-        "session_id",
-        "player_id",
-        "action"
-    ]
+    }
 }

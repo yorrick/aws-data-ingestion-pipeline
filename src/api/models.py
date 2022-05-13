@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, StrictFloat
+from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, StrictFloat, Extra
 from pydantic.fields import FieldInfo
 from typing import Dict, List, Any, Literal, Optional, Type
 from datetime import datetime, timezone
@@ -33,7 +33,7 @@ class TelemetryModel(BaseModel):
 SIMPLE_TYPES = ("boolean", "number", "float", "integer", "string", "timestamp")
 
 
-class MetaField(BaseModel):
+class MetaField(BaseModel, extra=Extra.forbid):
     description: str = Field(default=None)
     type: Literal[
         SIMPLE_TYPES + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
@@ -42,24 +42,25 @@ class MetaField(BaseModel):
     pii: bool = False
 
 
-class MetaModel(BaseModel):
+class MetaModel(BaseModel, extra=Extra.forbid):
     event_name: str
     description: Optional[str] = None
     properties: Dict[str, MetaField]
-    required: List[str] = []
 
 
-def serialize_api_model(model: TelemetryModel) -> dict:
+def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = True) -> dict:
     """
     Transforms a pydantic model into a dict
     :param model: pydantic model
+    :param delete_parent_properties: whether to delete parent properties or not
     :return: a dict representation of that model
     """
-    parent_properties = set(TelemetryModel.schema()["properties"].keys())
     schema = deepcopy(model.schema())
 
-    for parent_property in parent_properties:
-        del schema["properties"][parent_property]
+    if delete_parent_properties:
+        parent_properties = set(TelemetryModel.schema()["properties"].keys())
+        for parent_property in parent_properties:
+            del schema["properties"][parent_property]
 
     # materialize default null values for optional fields
     for field_name, props in schema["properties"].items():
@@ -71,6 +72,7 @@ def serialize_api_model(model: TelemetryModel) -> dict:
 
     del schema["type"]
     del schema["additionalProperties"]
+    del schema["required"]
 
     schema["event_name"] = schema.pop("title")
 
@@ -84,7 +86,7 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     :return: a Pydantic model
     """
     event_name = schema["event_name"]
-    schema["properties"]["event_name"] = {"type": "string", "default": event_name}
+    schema["properties"]["event_name"] = {"type": "string", "default": event_name, "description": "Event discriminator"}
 
     # handle array types
     for field_name, props in schema["properties"].items():
@@ -92,6 +94,9 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
             items_type = match.group(1)
             props["type"] = "array"
             props["items"] = {"type": items_type}
+
+    schema["required"] = [field_name for field_name, props in schema["properties"].items()
+                          if "default" not in props]
 
     return _deserialize_model(schema, event_name)
 
@@ -187,3 +192,53 @@ def hash_string(string):
 
 def hash_string_validator(cls, string):
     return hash_string(string)
+
+
+class ModelDifference(object):
+    def __init__(self, old_model: Type[TelemetryModel], new_model: Type[TelemetryModel]):
+        old_schema = serialize_api_model(old_model)["properties"]
+        new_schema = serialize_api_model(new_model)["properties"]
+
+        old_model_prop_names = set(old_schema.keys())
+        new_model_prop_names = set(new_schema.keys())
+
+        old_props = lambda keys: {key: old_schema[key] for key in keys}
+        new_props = lambda keys: {key: new_schema[key] for key in keys}
+
+        self.removed_properties = old_props(old_model_prop_names.difference(new_model_prop_names))
+
+        common_properties = old_model_prop_names.intersection(new_model_prop_names)
+        old_common_properties = old_props(common_properties)
+        new_common_properties = new_props(common_properties)
+        self.updated_properties = {prop_name: {"old": old_prop, "new": new_common_properties[prop_name]}
+                                   for prop_name, old_prop in old_common_properties.items()
+                                   if not old_prop == new_common_properties[prop_name]}
+
+        self.added_properties = {prop_name: new_schema[prop_name]
+                                 for prop_name in new_model_prop_names.difference(old_model_prop_names)}
+
+    @property
+    def _removed_properties_backward_compatible(self):
+        return not len(self.removed_properties) > 0
+
+    @property
+    def _updated_properties_backward_compatible(self):
+        return all((props["old"]["type"] == props["new"]["type"]) and not ("default" in props["old"] and "default" not in props["new"])
+                   for props in self.updated_properties.values())
+
+    @property
+    def _added_properties_backward_compatible(self):
+        return all("default" in prop for prop in self.added_properties.values())
+
+    @property
+    def is_backward_compatible(self) -> bool:
+        return self._removed_properties_backward_compatible and self._updated_properties_backward_compatible \
+               and self._added_properties_backward_compatible
+
+    def __repr__(self):
+        return f'ModelDifference(removed_properties={self.removed_properties}, updated_properties={self.updated_properties}, added_properties={self.added_properties})'
+
+
+class ModelNotBackwardCompatibleError(Exception):
+    def __init__(self, diff):
+        self.diff = diff

@@ -59,18 +59,6 @@ resource "aws_iam_role_policy" "telemetry_firehose_role" {
       "Sid": "",
       "Effect": "Allow",
       "Action": [
-        "glue:GetTable",
-        "glue:GetTableVersion",
-        "glue:GetTableVersions"
-      ],
-      "Resource": [
-        "*"
-      ]
-    },
-    {
-      "Sid": "",
-      "Effect": "Allow",
-      "Action": [
         "logs:PutLogEvents"
       ],
       "Resource": [
@@ -165,7 +153,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     }
 
 #    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{timestamp:yyyy}/!{timestamp:MM}/!{timestamp:dd}/!{timestamp:HH}/"
-    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:timestamp_year}/!{partitionKeyFromQuery:timestamp_month}/!{partitionKeyFromQuery:timestamp_day}/!{partitionKeyFromQuery:timestamp_hour}/"
+    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/!{partitionKeyFromQuery:timestamp_year}/!{partitionKeyFromQuery:timestamp_month}/!{partitionKeyFromQuery:timestamp_day}/!{partitionKeyFromQuery:timestamp_hour}/"
     error_output_prefix = "events-partitioned-errors/"
 
     processing_configuration {
@@ -192,7 +180,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
         type = "MetadataExtraction"
         parameters {
           parameter_name = "MetadataExtractionQuery"
-          parameter_value = "{event_name:.event_name,timestamp_year:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y\"),timestamp_month:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%m\"),timestamp_day:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%d\"),timestamp_hour:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+          parameter_value = "{event_name:.event_name,version:.version,timestamp_year:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y\"),timestamp_month:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%m\"),timestamp_day:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%d\"),timestamp_hour:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
         }
 
         parameters {

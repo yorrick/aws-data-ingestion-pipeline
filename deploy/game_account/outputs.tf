@@ -10,6 +10,10 @@ output "artifacts_bucket_prefix" {
   value = local.bucket_prefix
 }
 
+output "account_name" {
+  value = var.account_name
+}
+
 output "telemetry_artifacts_buckets" {
   value = {
     ca-central-1 = module.ca-central-1_telemetry_artifacts.bucket_name

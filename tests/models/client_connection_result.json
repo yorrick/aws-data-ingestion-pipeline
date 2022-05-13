@@ -3,7 +3,8 @@
     "properties": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "session_id": {
             "description": "Unique identifier for the session",
@@ -31,7 +32,8 @@
         },
         "game_mode": {
             "description": "The game mode the player is in",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "succeeded": {
             "description": "1: connection succeeded, 0: connection failed",
@@ -39,7 +41,8 @@
         },
         "status_message": {
             "description": "A message for failure details",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "classes_failed_messages": {
             "description": "More details about the failure",
@@ -53,18 +56,5 @@
             "description": "A list of classifications that failed in the client",
             "type": "number"
         }
-    },
-    "required": [
-        "event_name",
-        "session_id",
-        "player_id",
-        "character_id",
-        "build",
-        "platform",
-        "map_name",
-        "succeeded",
-        "classes_failed_messages",
-        "classes_failed",
-        "loading_time"
-    ]
+    }
 }

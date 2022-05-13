@@ -4,6 +4,7 @@ from api.main import app
 from api.model_store import InMemoryModelStore
 import json
 
+from tests.test_utils import patch_glue, patch_kinesis, patch_store
 
 client = TestClient(app)
 
@@ -15,19 +16,9 @@ TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate 
 
 
 def test_create_model(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    store = patch_store(mocker)
+    patch_kinesis(mocker)
+    patch_glue(mocker)
 
     # we cannot send tim bit before defining tim bit model
     assert client.post("/v1/events", json=TIM_BIT_INSTANCE).status_code == 422
@@ -55,11 +46,7 @@ def test_create_model(mocker):
                     "type": "string",
                 },
                 "optional_field_with_null_default": {"default": None, "type": "string"},
-            },
-            "required": [
-                "size",
-                "name",
-            ],
+            }
         },
     )
 
@@ -91,19 +78,9 @@ def test_create_model(mocker):
 
 
 def test_create_model_with_list_field(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    store = patch_store(mocker)
+    patch_kinesis(mocker)
+    patch_glue(mocker)
 
     response = client.post(
         "/v1/model",

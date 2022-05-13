@@ -15,7 +15,8 @@
         },
         "match_id": {
             "description": "Unique identifier for the match (optional for this event)",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "killer_type": {
             "description": "Identifies what did the killing (player, npc, environment, etc)",
@@ -23,7 +24,8 @@
         },
         "killer_id": {
             "description": "Unique identifier of the killer",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "victim_type": {
             "description": "Identifies what was killed (player, npc, etc)",
@@ -31,7 +33,8 @@
         },
         "victim_id": {
             "description": "Unique identifier of the victim",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "cause_of_death": {
             "description": "What sort of thing killed the victim (weapon, ability, lava, etc)",
@@ -39,19 +42,13 @@
         },
         "ability_used": {
             "description": "ID of the ability used to kill the victim",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "item_used": {
             "description": "ID of the item used to kill the victim",
-            "type": "string"
+            "type": "string",
+            "default": null
         }
-    },
-    "required": [
-        "server_id",
-        "session_id",
-        "player_id",
-        "killer_type",
-        "victim_type",
-        "cause_of_death"
-    ]
+    }
 }

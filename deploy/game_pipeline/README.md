@@ -1,4 +1,4 @@
-Contains resources to deploy a version of Telemetry POC.
+Contains resources to deploy a version of Telemetry API.
 
 
 

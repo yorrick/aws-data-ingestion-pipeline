@@ -7,7 +7,8 @@
         },
         "transaction_id": {
             "description": "Unique identifier for the transaction (defaults to a uuid)",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "player_id": {
             "description": "Unique identifier for the player (defaults to a uuid)",
@@ -27,18 +28,13 @@
         },
         "item_category": {
             "description": "Tracks the heirarchy or category the item belongs to",
-            "type": "string"
+            "type": "string",
+            "default": null
         },
         "item_name": {
             "description": "Player-facing name for the item",
-            "type": "string"
+            "type": "string",
+            "default": null
         }
-    },
-    "required": [
-        "server_id",
-        "player_id",
-        "item_id",
-        "action",
-        "item_cost"
-    ]
+    }
 }

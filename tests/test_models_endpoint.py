@@ -1,10 +1,11 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
-from api.model_store import InMemoryModelStore
+from api.model_store import InMemoryModelStore, ModelStore
 import json
 
 from api.models import TelemetryModel
+from tests.test_utils import patch_glue, patch_store
 
 client = TestClient(app)
 
@@ -16,16 +17,7 @@ TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate 
 
 
 def test_get_model_list(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    patch_all(mocker)
 
     response = client.get("/v1/model")
     assert response.status_code == 200
@@ -36,43 +28,11 @@ def test_get_model_list(mocker):
 
     response = client.get("/v1/model")
     assert response.status_code == 200
-    assert response.json() == [
-        {
-            "event_name": "tim_bit",
-            "properties": {
-                "size": {
-                    "type": "number",
-                },
-                "name": {
-                    "description": "name of timbit",
-                    "type": "string",
-                    "pii": True,
-                },
-                "optional_field_with_default": {
-                    "default": "default-value",
-                    "type": "string",
-                },
-                "optional_field_with_null_default": {"default": None, "type": "string"},
-            },
-            "required": [
-                "size",
-                "name",
-            ],
-        }
-    ]
+    assert response.json() == ["tim_bit"]
 
 
 def test_get_model_example_event(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    patch_all(mocker)
 
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
@@ -89,16 +49,7 @@ def test_get_model_example_event(mocker):
 
 
 def test_get_model(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    patch_all(mocker)
 
     response = client.get("/v1/model/does-not-exist")
     assert response.status_code == 404
@@ -120,29 +71,12 @@ def test_get_model(mocker):
                 "type": "string",
             },
             "optional_field_with_null_default": {"default": None, "type": "string"},
-        },
-        "required": [
-            "size",
-            "name",
-        ],
+        }
     }
 
 
 def test_create_model(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
-
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
-
+    store = patch_all(mocker)
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
@@ -170,13 +104,125 @@ def test_create_model(mocker):
                     "type": "string",
                 },
                 "optional_field_with_null_default": {"default": None, "type": "string"},
-            },
-            "required": [
-                "size",
-                "name",
-            ],
+            }
         },
     )
 
     store.get_models.assert_not_called()
     store.save_model.assert_called_once()
+
+
+def test_create_model_backward_compatible_changes(mocker):
+    patch_all(mocker)
+    response = client.post("/v1/model", json={
+      "event_name": "tim_bit",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    })
+    assert response.status_code == 201, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "age": {
+                "type": "integer",
+                "default": None
+            }
+        }
+    })
+    assert response.status_code == 201, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "age": {
+                "type": "integer"
+            }
+        }
+    })
+    assert response.status_code == 422, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "age": {
+                "type": "string",
+                "default": None
+            }
+        }
+    })
+    assert response.status_code == 422, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string"
+            },
+            "age": {
+                "description": "some desc",
+                "type": "integer",
+                "default": None
+            }
+        }
+    })
+    assert response.status_code == 201, response.json()
+
+
+def test_delete_model(mocker):
+    patch_all(mocker)
+    response = client.post("/v1/model", json={
+      "event_name": "tim_bit",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    })
+    assert response.status_code == 201, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "integer"
+            }
+        }
+    })
+    assert response.status_code == 422, response.json()
+
+    response = client.delete("/v1/model/tim_bit")
+    assert response.status_code == 200, response.json()
+
+    response = client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "integer"
+            }
+        }
+    })
+    assert response.status_code == 201, response.json()
+
+
+def test_delete_model_not_found(mocker):
+    patch_all(mocker)
+    response = client.delete("/v1/model/does-not-exist")
+    assert response.status_code == 404, response.json()
+
+
+def patch_all(mocker) -> ModelStore:
+    patch_glue(mocker)
+    return patch_store(mocker)

@@ -1,0 +1,9 @@
+{
+  "event_name": "ping",
+  "properties": {
+    "source": {
+      "description": "Source of ping, like monitoring, or Github CI/CD",
+      "type": "string"
+    }
+  }
+}

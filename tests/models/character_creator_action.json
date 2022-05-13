@@ -14,13 +14,8 @@
       "type": "string"
     },
     "initial_character_class": {
-      "type": "string"
+      "type": "string",
+      "default": null
     }
-  },
-  "required": [
-    "server_id",
-    "session_id",
-    "player_id",
-    "action"
-  ]
+  }
 }

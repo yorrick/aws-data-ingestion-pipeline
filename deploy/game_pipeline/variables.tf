@@ -13,6 +13,10 @@ variable "pipeline_region" {
   description = "Region where pipeline is deployed"
 }
 
+variable "pipeline_name" {
+  description = "Name of pipeline, same as TF workspace"
+}
+
 # TODO rename this into TF state region
 variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
@@ -39,4 +43,23 @@ variable "firehose_buffer_size_in_mb" {
 
 variable "firehose_buffer_size_in_seconds" {
   default = 60
+}
+
+variable "api_stage_name" {
+  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/)"
+  default = "prod"
+}
+
+variable "phx_vpn_cidrs" {
+  default = {
+    "BBY office" = "135.84.178.32/28"
+    "VAN DC" = "23.161.176.0/24"
+    "MTL office" = "50.21.172.160/29"
+  }
+}
+
+variable "extra_whitelisted_ips" {
+  default = {
+    "yorrick" = "96.43.229.104/32"
+  }
 }

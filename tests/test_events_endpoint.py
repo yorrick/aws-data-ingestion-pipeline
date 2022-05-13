@@ -9,6 +9,7 @@ from api.v1.endpoints.events import kinesis_client, remove_successful_records
 from api.model_store import InMemoryModelStore
 import json
 
+from tests.test_utils import patch_glue, patch_kinesis, patch_store
 
 client = TestClient(app)
 
@@ -24,7 +25,7 @@ def test_no_model_registered(mocker):
     store = InMemoryModelStore()
     mocker.patch("api.v1.endpoints.events.store", store)
     mocker.patch.object(store, "get_models", return_value=[])
-
+    patch_kinesis(mocker)
     mocker.patch.object(
         kinesis_client, "put_records", return_value={"FailedPutCount": 0}
     )
@@ -37,18 +38,14 @@ def test_no_model_registered(mocker):
 
 # TODO speed up this test by limiting the number of retries
 def test_firehose_put_fails_service_unavailable(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
+    store = patch_store(mocker)
 
     class Person(TelemetryModel):
         event_name = "person"
         id: int
         name: str
 
-    store.save_model(Person)
+    store.save_model(Person, "path")
 
     mocker.patch.object(
         kinesis_client,
@@ -65,10 +62,7 @@ def test_firehose_put_fails_service_unavailable(mocker):
             "ResponseMetadata": {"RetryAttempts": 0},
         },
     )
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    patch_glue(mocker)
 
     response = client.post(
         "/v1/events", json=[{"event_name": "person", "id": 1, "name": "toto"}]
@@ -81,21 +75,14 @@ def test_firehose_put_fails_service_unavailable(mocker):
 
 
 def test_send_events(mocker):
-    store = InMemoryModelStore()
-
     class User(TelemetryModel):
         event_name = "user"
         id: int
         name = "Jane Doe"
 
-    store.save_model(User)
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
+    store = patch_store(mocker)
+    store.save_model(User, "path")
+    patch_kinesis(mocker)
 
     assert (
         client.post(
@@ -106,7 +93,7 @@ def test_send_events(mocker):
 
 
 def test_send_events_validation_error(mocker):
-    store = InMemoryModelStore()
+    store = patch_store(mocker)
 
     class Person(TelemetryModel):
         event_name = "person"
@@ -118,15 +105,9 @@ def test_send_events_validation_error(mocker):
         id: int
         name: str
 
-    store.save_model(Person)
-    store.save_model(Animal)
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
+    store.save_model(Person, "path")
+    store.save_model(Animal, "path")
+    patch_kinesis(mocker)
 
     # invalid json
     response = client.post("/v1/events", data="{not json")
@@ -193,7 +174,7 @@ def test_send_events_validation_error(mocker):
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
-    store = InMemoryModelStore()
+    store = patch_store(mocker)
 
     class Person(TelemetryModel):
         event_name = "person"
@@ -204,14 +185,8 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
         )
         items_2: List[str] = []
 
-    store.save_model(Person)
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([], 0, 0, 0)
-    )
+    store.save_model(Person, "path")
+    patch_kinesis(mocker)
 
     response = client.post(
         "/v1/events",
@@ -320,23 +295,17 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
 
 
 def test_send_events_throttled(mocker):
-    store = InMemoryModelStore()
+    store = patch_store(mocker)
 
     class User(TelemetryModel):
         event_name = "user"
         id: int
         name = "Jane Doe"
 
-    store.save_model(User)
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "save_model")
+    store.save_model(User, "path")
 
     event = {"event_name": "user", "id": 1, "name": "a name"}
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=([event], 0, 0, 0)
-    )
+    patch_kinesis(mocker, ([event], 0, 0, 0))
 
     assert client.post("/v1/events", json=[event]).status_code == 429
 

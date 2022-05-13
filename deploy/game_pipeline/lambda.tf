@@ -65,15 +65,17 @@ resource "aws_lambda_function" "telemetry" {
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
       REGION                = var.pipeline_region
       LOGGING_LEVEL         = var.log_level
+      ROOT_PATH             = "/${var.api_stage_name}"
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
+      ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
+      PIPELINE_NAME         = var.pipeline_name
     }
   }
 
   reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
-    # lambda code is updated using bash script for now
     ignore_changes = [s3_key, layers]
   }
 
@@ -99,6 +101,10 @@ resource "aws_lambda_alias" "telemetry" {
   function_version = aws_lambda_function.telemetry.version
   # update packing script when changing this value
   name             = "prod"
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_lambda" {

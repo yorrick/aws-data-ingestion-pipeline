@@ -48,6 +48,7 @@ def package_and_upload():
 
     # app zip file is always built
     print(f'Building and uploading app zip file {app_zip_file_name}')
+    generate_version_file(GIT_HASH, f"{ROOT_DIR}/src/api/")
     subprocess_run(f'zip -g {app_zip_file_name} -r .', cwd=f'{ROOT_DIR}/src')
     run_aws_cli(f'aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/', parse_output=False)
     print(f'Built zip file {app_zip_file_name}')
@@ -112,3 +113,8 @@ def get_latest_layer_version_arn(layer_name):
         return None
 
     return versions[0]['LayerVersionArn']
+
+
+def generate_version_file(version, path):
+    with open(f'{path.rstrip("/")}/version.py', 'w', encoding='utf-8') as f:
+        f.write(f'__version__="{version}"')

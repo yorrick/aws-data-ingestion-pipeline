@@ -29,7 +29,7 @@ poetry shell
 
 #### Create resources 
 
-Telemetry POC can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
+Telemetry API can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
  - resources that are global to AWS account (in deploy/game_account)
  - resource that are specific to a pipeline (in deploy/game_pipeline); those use terraform workspaces to handle multiple states (one per pipeline)
@@ -64,7 +64,7 @@ export PIPELINE_NAME=<xxx>
 Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1 minute or so for changes to be propagated.
 
 ```
-aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION
+aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION --stage-name $API_STAGE_NAME
 ```
 
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)

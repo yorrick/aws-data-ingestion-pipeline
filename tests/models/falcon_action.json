@@ -28,29 +28,23 @@
     },
     "poi_name": {
       "description": "Player facing name of the Point of Interest",
-      "type": "string"
+      "type": "string",
+      "default": null
     },
     "currency_used": {
       "description": "Amount of currency contributed to action",
-      "type": "number"
+      "type": "number",
+      "default": null
     },
     "items_used": {
       "description": "Items used during action",
-      "default": [],
-      "type": "array<integer>"
+      "type": "array<integer>",
+      "default": []
     },
     "loot_gained": {
       "description": "Items dropped by POI",
-      "default": [],
-      "type": "array<string>"
+      "type": "array<string>",
+      "default": []
     }
-  },
-  "required": [
-    "event_name",
-    "server_id",
-    "session_id",
-    "player_id",
-    "action_name",
-    "action_result"
-  ]
+  }
 }
