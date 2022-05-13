@@ -225,7 +225,7 @@ jobs:
     runs-on: ubuntu-20.04
     env:
       PIPELINE_REGION: us-east-1
-      API_ID: uihherunfd
+      API_ID: d95l36zpcd
       API_STAGE_NAME: prod
       API_KEY: ${{ secrets.ZEPHYR_DEV_MAIN_API_KEY }}
     steps:
