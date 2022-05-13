@@ -278,4 +278,5 @@ Steps:
  - Add new environment in Postman
  - Register at Ping model for monitoring
  - Register other common models
+ - Configure Datagrip or other SQL client following the instructions above
     
