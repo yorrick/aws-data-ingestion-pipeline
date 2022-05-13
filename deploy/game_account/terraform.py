@@ -5,14 +5,15 @@ import json
 import sys
 from functools import partial
 
-deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
-sys.path.insert(0, deploy_dir)
+if __name__ == '__main__':
+    deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+    sys.path.insert(0, deploy_dir)
 
-from utils import run_aws_cli, subprocess_run, env_drop, no_print_fn, current_aws_account
+from utils import run_aws_cli, subprocess_run, env_drop, current_aws_account
 
 
 subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account',
-                         capture=False, env=env_drop('TF_WORKSPACE'))
+                         capture=False, env=env_drop(os.environ, 'TF_WORKSPACE'))
 
 run_aws_cli = partial(run_aws_cli, print_fn=click.echo)
 
@@ -31,12 +32,18 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
     bucket = f"phxlabs-{account_name}-ops"
 
     if exports_only:
-        click.echo(f'export AWS_REGION={terraform_backend_region}')
-        click.echo(f'export TERRAFORM_BACKEND_BUCKET={bucket}')
-        click.echo(f'export TF_VAR_game_account_remote_state_bucket={bucket}')
-        click.echo(f'export TF_VAR_terraform_backend_region={terraform_backend_region}')
-        click.echo(f'export ARTIFACTS_BUCKET_PREFIX="phxlabs-{account_name}-telemetry-artifacts"')
-        return
+        exports = [
+            f'export ACCOUNT_NAME={account_name}',
+            f'export AWS_REGION={terraform_backend_region}',
+            f'export TERRAFORM_BACKEND_BUCKET={bucket}',
+            f'export TF_VAR_game_account_remote_state_bucket={bucket}',
+            f'export TF_VAR_terraform_backend_region={terraform_backend_region}',
+            f'export ARTIFACTS_BUCKET_PREFIX="phxlabs-{account_name}-telemetry-artifacts"',
+        ]
+        if __name__ == '__main__':
+            click.echo("\n".join(exports))
+        else:
+            return exports
 
     click.echo(f'Setup account resources:\n'
                f'\tAccount {current_aws_account()}\n'

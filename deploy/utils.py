@@ -42,8 +42,8 @@ def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=Non
     return result
 
 
-def env_drop(*variables):
-    env = os.environ.copy()
+def env_drop(env, *variables):
+    env = env.copy()
     for var in variables:
         if var in env:
             env.pop(var)
@@ -51,8 +51,8 @@ def env_drop(*variables):
     return env
 
 
-def env_add(**variables):
-    env = os.environ.copy()
+def env_add(env, **variables):
+    env = env.copy()
 
     for var, value in variables.items():
         env[var] = value
