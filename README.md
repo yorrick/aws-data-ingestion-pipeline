@@ -275,5 +275,7 @@ Steps:
  - Invite game devs / users into AWS SSO, and attach users to group
  - Provision new pipeline by following instructions above
  - Setup CI/CD (register new GH Actions AWS credentials in GH, and update `ci.yml` file)
- - Register models
+ - Add new environment in Postman
+ - Register at Ping model for monitoring
+ - Register other common models
     
