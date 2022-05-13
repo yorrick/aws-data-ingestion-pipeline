@@ -283,6 +283,18 @@ resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
   }
 }
 
+resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_422" {
+  name           = "${terraform.workspace}-telemetry_api_access_logs_422"
+  pattern        = "{ $.StatusCode = 422 }"
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  metric_transformation {
+    name      = "${terraform.workspace}-telemetry_api_access_logs_422"
+    namespace = "LogMetrics"
+    value     = "1"
+  }
+}
+
 
 resource "aws_api_gateway_usage_plan" "telemetry" {
   name        = "${terraform.workspace}-telemetry"
