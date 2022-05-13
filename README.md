@@ -274,6 +274,6 @@ Steps:
  - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions
  - Invite game devs / users into AWS SSO, and attach users to group
  - Provision new pipeline by following instructions above
- - Optional: Setup CI/CD
+ - Setup CI/CD (register new GH Actions AWS credentials in GH, and update `ci.yml` file)
  - Register models
     
