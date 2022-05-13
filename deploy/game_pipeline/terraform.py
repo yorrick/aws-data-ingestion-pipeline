@@ -51,6 +51,7 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
 
         if __name__ == '__main__':
             click.echo("\n".join(exports))
+            return
         else:
             return exports
 
@@ -61,7 +62,7 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
     click.confirm('Confirm?')
 
     if pipeline_name not in workspaces:
-        subprocess_run(f'terraform workspace new {pipeline_name}', env=env_drop('TF_WORKSPACE'))
+        subprocess_run(f'terraform workspace new {pipeline_name}', env=no_workspace_env)
 
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
     subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} '

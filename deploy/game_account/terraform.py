@@ -42,6 +42,7 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
         ]
         if __name__ == '__main__':
             click.echo("\n".join(exports))
+            return
         else:
             return exports
 

@@ -104,15 +104,7 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
 First, switch accounts if needed:
 
 ```
-export ACCOUNT_NAME=insights-dev
-./deploy/game_account/scripts/terraform apply $ACCOUNT_NAME --exports-only | source
-```
-
-Then, switch environment
-
-```
-export PIPELINE_NAME=dev
-./deploy/game_pipeline/scripts/terraform apply $PIPELINE_NAME --exports-only | source
+./deploy/terraform.py switch <account-name> <pipeline-name> | source
 ```
 
 
@@ -263,3 +255,25 @@ poetry add pytest="==7.1.1" --dev
 ```
 
 This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
+
+
+### Create new AWS accounts
+
+Please note that 
+ - we aim at adding resources in master account in Terraform someday, to automate the steps below
+ - associated permissions will probably change in the future (particularly for production accounts where we'll want more restricted access than for dev accounts)
+
+Steps:
+ - In Control Tower, enroll account, using same email pattern as other accounts
+ - Wait for account to be enrolled
+ - Ask for an increase lambda concurrency in quotas if needed
+ - in AWS SSO, assign "Admin" group "AWSAdministratorAccess" and "SQLClient" permissions
+ - in AWS SSO, assign "Analysts" group "AWSPowerUserAccess" and "SQLClient" permissions
+ - in AWS SSO, assign "Developers" group "AWSPowerUserAccess" and "SQLClient" permissions
+ - in AWS SSO, remove access to user used to enroll account (it is redundant)
+ - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions
+ - Invite game devs / users into AWS SSO, and attach users to group
+ - Provision new pipeline by following instructions above
+ - Optional: Setup CI/CD
+ - Register models
+    

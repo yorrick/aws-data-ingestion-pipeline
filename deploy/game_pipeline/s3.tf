@@ -1,6 +1,5 @@
 resource "aws_s3_bucket" "telemetry" {
-  # TODO add account name here!!!!!!!!
-  bucket = "${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
+  bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
     tf_workspace = terraform.workspace

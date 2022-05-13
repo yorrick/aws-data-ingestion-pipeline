@@ -16,6 +16,7 @@ from game_pipeline.terraform import apply as pipeline_apply
 ACCOUNT_MAPPING = {
     'insights-dev': '185932304500',
     'ember-dev': '663016125506',
+    'zephyr-dev': '824451169874',
 }
 
 ACCOUNT_MAPPING_REVERSE = {account_number: account_name for account_name, account_number in ACCOUNT_MAPPING.items()}
