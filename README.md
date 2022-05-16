@@ -70,8 +70,8 @@ aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/game_pipeline/scripts/package_and_upload.py
-python deploy/game_pipeline/scripts/deploy.py
+python deploy/game_pipeline/scripts/package_and_upload.py [package-name]
+python deploy/game_pipeline/scripts/deploy.py [package-name]
 ```
 
 Then, query the model API (it should return an empty list, as no models have been registered yet)
