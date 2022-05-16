@@ -342,3 +342,18 @@ resource "aws_api_gateway_api_key" "telemetry" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_api_gateway_usage_plan_key" "github_actions" {
+  key_id        = aws_api_gateway_api_key.github_actions.id
+  key_type      = "API_KEY"
+  usage_plan_id = aws_api_gateway_usage_plan.telemetry.id
+}
+
+resource "aws_api_gateway_api_key" "github_actions" {
+  name = "${terraform.workspace}-github_actions"
+  description = "Key for Github actions"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
