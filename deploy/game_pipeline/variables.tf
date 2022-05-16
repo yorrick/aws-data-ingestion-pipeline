@@ -63,3 +63,8 @@ variable "extra_whitelisted_ips" {
     "yorrick" = "96.43.229.104/32"
   }
 }
+
+variable "default_monitoring_period_in_seconds" {
+  description = "Default monitoring period for Cloudwatch alarms, in seconds"
+  default = 300
+}
