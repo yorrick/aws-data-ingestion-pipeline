@@ -9,8 +9,8 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 from utils import current_aws_account
-from game_account.terraform import apply as account_apply
-from game_pipeline.terraform import apply as pipeline_apply
+from game_account import apply as account_apply
+from game_pipeline import apply as pipeline_apply
 
 
 ACCOUNT_MAPPING = {
@@ -24,12 +24,7 @@ ACCOUNT_MAPPING_REVERSE = {account_number: account_name for account_name, accoun
 assert len(ACCOUNT_MAPPING) == len(ACCOUNT_MAPPING_REVERSE)
 
 
-@click.group()
-def tf():
-    pass
-
-
-@tf.command()
+@click.command()
 @click.argument('account_name')
 @click.argument('pipeline-name')
 @click.option('--pipeline-region', default='us-east-1', help='Region where Ingest pipeline runs')
@@ -50,6 +45,9 @@ def switch(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_
             f"account '{account_number}' ({account_name}), please update your current AWS credentials by"
             f"going to AWS SSO ('Command line or programmatic access')")
 
+    # this message is not an error, but we want it printed and not sourced
+    click.echo(f"Retrieving environment variables values from Terraform, this can take a few seconds", err=True)
+
     # ctx.forward(account_apply)
     account_exports = ctx.invoke(account_apply, account_name=account_name,
                                  terraform_backend_region=terraform_backend_region,
@@ -66,4 +64,4 @@ def switch(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_
 
 
 if __name__ == '__main__':
-    tf()
+    switch()
