@@ -125,7 +125,7 @@ async def save_model(model: MetaModel, request: Request):
         raise e
 
     try:
-        logger.debug("Creating table in glue for model %s", body)
+        logger.debug("Creating or updating table in glue for model %s", body)
         response = create_or_update_glue_table(
             GLUE_DATABASE_NAME,
             table_name,
