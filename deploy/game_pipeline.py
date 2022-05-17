@@ -35,8 +35,11 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
                    env=no_workspace_env, capture=True, print_fn=no_print_fn)
 
     workspaces = {raw_workspace.replace("*", "").strip()
-                  for raw_workspace in subprocess_run(f'terraform workspace list', capture=True, print_fn=no_print_fn)
-                      .stdout.decode("utf-8").split("\n")
+                  for raw_workspace in subprocess_run(
+                    f'terraform workspace list',
+                    capture=True,
+                    print_fn=no_print_fn,
+                    env=no_workspace_env).stdout.decode("utf-8").split("\n")
                   if raw_workspace}
 
     account = current_aws_account()
