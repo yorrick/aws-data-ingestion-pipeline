@@ -1,10 +1,8 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
-from api.model_store import InMemoryModelStore, ModelStore
+from api.model_store import ModelStore
 import json
-
-from api.models import TelemetryModel
 from tests.test_utils import patch_glue, patch_store
 
 client = TestClient(app)

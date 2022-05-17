@@ -5,7 +5,7 @@ from api.models import (
     MetaModel,
     MetaField,
     serialize_store_model,
-    serialize_api_model, ModelDifference,
+    serialize_api_model, ModelDifference
 )
 from pydantic import Field
 from typing_extensions import Literal
