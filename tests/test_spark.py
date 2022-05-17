@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import List
 
 from pydantic import Field
 
@@ -16,6 +17,7 @@ def test_model_to_spark_dataframe_schema():
             description="Some timestamp"
         )
         bool_field: bool
+        list_field: List[str]
 
     spark_schema = model_to_spark_dataframe_schema(TestModel)
 
@@ -37,6 +39,8 @@ def test_model_to_spark_dataframe_schema():
         {"name": "mandatory_field", "type": "string", "nullable": False, "metadata": {"description": "TODO"}},
         {"name": "field_with_description", "type": "timestamp", "nullable": False, "metadata": {"description": "Some timestamp"}},
         {"name": "bool_field", "type": "boolean", "nullable": False, "metadata": {"description": "TODO"}},
+        {"name": "list_field", "type": "boolean", "nullable": False, "metadata": {"description": "TODO"}},
+        {"name": "languagesAtSchool", "nullable": True, "type": {"containsNull": True, "elementType": "string", "type": "array"}, "metadata": {"description": "TODO"}}
       ],
       "type": "struct"
     }
