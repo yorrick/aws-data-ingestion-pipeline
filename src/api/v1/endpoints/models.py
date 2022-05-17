@@ -107,8 +107,8 @@ async def save_model(model: MetaModel, request: Request):
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible (changing field type, removing/renaming "
-                   f"a field, or adding a mandatory field): {e.diff}",
+            detail=f"Model contains changes that are not backward compatible (changing field type, making an optional "
+                   f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}",
         )
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
@@ -154,7 +154,7 @@ async def save_model(model: MetaModel, request: Request):
     return {
         "model_registered": serialize_api_model(pydantic_model),
         "testing_events": generate_testing_events(pydantic_model, 4),
-        "link_to_unreal_plugin_auto_generated_code": "TODO",
+        # "link_to_unreal_plugin_auto_generated_code": "TODO",
     }
 
 
