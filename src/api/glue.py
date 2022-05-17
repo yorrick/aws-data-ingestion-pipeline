@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, List
 
 from botocore.exceptions import ClientError
 import boto3
@@ -36,7 +36,7 @@ def table_exists(client, database_name, table_name):
         return True
 
 
-def to_glue_columns(pydantic_schema):
+def to_glue_columns(pydantic_schema: Dict) -> List:
     columns = []
 
     for field_name, props in pydantic_schema["properties"].items():
@@ -48,6 +48,8 @@ def to_glue_columns(pydantic_schema):
 
         columns.append(glue_column(field_name, column_type, props.get("description")))
 
+    columns.append(glue_column("version", "string", "Event type version"))
+
     return columns
 
 
@@ -56,9 +58,11 @@ def delete_glue_table(database_name: str, table_name: str) -> Dict:
     return client.delete_table(DatabaseName=database_name, Name=table_name)
 
 
-def create_or_update_glue_table(database_name: str, table_name: str, s3_path: str, pydantic_schema: Dict) -> Dict:
+def create_or_update_glue_table(database_name: str, table_name: str, s3_path: str,
+                                pydantic_schema: Dict) -> Dict:
     client = boto3.client("glue", config=config)
     columns = to_glue_columns(pydantic_schema)
+
     logger.debug("Pydantic schema mapped to glue columns: %s", columns)
 
     table_input = {

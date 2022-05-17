@@ -107,12 +107,14 @@ async def save_model(model: MetaModel, request: Request):
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible: {e.diff}",
+            detail=f"Model contains changes that are not backward compatible (changing field type, removing/renaming "
+                   f"a field, or adding a mandatory field): {e.diff}",
         )
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
-    s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}/" \
+    version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}"
+    s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/" \
         if existing_model is None else existing_s3_path
 
     try:
