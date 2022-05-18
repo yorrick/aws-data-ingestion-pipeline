@@ -136,20 +136,9 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
-
-
-# this is the easiest way of giving access to Athena for datagrip
-#resource "aws_iam_user" "datagrip_for_athena" {
-#  name = "${terraform.workspace}-datagrip_for_athena"
-#
-#  tags = {
-#    tf_workspace = terraform.workspace
-#  }
-#}
-
-# TODO clean up this policy => it is not used anymore at account level (AWS SSO defines it now)
-resource "aws_iam_policy" "datagrip_for_athena" {
-  name = "${terraform.workspace}-datagrip_for_athena"
+# used by databricks role
+resource "aws_iam_policy" "databricks_athena_glue_access" {
+  name = "${terraform.workspace}-databricks_athena_glue_access"
 
   policy = jsonencode(
 {
@@ -228,8 +217,3 @@ resource "aws_iam_policy" "datagrip_for_athena" {
     tf_workspace = terraform.workspace
   }
 }
-
-#resource "aws_iam_user_policy_attachment" "datagrip_for_athena" {
-#  user = aws_iam_user.datagrip_for_athena.name
-#  policy_arn = aws_iam_policy.datagrip_for_athena.arn
-#}
