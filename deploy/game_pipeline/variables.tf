@@ -33,6 +33,11 @@ variable "models_client_caching_ttl_in_seconds" {
   default = 60
 }
 
+variable "allow_timestamp_and_event_id_override" {
+  default = false
+  description = "Whether we allow clients to force values for timestamp and event_id"
+}
+
 variable "lambda_reserved_concurrent_executions" {
   default = -1
 }

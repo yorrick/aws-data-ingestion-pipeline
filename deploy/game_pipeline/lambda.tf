@@ -67,6 +67,7 @@ resource "aws_lambda_function" "telemetry" {
       LOGGING_LEVEL         = var.log_level
       ROOT_PATH             = "/${var.api_stage_name}"
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
+      ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE = var.allow_timestamp_and_event_id_override
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       PIPELINE_NAME         = var.pipeline_name
