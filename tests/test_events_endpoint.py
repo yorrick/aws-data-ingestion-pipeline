@@ -324,6 +324,7 @@ def test_override_timestamp_and_event_id(mocker):
 
     patch_kinesis(mocker, ([], 0, 0, 0))
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
+    mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", True)
 
     ts = datetime.strptime("2022-05-10 12:34:02", TIMESTAMP_FORMAT)
     event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
@@ -353,6 +354,35 @@ def test_override_timestamp_and_event_id(mocker):
         "hour": ts.hour,
         "version": "some_path"
     }
+
+
+def test_override_timestamp_and_event_id_can_be_disabled(mocker):
+    store = patch_store(mocker)
+
+    class User(TelemetryModel):
+        event_name = "user"
+        id: int
+        name = "Jane Doe"
+
+    store.save_model(User, "some_path")
+
+    patch_kinesis(mocker, ([], 0, 0, 0))
+    retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
+    mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", False)
+
+    ts = datetime.strptime("2022-05-10 12:34:02", TIMESTAMP_FORMAT)
+    event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
+
+    event = {
+        "timestamp": ts.strftime(TIMESTAMP_FORMAT),
+        "event_id": event_id,
+        "event_name": "user",
+        "id": 1,
+        "name": "a name"
+    }
+
+    assert client.post("/v1/events", json=[event]).status_code == 422
+    retry_put_records_spy.assert_not_called
 
 
 def test_remove_successful_records():

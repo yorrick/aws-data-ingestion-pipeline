@@ -37,6 +37,8 @@ MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
 KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
     os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
 )
+ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE = \
+    os.environ.get("ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", "false").lower() in ['1', 'true', 'yes']
 
 
 config = Config(region_name=REGION, retries={"max_attempts": 20, "mode": "standard"})
@@ -63,7 +65,7 @@ async def post_events(body=Body(...), response: Response = Response()):
             )
 
     with xray_subsegment("event_validation"):
-        events = validate_events(body, models)
+        events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
 
     with xray_subsegment("event_push_to_kinesis"):
         models_versions = {event_name: s3_path.strip("/").split("/")[-1] for event_name, (_, s3_path) in models.items()}
@@ -75,7 +77,8 @@ async def post_events(body=Body(...), response: Response = Response()):
     return {"events_saved": events_saved, "failures": failures}
 
 
-def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]]) -> List[Dict]:
+def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]],
+                    allow_ts_and_id_override: bool) -> List[Dict]:
     events = []
 
     try:
@@ -93,6 +96,15 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
                 raise HTTPException(
                     status_code=HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="event_name is mandatory",
+                )
+
+            if not allow_ts_and_id_override and ("timestamp" in event or "event_id" in event):
+                logger.warning("timestamp / event_id override is not allowed, got timestamp value "
+                               "'%s' and event_id value '%s'",
+                               event.get("timestamp"), event.get("event_id"))
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Overriding 'timestamp' and/or 'event_id' must be explicitly allowed in app config",
                 )
 
             if event_name not in models:
