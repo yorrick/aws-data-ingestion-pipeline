@@ -80,6 +80,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
     try:
         if not isinstance(body, list):
+            logger.warning("Events should be a list: '%s'", body)
             raise HTTPException(
                 status_code=HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Events should be a list",
@@ -88,6 +89,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
         for event in body:
             event_name = event.get("event_name")
             if event_name is None:
+                logger.warning("event_name is mandatory: '%s'", body)
                 raise HTTPException(
                     status_code=HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="event_name is mandatory",
@@ -116,7 +118,7 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
-            "Data": f"{json.dumps(event)}\n".encode("utf-8"),
+            "Data": f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
             "PartitionKey": str(event["event_id"]),
         }
         for event in map(partial(enrich_event, models_versions), events)
@@ -157,7 +159,7 @@ def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
 def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
-    timestamp = datetime.strptime(event_dict["timestamp"], TIMESTAMP_FORMAT)
+    timestamp = event_dict["timestamp"]
     event_dict["year"] = timestamp.year
     event_dict["month"] = timestamp.month
     event_dict["day"] = timestamp.day
@@ -223,3 +225,10 @@ def remove_successful_records(
         if is_successful_response(response):
             records.pop(index - removed)
             removed += 1
+
+
+class CustomJSONEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return datetime.strftime(obj, TIMESTAMP_FORMAT)
+        return json.JSONEncoder.default(self, obj)

@@ -15,7 +15,7 @@ TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 class TelemetryModel(BaseModel):
     timestamp: datetime = Field(
         description="The UTC timestamp of the event (defaults to time this event was received)",
-        default_factory=lambda: datetime.now(timezone.utc).strftime(TIMESTAMP_FORMAT),
+        default_factory=lambda: datetime.now(timezone.utc),
     )
 
     event_id: str = Field(

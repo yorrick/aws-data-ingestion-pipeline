@@ -1,13 +1,15 @@
 from typing import List
 
 from fastapi.testclient import TestClient
-from pydantic import Field, StrictInt
+from pydantic import Field
 
 from api.main import app
-from api.models import TelemetryModel
+from api.models import TelemetryModel, TIMESTAMP_FORMAT
 from api.v1.endpoints.events import kinesis_client, remove_successful_records
+import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore
 import json
+from datetime import datetime
 
 from tests.test_utils import patch_glue, patch_kinesis, patch_store
 
@@ -308,6 +310,49 @@ def test_send_events_throttled(mocker):
     patch_kinesis(mocker, ([event], 0, 0, 0))
 
     assert client.post("/v1/events", json=[event]).status_code == 429
+
+
+def test_override_timestamp_and_event_id(mocker):
+    store = patch_store(mocker)
+
+    class User(TelemetryModel):
+        event_name = "user"
+        id: int
+        name = "Jane Doe"
+
+    store.save_model(User, "some_path")
+
+    patch_kinesis(mocker, ([], 0, 0, 0))
+    retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
+
+    ts = datetime.strptime("2022-05-10 12:34:02", TIMESTAMP_FORMAT)
+    event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
+
+    event = {
+        "timestamp": ts.strftime(TIMESTAMP_FORMAT),
+        "event_id": event_id,
+        "event_name": "user",
+        "id": 1,
+        "name": "a name"
+    }
+
+    assert client.post("/v1/events", json=[event]).status_code == 201
+    retry_put_records_spy.assert_called_once
+
+    event_pushed_to_kinesis = json.loads(retry_put_records_spy.call_args_list[0].args[1][0]['Data'].decode('utf-8'))
+
+    assert event_pushed_to_kinesis == {
+        "timestamp": ts.strftime(TIMESTAMP_FORMAT),
+        "event_id": event_id,
+        "event_name": "user",
+        "id": 1,
+        "name": "a name",
+        "year": ts.year,
+        "month": ts.month,
+        "day": ts.day,
+        "hour": ts.hour,
+        "version": "some_path"
+    }
 
 
 def test_remove_successful_records():
