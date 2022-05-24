@@ -72,7 +72,7 @@ def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = 
 
     del schema["type"]
     del schema["additionalProperties"]
-    del schema["required"]
+    schema.pop("required", None)
 
     schema["event_name"] = schema.pop("title")
 
