@@ -130,7 +130,7 @@ def deserialize_store_model(schema: dict) -> Type[TelemetryModel]:
 
 def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     field_config = {
-        field_name: to_field_config(properties, field_name in schema["required"])
+        field_name: to_field_config(properties, field_name in schema.get("required", []))
         for field_name, properties in schema["properties"].items()
     }
 

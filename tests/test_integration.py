@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from unittest import TestCase
 from api.main import app
-from api.model_store import InMemoryModelStore
+from api.model_store import InMemoryModelStore, ModelStore
 import json
 
 from tests.test_utils import patch_glue, patch_kinesis, patch_store
@@ -111,3 +111,55 @@ def test_create_model_with_list_field(mocker):
     )
     assert response.status_code == 201, response.json()
     store.get_models.assert_called_once()
+
+
+def test_create_model_with_nullable_fields(mocker):
+    patch_all(mocker)
+
+    # default = nullable
+    assert client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string",
+                "default": None
+            }
+        }
+    }).status_code == 201
+
+    assert client.post(
+        "/v1/events",
+        json=[
+            {
+                "event_name": "tim_bit",
+                "name": None
+            }
+        ],
+    ).status_code == 201
+
+    assert client.delete("/v1/model/tim_bit").status_code == 200
+
+    # no default = not nullable
+    assert client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string"
+            }
+        }
+    }).status_code == 201
+
+    assert client.post(
+        "/v1/events",
+        json=[
+            {
+                "event_name": "tim_bit",
+                "name": None
+            }
+        ],
+    ).status_code == 422
+
+
+def patch_all(mocker) -> ModelStore:
+    patch_glue(mocker)
+    return patch_store(mocker)
