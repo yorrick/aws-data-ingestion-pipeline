@@ -250,6 +250,12 @@ resource "aws_api_gateway_stage" "telemetry" {
     ignore_changes = [deployment_id]
   }
 
+  access_log_settings {
+    # access log format must be single line
+    format          = replace(file("${path.module}/log_format.json"), "\n", "")
+    destination_arn = aws_cloudwatch_log_group.telemetry_api_access_logs.arn
+  }
+
   xray_tracing_enabled  = true
 
   tags = {
@@ -257,7 +263,49 @@ resource "aws_api_gateway_stage" "telemetry" {
   }
 }
 
+resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
+  name              = "API-Gateway-Execution-Logs_${aws_api_gateway_deployment.telemetry.rest_api_id}/${aws_api_gateway_stage.telemetry.stage_name}"
+  retention_in_days = 30
+  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
 
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
+  name              = "/aws/api_gateway/${terraform.workspace}-telemetry_api_access_logs-${aws_api_gateway_deployment.telemetry.rest_api_id}"
+  retention_in_days = 30
+  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_422" {
+  name           = "${terraform.workspace}-telemetry_api_access_logs_422"
+  pattern        = "{ ($.status = \"422\") && ($.path = \"*/events\") }"
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  metric_transformation {
+    name      = "${terraform.workspace}-telemetry_api_access_logs_422"
+    namespace = "LogMetrics"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_429" {
+  name           = "${terraform.workspace}-telemetry_api_access_logs_429"
+  pattern        = "{ $.status = \"429\" }"
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  metric_transformation {
+    name      = "${terraform.workspace}-telemetry_api_access_logs_429"
+    namespace = "LogMetrics"
+    value     = "1"
+  }
+}
 
 resource "aws_api_gateway_usage_plan" "telemetry" {
   name        = "${terraform.workspace}-telemetry"
@@ -275,7 +323,6 @@ resource "aws_api_gateway_usage_plan" "telemetry" {
     stage  = aws_api_gateway_stage.telemetry.stage_name
   }
 
-
   tags = {
     tf_workspace = terraform.workspace
   }
@@ -290,6 +337,21 @@ resource "aws_api_gateway_usage_plan_key" "telemetry" {
 resource "aws_api_gateway_api_key" "telemetry" {
   name = "${terraform.workspace}-telemetry"
   description = "Default key to access Telemetry API"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_api_gateway_usage_plan_key" "github_actions" {
+  key_id        = aws_api_gateway_api_key.github_actions.id
+  key_type      = "API_KEY"
+  usage_plan_id = aws_api_gateway_usage_plan.telemetry.id
+}
+
+resource "aws_api_gateway_api_key" "github_actions" {
+  name = "${terraform.workspace}-github_actions"
+  description = "Key for Github actions"
 
   tags = {
     tf_workspace = terraform.workspace

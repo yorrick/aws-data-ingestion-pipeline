@@ -107,12 +107,16 @@ async def save_model(model: MetaModel, request: Request):
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible: {e.diff}",
+            detail=f"Model contains changes that are not backward compatible (changing field type, making an optional "
+                   f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
+                   f"breaking changes in model definition, please delete the model and re-create it (existing data"
+                   f" will be hidden but not lost)"
         )
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
-    s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}/" \
+    version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}"
+    s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/" \
         if existing_model is None else existing_s3_path
 
     try:
@@ -123,7 +127,7 @@ async def save_model(model: MetaModel, request: Request):
         raise e
 
     try:
-        logger.debug("Creating table in glue for model %s", body)
+        logger.debug("Creating or updating table in glue for model %s", body)
         response = create_or_update_glue_table(
             GLUE_DATABASE_NAME,
             table_name,
@@ -152,7 +156,7 @@ async def save_model(model: MetaModel, request: Request):
     return {
         "model_registered": serialize_api_model(pydantic_model),
         "testing_events": generate_testing_events(pydantic_model, 4),
-        "link_to_unreal_plugin_auto_generated_code": "TODO",
+        # "link_to_unreal_plugin_auto_generated_code": "TODO",
     }
 
 

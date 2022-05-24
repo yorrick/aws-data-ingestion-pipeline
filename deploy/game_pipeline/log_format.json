@@ -1,0 +1,13 @@
+{ "request_id":"$context.requestId",
+  "ip": "$context.identity.sourceIp",
+  "user_agent":"$context.identity.userAgent",
+  "timestamp_epoch":"$context.requestTimeEpoch",
+  "http_method":"$context.httpMethod",
+  "resource_path":"$context.resourcePath",
+  "path": "$context.path",
+  "status":"$context.status",
+  "response_length":"$context.responseLength",
+  "response_latency_n": "$context.responseLatency",
+  "integration_latency_n": "$context.integrationLatency",
+  "endpoint_type": "access_log"
+}

@@ -45,8 +45,8 @@ Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in y
 
 ```
 export ACCOUNT_NAME=insights-dev
-./deploy/game_account/terraform.py apply $ACCOUNT_NAME [--terraform-backend-region xxx, --var-file account.tfvars]
-./deploy/game_account/terraform.py apply $ACCOUNT_NAME --exports-only | source
+./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx, --var-file account.tfvars]
+./deploy/game_account.py apply $ACCOUNT_NAME --exports-only | source
 ```
 
 
@@ -56,8 +56,8 @@ Then, pipeline resources can be created:
 <choose your pipeline name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name>
 export PIPELINE_NAME=<xxx>
 
-./deploy/game_pipeline/terraform.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
-./deploy/game_pipeline/terraform.py apply $PIPELINE_NAME --exports-only | source
+./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
+./deploy/game_pipeline.py apply $PIPELINE_NAME --exports-only | source
 ```
 
 
@@ -70,8 +70,8 @@ aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/game_pipeline/scripts/package_and_upload.py
-python deploy/game_pipeline/scripts/deploy.py
+python deploy/game_pipeline/scripts/package_and_upload.py [package-name]
+python deploy/game_pipeline/scripts/deploy.py [package-name]
 ```
 
 Then, query the model API (it should return an empty list, as no models have been registered yet)
@@ -79,6 +79,20 @@ Then, query the model API (it should return an empty list, as no models have bee
 ```
 http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 ```
+
+
+Setup monitoring with Slack:
+ - create AWS ChatBot configuration named `telemetry`
+ - "Publish logs to Amazon CloudWatch Logs" => "All events"
+ - Slack channel `insights-production-alerts` id is `C03EH1ZTBAS`
+ - "Create an IAM role using a template", "AWSChatbot-role"
+ - Policy templates: "Notification Permissions"
+ - Channel guardrail policies: "ReadOnlyAccess"
+ - SNS Topics: `$ACCOUNT_NAME-telemetry_api_alarms`
+ - Go to newly created channel, "Send test message" and check message pops in Slack
+
+[Optional] subscribe `hydra-insights-ops@phxlabs.ca` to monitoring SNS topic .
+
 
 
 #### Query the data with a SQL client
@@ -104,7 +118,7 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
 First, switch accounts if needed:
 
 ```
-./deploy/terraform.py switch <account-name> <pipeline-name> | source
+./deploy/switch.py <account-name> <pipeline-name> | source
 ```
 
 

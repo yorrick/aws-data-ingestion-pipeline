@@ -82,6 +82,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
     events = []
 
     try:
+        logger.warning("Events should be a list: '%s'", body)
         if not isinstance(body, list):
             logger.warning("Events should be a list: '%s'", body)
             raise HTTPException(
@@ -91,6 +92,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
         for event in body:
             event_name = event.get("event_name")
+            logger.warning("event_name is mandatory: '%s'", body)
             if event_name is None:
                 logger.warning("event_name is mandatory: '%s'", body)
                 raise HTTPException(
@@ -108,6 +110,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
                 )
 
             if event_name not in models:
+                logger.warning("Unknown event_name '%s': '%s'", event_name, body)
                 raise HTTPException(
                     status_code=HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=f"Unknown event_name '{event_name}'",
@@ -120,7 +123,7 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
             status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors()
         )
     except Exception as e:
-        logger.error(e)
+        logger.warning(e)
         raise e
     else:
         return events

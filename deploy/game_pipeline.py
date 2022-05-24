@@ -35,13 +35,18 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
                    env=no_workspace_env, capture=True, print_fn=no_print_fn)
 
     workspaces = {raw_workspace.replace("*", "").strip()
-                  for raw_workspace in subprocess_run(f'terraform workspace list', capture=True, print_fn=no_print_fn)
-                      .stdout.decode("utf-8").split("\n")
+                  for raw_workspace in subprocess_run(
+                    f'terraform workspace list',
+                    capture=True,
+                    print_fn=no_print_fn,
+                    env=no_workspace_env).stdout.decode("utf-8").split("\n")
                   if raw_workspace}
+
+    account = current_aws_account()
 
     if exports_only:
         if pipeline_name not in workspaces:
-            raise ClickException(f"Pipeline {pipeline_name} does not exist")
+            raise ClickException(f"Pipeline {pipeline_name} does not exist in account {account}")
 
         outputs = json.loads(
             subprocess_run('terraform output -json', capture=True, print_fn=no_print_fn,
@@ -56,7 +61,7 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
             return exports
 
     click.echo(f'Setup pipeline resources:\n'
-               f'\tAccount  {current_aws_account()}\n'
+               f'\tAccount  {account}\n'
                f'\tRegion   {pipeline_region}\n'
                f'\tPipeline {pipeline_name}')
     click.confirm('Confirm?')

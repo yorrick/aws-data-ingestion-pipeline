@@ -20,3 +20,7 @@ output "telemetry_artifacts_buckets" {
     us-east-1 = module.us-east-1_telemetry_artifacts.bucket_name
   }
 }
+
+output "sns_topic_telemetry_api_alarms_arn" {
+  value = aws_sns_topic.telemetry_api_alarms.arn
+}

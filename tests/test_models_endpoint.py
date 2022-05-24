@@ -83,7 +83,6 @@ def test_create_model(mocker):
     assert response.json().keys() == {
         "model_registered",
         "testing_events",
-        "link_to_unreal_plugin_auto_generated_code",
     }
 
     TestCase().assertDictEqual(
