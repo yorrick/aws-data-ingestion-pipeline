@@ -64,7 +64,7 @@ def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = 
 
     # materialize default null values for optional fields
     for field_name, props in schema["properties"].items():
-        if field_name not in schema["required"] and "default" not in props:
+        if field_name not in schema.get("required", []) and "default" not in props:
             props["default"] = None
 
     for property_values in schema["properties"].values():
