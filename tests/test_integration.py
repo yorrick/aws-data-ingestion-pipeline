@@ -114,7 +114,9 @@ def test_create_model_with_list_field(mocker):
 
 
 def test_create_model_with_nullable_fields(mocker):
-    patch_all(mocker)
+    store = patch_store(mocker)
+    patch_kinesis(mocker)
+    patch_glue(mocker)
 
     # default = nullable
     assert client.post("/v1/model", json={
