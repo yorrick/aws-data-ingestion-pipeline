@@ -85,7 +85,6 @@ def delete_model(model_title: str):
 
 
 @router.post("/model", status_code=201)
-# TODO try to detect field name that could contain PII, based on current field that are flagged PII, plus a few simple rules
 async def save_model(model: MetaModel, request: Request):
     """
     Create a new type of event, thus making the "events" endpoint ready to accept new events.

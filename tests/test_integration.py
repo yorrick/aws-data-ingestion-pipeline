@@ -30,25 +30,22 @@ def test_create_model(mocker):
     assert response.status_code == 201, response.json()
     testing_events = response.json()["testing_events"]
 
-    TestCase().assertDictEqual(
-        response.json()["model_registered"],
-        {
-            "event_name": "tim_bit",
-            "properties": {
-                "size": {"type": "number"},
-                "name": {
-                    "description": "name of timbit",
-                    "type": "string",
-                    "pii": True,
-                },
-                "optional_field_with_default": {
-                    "default": "default-value",
-                    "type": "string",
-                },
-                "optional_field_with_null_default": {"default": None, "type": "string"},
-            }
-        },
-    )
+    assert response.json()["model_registered"] == {
+        "event_name": "tim_bit",
+        "properties": {
+            "size": {"type": "float"},
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+            },
+            "optional_field_with_default": {
+                "default": "default-value",
+                "type": "string",
+            },
+            "optional_field_with_null_default": {"default": None, "type": "string"},
+        }
+    }
 
     store.get_models.assert_called_once()
     store.save_model.assert_called_once()
@@ -128,6 +125,7 @@ def test_create_model_with_nullable_fields(mocker):
             }
         }
     }).status_code == 201
+    store.save_model.assert_called_once()
 
     assert client.post(
         "/v1/events",
@@ -160,8 +158,3 @@ def test_create_model_with_nullable_fields(mocker):
             }
         ],
     ).status_code == 422
-
-
-def patch_all(mocker) -> ModelStore:
-    patch_glue(mocker)
-    return patch_store(mocker)

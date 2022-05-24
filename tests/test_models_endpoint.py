@@ -63,7 +63,7 @@ def test_get_model(mocker):
         "event_name": "tim_bit",
         "properties": {
             "size": {
-                "type": "number",
+                "type": "float",
             },
             "name": {"description": "name of timbit", "type": "string", "pii": True},
             "optional_field_with_default": {
@@ -85,30 +85,54 @@ def test_create_model(mocker):
         "testing_events",
     }
 
-    TestCase().assertDictEqual(
-        response.json()["model_registered"],
-        {
-            "event_name": "tim_bit",
-            "properties": {
-                "size": {
-                    "type": "number",
-                },
-                "name": {
-                    "description": "name of timbit",
-                    "type": "string",
-                    "pii": True,
-                },
-                "optional_field_with_default": {
-                    "default": "default-value",
-                    "type": "string",
-                },
-                "optional_field_with_null_default": {"default": None, "type": "string"},
-            }
-        },
-    )
+    assert response.json()["model_registered"] == {
+        "event_name": "tim_bit",
+        "properties": {
+            "size": {
+                "type": "float",
+            },
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+            },
+            "optional_field_with_default": {
+                "default": "default-value",
+                "type": "string",
+            },
+            "optional_field_with_null_default": {"default": None, "type": "string"},
+        }
+    }
 
     store.get_models.assert_not_called()
     store.save_model.assert_called_once()
+
+
+def test_create_model_field_types(mocker):
+    patch_all(mocker)
+    model_definition = {
+        "event_name": "test_event",
+        "properties": {
+            "timestamp_field": {
+                "type": "timestamp"
+            },
+            "integer_field": {
+                "type": "integer"
+            },
+            "float_field": {
+                "type": "float"
+            },
+            "boolean_field": {
+                "type": "boolean"
+            },
+            "string_field": {
+                "type": "string"
+            }
+        }
+    }
+    response = client.post("/v1/model", json=model_definition)
+    assert response.status_code == 201, response.json()
+    assert response.json()["model_registered"] == model_definition
 
 
 def test_create_model_backward_compatible_changes(mocker):

@@ -33,7 +33,7 @@
     },
     "currency_used": {
       "description": "Amount of currency contributed to action",
-      "type": "number",
+      "type": "float",
       "default": null
     },
     "items_used": {

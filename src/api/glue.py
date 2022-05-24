@@ -17,7 +17,6 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
     "float": "float",
-    "number": "float",
     "integer": "int",
     "boolean": "boolean",
     "array": "array",

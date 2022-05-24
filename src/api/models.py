@@ -30,7 +30,7 @@ class TelemetryModel(BaseModel):
         allow_mutation = False
 
 
-SIMPLE_TYPES = ("boolean", "number", "float", "integer", "string", "timestamp")
+SIMPLE_TYPES = ("boolean", "float", "integer", "string", "timestamp")
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
@@ -66,6 +66,12 @@ def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = 
     for field_name, props in schema["properties"].items():
         if field_name not in schema.get("required", []) and "default" not in props:
             props["default"] = None
+        if props["type"] == "number":
+            props["type"] = "float"
+        # {'format': 'date-time', 'type': 'string'}
+        if props.get("format") == "date-time":
+            props["type"] = "timestamp"
+            del props["format"]
 
     for property_values in schema["properties"].values():
         del property_values["title"]

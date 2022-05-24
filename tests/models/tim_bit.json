@@ -2,7 +2,7 @@
   "event_name": "tim_bit",
   "properties": {
     "size": {
-      "type": "number"
+      "type": "float"
     },
     "name": {
       "description": "name of timbit",

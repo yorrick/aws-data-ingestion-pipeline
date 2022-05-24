@@ -24,7 +24,7 @@
         },
         "item_cost": {
             "description": "The purchase or sell price of the item",
-            "type": "number"
+            "type": "float"
         },
         "item_category": {
             "description": "Tracks the heirarchy or category the item belongs to",

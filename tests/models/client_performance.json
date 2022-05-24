@@ -37,15 +37,15 @@
         },
         "pos_x": {
             "description": "X position of the character in the current map",
-            "type": "number"
+            "type": "float"
         },
         "pos_y": {
             "description": "Y position of the character in the current map",
-            "type": "number"
+            "type": "float"
         },
         "pos_z": {
             "description": "Z position of the character in the current map",
-            "type": "number"
+            "type": "float"
         },
         "area_name": {
             "description": "Name of the area of the map (ie. mines, town, home)",
@@ -57,56 +57,56 @@
         },
         "fps": {
             "description": "Average frames per second",
-            "type": "number"
+            "type": "float"
         },
         "cpu_usage_pct": {
             "description": "CPU usage as a percentage",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "cpu_usage_pct_relative": {
             "description": "CPU usage as a percentage <relative to?>",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "total_renderthreadtime": {
             "description": "Total running time of the render thread",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "total_gamethreadtime": {
             "description": "Total running time of the game thread",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "audio_thread_time": {
             "description": "Total running time of the audio thread",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "total_gputime": {
             "description": "Total GPU time",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "total_frametime": {
             "description": "Total frame time",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "battery_pct": {
             "description": "Current battery power as a percentage",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "memory_usage_pct": {
             "description": "Current memory usage as a percentage",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "avg_lag": {
             "description": "The average lag the player experienced during the session",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "net_in_packets_lost": {
@@ -121,12 +121,12 @@
         },
         "net_in_bytes_per_second": {
             "description": "Total incoming bytes per second",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "net_out_bytes_per_second": {
             "description": "Total outgoing bytes per second",
-            "type": "number",
+            "type": "float",
             "default": null
         },
         "switch_dockstate": {

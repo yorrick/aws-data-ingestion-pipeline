@@ -54,7 +54,7 @@
         },
         "loading_time": {
             "description": "A list of classifications that failed in the client",
-            "type": "number"
+            "type": "float"
         }
     }
 }
