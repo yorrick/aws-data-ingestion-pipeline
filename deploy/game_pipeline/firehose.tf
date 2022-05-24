@@ -180,7 +180,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
         type = "MetadataExtraction"
         parameters {
           parameter_name = "MetadataExtractionQuery"
-          parameter_value = "{event_name:.event_name,version:.version,timestamp_year:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y\"),timestamp_month:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%m\"),timestamp_day:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%d\"),timestamp_hour:.timestamp | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+          # jq does not support milliseconds, so we need to split timestamp first to get rid of milliseconds before parsing the timestamp
+          parameter_value = "{event_name:.event_name,version:.version,timestamp_year:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y\"),timestamp_month:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%m\"),timestamp_day:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%d\"),timestamp_hour:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
         }
 
         parameters {

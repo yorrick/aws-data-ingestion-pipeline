@@ -326,7 +326,7 @@ def test_override_timestamp_and_event_id(mocker):
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
     mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", True)
 
-    ts = datetime.strptime("2022-05-10 12:34:02", TIMESTAMP_FORMAT)
+    ts = datetime.strptime("2022-05-10 12:34:02.123456", TIMESTAMP_FORMAT)
     event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
 
     event = {
@@ -370,7 +370,7 @@ def test_override_timestamp_and_event_id_can_be_disabled(mocker):
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
     mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", False)
 
-    ts = datetime.strptime("2022-05-10 12:34:02", TIMESTAMP_FORMAT)
+    ts = datetime.strptime("2022-05-10 12:34:02.123456", TIMESTAMP_FORMAT)
     event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
 
     event = {

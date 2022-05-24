@@ -9,7 +9,7 @@ import re
 import hashlib
 
 
-TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
 class TelemetryModel(BaseModel):
