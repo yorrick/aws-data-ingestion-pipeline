@@ -155,7 +155,7 @@ pytest -v -s
 ### Run in local
 
 ```
-uvicorn api.main:app --reload
+uvicorn api.main:app --reload --log-config tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json
 ```
