@@ -38,7 +38,7 @@ def table_exists(client, database_name, table_name):
 def to_glue_columns(pydantic_schema: Dict) -> List:
     columns = []
 
-    for field_name, props in pydantic_schema["properties"].items():
+    for field_name, props in pydantic_schema["fields"].items():
         column_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]]
 
         if column_type == "array":
