@@ -3,6 +3,7 @@ import os
 import click
 import json
 import sys
+import re
 from functools import partial
 
 from click import ClickException
@@ -11,7 +12,7 @@ if __name__ == '__main__':
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     sys.path.insert(0, deploy_dir)
 
-from utils import subprocess_run, env_add, env_drop, no_print_fn, current_aws_account
+from utils import subprocess_run, env_add, env_drop, no_print_fn, current_aws_account, current_account_alias
 
 
 @click.group()
@@ -30,6 +31,16 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_p
 def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables={}):
     no_workspace_env = env_add(env_drop(os.environ, 'TF_WORKSPACE'), **env_variables)
     workspace_env = env_add(no_workspace_env, TF_WORKSPACE=pipeline_name)
+    alias = current_account_alias()
+    account = current_aws_account()
+
+    # alias phxlabs-insights-dev-insights: phxlabs-insights-<account-name>
+    # bucket phxlabs-insights-dev-ops: phxlabs-<account-name>-ops
+    if alias and (match := re.search(r"phxlabs\-insights\-(?P<environment>.+)\-(?P<game>.+)", alias)):
+        if not no_workspace_env["TERRAFORM_BACKEND_BUCKET"] == f"phxlabs-{match.group('game')}-{match.group('environment')}-ops":
+            raise ClickException(f"Your current AWS credentials ({account} / {alias}) do not match the account "
+                                 f"({no_workspace_env['TERRAFORM_BACKEND_BUCKET']}) you are trying to update. "
+                                 f"Please update your credentials using AWS SSO, or switch to other environment.")
 
     subprocess_run(f'terraform init --reconfigure -backend-config=bucket={no_workspace_env["TERRAFORM_BACKEND_BUCKET"]}',
                    env=no_workspace_env, capture=True, print_fn=no_print_fn)
@@ -41,8 +52,6 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
                     print_fn=no_print_fn,
                     env=no_workspace_env).stdout.decode("utf-8").split("\n")
                   if raw_workspace}
-
-    account = current_aws_account()
 
     if exports_only:
         if pipeline_name not in workspaces:
@@ -61,7 +70,7 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
             return exports
 
     click.echo(f'Setup pipeline resources:\n'
-               f'\tAccount  {account}\n'
+               f'\tAccount  {account} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'
                f'\tRegion   {pipeline_region}\n'
                f'\tPipeline {pipeline_name}')
     click.confirm('Confirm?')

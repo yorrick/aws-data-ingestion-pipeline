@@ -9,7 +9,7 @@ if __name__ == '__main__':
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     sys.path.insert(0, deploy_dir)
 
-from utils import run_aws_cli, subprocess_run, env_drop, current_aws_account
+from utils import run_aws_cli, subprocess_run, env_drop, current_aws_account, current_account_alias
 
 
 subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_account',
@@ -47,7 +47,7 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
             return exports
 
     click.echo(f'Setup account resources:\n'
-               f'\tAccount {current_aws_account()}\n'
+               f'\tAccount {current_aws_account()} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'
                f'\tRegion  {terraform_backend_region}\n'
                f'\tBucket  {bucket}')
     click.confirm('Confirm?')

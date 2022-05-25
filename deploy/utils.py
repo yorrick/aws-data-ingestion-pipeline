@@ -60,5 +60,10 @@ def env_add(env, **variables):
     return env
 
 
-def current_aws_account():
+def current_aws_account() -> str:
     return run_aws_cli("aws sts get-caller-identity", lambda r: r["Account"], print_fn=no_print_fn)
+
+
+def current_account_alias() -> str:
+    aliases = run_aws_cli(f'aws iam list-account-aliases', lambda r: r['AccountAliases'], print_fn=no_print_fn)
+    return aliases[0] if aliases else None
