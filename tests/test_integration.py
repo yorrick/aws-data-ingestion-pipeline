@@ -32,7 +32,7 @@ def test_create_model(mocker):
 
     assert response.json()["model_registered"] == {
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "size": {"type": "float"},
             "name": {
                 "description": "name of timbit",
@@ -118,7 +118,7 @@ def test_create_model_with_nullable_fields(mocker):
     # default = nullable
     assert client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string",
                 "default": None
@@ -142,7 +142,7 @@ def test_create_model_with_nullable_fields(mocker):
     # no default => not nullable
     assert client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string"
             }
@@ -162,7 +162,7 @@ def test_create_model_with_nullable_fields(mocker):
     # default != null => not nullable
     assert client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string",
                 "default": "no name"

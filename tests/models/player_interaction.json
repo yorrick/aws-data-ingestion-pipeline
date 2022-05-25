@@ -1,6 +1,6 @@
 {
     "event_name": "player_interaction",
-    "properties": {
+    "fields": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
             "type": "string"

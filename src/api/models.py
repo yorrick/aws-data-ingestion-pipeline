@@ -45,7 +45,7 @@ class MetaField(BaseModel, extra=Extra.forbid):
 class MetaModel(BaseModel, extra=Extra.forbid):
     event_name: str
     description: Optional[str] = None
-    properties: Dict[str, MetaField]
+    fields: Dict[str, MetaField]
 
 
 def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = True) -> dict:
@@ -82,6 +82,9 @@ def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = 
 
     schema["event_name"] = schema.pop("title")
 
+    schema["fields"] = schema["properties"]
+    del schema["properties"]
+
     return schema
 
 
@@ -92,17 +95,20 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     :return: a Pydantic model
     """
     event_name = schema["event_name"]
-    schema["properties"]["event_name"] = {"type": "string", "default": event_name, "description": "Event discriminator"}
+    schema["fields"]["event_name"] = {"type": "string", "default": event_name, "description": "Event discriminator"}
 
     # handle array types
-    for field_name, props in schema["properties"].items():
+    for field_name, props in schema["fields"].items():
         if match := re.search(ARRAY_TYPE_RE, props["type"]):
             items_type = match.group(1)
             props["type"] = "array"
             props["items"] = {"type": items_type}
 
-    schema["required"] = [field_name for field_name, props in schema["properties"].items()
+    schema["required"] = [field_name for field_name, props in schema["fields"].items()
                           if "default" not in props]
+
+    schema["properties"] = schema["fields"]
+    del schema["fields"]
 
     return _deserialize_model(schema, event_name)
 
@@ -202,8 +208,8 @@ def hash_string_validator(cls, string):
 
 class ModelDifference(object):
     def __init__(self, old_model: Type[TelemetryModel], new_model: Type[TelemetryModel]):
-        old_schema = serialize_api_model(old_model)["properties"]
-        new_schema = serialize_api_model(new_model)["properties"]
+        old_schema = serialize_api_model(old_model)["fields"]
+        new_schema = serialize_api_model(new_model)["fields"]
 
         old_model_prop_names = set(old_schema.keys())
         new_model_prop_names = set(new_schema.keys())
@@ -211,38 +217,38 @@ class ModelDifference(object):
         old_props = lambda keys: {key: old_schema[key] for key in keys}
         new_props = lambda keys: {key: new_schema[key] for key in keys}
 
-        self.removed_properties = old_props(old_model_prop_names.difference(new_model_prop_names))
+        self.removed_fields = old_props(old_model_prop_names.difference(new_model_prop_names))
 
-        common_properties = old_model_prop_names.intersection(new_model_prop_names)
-        old_common_properties = old_props(common_properties)
-        new_common_properties = new_props(common_properties)
-        self.updated_properties = {prop_name: {"old": old_prop, "new": new_common_properties[prop_name]}
-                                   for prop_name, old_prop in old_common_properties.items()
-                                   if not old_prop == new_common_properties[prop_name]}
+        common_fields = old_model_prop_names.intersection(new_model_prop_names)
+        old_common_fields = old_props(common_fields)
+        new_common_fields = new_props(common_fields)
+        self.updated_fields = {prop_name: {"old": old_prop, "new": new_common_fields[prop_name]}
+                                   for prop_name, old_prop in old_common_fields.items()
+                                   if not old_prop == new_common_fields[prop_name]}
 
-        self.added_properties = {prop_name: new_schema[prop_name]
+        self.added_fields = {prop_name: new_schema[prop_name]
                                  for prop_name in new_model_prop_names.difference(old_model_prop_names)}
 
     @property
-    def _removed_properties_backward_compatible(self):
-        return not len(self.removed_properties) > 0
+    def _removed_fields_backward_compatible(self):
+        return not len(self.removed_fields) > 0
 
     @property
-    def _updated_properties_backward_compatible(self):
+    def _updated_fields_backward_compatible(self):
         return all((props["old"]["type"] == props["new"]["type"]) and not ("default" in props["old"] and "default" not in props["new"])
-                   for props in self.updated_properties.values())
+                   for props in self.updated_fields.values())
 
     @property
-    def _added_properties_backward_compatible(self):
-        return all("default" in prop for prop in self.added_properties.values())
+    def _added_fields_backward_compatible(self):
+        return all("default" in prop for prop in self.added_fields.values())
 
     @property
     def is_backward_compatible(self) -> bool:
-        return self._removed_properties_backward_compatible and self._updated_properties_backward_compatible \
-               and self._added_properties_backward_compatible
+        return self._removed_fields_backward_compatible and self._updated_fields_backward_compatible \
+               and self._added_fields_backward_compatible
 
     def __repr__(self):
-        return f'ModelDifference(removed_properties={self.removed_properties}, updated_properties={self.updated_properties}, added_properties={self.added_properties})'
+        return f'ModelDifference(removed_fields={self.removed_fields}, updated_fields={self.updated_fields}, added_fields={self.added_fields})'
 
 
 class ModelNotBackwardCompatibleError(Exception):

@@ -1,6 +1,6 @@
 {
   "event_name": "character_creator_action",
-  "properties": {
+  "fields": {
     "server_id": {
       "type": "string"
     },

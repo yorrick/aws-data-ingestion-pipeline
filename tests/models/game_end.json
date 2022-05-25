@@ -1,6 +1,6 @@
 {
   "event_name": "game_end",
-  "properties": {
+  "fields": {
     "player_name": {
       "type": "string",
       "pii": true

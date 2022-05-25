@@ -61,7 +61,7 @@ def test_get_model(mocker):
     assert response.status_code == 200
     assert response.json() == {
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "size": {
                 "type": "float",
             },
@@ -87,7 +87,7 @@ def test_create_model(mocker):
 
     assert response.json()["model_registered"] == {
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "size": {
                 "type": "float",
             },
@@ -112,7 +112,7 @@ def test_create_model_field_types(mocker):
     patch_all(mocker)
     model_definition = {
         "event_name": "test_event",
-        "properties": {
+        "fields": {
             "timestamp_field": {
                 "type": "timestamp"
             },
@@ -139,7 +139,7 @@ def test_create_model_backward_compatible_changes(mocker):
     patch_all(mocker)
     response = client.post("/v1/model", json={
       "event_name": "tim_bit",
-      "properties": {
+      "fields": {
         "name": {
           "type": "string"
         }
@@ -149,7 +149,7 @@ def test_create_model_backward_compatible_changes(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string"
             },
@@ -163,7 +163,7 @@ def test_create_model_backward_compatible_changes(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string"
             },
@@ -176,7 +176,7 @@ def test_create_model_backward_compatible_changes(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string"
             },
@@ -190,7 +190,7 @@ def test_create_model_backward_compatible_changes(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "string"
             },
@@ -208,7 +208,7 @@ def test_delete_model(mocker):
     patch_all(mocker)
     response = client.post("/v1/model", json={
       "event_name": "tim_bit",
-      "properties": {
+      "fields": {
         "name": {
           "type": "string"
         }
@@ -218,7 +218,7 @@ def test_delete_model(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "integer"
             }
@@ -231,7 +231,7 @@ def test_delete_model(mocker):
 
     response = client.post("/v1/model", json={
         "event_name": "tim_bit",
-        "properties": {
+        "fields": {
             "name": {
                 "type": "integer"
             }

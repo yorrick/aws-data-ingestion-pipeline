@@ -1,6 +1,6 @@
 {
   "event_name": "tim_bit",
-  "properties": {
+  "fields": {
     "size": {
       "type": "float"
     },

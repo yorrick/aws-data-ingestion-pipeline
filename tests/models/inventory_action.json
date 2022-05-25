@@ -1,6 +1,6 @@
 {
     "event_name": "inventory_action",
-    "properties": {
+    "fields": {
         "server_id": {
             "description": "Primary key to uniquely identify server",
             "type": "string"

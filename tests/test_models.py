@@ -37,7 +37,7 @@ def test_dynamic_schema_creation():
 def test_dynamic_model_with_pii_hash():
     schema = {
         "event_name": "person",
-        "properties": {
+        "fields": {
             "event_name": {
                 "title": "Event Name",
                 "default": "person",
@@ -72,7 +72,7 @@ def test_optional_fields_and_serialization():
     TestModel = deserialize_api_model(
         {
             "event_name": "test_model",
-            "properties": {
+            "fields": {
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
@@ -96,7 +96,7 @@ def test_optional_fields_and_api_serialization():
     TestModel = deserialize_api_model(
         {
             "event_name": "test_model",
-            "properties": {
+            "fields": {
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
