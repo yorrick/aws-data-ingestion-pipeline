@@ -246,6 +246,29 @@ def test_delete_model_not_found(mocker):
     assert response.status_code == 404, response.json()
 
 
+def test_model_field_names(mocker):
+    patch_all(mocker)
+    response = client.post("/v1/model", json={
+      "event_name": "tim bit",
+      "fields": {
+        "name": {
+          "type": "string"
+        }
+      }
+    })
+    assert response.status_code == 422, response.json()
+
+    response = client.post("/v1/model", json={
+      "event_name": "tim_bit",
+      "fields": {
+        "1name": {
+          "type": "string"
+        }
+      }
+    })
+    assert response.status_code == 422, response.json()
+
+
 def patch_all(mocker) -> ModelStore:
     patch_glue(mocker)
     return patch_store(mocker)

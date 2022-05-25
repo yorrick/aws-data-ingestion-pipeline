@@ -10,6 +10,7 @@ import hashlib
 
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
+FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 
 
 class TelemetryModel(BaseModel):
@@ -46,6 +47,19 @@ class MetaModel(BaseModel, extra=Extra.forbid):
     event_name: str
     description: Optional[str] = None
     fields: Dict[str, MetaField]
+
+    @validator("event_name")
+    def event_name_validator(cls, value):
+        if not re.search(FIELD_NAME_RE, value):
+            raise ValueError(f"event_name '{value}' does not match allowed pattern {FIELD_NAME_RE}")
+        return value
+
+    @validator("fields")
+    def fields_validator(cls, value):
+        for field_name in value.keys():
+            if not re.search(FIELD_NAME_RE, field_name):
+                raise ValueError(f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}")
+        return value
 
 
 def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = True) -> dict:
