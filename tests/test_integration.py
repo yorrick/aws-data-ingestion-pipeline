@@ -115,7 +115,7 @@ def test_create_model_with_nullable_fields(mocker):
     patch_kinesis(mocker)
     patch_glue(mocker)
 
-    # default = nullable
+    # default None => nullable
     assert client.post("/v1/model", json={
         "event_name": "tim_bit",
         "fields": {
