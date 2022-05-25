@@ -139,12 +139,33 @@ def test_create_model_with_nullable_fields(mocker):
 
     assert client.delete("/v1/model/tim_bit").status_code == 200
 
-    # no default = not nullable
+    # no default => not nullable
     assert client.post("/v1/model", json={
         "event_name": "tim_bit",
         "properties": {
             "name": {
                 "type": "string"
+            }
+        }
+    }).status_code == 201
+
+    assert client.post(
+        "/v1/events",
+        json=[
+            {
+                "event_name": "tim_bit",
+                "name": None
+            }
+        ],
+    ).status_code == 422
+
+    # default != null => not nullable
+    assert client.post("/v1/model", json={
+        "event_name": "tim_bit",
+        "properties": {
+            "name": {
+                "type": "string",
+                "default": "no name"
             }
         }
     }).status_code == 201
