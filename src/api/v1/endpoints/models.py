@@ -85,18 +85,16 @@ def delete_model(model_title: str):
 
 
 @router.post("/model", status_code=201)
-async def save_model(model: MetaModel, request: Request):
+async def save_model(model: MetaModel):
     """
     Create a new type of event, thus making the "events" endpoint ready to accept new events.
     :param model: model definition
-    :param request:
     :return: newly defined event type
     """
-    # json parsing is not supposed to fail as validation has already succeeded
-    # Using json body allows us to make the difference between a value that
-    # was explicitly given with None and an omitted value (Pydantic does not),
+    # exclude_unset=True allows us to make the difference between a value that
+    # was explicitly given with None and an omitted value
     # for default values (no default value => mandatory field)
-    body = json.loads((await request.body()).decode('utf-8'))
+    body = model.dict(exclude_unset=True)
     logger.debug(body)
 
     pydantic_model = deserialize_api_model(body)
