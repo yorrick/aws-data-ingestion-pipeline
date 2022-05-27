@@ -1,12 +1,23 @@
 import json
 
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from api.models import serialize_store_model, TelemetryModel
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Union
 from urllib.parse import urlparse
 import boto3
 import os
+
+
+# TODO
+#  - create a dataclass for models, so return types of store methods can be that dataclass instead of tuples
+#  - create a new "get_models_cached" method on model store that can be used by event endpoint
+#  - get_models non cached method will need to scan the whole table (cannot use GSI because we need consistent reads) but maybe we can just return the model names
+
+
+
+
 
 
 class ModelNotFoundError(Exception):
@@ -15,6 +26,14 @@ class ModelNotFoundError(Exception):
 
     def __str__(self):
         return repr(self.model_name)
+
+
+class ModelStoreError(Exception):
+    def __init__(self, message):
+        self.message = message
+
+    def __str__(self):
+        return repr(self.message)
 
 
 class ModelStore:
@@ -114,6 +133,116 @@ class InMemoryModelStore(ModelStore):
 
     def save_model(self, model: TelemetryModel, s3_path: str):
         self.models[model.__name__] = (serialize_store_model(model), s3_path)
+
+
+class TelemetryModelDynamoDBModelStore(ModelStore):
+    def __init__(self, table_name, region):
+        self.table_name = table_name
+        config = Config(region_name=region, retries={"max_attempts": 20, "mode": "standard"})
+        self.dynamodb_client = boto3.client("dynamodb", config=config)
+        # TODO use dax client here
+        self.dax_client = boto3.client("dynamodb", config=config)
+
+    def save_model(self, model: TelemetryModel, s3_path: str) -> None:
+        raise NotImplementedError()
+
+    def delete_model(self, name: str) -> Tuple[Dict, str]:
+        raise NotImplementedError()
+
+    def get_model(self, name: str) -> Tuple[Dict, str]:
+        response = self.dax_client.query(
+            TableName=self.table_name,
+            IndexName="model_current_versions",
+            ExpressionAttributeValues={
+                ':alias': {'S': 'current'},
+                ':event_name': {'S': name},
+            },
+            KeyConditionExpression='alias = :alias AND event_name = :event_name',
+        )
+
+        if len(response["Items"]) == 1:
+            item = to_data_dict(response["Items"][0])
+            return item["json_schema"], item["s3_events_location"]
+        elif len(response["Items"]) == 0:
+            raise ModelNotFoundError(name)
+        else:
+            raise ModelStoreError(f"Found more than one current version for event_name {name}")
+
+    def get_models(self) -> List[Tuple[Dict, str]]:
+        query_parameters = {
+            "TableName": self.table_name,
+            "IndexName": "model_current_versions",
+            "ExpressionAttributeValues": {
+                ':alias': {
+                    'S': 'current',
+                },
+            },
+            "KeyConditionExpression": 'alias = :alias',
+            # page size
+            "Limit": 100,
+            # Consistent reads are not supported on GSIs, and it's ok since we don't mind getting a stale version for event
+            # endpoint (DAX TTL will be the main reason why we get stale data anyway)
+            "ConsistentRead": False
+        }
+
+        response = self.dax_client.query(**query_parameters)
+        items = response["Items"]
+
+        while "LastEvaluatedKey" in response:
+            response = self.dax_client.query(ExclusiveStartKey=response["LastEvaluatedKey"], **query_parameters)
+            items.extend(response["Items"])
+
+        items = (to_data_dict(item) for item in items)
+        return sorted(
+            [(item["json_schema"], item["s3_events_location"]) for item in items],
+            key=lambda t: t[0]["title"]
+        )
+
+
+def to_dynamodb_dict(value: Union[str, int, dict, list, bool]) -> dict:
+    if isinstance(value, str):
+        return {"S": value}
+    # test bool before int, since isinstance(False, int) == True
+    elif isinstance(value, bool):
+        return {"BOOL": value}
+    elif isinstance(value, (int, float)):
+        return {"N": value}
+    elif isinstance(value, list):
+        return {'L': [to_dynamodb_dict(item) for item in value]}
+    elif isinstance(value, dict):
+        return {'M': {k: to_dynamodb_dict(v) for k, v in value.items()}}
+    else:
+        raise ValueError(f"{type(value)} not supported")
+
+
+def to_data_dict(value: dict) -> Union[str, int, dict, list, bool]:
+    if isinstance(value, (str, bool, int, float)):
+        return value
+    elif isinstance(value, list):
+        return [_unpack_dynamodb_dict(item) for item in value]
+    elif isinstance(value, dict):
+        return {name: _unpack_dynamodb_dict(value) for name, value in value.items()}
+    else:
+        raise ValueError(f"{type(value)} not supported")
+
+
+def _unpack_dynamodb_dict(dynamodb_dict: dict) -> Union[str, int, dict, list, bool]:
+    assert len(dynamodb_dict) == 1
+    return to_data_dict(list(dynamodb_dict.values())[0])
+
+
+def expression_attribute_names(item_attributes) -> dict:
+    return {f"#{column_name}": column_name for column_name in item_attributes.keys()}
+
+
+def expression_attribute_values(item_attributes) -> dict:
+    return {f":{column_name}": to_dynamodb_dict(column_value)
+            for column_name, column_value in item_attributes.items()}
+
+
+def update_expression(item_attributes) -> str:
+    parts = [f"#{column_name} = :{column_name}" for column_name in item_attributes.keys()]
+    return f"SET {', '.join(parts)}"
 
 
 def build_model_store(location):

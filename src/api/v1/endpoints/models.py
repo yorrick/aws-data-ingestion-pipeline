@@ -112,7 +112,7 @@ async def save_model(model: MetaModel):
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
-    version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}"
+    version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S.%f')}"
     s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/" \
         if existing_model is None else existing_s3_path
 

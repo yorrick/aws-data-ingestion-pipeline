@@ -1,57 +1,13 @@
 import json
-from typing import Union
+from typing import Union, Dict, List
 
 import boto3
 from botocore.config import Config
 
+from api.model_store import ModelNotFoundError, ModelStoreError, expression_attribute_names, \
+    expression_attribute_values, update_expression, to_dynamodb_dict, TelemetryModelDynamoDBModelStore, to_data_dict
 
 TABLE_NAME = "model_version"
-
-
-def to_dynamodb_dict(value: Union[str, int, dict, list, bool]) -> dict:
-    if isinstance(value, str):
-        return {"S": value}
-    # test bool before int, since isinstance(False, int) == True
-    elif isinstance(value, bool):
-        return {"BOOL": value}
-    elif isinstance(value, (int, float)):
-        return {"N": value}
-    elif isinstance(value, list):
-        return {'L': [to_dynamodb_dict(item) for item in value]}
-    elif isinstance(value, dict):
-        return {'M': {k: to_dynamodb_dict(v) for k, v in value.items()}}
-    else:
-        raise ValueError(f"{type(value)} not supported")
-
-
-def to_data_dict(value: dict) -> Union[str, int, dict, list, bool]:
-    if isinstance(value, (str, bool, int, float)):
-        return value
-    elif isinstance(value, list):
-        return [_unpack_dynamodb_dict(item) for item in value]
-    elif isinstance(value, dict):
-        return {name: _unpack_dynamodb_dict(value) for name, value in value.items()}
-    else:
-        raise ValueError(f"{type(value)} not supported")
-
-
-def _unpack_dynamodb_dict(dynamodb_dict: dict) -> Union[str, int, dict, list, bool]:
-    assert len(dynamodb_dict) == 1
-    return to_data_dict(list(dynamodb_dict.values())[0])
-
-
-def expression_attribute_names(item_attributes) -> dict:
-    return {f"#{column_name}": column_name for column_name in item_attributes.keys()}
-
-
-def expression_attribute_values(item_attributes) -> dict:
-    return {f":{column_name}": to_dynamodb_dict(column_value)
-            for column_name, column_value in item_attributes.items()}
-
-
-def update_expression(item_attributes) -> str:
-    parts = [f"#{column_name} = :{column_name}" for column_name in item_attributes.keys()]
-    return f"SET {', '.join(parts)}"
 
 
 def truncate_table(table_name):
@@ -220,7 +176,7 @@ def test_real_put_item():
         # TODO handle concurent writes with ConditionExpression and atomic counters (optimistic locking)
     )
 
-    print(json.dumps(response, indent=4))
+    # print(json.dumps(response, indent=4))
     assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
 
     response = client.get_item(
@@ -228,8 +184,8 @@ def test_real_put_item():
         Key=key
     )
 
-    print('----------------------------------------------------------------')
-    print(json.dumps(response, indent=4))
+    # print('----------------------------------------------------------------')
+    # print(json.dumps(response, indent=4))
     assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
 
 
@@ -246,6 +202,7 @@ def test_get_current_versions():
         **update_items_params({
             "version_creation_timestamp": "2022-05-13 15:09:40.125488",
             "alias": "v2022-05-13_15-09-40",
+            "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-13_15-09-40/",
 
             "json_schema": {
                 "title": "ping",
@@ -281,6 +238,7 @@ def test_get_current_versions():
         **update_items_params({
             "version_creation_timestamp": "2022-05-14 10:10:50.913459",
             "alias": "current",
+            "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-14_10-01-50/",
 
             "json_schema": {
                 "title": "ping",
@@ -315,6 +273,7 @@ def test_get_current_versions():
         **update_items_params({
             "version_creation_timestamp": "2022-05-14 10:10:50.913459",
             "alias": "current",
+            "s3_events_location": "TODO use version?",
 
             "json_schema": {
                 "title": "person",
@@ -340,43 +299,15 @@ def test_get_current_versions():
         })
     )["ResponseMetadata"]["HTTPStatusCode"] == 200
 
-    current_versions = get_all_current_model_versions(client)
-    assert len(current_versions) == 2
-    assert sorted([v["version"] for v in current_versions]) == ["v2022-05-14_10-01-50", "v2022-05-14_10-01-50"]
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
 
-    current_version = get_current_model_version(client, "ping")
-    assert current_version["version"] == "v2022-05-14_10-01-50"
+    models = store.get_models()
 
+    assert len(models) == 2
+    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
+    ping_model = models[1]
+    assert ping_model[0]["required"] == []
 
-def get_all_current_model_versions(client):
-    response = client.query(
-        TableName=TABLE_NAME,
-        IndexName="model_current_versions",
-        ExpressionAttributeValues={
-            ':alias': {
-                'S': 'current',
-            },
-        },
-        KeyConditionExpression='alias = :alias',
-    )
-
-    # TODO handle errors
-    assert 'LastEvaluatedKey' not in response
-    return [to_data_dict(item) for item in response["Items"]]
-
-
-def get_current_model_version(client, event_name):
-    response = client.query(
-        TableName=TABLE_NAME,
-        IndexName="model_current_versions",
-        ExpressionAttributeValues={
-            ':alias': {'S': 'current'},
-            ':event_name': {'S': event_name},
-        },
-        KeyConditionExpression='alias = :alias AND event_name = :event_name',
-    )
-
-    # TODO handle errors
-    print(response)
-    assert len(response["Items"]) == 1
-    return to_data_dict(response["Items"][0])
+    ping_model, _ = store.get_model("ping")
+    assert ping_model["title"] == "ping"
+    assert ping_model["required"] == []
