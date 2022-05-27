@@ -1,5 +1,6 @@
 import json
 
+from boto3.dynamodb.conditions import Attr
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -150,14 +151,25 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         raise NotImplementedError()
 
     def get_model(self, name: str) -> Tuple[Dict, str]:
-        response = self.dax_client.query(
+        """
+        Return the current version for the given model.
+        Does not use GSI but instead queries the table directly, to be able to use consistent read
+        :param name:
+        :return:
+        """
+        response = self.dynamodb_client.query(
             TableName=self.table_name,
-            IndexName="model_current_versions",
             ExpressionAttributeValues={
-                ':alias': {'S': 'current'},
                 ':event_name': {'S': name},
+                ':alias': {'S': 'current'}
             },
-            KeyConditionExpression='alias = :alias AND event_name = :event_name',
+            KeyConditionExpression='event_name = :event_name',
+            # please note that filter expressions are executed client side, so all data
+            # for partition key "name" is still scanned
+            # A FilterExpression is applied after the items have already been read;
+            # the process of filtering does not consume any additional read capacity units.
+            FilterExpression="alias = :alias",
+            ConsistentRead=True
         )
 
         if len(response["Items"]) == 1:
