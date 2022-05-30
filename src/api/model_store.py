@@ -145,6 +145,9 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         self.dax_client = boto3.client("dynamodb", config=config)
 
     def save_model(self, model: TelemetryModel, s3_path: str) -> None:
+        # TODO open a transaction, create a new item with current alias, then update previous item with current alias
+        # Use transactgetitems to fetch item with current alias
+        # then transactwriteitem for update and create, with optimistic locking
         raise NotImplementedError()
 
     def delete_model(self, name: str) -> Tuple[Dict, str]:
@@ -255,6 +258,14 @@ def expression_attribute_values(item_attributes) -> dict:
 def update_expression(item_attributes) -> str:
     parts = [f"#{column_name} = :{column_name}" for column_name in item_attributes.keys()]
     return f"SET {', '.join(parts)}"
+
+
+def update_items_params(attributes):
+    return {
+        "ExpressionAttributeNames": expression_attribute_names(attributes),
+        "ExpressionAttributeValues": expression_attribute_values(attributes),
+        "UpdateExpression": update_expression(attributes),
+    }
 
 
 def build_model_store(location):

@@ -2,10 +2,12 @@ import json
 from typing import Union, Dict, List
 
 import boto3
+import pytest
 from botocore.config import Config
 
 from api.model_store import ModelNotFoundError, ModelStoreError, expression_attribute_names, \
-    expression_attribute_values, update_expression, to_dynamodb_dict, TelemetryModelDynamoDBModelStore, to_data_dict
+    expression_attribute_values, update_expression, to_dynamodb_dict, TelemetryModelDynamoDBModelStore, to_data_dict, \
+    update_items_params
 
 TABLE_NAME = "model_version"
 
@@ -83,6 +85,7 @@ def test_dynamodb_data_conversion():
         }
     }
 
+
 def test_dynamodb_utils():
     assert expression_attribute_names({
         "version_creation_timestamp": "2022-05-13 15:09:40.125488",
@@ -125,20 +128,44 @@ def test_dynamodb_utils():
           "#version_alias = :version_alias, #json_schema = :json_schema"
 
 
-def update_items_params(attributes):
-    return {
-        "ExpressionAttributeNames": expression_attribute_names(attributes),
-        "ExpressionAttributeValues": expression_attribute_values(attributes),
-        "UpdateExpression": update_expression(attributes),
-    }
-
-
-def test_real_put_item():
+def test_get_current_versions(previous_ping_version, current_ping_version, current_person_version):
     client = boto3.client("dynamodb", config=Config(region_name='us-east-1'))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
+    assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
 
-    item_attributes = {
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+
+    models = store.get_models()
+
+    assert len(models) == 2
+    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
+    ping_model = models[1]
+    assert ping_model[0]["required"] == []
+
+    ping_model, _ = store.get_model("ping")
+    assert ping_model["title"] == "ping"
+    assert ping_model["required"] == []
+
+
+def save_to_dynamodb(client, event_name, event_version, model):
+    return client.update_item(
+        Key=to_dynamodb_dict({
+            "event_name": event_name,
+            "version": event_version
+        })["M"],
+        TableName=TABLE_NAME,
+        ReturnValues="ALL_NEW",
+        **update_items_params(model)
+    )["ResponseMetadata"]["HTTPStatusCode"]
+
+
+@pytest.fixture
+def previous_ping_version():
+    return {
         "version_creation_timestamp": "2022-05-13 15:09:40.125488",
-        "version_alias": "current",
+        "alias": "v2022-05-13_15-09-40",
+        "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-13_15-09-40/",
 
         "json_schema": {
             "title": "ping",
@@ -163,151 +190,63 @@ def test_real_put_item():
         }
     }
 
-    key = to_dynamodb_dict({
-        "event_name": "ping",
-        "version": "v2022-05-13_15-09-40"
-    })["M"]
 
-    response = client.update_item(
-        Key=key,
-        TableName=TABLE_NAME,
-        ReturnValues="ALL_NEW",
-        **update_items_params(item_attributes)
-        # TODO handle concurent writes with ConditionExpression and atomic counters (optimistic locking)
-    )
+@pytest.fixture
+def current_ping_version():
+    return {
+        "version_creation_timestamp": "2022-05-14 10:10:50.913459",
+        "alias": "current",
+        "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-14_10-01-50/",
 
-    # print(json.dumps(response, indent=4))
-    assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
-
-    response = client.get_item(
-        TableName=TABLE_NAME,
-        Key=key
-    )
-
-    # print('----------------------------------------------------------------')
-    # print(json.dumps(response, indent=4))
-    assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
-
-
-def test_get_current_versions():
-    client = boto3.client("dynamodb", config=Config(region_name='us-east-1'))
-
-    assert client.update_item(
-        Key=to_dynamodb_dict({
-            "event_name": "ping",
-            "version": "v2022-05-13_15-09-40"
-        })["M"],
-        TableName=TABLE_NAME,
-        ReturnValues="ALL_NEW",
-        **update_items_params({
-            "version_creation_timestamp": "2022-05-13 15:09:40.125488",
-            "alias": "v2022-05-13_15-09-40",
-            "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-13_15-09-40/",
-
-            "json_schema": {
-                "title": "ping",
-                "type": "object",
-                "properties": {
-                    "event_name": {
-                        "title": "Event Name",
-                        "description": "Event discriminator",
-                        "default": "ping",
-                        "type": "string"
-                    },
-                    "source": {
-                        "title": "Source",
-                        "description": "Source of ping, like monitoring, or Github CI/CD",
-                        "type": "string"
-                    }
+        "json_schema": {
+            "title": "ping",
+            "type": "object",
+            "properties": {
+                "event_name": {
+                    "title": "Event Name",
+                    "description": "Event discriminator",
+                    "default": "ping",
+                    "type": "string"
                 },
-                "required": [
-                    "source"
-                ],
-                "additionalProperties": False
-            }
-        })
-    )["ResponseMetadata"]["HTTPStatusCode"] == 200
+                "source": {
+                    "title": "Source",
+                    "description": "Source of ping, like monitoring, or Github CI/CD",
+                    "type": "string",
+                    "default": "Unknown"
+                }
+            },
+            "required": [],
+            "additionalProperties": False
+        }
+    }
 
-    assert client.update_item(
-        Key=to_dynamodb_dict({
-            "event_name": "ping",
-            "version": "v2022-05-14_10-01-50"
-        })["M"],
-        TableName=TABLE_NAME,
-        ReturnValues="ALL_NEW",
-        **update_items_params({
-            "version_creation_timestamp": "2022-05-14 10:10:50.913459",
-            "alias": "current",
-            "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-14_10-01-50/",
 
-            "json_schema": {
-                "title": "ping",
-                "type": "object",
-                "properties": {
-                    "event_name": {
-                        "title": "Event Name",
-                        "description": "Event discriminator",
-                        "default": "ping",
-                        "type": "string"
-                    },
-                    "source": {
-                        "title": "Source",
-                        "description": "Source of ping, like monitoring, or Github CI/CD",
-                        "type": "string",
-                        "default": "Unknown"
-                    }
+@pytest.fixture
+def current_person_version():
+    return {
+        "version_creation_timestamp": "2022-05-14 10:10:50.913459",
+        "alias": "current",
+        "s3_events_location": "TODO use version?",
+
+        "json_schema": {
+            "title": "person",
+            "type": "object",
+            "properties": {
+                "event_name": {
+                    "title": "Event Name",
+                    "description": "Event discriminator",
+                    "default": "ping",
+                    "type": "string"
                 },
-                "required": [],
-                "additionalProperties": False
-            }
-        })
-    )["ResponseMetadata"]["HTTPStatusCode"] == 200
-
-    assert client.update_item(
-        Key=to_dynamodb_dict({
-            "event_name": "person",
-            "version": "v2022-05-14_10-01-50"
-        })["M"],
-        TableName=TABLE_NAME,
-        ReturnValues="ALL_NEW",
-        **update_items_params({
-            "version_creation_timestamp": "2022-05-14 10:10:50.913459",
-            "alias": "current",
-            "s3_events_location": "TODO use version?",
-
-            "json_schema": {
-                "title": "person",
-                "type": "object",
-                "properties": {
-                    "event_name": {
-                        "title": "Event Name",
-                        "description": "Event discriminator",
-                        "default": "ping",
-                        "type": "string"
-                    },
-                    "age": {
-                        "title": "Ahe",
-                        "description": "Age of the person",
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "age"
-                ],
-                "additionalProperties": False
-            }
-        })
-    )["ResponseMetadata"]["HTTPStatusCode"] == 200
-
-    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
-
-    models = store.get_models()
-
-    assert len(models) == 2
-    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
-    ping_model = models[1]
-    assert ping_model[0]["required"] == []
-
-    ping_model, _ = store.get_model("ping")
-    assert ping_model["title"] == "ping"
-    assert ping_model["required"] == []
+                "age": {
+                    "title": "Ahe",
+                    "description": "Age of the person",
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "age"
+            ],
+            "additionalProperties": False
+        }
+    }
