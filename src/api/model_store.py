@@ -85,10 +85,10 @@ class TelemetryModelS3ModelStore(ModelStore):
             s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
             self.client.delete_object(Bucket=self.bucket, Key=path)
             return Model(
+                name=name,
                 json_schema=self._load_object_content(s3_object),
                 s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY),
-                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+                version=s3_object["Metadata"].get(self.VERSION_KEY)
             )
         except ClientError as e:
             if e.response['Error']['Code'] == 'NoSuchKey':
@@ -101,10 +101,10 @@ class TelemetryModelS3ModelStore(ModelStore):
             path = f"{self.prefix}{name}.json"
             s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
             return Model(
+                name=name,
                 json_schema=self._load_object_content(s3_object),
                 s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY),
-                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+                version=s3_object["Metadata"].get(self.VERSION_KEY)
             )
         except ClientError as e:
             if e.response['Error']['Code'] == 'NoSuchKey':
@@ -141,12 +141,11 @@ class TelemetryModelS3ModelStore(ModelStore):
         return json.loads(s3_object["Body"].read().decode("utf-8"))
 
     def save_model(self, model: Model):
-        schema = serialize_store_model(model)
-        body = json.dumps(schema, indent=4).encode("utf-8")
+        body = json.dumps(model.json_schema, indent=4).encode("utf-8")
         self.client.put_object(
             Body=body,
             Bucket=self.bucket,
-            Key=f"{self.prefix}{model.__name__}.json",
+            Key=f"{self.prefix}{model.name}.json",
             Metadata={
                 self.METADATA_KEY: model.s3_events_location,
                 self.VERSION_KEY: model.version,

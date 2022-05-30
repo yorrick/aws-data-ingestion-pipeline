@@ -116,6 +116,7 @@ async def save_model(model: MetaModel):
     s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/" \
         if existing_model is None else existing_s3_path
 
+
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(Model(
