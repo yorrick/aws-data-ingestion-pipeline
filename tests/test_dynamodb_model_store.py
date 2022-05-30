@@ -16,44 +16,6 @@ REGION = "us-east-1"
 mock_dynamodb = mock_dynamodb()
 
 
-def create_table():
-    client = boto3.client('dynamodb', config=Config(region_name=REGION))
-    # this must match what is defined in dynamodb.tf
-    response = client.create_table(
-        TableName=TABLE_NAME,
-        KeySchema=[
-            {'AttributeName': 'event_name', 'KeyType': 'HASH'},
-            {'AttributeName': 'version', 'KeyType': 'RANGE'}
-        ],
-        AttributeDefinitions=[
-            {'AttributeName': 'event_name', 'AttributeType': 'S'},
-            {'AttributeName': 'version', 'AttributeType': 'S'},
-            {'AttributeName': 'alias', 'AttributeType': 'S'}
-        ],
-        GlobalSecondaryIndexes=[{
-            'IndexName': 'model_current_versions',
-            'KeySchema': [
-                {'AttributeName': 'alias', 'KeyType': 'HASH'},
-                {'AttributeName': 'event_name', 'KeyType': 'RANGE'}
-            ],
-            'Projection': {'ProjectionType': 'ALL'}
-        }],
-        BillingMode='PAY_PER_REQUEST',
-        TableClass='STANDARD'
-    )
-
-    assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
-
-
-def setup_function():
-    mock_dynamodb.start()
-    create_table()
-
-
-def teardown_function():
-    mock_dynamodb.stop()
-
-
 def test_dynamodb_data_conversion():
     assert to_dynamodb_dict({
         "event_name": "ping",
@@ -136,8 +98,29 @@ def test_dynamodb_utils():
           "#version_alias = :version_alias, #json_schema = :json_schema"
 
 
-def test_get_current_versions(previous_ping_version, current_ping_version, current_person_version):
+def test_get_current_version(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
     client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
+    assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+
+    ping_model, _ = store.get_model("ping")
+    assert ping_model["title"] == "ping"
+    assert ping_model["required"] == []
+
+    with pytest.raises(ModelNotFoundError):
+        store.get_model("animal")
+
+    with pytest.raises(ModelNotFoundError):
+        store.get_model("not-a-model")
+
+
+def test_get_current_versions(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
     assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
     assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
     assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
@@ -145,15 +128,21 @@ def test_get_current_versions(previous_ping_version, current_ping_version, curre
     store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
 
     models = store.get_models()
-
     assert len(models) == 2
     assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
     ping_model = models[1]
     assert ping_model[0]["required"] == []
 
-    ping_model, _ = store.get_model("ping")
-    assert ping_model["title"] == "ping"
-    assert ping_model["required"] == []
+
+def test_get_current_versions_no_models(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+
+    models = store.get_models()
+    assert len(models) == 0
 
 
 def save_to_dynamodb(client, event_name, event_version, model):
@@ -193,6 +182,37 @@ def previous_ping_version():
             },
             "required": [
                 "source"
+            ],
+            "additionalProperties": False
+        }
+    }
+
+
+@pytest.fixture
+def previous_animal_version():
+    return {
+        "version_creation_timestamp": "2022-05-13 15:09:40.125488",
+        "alias": "v2022-05-13_15-09-40",
+        "s3_events_location": "s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/client_performance/v2022-05-13_15-09-40/",
+
+        "json_schema": {
+            "title": "animal",
+            "type": "object",
+            "properties": {
+                "event_name": {
+                    "title": "Event Name",
+                    "description": "Event discriminator",
+                    "default": "ping",
+                    "type": "string"
+                },
+                "name": {
+                    "title": "Name",
+                    "description": "Animal name",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "name"
             ],
             "additionalProperties": False
         }
@@ -258,3 +278,41 @@ def current_person_version():
             "additionalProperties": False
         }
     }
+
+
+def create_table():
+    client = boto3.client('dynamodb', config=Config(region_name=REGION))
+    # this must match what is defined in dynamodb.tf
+    response = client.create_table(
+        TableName=TABLE_NAME,
+        KeySchema=[
+            {'AttributeName': 'event_name', 'KeyType': 'HASH'},
+            {'AttributeName': 'version', 'KeyType': 'RANGE'}
+        ],
+        AttributeDefinitions=[
+            {'AttributeName': 'event_name', 'AttributeType': 'S'},
+            {'AttributeName': 'version', 'AttributeType': 'S'},
+            {'AttributeName': 'alias', 'AttributeType': 'S'}
+        ],
+        GlobalSecondaryIndexes=[{
+            'IndexName': 'model_current_versions',
+            'KeySchema': [
+                {'AttributeName': 'alias', 'KeyType': 'HASH'},
+                {'AttributeName': 'event_name', 'KeyType': 'RANGE'}
+            ],
+            'Projection': {'ProjectionType': 'ALL'}
+        }],
+        BillingMode='PAY_PER_REQUEST',
+        TableClass='STANDARD'
+    )
+
+    assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
+
+
+def setup_function():
+    mock_dynamodb.start()
+    create_table()
+
+
+def teardown_function():
+    mock_dynamodb.stop()
