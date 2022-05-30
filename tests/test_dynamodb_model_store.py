@@ -105,7 +105,7 @@ def test_get_current_version(previous_animal_version, previous_ping_version, cur
     assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
     assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
 
-    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
 
     ping_model, _ = store.get_model("ping")
     assert ping_model["title"] == "ping"
@@ -125,9 +125,25 @@ def test_get_current_versions(previous_animal_version, previous_ping_version, cu
     assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
     assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
 
-    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
 
     models = store.get_models()
+    assert len(models) == 2
+    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
+    ping_model = models[1]
+    assert ping_model[0]["required"] == []
+
+
+def test_get_current_versions_cached(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
+    assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
+
+    models = store.get_models_cached()
     assert len(models) == 2
     assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
     ping_model = models[1]
@@ -139,7 +155,7 @@ def test_get_current_versions_no_models(previous_animal_version, previous_ping_v
     assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
     assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
 
-    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, "us-east-1")
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
 
     models = store.get_models()
     assert len(models) == 0
@@ -309,10 +325,16 @@ def create_table():
     assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
 
 
+def drop_table():
+    client = boto3.client('dynamodb', config=Config(region_name=REGION))
+    client.delete_table(TableName=TABLE_NAME)
+
+
 def setup_function():
     mock_dynamodb.start()
     create_table()
 
 
 def teardown_function():
+    drop_table()
     mock_dynamodb.stop()

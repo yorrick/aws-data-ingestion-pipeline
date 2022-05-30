@@ -167,7 +167,7 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
 def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
     return {
         m["properties"]["event_name"]["default"]: (deserialize_store_model(m), s3_path)
-        for m, s3_path in store.get_models()
+        for m, s3_path in store.get_models_cached()
     }
 
 

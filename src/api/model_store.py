@@ -17,10 +17,6 @@ import os
 #  - get_models non cached method will need to scan the whole table (cannot use GSI because we need consistent reads) but maybe we can just return the model names
 
 
-
-
-
-
 class ModelNotFoundError(Exception):
     def __init__(self, model_name):
         self.model_name = model_name
@@ -48,6 +44,9 @@ class ModelStore:
         raise NotImplementedError()
 
     def get_models(self) -> List[Tuple[Dict, str]]:
+        raise NotImplementedError()
+
+    def get_models_cached(self) -> List[Tuple[Dict, str]]:
         raise NotImplementedError()
 
 
@@ -100,6 +99,9 @@ class TelemetryModelS3ModelStore(ModelStore):
             for s3_object in s3_objects
         ]
 
+    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+        return self.get_models()
+
     @staticmethod
     def _load_object_content(s3_object):
         return json.loads(s3_object["Body"].read().decode("utf-8"))
@@ -132,17 +134,21 @@ class InMemoryModelStore(ModelStore):
     def get_models(self) -> List[Tuple[Dict, str]]:
         return self.models.values()
 
+    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+        return self.get_models()
+
     def save_model(self, model: TelemetryModel, s3_path: str):
         self.models[model.__name__] = (serialize_store_model(model), s3_path)
 
 
 class TelemetryModelDynamoDBModelStore(ModelStore):
-    def __init__(self, table_name, region):
+    def __init__(self, table_name: str, region: str, page_size: int =100):
         self.table_name = table_name
         config = Config(region_name=region, retries={"max_attempts": 20, "mode": "standard"})
         self.dynamodb_client = boto3.client("dynamodb", config=config)
         # TODO use dax client here
         self.dax_client = boto3.client("dynamodb", config=config)
+        self.page_size = page_size
 
     def save_model(self, model: TelemetryModel, s3_path: str) -> None:
         # TODO open a transaction, create a new item with current alias, then update previous item with current alias
@@ -167,7 +173,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                 ':alias': {'S': 'current'}
             },
             KeyConditionExpression='event_name = :event_name',
-            # please note that filter expressions are executed client side, so all data
+            # please note that filter expressions are executed after scan, so all data
             # for partition key "name" is still scanned
             # A FilterExpression is applied after the items have already been read;
             # the process of filtering does not consume any additional read capacity units.
@@ -184,17 +190,40 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             raise ModelStoreError(f"Found more than one current version for event_name {name}")
 
     def get_models(self) -> List[Tuple[Dict, str]]:
+        scan_parameters = {
+            "TableName": self.table_name,
+            "ExpressionAttributeValues": {
+                ':alias': {'S': 'current'}
+            },
+            "Limit":  self.page_size,
+            # please note that filter expressions are executed after scan, so all data
+            # for partition key "name" is still scanned
+            # A FilterExpression is applied after the items have already been read;
+            # the process of filtering does not consume any additional read capacity units.
+            "FilterExpression": "alias = :alias",
+            "ConsistentRead": True
+        }
+
+        response = self.dynamodb_client.scan(**scan_parameters)
+        items = response["Items"]
+
+        while "LastEvaluatedKey" in response:
+            response = self.dax_client.query(ExclusiveStartKey=response["LastEvaluatedKey"], **scan_parameters)
+            items.extend(response["Items"])
+
+        items = (to_data_dict(item) for item in items)
+        return sorted(
+            [(item["json_schema"], item["s3_events_location"]) for item in items],
+            key=lambda t: t[0]["title"]
+        )
+
+    def get_models_cached(self) -> List[Tuple[Dict, str]]:
         query_parameters = {
             "TableName": self.table_name,
             "IndexName": "model_current_versions",
-            "ExpressionAttributeValues": {
-                ':alias': {
-                    'S': 'current',
-                },
-            },
+            "ExpressionAttributeValues": {':alias': {'S': 'current'}},
             "KeyConditionExpression": 'alias = :alias',
-            # page size
-            "Limit": 100,
+            "Limit": self.page_size,
             # Consistent reads are not supported on GSIs, and it's ok since we don't mind getting a stale version for event
             # endpoint (DAX TTL will be the main reason why we get stale data anyway)
             "ConsistentRead": False
