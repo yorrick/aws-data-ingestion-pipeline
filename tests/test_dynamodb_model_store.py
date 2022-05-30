@@ -4,46 +4,80 @@ from typing import Union, Dict, List
 import boto3
 import pytest
 from botocore.config import Config
+from moto import mock_dynamodb
 
 from api.model_store import ModelNotFoundError, ModelStoreError, expression_attribute_names, \
     expression_attribute_values, update_expression, to_dynamodb_dict, TelemetryModelDynamoDBModelStore, to_data_dict, \
     update_items_params
 
+
 TABLE_NAME = "model_version"
+REGION = "us-east-1"
+mock_dynamodb = mock_dynamodb()
 
 
-def truncate_table(table_name):
-    dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
-    table = dynamo.Table(table_name)
+# def truncate_table(table_name):
+#     dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
+#     table = dynamo.Table(table_name)
+#
+#     # get the table keys
+#     tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
+#
+#     # Only retrieve the keys for each item in the table (minimize data transfer)
+#     projectionExpression = ", ".join('#' + key for key in tableKeyNames)
+#     expressionAttrNames = {'#' + key: key for key in tableKeyNames}
+#
+#     page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
+#     with table.batch_writer() as batch:
+#         while page["Count"] > 0:
+#             # Delete items in batches
+#             for itemKeys in page["Items"]:
+#                 batch.delete_item(Key=itemKeys)
+#             # Fetch the next page
+#             if 'LastEvaluatedKey' in page:
+#                 page = table.scan(
+#                     ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
+#                     ExclusiveStartKey=page['LastEvaluatedKey'])
+#             else:
+#                 break
 
-    # get the table keys
-    tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
 
-    # Only retrieve the keys for each item in the table (minimize data transfer)
-    projectionExpression = ", ".join('#' + key for key in tableKeyNames)
-    expressionAttrNames = {'#' + key: key for key in tableKeyNames}
+def create_table():
+    client = boto3.client('dynamodb', config=Config(region_name=REGION))
+    # this must match what is defined in dynamodb.tf
+    response = client.create_table(
+        TableName=TABLE_NAME,
+        KeySchema=[
+            {'AttributeName': 'event_name', 'KeyType': 'HASH'},
+            {'AttributeName': 'version', 'KeyType': 'RANGE'}
+        ],
+        AttributeDefinitions=[
+            {'AttributeName': 'event_name', 'AttributeType': 'S'},
+            {'AttributeName': 'version', 'AttributeType': 'S'},
+            {'AttributeName': 'alias', 'AttributeType': 'S'}
+        ],
+        GlobalSecondaryIndexes=[{
+            'IndexName': 'model_current_versions',
+            'KeySchema': [
+                {'AttributeName': 'alias', 'KeyType': 'HASH'},
+                {'AttributeName': 'event_name', 'KeyType': 'RANGE'}
+            ],
+            'Projection': {'ProjectionType': 'ALL'}
+        }],
+        BillingMode='PAY_PER_REQUEST',
+        TableClass='STANDARD'
+    )
 
-    page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
-    with table.batch_writer() as batch:
-        while page["Count"] > 0:
-            # Delete items in batches
-            for itemKeys in page["Items"]:
-                batch.delete_item(Key=itemKeys)
-            # Fetch the next page
-            if 'LastEvaluatedKey' in page:
-                page = table.scan(
-                    ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
-                    ExclusiveStartKey=page['LastEvaluatedKey'])
-            else:
-                break
+    assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
 
 
 def setup_function():
-    truncate_table(TABLE_NAME)
+    mock_dynamodb.start()
+    create_table()
 
 
-# def teardown_function():
-#     truncate_table(TABLE_NAME)
+def teardown_function():
+    mock_dynamodb.stop()
 
 
 def test_dynamodb_data_conversion():
@@ -129,7 +163,7 @@ def test_dynamodb_utils():
 
 
 def test_get_current_versions(previous_ping_version, current_ping_version, current_person_version):
-    client = boto3.client("dynamodb", config=Config(region_name='us-east-1'))
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
     assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
     assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
     assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
