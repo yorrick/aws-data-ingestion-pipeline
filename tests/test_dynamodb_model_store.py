@@ -16,32 +16,6 @@ REGION = "us-east-1"
 mock_dynamodb = mock_dynamodb()
 
 
-# def truncate_table(table_name):
-#     dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
-#     table = dynamo.Table(table_name)
-#
-#     # get the table keys
-#     tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
-#
-#     # Only retrieve the keys for each item in the table (minimize data transfer)
-#     projectionExpression = ", ".join('#' + key for key in tableKeyNames)
-#     expressionAttrNames = {'#' + key: key for key in tableKeyNames}
-#
-#     page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
-#     with table.batch_writer() as batch:
-#         while page["Count"] > 0:
-#             # Delete items in batches
-#             for itemKeys in page["Items"]:
-#                 batch.delete_item(Key=itemKeys)
-#             # Fetch the next page
-#             if 'LastEvaluatedKey' in page:
-#                 page = table.scan(
-#                     ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
-#                     ExclusiveStartKey=page['LastEvaluatedKey'])
-#             else:
-#                 break
-
-
 def create_table():
     client = boto3.client('dynamodb', config=Config(region_name=REGION))
     # this must match what is defined in dynamodb.tf
