@@ -118,15 +118,20 @@ class TelemetryModelS3ModelStore(ModelStore):
         ).get("Contents", [])
 
         s3_objects = (self.client.get_object(Bucket=self.bucket, Key=obj["Key"]) for obj in objects)
+        result = []
 
-        return [
-            Model(
-                json_schema=self._load_object_content(s3_object),
-                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY)
+        for s3_object in s3_objects:
+            json_schema = self._load_object_content(s3_object)
+            result.append(
+                Model(
+                    name=json_schema["title"],
+                    json_schema=json_schema,
+                    s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
+                    version=s3_object["Metadata"].get(self.VERSION_KEY)
+                )
             )
-            for s3_object in s3_objects
-        ]
+
+        return result
 
     def get_models_cached(self) -> List[Model]:
         return self.get_models()
