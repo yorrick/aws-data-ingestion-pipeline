@@ -98,9 +98,30 @@ def test_dynamodb_utils():
           "#version_alias = :version_alias, #json_schema = :json_schema"
 
 
-def test_create_model(current_ping_version):
-    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+def test_delete_model(current_ping_version):
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        id: int
+        name: str
 
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
+    store.save_model(Model(
+        name="ping",
+        json_schema=serialize_store_model(Ping),
+        s3_events_location="some-path",
+        version="some-version-vvvv"
+    ))
+
+    m = store.delete_model("ping")
+    assert m.name == "ping"
+    assert m.s3_events_location == "some-path"
+    assert m.version == "some-version-vvvv"
+
+    with pytest.raises(ModelNotFoundError):
+        store.delete_model("does-not-exist")
+
+
+def test_create_model(current_ping_version):
     class Ping(TelemetryModel):
         event_name = "ping"
         id: int

@@ -233,11 +233,24 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
 
     def delete_model(self, name: str) -> Model:
-        transact_items.append({"Put": create_new_version})
-        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
+        current_model = self.get_model(name)
+
+        update_current_model = {
+            "TableName": self.table_name,
+            "Key": to_dynamodb_dict({
+                "event_name": name,
+                "version": current_model.version
+            })["M"],
+            "ReturnValuesOnConditionCheckFailure": "ALL"
+        }
+
+        update_current_model.update(update_items_params(alias="TODO set version or random string"))
+        response = self.dynamodb_client.transact_write_items(TransactItems=[{"Update": update_current_model}])
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             raise ModelStoreError(f"Could not delete model '{name}' ({response})")
+
+        return current_model
 
     def get_model(self, name: str) -> Model:
         """
