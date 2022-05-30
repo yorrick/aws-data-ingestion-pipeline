@@ -19,7 +19,6 @@ from dataclasses import dataclass
 @dataclass
 class Model:
     """Class for keeping track of an item in inventory."""
-    # TODO remove this
     name: str
     version: str
     s3_events_location: str
@@ -124,8 +123,7 @@ class TelemetryModelS3ModelStore(ModelStore):
             Model(
                 json_schema=self._load_object_content(s3_object),
                 s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY),
-                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+                version=s3_object["Metadata"].get(self.VERSION_KEY)
             )
             for s3_object in s3_objects
         ]
@@ -147,7 +145,7 @@ class TelemetryModelS3ModelStore(ModelStore):
             Metadata={
                 self.METADATA_KEY: model.s3_events_location,
                 self.VERSION_KEY: model.version,
-                self.ALIAS_KEY: model.alias
+                self.ALIAS_KEY: "current"
             }
         )
 
@@ -218,7 +216,6 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             "Item": to_dynamodb_dict({
                 "event_name": model.name,
                 "version": model.version,
-                "name": model.name,
                 "json_schema": model.json_schema,
                 # version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
                 "alias": "current",
