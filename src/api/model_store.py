@@ -71,6 +71,7 @@ class ModelStore:
 class TelemetryModelS3ModelStore(ModelStore):
     METADATA_KEY = "s3_events_location"
     VERSION_KEY = "version"
+    ALIAS_KEY = "alias"
 
     def __init__(self, location):
         url = urlparse(location)
