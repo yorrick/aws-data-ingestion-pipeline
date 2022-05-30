@@ -1,5 +1,5 @@
 resource "aws_dynamodb_table" "model" {
-  name           = "model_version"
+  name           = "${terraform.workspace}-model_version"
   billing_mode   = "PAY_PER_REQUEST"
 
   hash_key       = "event_name"

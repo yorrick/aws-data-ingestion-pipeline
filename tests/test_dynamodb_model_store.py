@@ -8,8 +8,8 @@ from moto import mock_dynamodb
 
 from api.model_store import ModelNotFoundError, ModelStoreError, expression_attribute_names, \
     expression_attribute_values, update_expression, to_dynamodb_dict, TelemetryModelDynamoDBModelStore, to_data_dict, \
-    update_items_params
-
+    update_items_params, Model
+from api.models import TelemetryModel, serialize_store_model
 
 TABLE_NAME = "model_version"
 REGION = "us-east-1"
@@ -98,6 +98,31 @@ def test_dynamodb_utils():
           "#version_alias = :version_alias, #json_schema = :json_schema"
 
 
+def test_save_model(current_ping_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
+
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        id: int
+        name: str
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
+    store.save_model(Model(
+        name="ping",
+        json_schema=serialize_store_model(Ping),
+        s3_events_location="some-path",
+        version="some-version"
+    ))
+    m = store.get_model("ping")
+    assert m.name == "ping"
+    assert m.s3_events_location == "some-path"
+    assert m.version == "some-version"
+
+
+# TODO test pagination
+
+
 def test_get_current_version(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
     client = boto3.client("dynamodb", config=Config(region_name=REGION))
     assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
@@ -107,9 +132,9 @@ def test_get_current_version(previous_animal_version, previous_ping_version, cur
 
     store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
 
-    ping_model, _ = store.get_model("ping")
-    assert ping_model["title"] == "ping"
-    assert ping_model["required"] == []
+    m = store.get_model("ping")
+    assert m.name == "ping"
+    assert m.json_schema["required"] == []
 
     with pytest.raises(ModelNotFoundError):
         store.get_model("animal")

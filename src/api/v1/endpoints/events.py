@@ -68,7 +68,7 @@ async def post_events(body=Body(...), response: Response = Response()):
         events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
 
     with xray_subsegment("event_push_to_kinesis"):
-        models_versions = {event_name: s3_path.strip("/").split("/")[-1] for event_name, (_, s3_path) in models.items()}
+        models_versions = {event_name: version for event_name, (_, version) in models.items()}
         events_saved, failures = send_events_to_kinesis(events, models_versions)
 
     if failures > 0:
@@ -166,8 +166,8 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
     return {
-        m["properties"]["event_name"]["default"]: (deserialize_store_model(m), s3_path)
-        for m, s3_path in store.get_models_cached()
+        m.name: (deserialize_store_model(m.json_schema), m.version)
+        for m in store.get_models_cached()
     }
 
 

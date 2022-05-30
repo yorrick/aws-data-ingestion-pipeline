@@ -1,20 +1,29 @@
 import json
 
-from boto3.dynamodb.conditions import Attr
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from api.models import serialize_store_model, TelemetryModel
+from api.models import serialize_store_model, TelemetryModel, TIMESTAMP_FORMAT
 from typing import Dict, List, Tuple, Union
 from urllib.parse import urlparse
 import boto3
+from datetime import datetime
 import os
+from dataclasses import dataclass
 
 
 # TODO
 #  - create a dataclass for models, so return types of store methods can be that dataclass instead of tuples
-#  - create a new "get_models_cached" method on model store that can be used by event endpoint
-#  - get_models non cached method will need to scan the whole table (cannot use GSI because we need consistent reads) but maybe we can just return the model names
+
+
+@dataclass
+class Model:
+    """Class for keeping track of an item in inventory."""
+    name: str
+    version: str
+    s3_events_location: str
+    json_schema: Dict
+    # version_creation_timestamp: datetime
 
 
 class ModelNotFoundError(Exception):
@@ -23,6 +32,14 @@ class ModelNotFoundError(Exception):
 
     def __str__(self):
         return repr(self.model_name)
+
+
+class ConcurrentUpdateError(Exception):
+    def __init__(self, item):
+        self.item = item
+
+    def __str__(self):
+        return repr(self.item)
 
 
 class ModelStoreError(Exception):
@@ -34,24 +51,25 @@ class ModelStoreError(Exception):
 
 
 class ModelStore:
-    def save_model(self, model: TelemetryModel, s3_path: str) -> None:
+    def save_model(self, model: Model) -> None:
         raise NotImplementedError()
 
-    def delete_model(self, name: str) -> Tuple[Dict, str]:
+    def delete_model(self, name: str) -> Model:
         raise NotImplementedError()
 
-    def get_model(self, name: str) -> Tuple[Dict, str]:
+    def get_model(self, name: str) -> Model:
         raise NotImplementedError()
 
-    def get_models(self) -> List[Tuple[Dict, str]]:
+    def get_models(self) -> List[Model]:
         raise NotImplementedError()
 
-    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+    def get_models_cached(self) -> List[Model]:
         raise NotImplementedError()
 
 
 class TelemetryModelS3ModelStore(ModelStore):
     METADATA_KEY = "s3_events_location"
+    VERSION_KEY = "version"
 
     def __init__(self, location):
         url = urlparse(location)
@@ -60,34 +78,40 @@ class TelemetryModelS3ModelStore(ModelStore):
         self.client = boto3.client("s3")
         # self.get_models()
 
-    def delete_model(self, name: str) -> Tuple[Dict, str]:
+    def delete_model(self, name: str) -> Model:
         try:
             path = f"{self.prefix}{name}.json"
             s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
-            model = self._load_object_content(s3_object)
             self.client.delete_object(Bucket=self.bucket, Key=path)
-            return model, s3_object["Metadata"].get(self.METADATA_KEY)
+            return Model(
+                json_schema=self._load_object_content(s3_object),
+                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
+                version=s3_object["Metadata"].get(self.VERSION_KEY),
+                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+            )
         except ClientError as e:
             if e.response['Error']['Code'] == 'NoSuchKey':
                 raise ModelNotFoundError(name)
             else:
                 raise e
 
-    # def _get_metadata(self, key: str) -> str:
-    #     return self.client.head_object(Bucket=self.bucket, Key=key)
-
-    def get_model(self, name: str) -> Tuple[Dict, str]:
+    def get_model(self, name: str) -> Model:
         try:
             path = f"{self.prefix}{name}.json"
             s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
-            return self._load_object_content(s3_object), s3_object["Metadata"].get(self.METADATA_KEY)
+            return Model(
+                json_schema=self._load_object_content(s3_object),
+                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
+                version=s3_object["Metadata"].get(self.VERSION_KEY),
+                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+            )
         except ClientError as e:
             if e.response['Error']['Code'] == 'NoSuchKey':
                 raise ModelNotFoundError(name)
             else:
                 raise e
 
-    def get_models(self) -> List[Tuple[Dict, str]]:
+    def get_models(self) -> List[Model]:
         objects = self.client.list_objects(
             Bucket=self.bucket, Prefix=self.prefix, Delimiter="/"
         ).get("Contents", [])
@@ -95,25 +119,34 @@ class TelemetryModelS3ModelStore(ModelStore):
         s3_objects = (self.client.get_object(Bucket=self.bucket, Key=obj["Key"]) for obj in objects)
 
         return [
-            (self._load_object_content(s3_object), s3_object["Metadata"].get(self.METADATA_KEY))
+            Model(
+                json_schema=self._load_object_content(s3_object),
+                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
+                version=s3_object["Metadata"].get(self.VERSION_KEY),
+                alias=s3_object["Metadata"].get(self.ALIAS_KEY)
+            )
             for s3_object in s3_objects
         ]
 
-    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+    def get_models_cached(self) -> List[Model]:
         return self.get_models()
 
     @staticmethod
     def _load_object_content(s3_object):
         return json.loads(s3_object["Body"].read().decode("utf-8"))
 
-    def save_model(self, model: TelemetryModel, s3_path: str):
+    def save_model(self, model: Model):
         schema = serialize_store_model(model)
         body = json.dumps(schema, indent=4).encode("utf-8")
         self.client.put_object(
             Body=body,
             Bucket=self.bucket,
             Key=f"{self.prefix}{model.__name__}.json",
-            Metadata={self.METADATA_KEY: s3_path}
+            Metadata={
+                self.METADATA_KEY: model.s3_events_location,
+                self.VERSION_KEY: model.version,
+                self.ALIAS_KEY: model.alias
+            }
         )
 
 
@@ -121,24 +154,24 @@ class InMemoryModelStore(ModelStore):
     def __init__(self):
         self.models = {}
 
-    def get_model(self, name: str) -> Tuple[Dict, str]:
+    def get_model(self, name: str) -> Model:
         if name not in self.models:
             raise ModelNotFoundError(name)
         return self.models[name]
 
-    def delete_model(self, name: str) -> Tuple[Dict, str]:
+    def delete_model(self, name: str) -> Model:
         if name not in self.models:
             raise ModelNotFoundError(name)
         return self.models.pop(name)
 
-    def get_models(self) -> List[Tuple[Dict, str]]:
+    def get_models(self) -> List[Model]:
         return self.models.values()
 
-    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+    def get_models_cached(self) -> List[Model]:
         return self.get_models()
 
-    def save_model(self, model: TelemetryModel, s3_path: str):
-        self.models[model.__name__] = (serialize_store_model(model), s3_path)
+    def save_model(self, model: Model):
+        self.models[model.name] = model
 
 
 class TelemetryModelDynamoDBModelStore(ModelStore):
@@ -150,16 +183,67 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         self.dax_client = boto3.client("dynamodb", config=config)
         self.page_size = page_size
 
-    def save_model(self, model: TelemetryModel, s3_path: str) -> None:
+    def save_model(self, model: Model) -> None:
         # TODO open a transaction, create a new item with current alias, then update previous item with current alias
-        # Use transactgetitems to fetch item with current alias
         # then transactwriteitem for update and create, with optimistic locking
+
+        # schema = serialize_store_model(model)
+        # event_name = schema["properties"]["event_name"]["default"]
+
+        try:
+            # Cannot use transact get item because we need to know event_name AND version for that
+            # (we do not know the version)
+            current_model = self.get_model(model.name)
+        except ModelNotFoundError:
+            current_model = None
+
+        attributes = {
+            "name": model.name,
+            "json_schema": model.json_schema,
+            # "version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
+            "alias": "current",
+            "version": model.version,
+            "s3_events_location": model.s3_events_location
+        }
+
+        if current_model is not None:
+            # remove current alias from old model
+            try:
+                response = self.dynamodb_client.update_item(
+                    Key=to_dynamodb_dict({
+                        "event_name": model.name,
+                        "version": current_model.version
+                    })["M"],
+                    TableName=self.table_name,
+                    ReturnValues="ALL_NEW",
+                    # ConditionExpression="alias = :alias",
+                    **update_items_params({
+                        "alias": "TODO set version or random string",
+                    })
+                )
+            except ClientError as e:
+                raise ModelStoreError(f"Could not update older model '{model.name}' ({e})")
+
+            if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+                raise ModelStoreError(f"Could not update older model '{model.name}' ({response})")
+
+        response = self.dynamodb_client.update_item(
+            Key=to_dynamodb_dict({
+                "event_name": model.name,
+                "version": model.version
+            })["M"],
+            TableName=self.table_name,
+            ReturnValues="ALL_NEW",
+            **update_items_params(attributes)
+        )
+
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
+
+    def delete_model(self, name: str) -> Model:
         raise NotImplementedError()
 
-    def delete_model(self, name: str) -> Tuple[Dict, str]:
-        raise NotImplementedError()
-
-    def get_model(self, name: str) -> Tuple[Dict, str]:
+    def get_model(self, name: str) -> Model:
         """
         Return the current version for the given model.
         Does not use GSI but instead queries the table directly, to be able to use consistent read
@@ -168,10 +252,10 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         """
         response = self.dynamodb_client.query(
             TableName=self.table_name,
-            ExpressionAttributeValues={
-                ':event_name': {'S': name},
-                ':alias': {'S': 'current'}
-            },
+            ExpressionAttributeValues=to_dynamodb_dict({
+                ':event_name': name,
+                ':alias': 'current'
+            })["M"],
             KeyConditionExpression='event_name = :event_name',
             # please note that filter expressions are executed after scan, so all data
             # for partition key "name" is still scanned
@@ -183,18 +267,21 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
 
         if len(response["Items"]) == 1:
             item = to_data_dict(response["Items"][0])
-            return item["json_schema"], item["s3_events_location"]
+            return Model(
+                name=name,
+                version=item["version"],
+                json_schema=item["json_schema"],
+                s3_events_location=item["s3_events_location"]
+            )
         elif len(response["Items"]) == 0:
             raise ModelNotFoundError(name)
         else:
             raise ModelStoreError(f"Found more than one current version for event_name {name}")
 
-    def get_models(self) -> List[Tuple[Dict, str]]:
+    def get_models(self) -> List[Model]:
         scan_parameters = {
             "TableName": self.table_name,
-            "ExpressionAttributeValues": {
-                ':alias': {'S': 'current'}
-            },
+            "ExpressionAttributeValues": to_dynamodb_dict({':alias': 'current'})["M"],
             "Limit":  self.page_size,
             # please note that filter expressions are executed after scan, so all data
             # for partition key "name" is still scanned
@@ -217,11 +304,11 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             key=lambda t: t[0]["title"]
         )
 
-    def get_models_cached(self) -> List[Tuple[Dict, str]]:
+    def get_models_cached(self) -> List[Model]:
         query_parameters = {
             "TableName": self.table_name,
             "IndexName": "model_current_versions",
-            "ExpressionAttributeValues": {':alias': {'S': 'current'}},
+            "ExpressionAttributeValues": to_dynamodb_dict({':alias': 'current'})["M"],
             "KeyConditionExpression": 'alias = :alias',
             "Limit": self.page_size,
             # Consistent reads are not supported on GSIs, and it's ok since we don't mind getting a stale version for event
