@@ -175,7 +175,7 @@ class InMemoryModelStore(ModelStore):
 
 
 class TelemetryModelDynamoDBModelStore(ModelStore):
-    def __init__(self, table_name: str, region: str, page_size: int =100):
+    def __init__(self, table_name: str, region: str, page_size: int = 100):
         self.table_name = table_name
         config = Config(region_name=region, retries={"max_attempts": 20, "mode": "standard"})
         self.dynamodb_client = boto3.client("dynamodb", config=config)
@@ -187,24 +187,12 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         # TODO open a transaction, create a new item with current alias, then update previous item with current alias
         # then transactwriteitem for update and create, with optimistic locking
 
-        # schema = serialize_store_model(model)
-        # event_name = schema["properties"]["event_name"]["default"]
-
         try:
             # Cannot use transact get item because we need to know event_name AND version for that
             # (we do not know the version)
             current_model = self.get_model(model.name)
         except ModelNotFoundError:
             current_model = None
-
-        attributes = {
-            "name": model.name,
-            "json_schema": model.json_schema,
-            # "version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
-            "alias": "current",
-            "version": model.version,
-            "s3_events_location": model.s3_events_location
-        }
 
         if current_model is not None:
             # remove current alias from old model
@@ -234,7 +222,14 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             })["M"],
             TableName=self.table_name,
             ReturnValues="ALL_NEW",
-            **update_items_params(attributes)
+            **update_items_params({
+                "name": model.name,
+                "json_schema": model.json_schema,
+                # "version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
+                "alias": "current",
+                "version": model.version,
+                "s3_events_location": model.s3_events_location
+            })
         )
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
