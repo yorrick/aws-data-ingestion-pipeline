@@ -194,7 +194,7 @@ def save_to_dynamodb(client, event_name, event_version, model):
         })["M"],
         TableName=TABLE_NAME,
         ReturnValues="ALL_NEW",
-        **update_items_params(model)
+        **update_items_params(**model)
     )["ResponseMetadata"]["HTTPStatusCode"]
 
 

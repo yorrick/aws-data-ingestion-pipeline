@@ -204,10 +204,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                     })["M"],
                     TableName=self.table_name,
                     ReturnValues="ALL_NEW",
-                    # ConditionExpression="alias = :alias",
-                    **update_items_params({
-                        "alias": "TODO set version or random string",
-                    })
+                    **update_items_params(alias="TODO set version or random string")
                 )
             except ClientError as e:
                 raise ModelStoreError(f"Could not update older model '{model.name}' ({e})")
@@ -222,14 +219,14 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             })["M"],
             TableName=self.table_name,
             ReturnValues="ALL_NEW",
-            **update_items_params({
-                "name": model.name,
-                "json_schema": model.json_schema,
-                # "version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
-                "alias": "current",
-                "version": model.version,
-                "s3_events_location": model.s3_events_location
-            })
+            **update_items_params(
+                name=model.name,
+                json_schema=model.json_schema,
+                # version_creation_timestamp=datetime.utcnow().strftime(TIMESTAMP_FORMAT),
+                alias="current",
+                version=model.version,
+                s3_events_location=model.s3_events_location
+            )
         )
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
@@ -371,7 +368,7 @@ def update_expression(item_attributes) -> str:
     return f"SET {', '.join(parts)}"
 
 
-def update_items_params(attributes):
+def update_items_params(**attributes):
     return {
         "ExpressionAttributeNames": expression_attribute_names(attributes),
         "ExpressionAttributeValues": expression_attribute_values(attributes),
