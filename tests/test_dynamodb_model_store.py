@@ -98,7 +98,29 @@ def test_dynamodb_utils():
           "#version_alias = :version_alias, #json_schema = :json_schema"
 
 
-def test_save_model(current_ping_version):
+def test_create_model(current_ping_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        id: int
+        name: str
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION)
+    store.save_model(Model(
+        name="ping",
+        json_schema=serialize_store_model(Ping),
+        s3_events_location="some-path",
+        version="some-version-vvvv"
+    ))
+
+    m = store.get_model("ping")
+    assert m.name == "ping"
+    assert m.s3_events_location == "some-path"
+    assert m.version == "some-version-vvvv"
+
+
+def test_update_model(current_ping_version):
     client = boto3.client("dynamodb", config=Config(region_name=REGION))
     assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
 
@@ -112,12 +134,13 @@ def test_save_model(current_ping_version):
         name="ping",
         json_schema=serialize_store_model(Ping),
         s3_events_location="some-path",
-        version="some-version"
+        version="some-version-vvvv"
     ))
+
     m = store.get_model("ping")
     assert m.name == "ping"
     assert m.s3_events_location == "some-path"
-    assert m.version == "some-version"
+    assert m.version == "some-version-vvvv"
 
 
 # TODO test pagination

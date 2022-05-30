@@ -19,6 +19,7 @@ from dataclasses import dataclass
 @dataclass
 class Model:
     """Class for keeping track of an item in inventory."""
+    # TODO remove this
     name: str
     version: str
     s3_events_location: str
@@ -184,9 +185,11 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         self.page_size = page_size
 
     def save_model(self, model: Model) -> None:
-        # TODO open a transaction, create a new item with current alias, then update previous item with current alias
-        # then transactwriteitem for update and create, with optimistic locking
-
+        """
+        Optimistic locking could be used here if we do make a lot of updates
+        :param model:
+        :return:
+        """
         try:
             # Cannot use transact get item because we need to know event_name AND version for that
             # (we do not know the version)
@@ -196,44 +199,44 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
 
         if current_model is not None:
             # remove current alias from old model
-            try:
-                response = self.dynamodb_client.update_item(
-                    Key=to_dynamodb_dict({
-                        "event_name": model.name,
-                        "version": current_model.version
-                    })["M"],
-                    TableName=self.table_name,
-                    ReturnValues="ALL_NEW",
-                    **update_items_params(alias="TODO set version or random string")
-                )
-            except ClientError as e:
-                raise ModelStoreError(f"Could not update older model '{model.name}' ({e})")
+            update_current_model = {
+                "TableName": self.table_name,
+                "Key": to_dynamodb_dict({
+                    "event_name": model.name,
+                    "version": current_model.version
+                })["M"],
+                "ReturnValuesOnConditionCheckFailure": "ALL"
+            }
+            update_current_model.update(update_items_params(alias="TODO set version or random string"))
+            transact_items = [{"Update": update_current_model}]
+        else:
+            transact_items = []
 
-            if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                raise ModelStoreError(f"Could not update older model '{model.name}' ({response})")
-
-        response = self.dynamodb_client.update_item(
-            Key=to_dynamodb_dict({
+        create_new_version = {
+            "TableName": self.table_name,
+            "Item": to_dynamodb_dict({
                 "event_name": model.name,
-                "version": model.version
+                "version": model.version,
+                "name": model.name,
+                "json_schema": model.json_schema,
+                # version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
+                "alias": "current",
+                "version": model.version,
+                "s3_events_location": model.s3_events_location
             })["M"],
-            TableName=self.table_name,
-            ReturnValues="ALL_NEW",
-            **update_items_params(
-                name=model.name,
-                json_schema=model.json_schema,
-                # version_creation_timestamp=datetime.utcnow().strftime(TIMESTAMP_FORMAT),
-                alias="current",
-                version=model.version,
-                s3_events_location=model.s3_events_location
-            )
-        )
+        }
+        transact_items.append({"Put": create_new_version})
+        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
 
     def delete_model(self, name: str) -> Model:
-        raise NotImplementedError()
+        transact_items.append({"Put": create_new_version})
+        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
+
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ModelStoreError(f"Could not delete model '{name}' ({response})")
 
     def get_model(self, name: str) -> Model:
         """
