@@ -69,6 +69,7 @@ async def post_events(body=Body(...), response: Response = Response()):
 
     with xray_subsegment("event_push_to_kinesis"):
         models_versions = {event_name: version for event_name, (_, version) in models.items()}
+        logger.debug("models_versions: %s", models_versions)
         events_saved, failures = send_events_to_kinesis(events, models_versions)
 
     if failures > 0:
@@ -171,7 +172,7 @@ def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
             for m in store.get_models_cached()
         }
     except Exception as e:
-        print(e)
+        logger.exception(e)
         raise e
 
 
