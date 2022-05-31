@@ -27,6 +27,11 @@ resource "aws_iam_role_policy_attachment" "kinesis_telemetry_lambda" {
   role       = aws_iam_role.telemetry_lambda.name
 }
 
+resource "aws_iam_role_policy_attachment" "dynamodb_telemetry_lambda" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess"
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
 resource "aws_iam_role_policy_attachment" "xray_telemetry_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
   role       = aws_iam_role.telemetry_lambda.name
