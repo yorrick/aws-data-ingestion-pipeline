@@ -11,7 +11,6 @@ import logging
 from dataclasses import dataclass
 from api.models import TelemetryModel, deserialize_store_model
 
-
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 logger = logging.getLogger("model_store")
 
@@ -23,7 +22,6 @@ class Model:
     version: str
     s3_events_location: str
     json_schema: Dict
-    # version_creation_timestamp: datetime
 
     @property
     def pydantic_model(self) -> Type[TelemetryModel]:
@@ -207,25 +205,9 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         transact_items = []
 
         if current_model is not None:
-            if not current_model.version == model.version:
-                logger.info("A model named '%s' exist, creating a new version '%s'", model.name, model.version)
-                # remove current alias from old model
-                update_current_model = {
-                    "TableName": self.table_name,
-                    "Key": to_dynamodb_dict({
-                        "event_name": model.name,
-                        "version": current_model.version
-                    })["M"],
-                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
-                }
-                update_current_model.update(update_items_params(alias=current_model.version))
-                transact_items.append({"Update": update_current_model})
-
-                transact_items.append(self._create_new_version(model))
-            else:
+            if current_model.version == model.version:
                 logger.info("A model named '%s' exist, with same version '%s', updating in place", model.name,
                             model.version)
-                # in place update
                 update_current_model = {
                     "TableName": self.table_name,
                     "Key": to_dynamodb_dict({
@@ -239,9 +221,25 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                     "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
                 }
                 transact_items.append({"Update": update_current_model})
+            else:
+                logger.info("A different version of model '%s' exist, creating a new version '%s'", model.name,
+                            model.version)
+                # remove current alias from old model
+                update_current_model = {
+                    "TableName": self.table_name,
+                    "Key": to_dynamodb_dict({
+                        "event_name": model.name,
+                        "version": current_model.version
+                    })["M"],
+                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+                }
+                update_current_model.update(update_items_params(alias=current_model.version))
+                transact_items.append({"Update": update_current_model})
+
+                transact_items.append(self._create_new_version(model))
 
         else:
-            logger.info("Creating new model with name '%s'", model.name)
+            logger.info("Creating new model with name '%s' and version %s", model.name, model.version)
             transact_items.append(self._create_new_version(model))
 
         response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
