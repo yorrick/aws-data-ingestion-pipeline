@@ -3,15 +3,13 @@ import json
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from typing import Dict, List, Union
+from typing import Dict, List, Union, Type
 from urllib.parse import urlparse
 import boto3
 import os
 from dataclasses import dataclass
+from api.models import TelemetryModel, deserialize_store_model
 
-
-# TODO
-#  - create a dataclass for models, so return types of store methods can be that dataclass instead of tuples
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
@@ -24,6 +22,10 @@ class Model:
     s3_events_location: str
     json_schema: Dict
     # version_creation_timestamp: datetime
+
+    @property
+    def pydantic_model(self) -> Type[TelemetryModel]:
+        return deserialize_store_model(self.json_schema)
 
 
 class ModelNotFoundError(Exception):
@@ -242,7 +244,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                 "event_name": name,
                 "version": current_model.version
             })["M"],
-            "ReturnValuesOnConditionCheckFailure": "ALL"
+            "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
         }
 
         update_current_model.update(update_items_params(alias="TODO set version or random string"))

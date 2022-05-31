@@ -40,7 +40,7 @@ output "firehose_output_path" {
 }
 
 output "model_store_location" {
-  value = aws_dynamodb_table.model.name
+  value = "s3://${aws_s3_bucket.telemetry.bucket}/models/"
 }
 
 output "api_stage_name" {
