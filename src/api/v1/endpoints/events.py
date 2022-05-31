@@ -165,10 +165,14 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
-    return {
-        m.name: (deserialize_store_model(m.json_schema), m.version)
-        for m in store.get_models_cached()
-    }
+    try:
+        return {
+            m.name: (deserialize_store_model(m.json_schema), m.version)
+            for m in store.get_models_cached()
+        }
+    except Exception as e:
+        print(e)
+        raise e
 
 
 def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:

@@ -27,6 +27,7 @@ def test_no_model_registered(mocker):
     store = InMemoryModelStore()
     mocker.patch("api.v1.endpoints.events.store", store)
     mocker.patch.object(store, "get_models", return_value=[])
+    mocker.patch.object(store, "get_models_cached", return_value=[])
     patch_kinesis(mocker)
     mocker.patch.object(
         kinesis_client, "put_records", return_value={"FailedPutCount": 0}
@@ -34,7 +35,8 @@ def test_no_model_registered(mocker):
     assert (
         client.post("/v1/events", json={"value": ["simple string"]}).status_code == 422
     )
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     kinesis_client.put_records.assert_not_called()
 
 
@@ -72,7 +74,8 @@ def test_firehose_put_fails_service_unavailable(mocker):
     assert response.status_code == 429
     assert response.json() == {"events_saved": 0, "failures": 1}
 
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     store.save_model.assert_called_once()
 
 

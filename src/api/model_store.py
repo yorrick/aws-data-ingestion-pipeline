@@ -3,17 +3,17 @@ import json
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from api.models import serialize_store_model, TelemetryModel, TIMESTAMP_FORMAT
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Union
 from urllib.parse import urlparse
 import boto3
-from datetime import datetime
 import os
 from dataclasses import dataclass
 
 
 # TODO
 #  - create a dataclass for models, so return types of store methods can be that dataclass instead of tuples
+
+REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
 
 @dataclass
@@ -172,7 +172,7 @@ class InMemoryModelStore(ModelStore):
         return self.models.values()
 
     def get_models_cached(self) -> List[Model]:
-        return self.get_models()
+        return self.models.values()
 
     def save_model(self, model: Model):
         self.models[model.name] = model
@@ -301,18 +301,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             "ConsistentRead": True
         }
 
-        response = self.dynamodb_client.scan(**scan_parameters)
-        items = response["Items"]
-
-        while "LastEvaluatedKey" in response:
-            response = self.dax_client.query(ExclusiveStartKey=response["LastEvaluatedKey"], **scan_parameters)
-            items.extend(response["Items"])
-
-        items = (to_data_dict(item) for item in items)
-        return sorted(
-            [(item["json_schema"], item["s3_events_location"]) for item in items],
-            key=lambda t: t[0]["title"]
-        )
+        return self._get_items(self.dynamodb_client.scan, scan_parameters)
 
     def get_models_cached(self) -> List[Model]:
         query_parameters = {
@@ -326,18 +315,25 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             "ConsistentRead": False
         }
 
-        response = self.dax_client.query(**query_parameters)
+        return self._get_items(self.dax_client.query, query_parameters)
+
+    @staticmethod
+    def _get_items(query_fn, params):
+        response = query_fn(**params)
         items = response["Items"]
 
         while "LastEvaluatedKey" in response:
-            response = self.dax_client.query(ExclusiveStartKey=response["LastEvaluatedKey"], **query_parameters)
+            response = query_fn(ExclusiveStartKey=response["LastEvaluatedKey"], **params)
             items.extend(response["Items"])
 
         items = (to_data_dict(item) for item in items)
-        return sorted(
-            [(item["json_schema"], item["s3_events_location"]) for item in items],
-            key=lambda t: t[0]["title"]
-        )
+
+        return sorted((Model(
+            name=item["event_name"],
+            json_schema=item["json_schema"],
+            s3_events_location=item["s3_events_location"],
+            version=item["version"]
+        ) for item in items), key=lambda m: m.name)
 
 
 def to_dynamodb_dict(value: Union[str, int, dict, list, bool]) -> dict:
@@ -397,8 +393,10 @@ def update_items_params(**attributes):
 def build_model_store(location):
     if location is None:
         return InMemoryModelStore()
-    else:
+    elif location.startswith("s3://"):
         return TelemetryModelS3ModelStore(location)
+    else:
+        return TelemetryModelDynamoDBModelStore(location, region=REGION)
 
 
 MODEL_STORE_LOCATION = os.environ.get("MODEL_STORE_LOCATION")

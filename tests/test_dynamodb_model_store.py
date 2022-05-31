@@ -198,9 +198,9 @@ def test_get_current_versions(previous_animal_version, previous_ping_version, cu
 
     models = store.get_models()
     assert len(models) == 2
-    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
+    assert sorted([v.json_schema["title"] for v in models]) == ["person", "ping"]
     ping_model = models[1]
-    assert ping_model[0]["required"] == []
+    assert ping_model.json_schema["required"] == []
 
 
 def test_get_current_versions_cached(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
@@ -214,9 +214,9 @@ def test_get_current_versions_cached(previous_animal_version, previous_ping_vers
 
     models = store.get_models_cached()
     assert len(models) == 2
-    assert sorted([v[0]["title"] for v in models]) == ["person", "ping"]
+    assert sorted([m.json_schema["title"] for m in models]) == ["person", "ping"]
     ping_model = models[1]
-    assert ping_model[0]["required"] == []
+    assert ping_model.json_schema["required"] == []
 
 
 def test_get_current_versions_no_models(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
