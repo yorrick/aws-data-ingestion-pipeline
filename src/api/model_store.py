@@ -317,7 +317,13 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             raise ModelStoreError(f"Found more than one current version for event_name {name}")
 
     def get_models(self) -> List[Model]:
-        scan_parameters = {
+        return self._get_items(self.dynamodb_client, consistent_read=True)
+
+    def get_models_cached(self) -> List[Model]:
+        return self._get_items(self.dax_client, consistent_read=False)
+
+    def _get_items(self, client, consistent_read):
+        params = {
             "TableName": self.table_name,
             "ExpressionAttributeValues": to_dynamodb_dict({':alias': 'current'})["M"],
             "Limit":  self.page_size,
@@ -326,32 +332,14 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             # A FilterExpression is applied after the items have already been read;
             # the process of filtering does not consume any additional read capacity units.
             "FilterExpression": "alias = :alias",
-            "ConsistentRead": True
+            "ConsistentRead": consistent_read
         }
 
-        return self._get_items(self.dynamodb_client.scan, scan_parameters)
-
-    def get_models_cached(self) -> List[Model]:
-        query_parameters = {
-            "TableName": self.table_name,
-            "IndexName": "model_current_versions",
-            "ExpressionAttributeValues": to_dynamodb_dict({':alias': 'current'})["M"],
-            "KeyConditionExpression": 'alias = :alias',
-            "Limit": self.page_size,
-            # Consistent reads are not supported on GSIs, and it's ok since we don't mind getting a stale version for event
-            # endpoint (DAX TTL will be the main reason why we get stale data anyway)
-            "ConsistentRead": False
-        }
-
-        return self._get_items(self.dax_client.query, query_parameters)
-
-    @staticmethod
-    def _get_items(query_fn, params):
-        response = query_fn(**params)
+        response = client.scan(**params)
         items = response["Items"]
 
         while "LastEvaluatedKey" in response:
-            response = query_fn(ExclusiveStartKey=response["LastEvaluatedKey"], **params)
+            response = client.scan(ExclusiveStartKey=response["LastEvaluatedKey"], **params)
             items.extend(response["Items"])
 
         items = (to_data_dict(item) for item in items)

@@ -15,19 +15,6 @@ resource "aws_dynamodb_table" "model" {
     type = "S"
   }
 
-  attribute {
-    name = "alias"
-    type = "S"
-  }
-
-  global_secondary_index {
-    name               = "model_current_versions"
-    # alias = current for current version, and alias = version for other versions, so that data is not too skewed
-    hash_key           = "alias"
-    range_key          = "event_name"
-    projection_type    = "ALL"
-  }
-
   tags = {
     tf_workspace = terraform.workspace
   }
