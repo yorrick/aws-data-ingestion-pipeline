@@ -83,7 +83,6 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
     events = []
 
     try:
-        logger.warning("Events should be a list: '%s'", body)
         if not isinstance(body, list):
             logger.warning("Events should be a list: '%s'", body)
             raise HTTPException(
@@ -93,7 +92,6 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
         for event in body:
             event_name = event.get("event_name")
-            logger.warning("event_name is mandatory: '%s'", body)
             if event_name is None:
                 logger.warning("event_name is mandatory: '%s'", body)
                 raise HTTPException(
