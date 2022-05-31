@@ -7,11 +7,13 @@ from typing import Dict, List, Union, Type
 from urllib.parse import urlparse
 import boto3
 import os
+import logging
 from dataclasses import dataclass
 from api.models import TelemetryModel, deserialize_store_model
 
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
+logger = logging.getLogger("model_store")
 
 
 @dataclass
@@ -202,21 +204,51 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         except ModelNotFoundError:
             current_model = None
 
-        if current_model is not None:
-            # remove current alias from old model
-            update_current_model = {
-                "TableName": self.table_name,
-                "Key": to_dynamodb_dict({
-                    "event_name": model.name,
-                    "version": current_model.version
-                })["M"],
-                "ReturnValuesOnConditionCheckFailure": "ALL"
-            }
-            update_current_model.update(update_items_params(alias="TODO set version or random string"))
-            transact_items = [{"Update": update_current_model}]
-        else:
-            transact_items = []
+        transact_items = []
 
+        if current_model is not None:
+            if not current_model.version == model.version:
+                logger.info("A model named '%s' exist, creating a new version '%s'", model.name, model.version)
+                # remove current alias from old model
+                update_current_model = {
+                    "TableName": self.table_name,
+                    "Key": to_dynamodb_dict({
+                        "event_name": model.name,
+                        "version": current_model.version
+                    })["M"],
+                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+                }
+                update_current_model.update(update_items_params(alias=current_model.version))
+                transact_items.append({"Update": update_current_model})
+
+                transact_items.append(self._create_new_version(model))
+            else:
+                logger.info("A model named '%s' exist, with same version '%s', updating in place", model.name,
+                            model.version)
+                # in place update
+                update_current_model = {
+                    "TableName": self.table_name,
+                    "Key": to_dynamodb_dict({
+                        "event_name": model.name,
+                        "version": current_model.version
+                    })["M"],
+                    **update_items_params(
+                        json_schema=model.json_schema,
+                        s3_events_location=model.s3_events_location
+                    ),
+                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+                }
+                transact_items.append({"Update": update_current_model})
+
+        else:
+            logger.info("Creating new model with name '%s'", model.name)
+            transact_items.append(self._create_new_version(model))
+
+        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
+
+    def _create_new_version(self, model):
         create_new_version = {
             "TableName": self.table_name,
             "Item": to_dynamodb_dict({
@@ -229,11 +261,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                 "s3_events_location": model.s3_events_location
             })["M"],
         }
-        transact_items.append({"Put": create_new_version})
-        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
-
-        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
+        return {"Put": create_new_version}
 
     def delete_model(self, name: str) -> Model:
         current_model = self.get_model(name)
@@ -247,7 +275,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
             "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
         }
 
-        update_current_model.update(update_items_params(alias="TODO set version or random string"))
+        update_current_model.update(update_items_params(alias=current_model.version))
         response = self.dynamodb_client.transact_write_items(TransactItems=[{"Update": update_current_model}])
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:

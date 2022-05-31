@@ -117,8 +117,7 @@ async def save_model(model: MetaModel):
         version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S.%f')}"
         s3_events_location = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/"
     else:
-        version = existing_model.version if existing_model.version is not None \
-            else existing_model.s3_events_location.strip("/").split("/")[-1]
+        version = existing_model.version
         s3_events_location = existing_model.s3_events_location
 
     try:
@@ -201,6 +200,7 @@ def verify_model_is_backward_compatible(new_pydantic_model: Type[TelemetryModel]
     if old_model is None:
         logger.debug('No model exist for %s yet', new_pydantic_model.__name__)
         return None
+
 
     diff = ModelDifference(old_model.pydantic_model, new_pydantic_model)
     logger.debug('Diff between models %s', diff)

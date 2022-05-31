@@ -163,8 +163,17 @@ def test_update_model(current_ping_version):
     assert m.s3_events_location == "some-path"
     assert m.version == "some-version-vvvv"
 
+    store.save_model(Model(
+        name="ping",
+        json_schema=serialize_store_model(Ping),
+        s3_events_location="some-path",
+        version="some-version-vvvv"
+    ))
 
-# TODO test pagination
+    m = store.get_model("ping")
+    assert m.name == "ping"
+    assert m.s3_events_location == "some-path"
+    assert m.version == "some-version-vvvv"
 
 
 def test_get_current_version(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
@@ -201,6 +210,19 @@ def test_get_current_versions(previous_animal_version, previous_ping_version, cu
     assert sorted([v.json_schema["title"] for v in models]) == ["person", "ping"]
     ping_model = models[1]
     assert ping_model.json_schema["required"] == []
+
+
+def test_get_current_versions_pagination(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
+    client = boto3.client("dynamodb", config=Config(region_name=REGION))
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_animal_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-13_15-09-40", previous_ping_version) == 200
+    assert save_to_dynamodb(client, "ping", "v2022-05-14_10-01-50", current_ping_version) == 200
+    assert save_to_dynamodb(client, "person", "v2022-05-14_10-01-50", current_person_version) == 200
+
+    store = TelemetryModelDynamoDBModelStore(TABLE_NAME, REGION, page_size=1)
+
+    models = store.get_models()
+    assert len(models) == 2
 
 
 def test_get_current_versions_cached(previous_animal_version, previous_ping_version, current_ping_version, current_person_version):
