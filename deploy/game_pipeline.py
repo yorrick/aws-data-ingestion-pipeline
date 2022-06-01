@@ -128,14 +128,14 @@ def migrate_models(s3_path, dynamodb_table_name):
     dynamo_store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
 
     for model in s3_store.get_models():
+        click.echo(f"Migrate model {model.name} from S3 to DynamoDB")
         dynamo_store.save_model(model)
 
 
 @tf.command()
 @click.argument('dynamodb-table-name')
 @click.argument('glue-database-name')
-@click.argument('model-name')
-def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name, model_name=None):
+def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     """
     ./deploy/game_pipeline.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
@@ -144,7 +144,7 @@ def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name, model_
     :return:
     """
     store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
-    models = store.get_models() if model_name is None else [store.get_model(model_name)]
+    models = store.get_models()
 
     for model in models:
         click.echo(f"Syncing {model.name} glue table")
