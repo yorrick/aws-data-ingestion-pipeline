@@ -111,6 +111,12 @@ def destroy(pipeline_name, pipeline_region):
 @click.argument('s3-path')
 @click.argument('dynamodb-table-name')
 def migrate_models(s3_path, dynamodb_table_name):
+    """
+    ./deploy/game_pipeline.py migrate-models s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION
+    :param s3_path:
+    :param dynamodb_table_name:
+    :return:
+    """
     click.echo(f"Test {s3_path} {dynamodb_table_name}")
 
     s3_store = TelemetryModelS3ModelStore(s3_path)
@@ -124,10 +130,17 @@ def migrate_models(s3_path, dynamodb_table_name):
 @click.argument('s3-path')
 @click.argument('glue-database-name')
 def sync_dynamodb_models_to_glue(s3_path, glue_database_name, model_name=None):
+    """
+    ./deploy/game_pipeline.py sync-dynamodb-models-to-glue s3://$BUCKET_NAME/models/ $GLUE_DATABASE_NAME
+    :param s3_path:
+    :param glue_database_name:
+    :param model_name:
+    :return:
+    """
     s3_store = TelemetryModelS3ModelStore(s3_path)
 
     models = s3_store.get_models() if model_name is None else [s3_store.get_model(model_name)]
-    
+
     for model in models:
         click.echo(f"Syncing {model.name} glue table")
         response = create_or_update_glue_table(
