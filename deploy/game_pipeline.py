@@ -7,7 +7,9 @@ import re
 from functools import partial
 from click import ClickException
 
+from api.glue import create_or_update_glue_table
 from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore
+from api.models import deserialize_store_model, serialize_api_model
 
 if __name__ == '__main__':
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -116,6 +118,28 @@ def migrate_models(s3_path, dynamodb_table_name):
 
     for model in s3_store.get_models():
         dynamo_store.save_model(model)
+
+
+@tf.command()
+@click.argument('s3-path')
+@click.argument('glue-database-name')
+def sync_dynamodb_models_to_glue(s3_path, glue_database_name, model_name=None):
+    s3_store = TelemetryModelS3ModelStore(s3_path)
+
+    models = s3_store.get_models() if model_name is None else [s3_store.get_model(model_name)]
+    
+    for model in models:
+        click.echo(f"Syncing {model.name} glue table")
+        response = create_or_update_glue_table(
+            glue_database_name,
+            model.name,
+            model.s3_events_location,
+            serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+        )
+
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
+
 
 
 if __name__ == '__main__':
