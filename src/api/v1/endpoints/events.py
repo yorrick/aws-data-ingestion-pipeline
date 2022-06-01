@@ -1,5 +1,4 @@
 import json
-import os
 from functools import partial
 from typing import List, Dict, Sequence, Tuple
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -23,7 +22,6 @@ from tenacity import (
     RetryError,
 )
 from copy import copy
-from cachetools import cached, TTLCache
 from api.v1.endpoints import xray_subsegment
 
 
@@ -162,7 +160,6 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
     return len(events) - len(failed_records), len(failed_records)
 
 
-@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
     try:
         return {

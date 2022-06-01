@@ -32,6 +32,7 @@ resource "aws_dax_cluster" "model_version" {
   }
   parameter_group_name = aws_dax_parameter_group.model_version.name
   subnet_group_name = aws_dax_subnet_group.model_version.name
+  security_group_ids = [aws_security_group.dax_sg.id]
 
   tags = {
     tf_workspace = terraform.workspace
@@ -48,11 +49,11 @@ resource "aws_dax_parameter_group" "model_version" {
 
   parameters {
     name  = "query-ttl-millis"
-    value = var.models_client_caching_ttl_in_seconds
+    value = var.models_client_caching_ttl_in_seconds * 1000
   }
   parameters {
     name  = "record-ttl-millis"
-    value = var.models_client_caching_ttl_in_seconds
+    value = var.models_client_caching_ttl_in_seconds * 1000
   }
 }
 

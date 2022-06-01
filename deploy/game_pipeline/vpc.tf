@@ -327,3 +327,27 @@ resource "aws_security_group" "lambda_sg" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_security_group" "dax_sg" {
+  name        = "${terraform.workspace}-dax_sg"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    # DAX port
+    from_port   = 8111
+    to_port     = 8111
+    protocol    = "TCP"
+    security_groups = [aws_security_group.lambda_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
