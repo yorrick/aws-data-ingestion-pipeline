@@ -5,8 +5,9 @@ import json
 import sys
 import re
 from functools import partial
-
 from click import ClickException
+
+from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore
 
 if __name__ == '__main__':
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -104,5 +105,20 @@ def destroy(pipeline_name, pipeline_region):
     subprocess_run(f'terraform workspace delete {pipeline_name}', env=no_workspace_env)
 
 
+@tf.command()
+@click.argument('s3-path')
+@click.argument('dynamodb-table-name')
+def migrate_models(s3_path, dynamodb_table_name):
+    click.echo(f"Test {s3_path} {dynamodb_table_name}")
+
+    s3_store = TelemetryModelS3ModelStore(s3_path)
+    dynamo_store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+
+    for model in s3_store.get_models():
+        dynamo_store.save_model(model)
+
+
 if __name__ == '__main__':
     tf()
+
+
