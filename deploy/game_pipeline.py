@@ -36,7 +36,8 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_p
 @click.option('--pipeline-region', default='us-east-1', help='Region where the Terraform states will be stored')
 @click.option('--exports-only', is_flag=True, help='Use this option to generate shell exports that you can source')
 @click.option('--var-file', help='Terraform var file', type=click.Path(exists=True))
-def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables={}):
+@click.option('--var', '-v', multiple=True)
+def apply(pipeline_name, pipeline_region, exports_only, var_file, var, env_variables={}):
     no_workspace_env = env_add(env_drop(os.environ, 'TF_WORKSPACE'), **env_variables)
     workspace_env = env_add(no_workspace_env, TF_WORKSPACE=pipeline_name)
     alias = current_account_alias()
@@ -87,8 +88,9 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
         subprocess_run(f'terraform workspace new {pipeline_name}', env=no_workspace_env)
 
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
+    var_option = " ".join(f"--var {v}" for v in var)
     subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} '
-                   f'-var pipeline_name={pipeline_name} {var_file_option}',
+                   f'-var pipeline_name={pipeline_name} {var_file_option} {var_option}',
                    env=workspace_env)
 
 

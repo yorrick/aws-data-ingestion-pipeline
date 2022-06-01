@@ -29,6 +29,10 @@ variable "log_level" {
   default = "WARNING"
 }
 
+variable "dynamodb_model_store" {
+  default = false
+}
+
 variable "models_client_caching_ttl_in_seconds" {
   default = 60
 }
