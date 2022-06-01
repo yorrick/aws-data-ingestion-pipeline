@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 import os
+
+import boto3
 import click
 import json
 import sys
 import re
 from functools import partial
+
+from botocore.config import Config
 from click import ClickException
 
 from api.glue import create_or_update_glue_table
-from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore
+from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore, to_dynamodb_dict, Model, \
+    to_data_dict
 from api.models import deserialize_store_model, serialize_api_model
 
 if __name__ == '__main__':
@@ -127,19 +132,19 @@ def migrate_models(s3_path, dynamodb_table_name):
 
 
 @tf.command()
-@click.argument('s3-path')
+@click.argument('dynamodb-table-name')
 @click.argument('glue-database-name')
-def sync_dynamodb_models_to_glue(s3_path, glue_database_name, model_name=None):
+@click.argument('model-name')
+def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name, model_name=None):
     """
-    ./deploy/game_pipeline.py sync-dynamodb-models-to-glue s3://$BUCKET_NAME/models/ $GLUE_DATABASE_NAME
-    :param s3_path:
+    ./deploy/game_pipeline.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param dynamodb_table_name:
     :param glue_database_name:
     :param model_name:
     :return:
     """
-    s3_store = TelemetryModelS3ModelStore(s3_path)
-
-    models = s3_store.get_models() if model_name is None else [s3_store.get_model(model_name)]
+    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    models = store.get_models() if model_name is None else [store.get_model(model_name)]
 
     for model in models:
         click.echo(f"Syncing {model.name} glue table")
@@ -154,8 +159,58 @@ def sync_dynamodb_models_to_glue(s3_path, glue_database_name, model_name=None):
             raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
 
 
+@tf.command()
+@click.argument('dynamodb-table-name')
+@click.argument('model-name')
+@click.argument('version')
+@click.argument('glue-database-name')
+def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
+    """
+    ./deploy/game_pipeline.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
+    :param dynamodb_table_name:
+    :param model_name:
+    :param version:
+    :return:
+    """
+    client = boto3.client("dynamodb", config=Config(region_name=os.environ["AWS_REGION"]))
+
+    response = client.query(
+        TableName=dynamodb_table_name,
+        KeyConditionExpression='event_name = :event_name AND version = :version',
+        ExpressionAttributeValues=to_dynamodb_dict({
+            ':event_name': model_name,
+            ':version': version
+        })["M"],
+        ConsistentRead=True
+    )
+
+    item = to_data_dict(response["Items"][0])
+
+    if len(response["Items"]) == 0:
+        raise ClickException(f"Could not find model '{model_name}' with version '{version}'")
+
+    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    model = Model(
+        name=model_name,
+        version=item["version"],
+        json_schema=item["json_schema"],
+        s3_events_location=item["s3_events_location"]
+    )
+
+    click.echo(f"Setting alias to 'current' for model '{model.name} {model.version}")
+    store.save_model(model)
+
+    click.echo(f"Updating Glue table '{model.name}'")
+    response = create_or_update_glue_table(
+        glue_database_name,
+        model.name,
+        model.s3_events_location,
+        serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+    )
+
+    if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+        raise ClickException(f"Error response while creating/updating table {model_name}: {response}")
+
 
 if __name__ == '__main__':
     tf()
-
-

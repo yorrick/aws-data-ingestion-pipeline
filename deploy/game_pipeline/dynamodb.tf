@@ -1,5 +1,5 @@
 resource "aws_dynamodb_table" "model_version" {
-  name           = "${terraform.workspace}-model_version"
+  name           = "${replace(terraform.workspace, "_", "-")}-model_version"
   billing_mode   = "PAY_PER_REQUEST"
 
   hash_key       = "event_name"
@@ -21,7 +21,7 @@ resource "aws_dynamodb_table" "model_version" {
 }
 
 resource "aws_dax_cluster" "model_version" {
-  cluster_name       = "${terraform.workspace}-model-version"
+  cluster_name       = "${replace(terraform.workspace, "_", "-")}-model-version"
   iam_role_arn       = aws_iam_role.dax_model_version.arn
   node_type          = "dax.t3.small"
   # having at least 2 nodes allows for 0 downtime during maintenance
@@ -40,12 +40,12 @@ resource "aws_dax_cluster" "model_version" {
 }
 
 resource "aws_dax_subnet_group" "model_version" {
-  name       = "${terraform.workspace}-model-version"
+  name       = "${replace(terraform.workspace, "_", "-")}-model-version"
   subnet_ids = [for subnet in aws_subnet.private_with_internet_access: subnet.id]
 }
 
 resource "aws_dax_parameter_group" "model_version" {
-  name = "${terraform.workspace}-model-version"
+  name = "${replace(terraform.workspace, "_", "-")}-model-version"
 
   parameters {
     name  = "query-ttl-millis"
