@@ -116,6 +116,27 @@ def destroy(pipeline_name, pipeline_region):
 
 @tf.command()
 @click.argument('s3-path')
+def sync_s3_events_location_and_version(s3_path):
+    """
+    ./deploy/game_pipeline.py sync-s3-events-location-and-version s3://$BUCKET_NAME/models/
+    :param s3_path:
+    :return:
+    """
+    store = TelemetryModelS3ModelStore(s3_path)
+
+    for model in store.get_models():
+        click.echo(f"Syncing s3_events_location and version for model {model.name} in S3")
+        store.save_model(Model(
+            name=model.name,
+            json_schema=model.json_schema,
+            # s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping_sku/v2022-05-19_18-49-43/
+            version=model.s3_events_location.strip("/").split("/")[-1],
+            s3_events_location=model.s3_events_location
+        ))
+
+
+@tf.command()
+@click.argument('s3-path')
 @click.argument('dynamodb-table-name')
 def migrate_models(s3_path, dynamodb_table_name):
     """
@@ -124,9 +145,9 @@ def migrate_models(s3_path, dynamodb_table_name):
     :param dynamodb_table_name:
     :return:
     """
-    click.echo(f"Test {s3_path} {dynamodb_table_name}")
-
     s3_store = TelemetryModelS3ModelStore(s3_path)
+    click.echo(f"Truncating table {dynamodb_table_name}")
+    truncate_table(dynamodb_table_name)
     dynamo_store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
 
     for model in s3_store.get_models():
@@ -212,6 +233,32 @@ def restore_model_version(dynamodb_table_name, model_name, version, glue_databas
 
     if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
         raise ClickException(f"Error response while creating/updating table {model_name}: {response}")
+
+
+def truncate_table(table_name):
+    dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
+    table = dynamo.Table(table_name)
+
+    # get the table keys
+    tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
+
+    # Only retrieve the keys for each item in the table (minimize data transfer)
+    projectionExpression = ", ".join('#' + key for key in tableKeyNames)
+    expressionAttrNames = {'#' + key: key for key in tableKeyNames}
+
+    page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
+    with table.batch_writer() as batch:
+        while page["Count"] > 0:
+            # Delete items in batches
+            for itemKeys in page["Items"]:
+                batch.delete_item(Key=itemKeys)
+            # Fetch the next page
+            if 'LastEvaluatedKey' in page:
+                page = table.scan(
+                    ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
+                    ExclusiveStartKey=page['LastEvaluatedKey'])
+            else:
+                break
 
 
 if __name__ == '__main__':
