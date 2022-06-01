@@ -40,7 +40,7 @@ output "firehose_output_path" {
 }
 
 output "model_store_location" {
-  value = aws_dynamodb_table.model.name
+  value = aws_dynamodb_table.model_version.name
 }
 
 output "api_stage_name" {

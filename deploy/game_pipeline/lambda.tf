@@ -60,7 +60,8 @@ resource "aws_lambda_function" "telemetry" {
   environment {
     variables = {
       KINESIS_STREAM_NAME   = aws_kinesis_stream.telemetry.name
-      MODEL_STORE_LOCATION  = aws_dynamodb_table.model.name
+      MODEL_STORE_LOCATION  = "dax://${aws_dax_cluster.model_version.configuration_endpoint}#${aws_dynamodb_table.model_version.name}"
+
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
       REGION                = var.pipeline_region

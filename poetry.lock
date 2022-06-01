@@ -1,4 +1,25 @@
 [[package]]
+name = "amazon-dax-client"
+version = "1.1.8"
+description = "Amazon DAX Client for Python"
+category = "main"
+optional = false
+python-versions = ">=2.7,!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*"
+
+[package.dependencies]
+antlr4-python3-runtime = {version = "4.7.2", markers = "python_version >= \"3.0\""}
+botocore = ">=1.7,<2.0"
+six = ">=1.11,<2.0"
+
+[[package]]
+name = "antlr4-python3-runtime"
+version = "4.7.2"
+description = "ANTLR 4.7.2 runtime for Python 3.6.3"
+category = "main"
+optional = false
+python-versions = "*"
+
+[[package]]
 name = "anyio"
 version = "3.5.0"
 description = "High level compatibility layer for multiple asynchronous event loop implementations"
@@ -1073,9 +1094,15 @@ python-versions = ">=3.4"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "6c97159f7f61062a4c5811f6bd06f405d9c2a8a5624bcfc6aaf6436634582034"
+content-hash = "277b674ef2b3fb158cc47175da4acdaf3ca6d79fe18dc77a2fac616bce0d37c1"
 
 [metadata.files]
+amazon-dax-client = [
+    {file = "amazon-dax-client-1.1.8.tar.gz", hash = "sha256:355edf2d9a760ecea5890955ccfea731216d690dde11c514e540563267582a79"},
+]
+antlr4-python3-runtime = [
+    {file = "antlr4-python3-runtime-4.7.2.tar.gz", hash = "sha256:168cdcec8fb9152e84a87ca6fd261b3d54c8f6358f42ab3b813b14a7193bb50b"},
+]
 anyio = [
     {file = "anyio-3.5.0-py3-none-any.whl", hash = "sha256:b5fa16c5ff93fa1046f2eeb5bbff2dad4d3514d6cda61d02816dba34fa8c3c2e"},
     {file = "anyio-3.5.0.tar.gz", hash = "sha256:a0aeffe2fb1fdf374a8e4b471444f0f3ac4fb9f5a5b542b48824475e0042a5a6"},
