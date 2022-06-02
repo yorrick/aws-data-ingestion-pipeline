@@ -127,15 +127,10 @@ def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_n
     """
     sync_s3_events_location_and_version(s3_path)
     migrate_models(s3_path, dynamodb_table_name)
-    sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
+    _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
 
 
 def sync_s3_events_location_and_version(s3_path):
-    """
-    ./deploy/game_pipeline.py sync-s3-events-location-and-version s3://$BUCKET_NAME/models/
-    :param s3_path:
-    :return:
-    """
     store = TelemetryModelS3ModelStore(s3_path)
 
     for model in store.get_models():
@@ -150,12 +145,6 @@ def sync_s3_events_location_and_version(s3_path):
 
 
 def migrate_models(s3_path, dynamodb_table_name):
-    """
-    ./deploy/game_pipeline.py migrate-models s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION
-    :param s3_path:
-    :param dynamodb_table_name:
-    :return:
-    """
     s3_store = TelemetryModelS3ModelStore(s3_path)
     click.echo(f"Truncating table {dynamodb_table_name}")
     truncate_table(dynamodb_table_name)
@@ -166,6 +155,9 @@ def migrate_models(s3_path, dynamodb_table_name):
         dynamo_store.save_model(model)
 
 
+@tf.command()
+@click.argument('dynamodb-table-name')
+@click.argument('glue-database-name')
 def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     """
     ./deploy/game_pipeline.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
@@ -174,6 +166,10 @@ def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     :param model_name:
     :return:
     """
+    return _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
+
+
+def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
     models = store.get_models()
 
