@@ -23,7 +23,8 @@ def test_create_model(mocker):
     # we cannot send tim bit before defining tim bit model
     assert client.post("/v1/events", json=TIM_BIT_INSTANCE).status_code == 422
 
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     store.save_model.assert_not_called()
 
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
@@ -47,13 +48,14 @@ def test_create_model(mocker):
         }
     }
 
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     store.save_model.assert_called_once()
 
     response = client.post("/v1/events", json=TIM_BIT_INSTANCE)
     assert response.status_code == 201
 
-    assert store.get_models.call_count == 2
+    assert store.get_models_cached.call_count == 2
     store.save_model.assert_called_once()
 
     response = client.post(
@@ -107,7 +109,8 @@ def test_create_model_with_list_field(mocker):
         ],
     )
     assert response.status_code == 201, response.json()
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
 
 
 def test_create_model_with_nullable_fields(mocker):

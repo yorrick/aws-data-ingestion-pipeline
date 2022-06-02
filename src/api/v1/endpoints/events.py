@@ -1,5 +1,4 @@
 import json
-import os
 from functools import partial
 from typing import List, Dict, Sequence, Tuple
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -23,7 +22,6 @@ from tenacity import (
     RetryError,
 )
 from copy import copy
-from cachetools import cached, TTLCache
 from api.v1.endpoints import xray_subsegment
 
 
@@ -68,7 +66,8 @@ async def post_events(body=Body(...), response: Response = Response()):
         events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
 
     with xray_subsegment("event_push_to_kinesis"):
-        models_versions = {event_name: s3_path.strip("/").split("/")[-1] for event_name, (_, s3_path) in models.items()}
+        models_versions = {event_name: version for event_name, (_, version) in models.items()}
+        logger.debug("models_versions: %s", models_versions)
         events_saved, failures = send_events_to_kinesis(events, models_versions)
 
     if failures > 0:
@@ -82,7 +81,6 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
     events = []
 
     try:
-        logger.warning("Events should be a list: '%s'", body)
         if not isinstance(body, list):
             logger.warning("Events should be a list: '%s'", body)
             raise HTTPException(
@@ -92,7 +90,6 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
         for event in body:
             event_name = event.get("event_name")
-            logger.warning("event_name is mandatory: '%s'", body)
             if event_name is None:
                 logger.warning("event_name is mandatory: '%s'", body)
                 raise HTTPException(
@@ -163,12 +160,15 @@ def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) 
     return len(events) - len(failed_records), len(failed_records)
 
 
-@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
 def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
-    return {
-        m["properties"]["event_name"]["default"]: (deserialize_store_model(m), s3_path)
-        for m, s3_path in store.get_models()
-    }
+    try:
+        return {
+            m.name: (deserialize_store_model(m.json_schema), m.version)
+            for m in store.get_models_cached()
+        }
+    except Exception as e:
+        logger.exception(e)
+        raise e
 
 
 def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:

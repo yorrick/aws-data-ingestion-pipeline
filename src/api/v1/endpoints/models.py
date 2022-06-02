@@ -13,7 +13,7 @@ from api.models import (
     TelemetryModel, ModelDifference, ModelNotBackwardCompatibleError,
 )
 from datetime import datetime, timezone
-from api.model_store import store, ModelNotFoundError
+from api.model_store import store, ModelNotFoundError, Model
 from pydantic import parse_obj_as
 import os
 import logging
@@ -38,7 +38,7 @@ def get_model_list():
     :return:
     """
     logger.debug("Fetching models from store")
-    return [deserialize_store_model(m).__name__ for m, _ in store.get_models()]
+    return [m.name for m in store.get_models()]
 
 
 @router.get("/model/{model_title}", status_code=200)
@@ -49,13 +49,13 @@ def get_model(model_title: str):
     :return:
     """
     try:
-        raw_model, _ = store.get_model(model_title)
-        return serialize_api_model(deserialize_store_model(raw_model))
-    except ModelNotFoundError:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND)
+        raw_model = store.get_model(model_title)
+        return serialize_api_model(deserialize_store_model(raw_model.json_schema))
+    except ModelNotFoundError as e:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"Could not find model '{e.model_name}'")
 
 
-@router.delete("/model/{model_title}")
+@router.delete("/model/{model_title}", status_code=200)
 def delete_model(model_title: str):
     """
     Remove an event type ("events" API will then reject related events). Also removes the table in Athena (even though data is no longer accessible through Athena, it's not deleted)
@@ -63,11 +63,11 @@ def delete_model(model_title: str):
     :return:
     """
     try:
-        raw_model, _ = store.delete_model(model_title)
-        model = serialize_api_model(deserialize_store_model(raw_model))
+        raw_model = store.delete_model(model_title)
+        model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
         response = delete_glue_table(GLUE_DATABASE_NAME, table_name=model_title)
-    except ModelNotFoundError:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND)
+    except ModelNotFoundError as e:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"Could not find model '{e.model_name}'")
     else:
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             logger.error(
@@ -100,7 +100,7 @@ async def save_model(model: MetaModel):
     pydantic_model = deserialize_api_model(body)
 
     try:
-        existing_model, existing_s3_path = verify_model_is_backward_compatible(pydantic_model)
+        existing_model = verify_model_is_backward_compatible(pydantic_model)
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
@@ -112,13 +112,27 @@ async def save_model(model: MetaModel):
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
-    version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')}"
-    s3_path = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/" \
-        if existing_model is None else existing_s3_path
+
+    # versions could be defined as 1.0, 1.1 for compatible versions and 2.x in case of breaking change
+    # s3_events_location path could be decoupled from version, and be used in Firehose dynamic partitioning
+    # s3_events_location would stay the same for compatible versions
+    # in this case, store could be responsible to assign version numbers (we do not have access to previous versions, store just returns None)
+
+    if existing_model is None:
+        version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S.%f')}"
+        s3_events_location = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/"
+    else:
+        version = existing_model.version
+        s3_events_location = existing_model.s3_events_location
 
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(pydantic_model, s3_path)
+        store.save_model(Model(
+            name=table_name,
+            json_schema=serialize_store_model(pydantic_model),
+            s3_events_location=s3_events_location,
+            version=version
+        ))
     except Exception as e:
         logger.warning("Could not save model in store: %s", e)
         raise e
@@ -128,7 +142,7 @@ async def save_model(model: MetaModel):
         response = create_or_update_glue_table(
             GLUE_DATABASE_NAME,
             table_name,
-            s3_path,
+            s3_events_location,
             schema,
         )
         logger.debug("Glue table saved %s", response)
@@ -157,19 +171,17 @@ async def save_model(model: MetaModel):
     }
 
 
-@router.get("/model/example/{model_title}", status_code=200)
-async def get_model_example_event(model_title: str, n: int = 1):
+@router.get("/model/example/{model_name}", status_code=200)
+async def get_model_example_event(model_name: str, n: int = 1):
     """
     Get examples of events you can simply copy paste and send to "events" endpoint
-    :param model_title:
+    :param model_name:
     :param n:
     :return:
     """
-    for model, _ in store.get_models():
-        if model["title"] == model_title:
-            return generate_testing_events(deserialize_store_model(model), n)
-
-    raise HTTPException(status_code=HTTP_404_NOT_FOUND)
+    model = store.get_model(model_name)
+    pydantic_model = deserialize_store_model(model.json_schema)
+    return generate_testing_events(pydantic_model, n)
 
 
 def generate_testing_events(model: Type[TelemetryModel], number_of_events: int) -> List[Dict]:
@@ -183,22 +195,22 @@ def generate_testing_events(model: Type[TelemetryModel], number_of_events: int) 
     return testing_events
 
 
-def verify_model_is_backward_compatible(new_model: Type[TelemetryModel]) -> bool:
+def verify_model_is_backward_compatible(new_pydantic_model: Type[TelemetryModel]) -> Model:
     try:
-        raw_model, s3_path = store.get_model(new_model.__name__)
-        old_model = deserialize_store_model(raw_model)
+        old_model = store.get_model(new_pydantic_model.__name__)
     except ModelNotFoundError:
-        logger.debug('Model %s does not exist yet', new_model.__name__)
+        logger.debug('Model %s does not exist yet', new_pydantic_model.__name__)
         old_model = None
 
     if old_model is None:
-        logger.debug('No model exist for %s yet', new_model.__name__)
-        return None, None
+        logger.debug('No model exist for %s yet', new_pydantic_model.__name__)
+        return None
 
-    diff = ModelDifference(old_model, new_model)
+
+    diff = ModelDifference(old_model.pydantic_model, new_pydantic_model)
     logger.debug('Diff between models %s', diff)
 
     if not diff.is_backward_compatible:
         raise ModelNotBackwardCompatibleError(diff)
 
-    return old_model, s3_path
+    return old_model

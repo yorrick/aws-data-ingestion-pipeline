@@ -4,10 +4,10 @@ from fastapi.testclient import TestClient
 from pydantic import Field
 
 from api.main import app
-from api.models import TelemetryModel, TIMESTAMP_FORMAT
+from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
 from api.v1.endpoints.events import kinesis_client, remove_successful_records
 import api.v1.endpoints.events
-from api.model_store import InMemoryModelStore
+from api.model_store import InMemoryModelStore, Model
 import json
 from datetime import datetime
 
@@ -27,6 +27,7 @@ def test_no_model_registered(mocker):
     store = InMemoryModelStore()
     mocker.patch("api.v1.endpoints.events.store", store)
     mocker.patch.object(store, "get_models", return_value=[])
+    mocker.patch.object(store, "get_models_cached", return_value=[])
     patch_kinesis(mocker)
     mocker.patch.object(
         kinesis_client, "put_records", return_value={"FailedPutCount": 0}
@@ -34,7 +35,8 @@ def test_no_model_registered(mocker):
     assert (
         client.post("/v1/events", json={"value": ["simple string"]}).status_code == 422
     )
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     kinesis_client.put_records.assert_not_called()
 
 
@@ -47,7 +49,7 @@ def test_firehose_put_fails_service_unavailable(mocker):
         id: int
         name: str
 
-    store.save_model(Person, "path")
+    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
 
     mocker.patch.object(
         kinesis_client,
@@ -72,7 +74,8 @@ def test_firehose_put_fails_service_unavailable(mocker):
     assert response.status_code == 429
     assert response.json() == {"events_saved": 0, "failures": 1}
 
-    store.get_models.assert_called_once()
+    store.get_models.assert_not_called()
+    store.get_models_cached.assert_called_once()
     store.save_model.assert_called_once()
 
 
@@ -83,7 +86,7 @@ def test_send_events(mocker):
         name = "Jane Doe"
 
     store = patch_store(mocker)
-    store.save_model(User, "path")
+    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="path"))
     patch_kinesis(mocker)
 
     assert (
@@ -107,8 +110,8 @@ def test_send_events_validation_error(mocker):
         id: int
         name: str
 
-    store.save_model(Person, "path")
-    store.save_model(Animal, "path")
+    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
+    store.save_model(Model(name="animal", version="vvv", json_schema=serialize_store_model(Animal), s3_events_location="path"))
     patch_kinesis(mocker)
 
     # invalid json
@@ -187,7 +190,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
         )
         items_2: List[str] = []
 
-    store.save_model(Person, "path")
+    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
     patch_kinesis(mocker)
 
     response = client.post(
@@ -304,7 +307,7 @@ def test_send_events_throttled(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(User, "path")
+    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="path"))
 
     event = {"event_name": "user", "id": 1, "name": "a name"}
     patch_kinesis(mocker, ([event], 0, 0, 0))
@@ -320,7 +323,7 @@ def test_override_timestamp_and_event_id(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(User, "some_path")
+    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="some_path"))
 
     patch_kinesis(mocker, ([], 0, 0, 0))
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
@@ -352,7 +355,7 @@ def test_override_timestamp_and_event_id(mocker):
         "month": ts.month,
         "day": ts.day,
         "hour": ts.hour,
-        "version": "some_path"
+        "version": "vvv"
     }
 
 
@@ -364,7 +367,7 @@ def test_override_timestamp_and_event_id_can_be_disabled(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(User, "some_path")
+    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="some_path"))
 
     patch_kinesis(mocker, ([], 0, 0, 0))
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")

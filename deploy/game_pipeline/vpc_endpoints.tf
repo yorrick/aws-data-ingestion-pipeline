@@ -78,6 +78,11 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.pipeline_region}.dynamodb"
   vpc_endpoint_type = "Gateway"
+  route_table_ids   = concat(
+    [for route_table in aws_route_table.public_subnet: route_table.id],
+    [for route_table in aws_route_table.private_with_internet_access_subnet: route_table.id],
+    [for route_table in aws_route_table.private_without_internet_access_subnet: route_table.id]
+  )
 
   tags = {
     tf_workspace = terraform.workspace

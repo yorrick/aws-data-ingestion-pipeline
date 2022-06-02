@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 import os
+
+import boto3
 import click
 import json
 import sys
 import re
 from functools import partial
 
+from botocore.config import Config
 from click import ClickException
+
+from api.glue import create_or_update_glue_table
+from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore, to_dynamodb_dict, Model, \
+    to_data_dict
+from api.models import deserialize_store_model, serialize_api_model
 
 if __name__ == '__main__':
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -28,7 +36,8 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd='deploy/game_p
 @click.option('--pipeline-region', default='us-east-1', help='Region where the Terraform states will be stored')
 @click.option('--exports-only', is_flag=True, help='Use this option to generate shell exports that you can source')
 @click.option('--var-file', help='Terraform var file', type=click.Path(exists=True))
-def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables={}):
+@click.option('--var', '-v', multiple=True)
+def apply(pipeline_name, pipeline_region, exports_only, var_file, var, env_variables={}):
     no_workspace_env = env_add(env_drop(os.environ, 'TF_WORKSPACE'), **env_variables)
     workspace_env = env_add(no_workspace_env, TF_WORKSPACE=pipeline_name)
     alias = current_account_alias()
@@ -69,18 +78,18 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, env_variables=
         else:
             return exports
 
-    click.echo(f'Setup pipeline resources:\n'
-               f'\tAccount  {account} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'
+    click.echo(f'Setup pipeline resources using :\n'
+               f'\tAccount  {account} ({alias or "no alias defined for this account"})\n'
                f'\tRegion   {pipeline_region}\n'
                f'\tPipeline {pipeline_name}')
-    click.confirm('Confirm?')
 
     if pipeline_name not in workspaces:
         subprocess_run(f'terraform workspace new {pipeline_name}', env=no_workspace_env)
 
     var_file_option = f'--var-file {os.path.abspath(var_file)}' if var_file else ''
+    var_option = " ".join(f"--var {v}" for v in var)
     subprocess_run(f'terraform apply -var pipeline_region={pipeline_region} '
-                   f'-var pipeline_name={pipeline_name} {var_file_option}',
+                   f'-var pipeline_name={pipeline_name} {var_file_option} {var_option}',
                    env=workspace_env)
 
 
@@ -102,6 +111,162 @@ def destroy(pipeline_name, pipeline_region):
 
     subprocess_run(f'terraform workspace select default', env=no_workspace_env)
     subprocess_run(f'terraform workspace delete {pipeline_name}', env=no_workspace_env)
+
+
+@tf.command()
+@click.argument('s3-path')
+@click.argument('dynamodb-table-name')
+@click.argument('glue-database-name')
+def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
+    """
+    ./deploy/game_pipeline.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param s3_path:
+    :param dynamodb_table_name:
+    :param glue_database_name:
+    :return:
+    """
+    sync_s3_events_location_and_version(s3_path)
+    migrate_models(s3_path, dynamodb_table_name)
+    sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
+
+
+def sync_s3_events_location_and_version(s3_path):
+    """
+    ./deploy/game_pipeline.py sync-s3-events-location-and-version s3://$BUCKET_NAME/models/
+    :param s3_path:
+    :return:
+    """
+    store = TelemetryModelS3ModelStore(s3_path)
+
+    for model in store.get_models():
+        click.echo(f"Syncing s3_events_location and version for model {model.name} in S3")
+        store.save_model(Model(
+            name=model.name,
+            json_schema=model.json_schema,
+            # s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping_sku/v2022-05-19_18-49-43/
+            version=model.s3_events_location.strip("/").split("/")[-1],
+            s3_events_location=model.s3_events_location
+        ))
+
+
+def migrate_models(s3_path, dynamodb_table_name):
+    """
+    ./deploy/game_pipeline.py migrate-models s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION
+    :param s3_path:
+    :param dynamodb_table_name:
+    :return:
+    """
+    s3_store = TelemetryModelS3ModelStore(s3_path)
+    click.echo(f"Truncating table {dynamodb_table_name}")
+    truncate_table(dynamodb_table_name)
+    dynamo_store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+
+    for model in s3_store.get_models():
+        click.echo(f"Migrate model {model.name} from S3 to DynamoDB")
+        dynamo_store.save_model(model)
+
+
+def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
+    """
+    ./deploy/game_pipeline.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param dynamodb_table_name:
+    :param glue_database_name:
+    :param model_name:
+    :return:
+    """
+    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    models = store.get_models()
+
+    for model in models:
+        click.echo(f"Syncing {model.name} glue table")
+        response = create_or_update_glue_table(
+            glue_database_name,
+            model.name,
+            model.s3_events_location,
+            serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+        )
+
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
+
+
+@tf.command()
+@click.argument('dynamodb-table-name')
+@click.argument('model-name')
+@click.argument('version')
+@click.argument('glue-database-name')
+def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
+    """
+    ./deploy/game_pipeline.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
+    :param dynamodb_table_name:
+    :param model_name:
+    :param version:
+    :return:
+    """
+    client = boto3.client("dynamodb", config=Config(region_name=os.environ["AWS_REGION"]))
+
+    response = client.query(
+        TableName=dynamodb_table_name,
+        KeyConditionExpression='event_name = :event_name AND version = :version',
+        ExpressionAttributeValues=to_dynamodb_dict({
+            ':event_name': model_name,
+            ':version': version
+        })["M"],
+        ConsistentRead=True
+    )
+
+    item = to_data_dict(response["Items"][0])
+
+    if len(response["Items"]) == 0:
+        raise ClickException(f"Could not find model '{model_name}' with version '{version}'")
+
+    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    model = Model(
+        name=model_name,
+        version=item["version"],
+        json_schema=item["json_schema"],
+        s3_events_location=item["s3_events_location"]
+    )
+
+    click.echo(f"Setting alias to 'current' for model '{model.name} {model.version}")
+    store.save_model(model)
+
+    click.echo(f"Updating Glue table '{model.name}'")
+    response = create_or_update_glue_table(
+        glue_database_name,
+        model.name,
+        model.s3_events_location,
+        serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+    )
+
+    if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+        raise ClickException(f"Error response while creating/updating table {model_name}: {response}")
+
+
+def truncate_table(table_name):
+    dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
+    table = dynamo.Table(table_name)
+
+    # get the table keys
+    tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
+
+    # Only retrieve the keys for each item in the table (minimize data transfer)
+    projectionExpression = ", ".join('#' + key for key in tableKeyNames)
+    expressionAttrNames = {'#' + key: key for key in tableKeyNames}
+
+    page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
+    with table.batch_writer() as batch:
+        while page["Count"] > 0:
+            # Delete items in batches
+            for itemKeys in page["Items"]:
+                batch.delete_item(Key=itemKeys)
+            # Fetch the next page
+            if 'LastEvaluatedKey' in page:
+                page = table.scan(
+                    ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
+                    ExclusiveStartKey=page['LastEvaluatedKey'])
+            else:
+                break
 
 
 if __name__ == '__main__':

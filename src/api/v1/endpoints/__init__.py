@@ -19,6 +19,7 @@ class xray_subsegment(object):
     def __enter__(self):
         if self.in_aws:
             xray_recorder.begin_subsegment(self.subsegment_name)
+            xray_recorder.put_annotation("subsegment_name", self.subsegment_name)
 
     def __exit__(self, type, value, traceback):
         if self.in_aws:

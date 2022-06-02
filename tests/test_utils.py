@@ -24,6 +24,7 @@ def patch_store(mocker):
     mocker.patch("api.v1.endpoints.events.store", store)
     mocker.patch("api.v1.endpoints.models.store", store)
     mocker.spy(store, "get_models")
+    mocker.spy(store, "get_models_cached")
     mocker.spy(store, "save_model")
 
     return store

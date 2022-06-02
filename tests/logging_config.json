@@ -28,6 +28,27 @@
       "level": "WARNING",
       "propagate": false
     },
+    "uvicorn": {
+      "handlers": [
+        "console"
+      ],
+      "level": "DEBUG",
+      "propagate": false
+    },
+    "gunicorn": {
+      "handlers": [
+        "console"
+      ],
+      "level": "DEBUG",
+      "propagate": false
+    },
+    "gunicorn.error": {
+      "handlers": [
+        "console"
+      ],
+      "level": "DEBUG",
+      "propagate": false
+    },
     "mangum": {
       "handlers": [
         "console"
