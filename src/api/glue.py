@@ -16,8 +16,8 @@ logger = logging.getLogger("models")
 PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
-    "float": "float",
-    "integer": "int",
+    "float": "double",
+    "integer": "bigint",
     "boolean": "boolean",
     "array": "array",
 }
