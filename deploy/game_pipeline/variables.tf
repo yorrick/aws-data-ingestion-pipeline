@@ -30,7 +30,7 @@ variable "log_level" {
 }
 
 variable "dynamodb_model_store" {
-  default = false
+  default = true
 }
 
 variable "models_client_caching_ttl_in_seconds" {

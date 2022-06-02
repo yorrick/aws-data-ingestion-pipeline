@@ -78,11 +78,10 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, var, env_varia
         else:
             return exports
 
-    click.echo(f'Setup pipeline resources:\n'
-               f'\tAccount  {account} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'
+    click.echo(f'Setup pipeline resources using :\n'
+               f'\tAccount  {account} ({alias or "no alias defined for this account"})\n'
                f'\tRegion   {pipeline_region}\n'
                f'\tPipeline {pipeline_name}')
-    click.confirm('Confirm?')
 
     if pipeline_name not in workspaces:
         subprocess_run(f'terraform workspace new {pipeline_name}', env=no_workspace_env)
@@ -112,6 +111,23 @@ def destroy(pipeline_name, pipeline_region):
 
     subprocess_run(f'terraform workspace select default', env=no_workspace_env)
     subprocess_run(f'terraform workspace delete {pipeline_name}', env=no_workspace_env)
+
+
+@tf.command()
+@click.argument('s3-path')
+@click.argument('dynamodb-table-name')
+@click.argument('glue-database-name')
+def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
+    """
+    ./deploy/game_pipeline.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param s3_path:
+    :param dynamodb_table_name:
+    :param glue_database_name:
+    :return:
+    """
+    sync_s3_events_location_and_version(s3_path)
+    migrate_models(s3_path, dynamodb_table_name)
+    sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
 
 
 @tf.command()
