@@ -105,7 +105,7 @@ resource "aws_iam_policy" "dax_model_version" {
                 "dynamodb:ListTables"
             ],
             "Resource": [
-                "arn:aws:dynamodb:us-east-1:185932304500:table/${aws_dynamodb_table.model_version.name}"
+                "arn:aws:dynamodb:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_dynamodb_table.model_version.name}"
             ]
         }
     ]
