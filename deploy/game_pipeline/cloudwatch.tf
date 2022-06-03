@@ -113,6 +113,50 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle" {
   }
 }
 
+resource "aws_cloudwatch_metric_alarm" "dax_scan_cache_misses" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dax_scan_cache_misses"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Unexpected DAX cache misses for scans"
+
+  namespace                 = "AWS/DAX"
+  metric_name               = "ScanCacheMisses"
+  dimensions = {
+    ClusterId = aws_dax_cluster.model_version.cluster_name
+  }
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  period                    = var.default_monitoring_period_in_seconds
+  statistic                 = "Sum"
+  threshold                 = (var.default_monitoring_period_in_seconds / var.models_client_caching_ttl_in_seconds) + 10
+  treat_missing_data        = "notBreaching"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "dax_cpu_utilization" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dax_cpu_utilization"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} High CPU utilization for DAX cluster"
+
+  namespace                 = "AWS/DAX"
+  metric_name               = "CPUUtilization"
+  dimensions = {
+    ClusterId = aws_dax_cluster.model_version.cluster_name
+  }
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  period                    = var.default_monitoring_period_in_seconds
+  statistic                 = "Average"
+  threshold                 = 50
+  treat_missing_data        = "notBreaching"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 
 
