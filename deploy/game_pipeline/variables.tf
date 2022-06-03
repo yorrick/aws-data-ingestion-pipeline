@@ -46,6 +46,10 @@ variable "lambda_reserved_concurrent_executions" {
   default = -1
 }
 
+variable "gb_scanned_cutoff_per_query" {
+  default = 1
+}
+
 variable "firehose_buffer_size_in_mb" {
   default = 64
 }

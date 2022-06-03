@@ -9,8 +9,7 @@ resource "aws_athena_workgroup" "telemetry" {
   configuration {
     enforce_workgroup_configuration    = true
     publish_cloudwatch_metrics_enabled = true
-    # minimum is 10MB, 1GB for now
-    bytes_scanned_cutoff_per_query     = pow(1024, 3)
+    bytes_scanned_cutoff_per_query     = var.gb_scanned_cutoff_per_query * pow(1024, 3)
 
     result_configuration {
       output_location = "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"

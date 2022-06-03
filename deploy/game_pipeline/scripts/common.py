@@ -42,10 +42,10 @@ VENV_DIR = path.abspath(path.join(PYTHON_EXEC_PATH, pardir, pardir, f'lib/python
 
 
 def package_and_upload():
-    version = sys.argv[1] if len(sys.argv) > 1 else GIT_HASH
-    app_zip_file_name = f"{BUILD_DIR}/{version}.zip"
+    version, layer_name = parse_args(sys.argv)
 
-    publish_function_layer_if_necessary(LAYER_NAME)
+    app_zip_file_name = f"{BUILD_DIR}/{version}.zip"
+    publish_function_layer_if_necessary(layer_name)
 
     # app zip file is always built
     print(f'Building and uploading app zip file {app_zip_file_name}')
@@ -58,15 +58,28 @@ def package_and_upload():
 
 
 def deploy():
-    version = sys.argv[1] if len(sys.argv) > 1 else GIT_HASH
+    version, layer_name = parse_args(sys.argv)
 
-    update_function_layer_if_necessary(FUNCTION_NAME, LAYER_NAME)
+    update_function_layer_if_necessary(FUNCTION_NAME, layer_name)
     run_aws_cli(f'aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} '
                    f'--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{version}.zip')
 
     run_aws_cli(f'aws lambda wait function-updated --function-name {FUNCTION_NAME} --region {AWS_REGION}')
     new_version = run_aws_cli(f'aws lambda publish-version --function-name {FUNCTION_NAME} --region {AWS_REGION}', lambda r: r['Version'])
     run_aws_cli(f'aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name prod --function-version {new_version}')
+
+
+def parse_args(argv):
+    if len(argv) == 1:
+        version = GIT_HASH
+        layer_name = LAYER_NAME
+    elif len(argv) == 3:
+        version = argv[1]
+        layer_name = argv[2]
+    else:
+        raise Exception()
+
+    return version, layer_name
 
 
 def publish_function_layer_if_necessary(layer_name):
