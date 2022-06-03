@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, StrictFloat, Extra
+from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, Extra
 from pydantic.fields import FieldInfo
 from typing import Dict, List, Any, Literal, Optional, Type
 from datetime import datetime, timezone
@@ -185,7 +185,8 @@ def to_type(type_name, items_type_name=None):
     elif type_name == "boolean":
         return StrictBool
     elif type_name in ("number", "float"):
-        return StrictFloat
+        # we don't use StrictFloat since it fails when clients send "2" instead of "2.0" and we find this to restrictive
+        return float
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":
