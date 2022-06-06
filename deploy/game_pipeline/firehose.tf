@@ -108,6 +108,8 @@ resource "aws_kinesis_stream" "telemetry" {
   shard_level_metrics = [
     "IncomingBytes",
     "OutgoingBytes",
+    "ReadProvisionedThroughputExceeded",
+    "WriteProvisionedThroughputExceeded",
   ]
 
   stream_mode_details {
