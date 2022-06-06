@@ -3,6 +3,8 @@ from functools import partial
 from typing import List, Dict, Sequence, Tuple
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
+from starlette.requests import Request
+
 from api.model_store import store
 from api.models import deserialize_store_model, TelemetryModel
 from pydantic import parse_obj_as
@@ -24,14 +26,15 @@ from tenacity import (
 from copy import copy
 from cachetools import cached, TTLCache
 from api.v1.endpoints import xray_subsegment
+from log_with_context import add_logging_context, Logger
 
 
+logger = Logger("events")
 router = APIRouter()
 
 
 KINESIS_STREAM_NAME = os.environ.get("KINESIS_STREAM_NAME")
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
-logger = logging.getLogger("events")
 MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
 KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
     os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
@@ -45,36 +48,42 @@ kinesis_client = boto3.client("kinesis", config=config)
 
 
 @router.post("/events", status_code=201)
-async def post_events(body=Body(...), response: Response = Response()):
+async def post_events(request: Request, body=Body(...), response: Response = Response()):
     """
     Saves events into AWS Athena.
+    :param request: raw request
     :param body: generic json
     :param response: http response
     :return:
     """
-    logger.debug("Receiving events payload %s", body)
+    # adding these to log context helps retrieve logs associated to X-Ray trace
+    aws_request_id = request.scope["aws.context"].aws_request_id if "aws.context" in request.scope else None
+    xray_trace_id = os.environ.get("_X_AMZN_TRACE_ID")
 
-    with xray_subsegment("models_loading"):
-        models = get_cached_pydantic_models()
+    with add_logging_context(aws_request_id=aws_request_id, xray_trace_id=xray_trace_id):
+        logger.debug("Receiving events payload %s", body)
 
-        if not models:
-            raise HTTPException(
-                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="No models are registered yet",
-            )
+        with xray_subsegment("models_loading"):
+            models = get_cached_pydantic_models()
 
-    with xray_subsegment("event_validation"):
-        events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
+            if not models:
+                raise HTTPException(
+                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="No models are registered yet",
+                )
 
-    with xray_subsegment("event_push_to_kinesis"):
-        models_versions = {event_name: version for event_name, (_, version) in models.items()}
-        logger.debug("models_versions: %s", models_versions)
-        events_saved, failures = send_events_to_kinesis(events, models_versions)
+        with xray_subsegment("event_validation"):
+            events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
 
-    if failures > 0:
-        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+        with xray_subsegment("event_push_to_kinesis"):
+            models_versions = {event_name: version for event_name, (_, version) in models.items()}
+            logger.debug("models_versions: %s", models_versions)
+            events_saved, failures = send_events_to_kinesis(events, models_versions)
 
-    return {"events_saved": events_saved, "failures": failures}
+        if failures > 0:
+            response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+
+        return {"events_saved": events_saved, "failures": failures}
 
 
 def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]],
@@ -116,7 +125,8 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
             events.append(parse_obj_as(models[event_name][0], event))
     except ValidationError as e:
-        logger.warning("Invalid data: %s", e)
+        extra = {"data": event} if logging.getLogger().getEffectiveLevel() == logging.INFO else {}
+        logger.warning("Invalid data: %s", e, extra=extra)
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors()
         )
