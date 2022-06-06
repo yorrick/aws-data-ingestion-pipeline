@@ -58,7 +58,7 @@ async def post_events(request: Request, body=Body(...), response: Response = Res
     """
     # adding these to log context helps retrieve logs associated to X-Ray trace
     aws_request_id = request.scope["aws.context"].aws_request_id if "aws.context" in request.scope else None
-    xray_trace_id = os.environ.get("_X_AMZN_TRACE_ID")
+    xray_trace_id = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get("Root")
 
     with add_logging_context(aws_request_id=aws_request_id, xray_trace_id=xray_trace_id):
         logger.debug("Receiving events payload %s", body)
@@ -84,6 +84,24 @@ async def post_events(request: Request, body=Body(...), response: Response = Res
             response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
 
         return {"events_saved": events_saved, "failures": failures}
+
+
+def get_xray_context(raw_context: str) -> (str, bool):
+    context = {}
+
+    if raw_context is None:
+        return context
+
+    # Root=1-629e1b76-3899e68822086cea345c9ccc;Parent=6c2ad2391780c04e;Sampled=1
+    for root_part in raw_context.split(";"):
+        parts = root_part.split("=")
+        if len(parts) == 2:
+            context[parts[0]] = parts[1]
+
+    if "Sampled" in context:
+        context["Sampled"] = bool(context["Sampled"])
+
+    return context
 
 
 def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]],
@@ -125,7 +143,8 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
 
             events.append(parse_obj_as(models[event_name][0], event))
     except ValidationError as e:
-        extra = {"data": event} if logging.getLogger().getEffectiveLevel() == logging.INFO else {}
+        xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
+        extra = {"data": event} if xray_context.get("Sampled", False) else {}
         logger.warning("Invalid data: %s", e, extra=extra)
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors()
