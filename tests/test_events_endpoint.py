@@ -40,7 +40,6 @@ def test_no_model_registered(mocker):
     kinesis_client.put_records.assert_not_called()
 
 
-# TODO speed up this test by limiting the number of retries
 def test_firehose_put_fails_service_unavailable(mocker):
     store = patch_store(mocker)
 
@@ -189,6 +188,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
             description='Items used during action'
         )
         items_2: List[str] = []
+        float_field: float = None
 
     store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
     patch_kinesis(mocker)
@@ -297,6 +297,24 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
             }
         ]
     }
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1.2}])
+    assert response.status_code == 201
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1.0}])
+    assert response.status_code == 201
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1}])
+    assert response.status_code == 201
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1"}])
+    assert response.status_code == 201
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1.0"}])
+    assert response.status_code == 201
+
+    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1.2"}])
+    assert response.status_code == 201
 
 
 def test_send_events_throttled(mocker):
