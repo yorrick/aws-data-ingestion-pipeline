@@ -37,7 +37,7 @@ pytest-mock = "^3.7.0"
 uvicorn = "=0.17.6"
 black = "^22.3.0"
 mypy = "^0.950"
-moto = {extras = ["dynamodb"], version = "^3.1.11"}
+moto = {extras = ["dynamodb"], version = "^3.1.12"}
 
 [pytest]
 testpaths = "tests"
