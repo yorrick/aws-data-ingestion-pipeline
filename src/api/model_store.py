@@ -1,6 +1,5 @@
 import json
 
-from amazondax import AmazonDaxClient
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -182,17 +181,9 @@ class InMemoryModelStore(ModelStore):
 
 
 class TelemetryModelDynamoDBModelStore(ModelStore):
-    def __init__(self, table_url: str, region: str, page_size: int = 100):
+    def __init__(self, table_name: str, region: str, page_size: int = 100):
         config = Config(region_name=region, retries={"max_attempts": 20, "mode": "standard"})
-
-        url_parts = table_url.split("#")
-        if len(url_parts) > 1:
-            self.table_name = url_parts[1]
-            self.dax_client = AmazonDaxClient(endpoint_url=url_parts[0], config=config)
-        else:
-            self.table_name = url_parts[0]
-            self.dax_client = boto3.client("dynamodb", config=config)
-
+        self.table_name = table_name
         self.dynamodb_client = boto3.client("dynamodb", config=config)
         self.page_size = page_size
 
@@ -327,7 +318,7 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         return self._get_items(self.dynamodb_client, consistent_read=True)
 
     def get_models_cached(self) -> List[Model]:
-        return self._get_items(self.dax_client, consistent_read=False)
+        return self._get_items(self.dynamodb_client, consistent_read=False)
 
     def _get_items(self, client, consistent_read):
         params = {
