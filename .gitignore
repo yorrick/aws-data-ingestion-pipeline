@@ -158,3 +158,5 @@ deploy/game_account/.state/
 
 deploy/game_pipeline/.terraform/
 deploy/game_pipeline/.state/
+
+tmp/**
