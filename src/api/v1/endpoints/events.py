@@ -205,14 +205,7 @@ def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
 def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
-    timestamp = event_dict["timestamp"]
-    event_dict["year"] = timestamp.year
-    event_dict["month"] = timestamp.month
-    event_dict["day"] = timestamp.day
-    event_dict["hour"] = timestamp.hour
-
     event_dict["version"] = models_versions[event_dict["event_name"]]
-
     return event_dict
 
 

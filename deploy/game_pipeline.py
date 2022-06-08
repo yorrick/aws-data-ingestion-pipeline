@@ -7,8 +7,10 @@ import json
 import sys
 import re
 from functools import partial
+from urllib.parse import urlparse
 
 from botocore.config import Config
+from botocore.exceptions import ClientError
 from click import ClickException
 
 from api.glue import create_or_update_glue_table
@@ -197,6 +199,7 @@ def restore_model_version(dynamodb_table_name, model_name, version, glue_databas
     :param dynamodb_table_name:
     :param model_name:
     :param version:
+    :param glue_database_name:
     :return:
     """
     client = boto3.client("dynamodb", config=Config(region_name=os.environ["AWS_REGION"]))
@@ -263,6 +266,78 @@ def truncate_table(table_name):
                     ExclusiveStartKey=page['LastEvaluatedKey'])
             else:
                 break
+
+
+@tf.command()
+@click.argument('s3-path')
+@click.argument('dynamodb-table-name')
+@click.argument('glue-database-name')
+def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_database_name):
+    """
+    ./deploy/game_pipeline.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param s3_path:
+    :param dynamodb_table_name:
+    :param glue_database_name:
+    :return:
+    """
+    resource = boto3.resource("s3")
+
+    url = urlparse(s3_path)
+    bucket = url.hostname
+    prefix = url.path[1:]
+
+    keys = list(get_all_keys(bucket, prefix))
+    keys_set = set(keys)
+    sources_targets = {k: get_new_key(k) for k in keys}
+
+    to_copy = {key: new_key for key, new_key in sources_targets.items()
+               if new_key is not None and new_key not in keys_set}
+
+    copied = 0
+    click.echo(f"Migrating data stored in {s3_path} to Hive partitioning")
+    for key, new_key in to_copy.items():
+        resource.Object(bucket, new_key).copy_from(CopySource={"Bucket": bucket, "Key": key})
+        copied += 1
+        print(f"{str(copied).rjust(4)} / {str(len(to_copy)).rjust(4)}", end='\r')
+
+    click.echo(f"Migrating Glue tables to Hive partitioning")
+    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    models = store.get_models()
+
+    for model in models:
+        click.echo(f"Syncing {model.name} glue table")
+        response = create_or_update_glue_table(
+            glue_database_name,
+            model.name,
+            model.s3_events_location,
+            serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+        )
+
+        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
+            raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
+
+
+def get_new_key(key: str) -> str:
+    # events-partitioned/client_connection_result/v2022-05-13_15-09-44/2022/06/02/19/dev-telemetry-6-2022-06-02-19-30-45-a2d38b3c-3647-3d05-850e-6d94328f39df
+    firehose_re = r"^events\-partitioned/(?P<model>[^/]+)/(?P<version>[^/]+)/(?P<year>\d{4})/(?P<month>\d{2})/(?P<day>\d{2})/(?P<hour>\d{2})/(?P<filename>.+)$"
+
+    if match := re.search(firehose_re, key):
+        model = match.group("model")
+        version = match.group("version")
+        year = match.group("year")
+        month = match.group("month")
+        day = match.group("day")
+        hour = match.group("hour")
+        filename = match.group("filename")
+        return f"events-partitioned/{model}/{version}/day={year}-{month}-{day}/hour={hour}/{filename}"
+    else:
+        return None
+
+
+def get_all_keys(bucket: str, prefix: str):
+    prefix = prefix.strip("/") + "/"
+    paginator = boto3.client("s3").get_paginator('list_objects')
+    return (obj["Key"] for page in paginator.paginate(Bucket=bucket, Prefix=prefix) for obj in page["Contents"])
 
 
 if __name__ == '__main__':

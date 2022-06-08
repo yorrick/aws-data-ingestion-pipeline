@@ -154,9 +154,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
 #      }
     }
 
-#    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{timestamp:yyyy}/!{timestamp:MM}/!{timestamp:dd}/!{timestamp:HH}/"
-    prefix  = "events-partitioned/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/!{partitionKeyFromQuery:timestamp_year}/!{partitionKeyFromQuery:timestamp_month}/!{partitionKeyFromQuery:timestamp_day}/!{partitionKeyFromQuery:timestamp_hour}/"
-    error_output_prefix = "events-partitioned-errors/"
+    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:timestamp_day}/hour=!{partitionKeyFromQuery:timestamp_hour}/"
+    error_output_prefix = "${var.output_prefix}-errors/"
 
     processing_configuration {
       enabled = true
@@ -183,7 +182,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
         parameters {
           parameter_name = "MetadataExtractionQuery"
           # jq does not support milliseconds, so we need to split timestamp first to get rid of milliseconds before parsing the timestamp
-          parameter_value = "{event_name:.event_name,version:.version,timestamp_year:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y\"),timestamp_month:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%m\"),timestamp_day:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%d\"),timestamp_hour:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+          parameter_value = "{event_name:.event_name,version:.version,timestamp_day:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y-%m-%d\"),timestamp_hour:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
         }
 
         parameters {

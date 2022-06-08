@@ -57,6 +57,9 @@ Then, pipeline resources can be created:
 export PIPELINE_NAME=<xxx>
 
 ./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
+./deploy/switch.py <account-name> <pipeline-name> | source
+
+
 ./deploy/game_pipeline.py apply $PIPELINE_NAME --exports-only | source
 ```
 
@@ -155,6 +158,7 @@ pytest -v -s
 ### Run in local
 
 ```
+./deploy/switch.py <account-name> <pipeline-name> | source
 uvicorn api.main:app --reload --log-config tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json

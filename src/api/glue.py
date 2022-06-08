@@ -80,25 +80,24 @@ def create_or_update_glue_table(database_name: str, table_name: str, s3_path: st
         # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
         "Parameters": {
             "projection.enabled": "true",
-            # 'storage.location.template': f'{s3_path}${{year}}/${{month}}/${{day}}/${{hour}}/',
-            "storage.location.template": f"{s3_path}${{year}}/${{month}}/${{day}}/",
-            "projection.year.type": "integer",
-            "projection.year.range": "2022,2024",
-            "projection.year.digits": "4",
-            "projection.month.type": "integer",
-            "projection.month.range": "01,12",
-            "projection.month.digits": "2",
-            "projection.day.type": "integer",
-            "projection.day.range": "01,31",
-            "projection.day.digits": "2",
-            # 'projection.hour.type': 'integer',
-            # 'projection.hour.range': '0,23',
-            # 'projection.hour.digits': '2',
+            "storage.location.template": f"{s3_path}day=${{day}}/hour=${{hour}}/",
+
+            # https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html
+            "projection.day.type": "date",
+            "projection.day.format": "yyyy-MM-dd",
+            "projection.day.range": "NOW-2WEEKS,NOW",
+            "projection.columnName.interval": str(1),
+            "projection.columnName.interval.unit": "DAYS",
+
+            'projection.hour.type': 'integer',
+            'projection.hour.range': '0,23',
+            'projection.hour.digits': '2',
         },
         "PartitionKeys": [
-            glue_column(column_name, "int", f"Partition key for {column_name}") for column_name in ("year", "month", "day")
+            glue_column("day", "string", "Date partition key"),
+            # partitions do not use integer for type, but int
+            glue_column("hour", "int", "Hour partition key"),
         ]
-        # 'PartitionKeys': [glue_column(column_name, 'int') for column_name in ('year', 'month', 'day', 'hour')]
     }
 
     if table_exists(client, database_name, table_name):

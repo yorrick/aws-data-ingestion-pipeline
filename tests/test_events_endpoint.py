@@ -369,10 +369,6 @@ def test_override_timestamp_and_event_id(mocker):
         "event_name": "user",
         "id": 1,
         "name": "a name",
-        "year": ts.year,
-        "month": ts.month,
-        "day": ts.day,
-        "hour": ts.hour,
         "version": "vvv"
     }
 
