@@ -317,6 +317,35 @@ def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_
             raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
 
 
+@tf.command()
+@click.argument('s3-path')
+def delete_old_s3_data(s3_path: str):
+    """
+    ./deploy/game_pipeline.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
+    :param s3_path:
+    :return:
+    """
+    resource = boto3.resource("s3")
+
+    url = urlparse(s3_path)
+    bucket = url.hostname
+    prefix = url.path[1:]
+
+    keys = list(get_all_keys(bucket, prefix))
+    sources_targets = {k: get_new_key(k) for k in keys}
+    to_delete = [key for key, new_key in sources_targets.items() if new_key is not None]
+
+    deleted = 1
+    click.echo(f"Deleting {len(to_delete)} files that do not match Hive partitioning")
+    for key in to_delete:
+        resource.Object(bucket, key).delete()
+        print(f"\r{str(deleted).rjust(4)} / {str(len(to_delete)).rjust(4)}", end='')
+        deleted += 1
+    click.echo("\n")
+
+    click.echo("Done")
+
+
 def get_new_key(key: str) -> str:
     # events-partitioned/client_connection_result/v2022-05-13_15-09-44/2022/06/02/19/dev-telemetry-6-2022-06-02-19-30-45-a2d38b3c-3647-3d05-850e-6d94328f39df
     firehose_re = r"^events\-partitioned/(?P<model>[^/]+)/(?P<version>[^/]+)/(?P<year>\d{4})/(?P<month>\d{2})/(?P<day>\d{2})/(?P<hour>\d{2})/(?P<filename>.+)$"
