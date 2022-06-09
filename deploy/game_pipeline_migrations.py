@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
+import json
 import os
-
+import glob
 import boto3
 import click
 import sys
 import re
 from urllib.parse import urlparse
+from datetime import datetime, timedelta
+import tempfile
 
 from botocore.config import Config
 from click import ClickException
@@ -14,6 +17,11 @@ from api.glue import create_or_update_glue_table
 from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore, to_dynamodb_dict, Model, \
     to_data_dict
 from api.models import deserialize_store_model, serialize_api_model
+from google.cloud import bigquery
+from utils import subprocess_run
+
+
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
 if __name__ == '__main__':
@@ -27,12 +35,142 @@ def tf():
 
 
 @tf.command()
+@click.argument('bq-table')
+@click.argument('bq-ingestion-days', type=int)
+@click.argument('gcs-prefix')
+@click.argument('glue-database-name')
+def copy_events_from_bq_to_athena(bq_table: str, bq_ingestion_days: int, gcs_prefix: str, glue_database_name: str):
+    """
+    ./deploy/game_pipeline_migrations.py copy-events-from-bq-to-athena fae-farm-prototyping.telemetry_events.client_performance 1 gs://ember-dev-main-phxlabs-telemetry/exports/ $GLUE_DATABASE_NAME
+    :param bq_table:
+    :param days:
+    :param gcs_prefix:
+    :param glue_database_name:
+    :return:
+    """
+    bq_client = bigquery.Client()
+    now = datetime.utcnow()
+    project, dataset_id, table_name = bq_table.split(".")
+
+    click.echo(f"Exporting BQ table {bq_table} to GCS {gcs_prefix}")
+    gcs_path = bq_export(bq_client, project, dataset_id, table_name, bq_ingestion_days, gcs_prefix, now)
+    click.echo("Exported {}:{}.{} to {}".format(project, dataset_id, table_name, gcs_path))
+
+    local_path = tempfile.mkdtemp()
+    click.echo(f"Downloading BigQuery dump to {local_path}")
+    subprocess_run(f"gsutil -m cp -r {gcs_path} {local_path}")
+    click.echo(f"Downloaded BigQuery dump to {local_path}")
+
+    glue_client = boto3.client("glue", config=Config(region_name=os.environ["AWS_REGION"]))
+    glue_table = glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)
+    s3_prefix = glue_table["Table"]["StorageDescriptor"]["Location"]
+    click.echo(f"Uploading dump {local_path} to {s3_prefix}")
+    upload_to_s3_with_partitioning(table_name, s3_prefix, local_path)
+    click.echo(f"Uploaded dump {local_path} to {s3_prefix}")
+
+
+def upload_to_s3_with_partitioning(table_name, s3_prefix, local_path):
+    s3_resource = boto3.resource("s3")
+    subprocess_run(f"aws s3 rm --rec {s3_prefix}")
+
+    for filename in glob.glob(os.path.join(local_path, '*.json')):
+        with open(filename, 'r', encoding='utf-8') as f:
+            current_file_path = None
+            current_file_content = []
+
+            for line in f:
+                event = json.loads(line)
+
+                ts = datetime.strptime(event["timestamp"], TIMESTAMP_FORMAT)
+                day = ts.strftime("%Y-%m-%d")
+                hour = ts.strftime("%H")
+
+                target_path = f"{s3_prefix.rstrip('/')}/day={day}/hour={hour}/{filename.split('/')[-1]}"
+
+                if target_path == current_file_path:
+                    current_file_content.append(line)
+                else:
+                    if current_file_path is not None:
+                        # upload to s3
+                        url = urlparse(target_path)
+                        bucket = url.hostname
+                        path = url.path[1:]
+                        s3_resource.Object(bucket, path).put(Body="".join(current_file_content).encode("utf-8"))
+
+                        current_file_path = target_path
+                        current_file_content = []
+                    else:
+                        current_file_path = target_path
+                        current_file_content = [line]
+
+
+def bq_table_columns(client, project, schema, table):
+    query_job = client.query(f"""
+        select * 
+        from `{project}.{schema}.INFORMATION_SCHEMA.COLUMNS`
+        where table_name = '{table}';
+    """)
+    return {row.column_name: row for row in query_job.result() if not row.column_name == "_PARTITIONTIME"}
+
+
+def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path, now):
+    columns = bq_table_columns(bq_client, project, dataset_id, table_name)
+    columns.pop("timestamp")
+
+    tmp_table_name = f"{project}.{dataset_id}.{table_name}_tmp"
+    dataset_ref = bigquery.DatasetReference(project, dataset_id)
+    tmp_table_ref = dataset_ref.table(tmp_table_name.split(".")[-1])
+
+    location = bq_client.get_dataset(bigquery.DatasetReference(project, dataset_id)).location
+
+    query = f"SELECT " \
+            f"  FORMAT_TIMESTAMP('%Y-%m-%d %H:%M:%E6S', timestamp) as timestamp, " \
+            f"  \"{table_name}\" as event_name, " \
+            f"  {', '.join(columns.keys())} " \
+            f"FROM `{project}.{dataset_id}.{table_name}`" \
+            f"WHERE DATE(_PARTITIONTIME) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'" \
+            f"ORDER BY timestamp ASC"
+
+    query_job = bq_client.query(
+        query,
+        location=location,
+        job_config=bigquery.QueryJobConfig(
+            destination=tmp_table_ref,
+            write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE
+        )
+    )
+    query_job.result()
+
+    gcs_path = f"{gcs_bucket_path.rstrip('/')}/{project}.{dataset_id}.{table_name}/{now.strftime('%Y-%m-%d_%H:%M:%S')}/export-*.json"
+    extract_job = bq_client.extract_table(
+        tmp_table_ref,
+        gcs_path,
+        location=location,
+        job_config=bigquery.job.ExtractJobConfig(
+            # print_header=False,
+            # destination_format=bigquery.DestinationFormat.CSV,
+            destination_format=bigquery.DestinationFormat.NEWLINE_DELIMITED_JSON,
+        ))
+
+    extract_job.result()
+
+    return gcs_path
+
+
+class CustomJSONEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return datetime.strftime(obj, TIMESTAMP_FORMAT)
+        return json.JSONEncoder.default(self, obj)
+
+
+@tf.command()
 @click.argument('s3-path')
 @click.argument('dynamodb-table-name')
 @click.argument('glue-database-name')
 def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
     """
-    ./deploy/game_pipeline.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_pipeline_migrations.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param s3_path:
     :param dynamodb_table_name:
     :param glue_database_name:
@@ -73,7 +211,7 @@ def migrate_models(s3_path, dynamodb_table_name):
 @click.argument('glue-database-name')
 def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     """
-    ./deploy/game_pipeline.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_pipeline_migrations.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
     :param glue_database_name:
     :param model_name:
@@ -106,7 +244,7 @@ def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
 @click.argument('glue-database-name')
 def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
     """
-    ./deploy/game_pipeline.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
+    ./deploy/game_pipeline_migrations.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
     :param model_name:
     :param version:
@@ -185,7 +323,7 @@ def truncate_table(table_name):
 @click.argument('glue-database-name')
 def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_database_name):
     """
-    ./deploy/game_pipeline.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_pipeline_migrations.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param s3_path:
     :param dynamodb_table_name:
     :param glue_database_name:
@@ -232,7 +370,7 @@ def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_
 @click.argument('s3-path')
 def delete_old_s3_data(s3_path: str):
     """
-    ./deploy/game_pipeline.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
+    ./deploy/game_pipeline_migrations.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
     :param s3_path:
     :return:
     """
