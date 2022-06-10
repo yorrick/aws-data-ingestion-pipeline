@@ -5,6 +5,7 @@ resource "aws_athena_database" "telemetry" {
 
 resource "aws_athena_workgroup" "telemetry" {
   name = "${terraform.workspace}-telemetry"
+  description = "Workgroup for ${terraform.workspace} environment"
 
   configuration {
     enforce_workgroup_configuration    = true
@@ -13,6 +14,8 @@ resource "aws_athena_workgroup" "telemetry" {
 
     result_configuration {
       output_location = "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"
+      expected_bucket_owner = data.aws_caller_identity.current.account_id
+
       encryption_configuration {
         encryption_option = "SSE_S3"
       }
