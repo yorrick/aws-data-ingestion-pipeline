@@ -227,3 +227,129 @@ resource "aws_iam_policy" "databricks_athena_glue_access" {
     tf_workspace = terraform.workspace
   }
 }
+
+# {
+#  "accountEmail": "project-491730580082@storage-transfer-service.iam.gserviceaccount.com",
+#  "subjectId": "117025908116781636483"
+#}
+
+resource "aws_iam_role" "gcp_data_transfer" {
+  name               = "${terraform.workspace}-gcp_data_transfer"
+
+  assume_role_policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+        "Federated": "accounts.google.com"
+      },
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {
+          "StringEquals": {
+            "accounts.google.com:sub": "project-${var.hydra_prototyping_account_number}@storage-transfer-service.iam.gserviceaccount.com",
+            "accounts.google.com:aud": var.hydra_prototyping_subject_id
+          }
+        }
+      }
+    ]
+})
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "gcp_data_transfer" {
+  role       = aws_iam_role.gcp_data_transfer.name
+  policy_arn = aws_iam_policy.gcp_data_transfer.arn
+}
+
+resource "aws_iam_policy" "gcp_data_transfer" {
+  name = "${terraform.workspace}-gcp_data_transfer"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:Get*",
+                "s3:List*",
+                "s3:Delete*"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}",
+                "${aws_s3_bucket.telemetry.arn}/${var.output_prefix}/*"
+            ]
+        }
+    ]
+}
+)
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_policy" "bigquery_omni_connection" {
+  name = "${terraform.workspace}-bigquery_omni_connection"
+
+  policy = jsonencode({
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+                "s3:Get*",
+                "s3:List*",
+                "s3:Delete*"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}",
+                "${aws_s3_bucket.telemetry.arn}/${var.output_prefix}/*"
+            ]
+          }
+      ]
+    })
+}
+
+resource "aws_iam_role" "bigquery_omni_connection" {
+    name = "${terraform.workspace}-bigquery_omni_connection"
+    max_session_duration = 43200
+
+    assume_role_policy = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Federated": "accounts.google.com"
+          },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "accounts.google.com:sub": var.big_query_google_identity
+            }
+          }
+        }
+      ]
+    })
+}
+
+resource "aws_iam_role_policy_attachment" "bigquery_omni_connection" {
+  role       = aws_iam_role.bigquery_omni_connection.name
+  policy_arn = aws_iam_policy.bigquery_omni_connection.arn
+}
+
+resource "aws_iam_openid_connect_provider" "bigquery_omni_connection" {
+  url = "https://accounts.google.com"
+
+  client_id_list = [
+    var.big_query_google_identity
+  ]
+
+  thumbprint_list = []
+}

@@ -58,3 +58,11 @@ output "api_domain_name" {
 output "api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
+
+output "gcp_data_transfer_role_arn" {
+  value = aws_iam_role.gcp_data_transfer.arn
+}
+
+output "bigquery_omni_connection_role_arn" {
+  value = aws_iam_role.bigquery_omni_connection.arn
+}

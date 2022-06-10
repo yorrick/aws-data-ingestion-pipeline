@@ -89,3 +89,17 @@ variable "default_monitoring_period_in_seconds" {
   description = "Default monitoring period for Cloudwatch alarms, in seconds"
   default = 300
 }
+
+variable "hydra_prototyping_account_number" {
+  default = "491730580082"
+}
+
+# https://cloud.google.com/storage-transfer/docs/reference/rest/v1/googleServiceAccounts/get?apix_params=%7B%22projectId%22%3A%22491730580082%22%7D
+variable "hydra_prototyping_subject_id" {
+  default = "117025908116781636483"
+}
+
+# get this value from BQ external connections
+variable "big_query_google_identity" {
+  default = "110238886372243053935"
+}
