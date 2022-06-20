@@ -8,6 +8,7 @@ import logging
 
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
+DATA_COMPRESSION_FORMAT = os.environ["DATA_COMPRESSION_FORMAT"]
 
 config = Config(region_name=REGION, retries={"max_attempts": 3, "mode": "standard"})
 logger = logging.getLogger("models")
@@ -73,7 +74,6 @@ def create_or_update_glue_table(database_name: str, table_name: str, s3_path: st
             "Location": s3_path,
             "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
             "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-            "Compressed": False,
             "SerdeInfo": {"SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"},
         },
         "TableType": "EXTERNAL_TABLE",
@@ -91,7 +91,7 @@ def create_or_update_glue_table(database_name: str, table_name: str, s3_path: st
 
             'projection.hour.type': 'integer',
             'projection.hour.range': '0,23',
-            'projection.hour.digits': '2',
+            'projection.hour.digits': '2'
         },
         "PartitionKeys": [
             glue_column("day", "string", "Date partition key"),

@@ -35,6 +35,10 @@ output "glue_database_name" {
   value = aws_athena_database.telemetry.name
 }
 
+output "data_compression_format" {
+  value = var.data_compression_format
+}
+
 output "firehose_output_path" {
   value = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
 }

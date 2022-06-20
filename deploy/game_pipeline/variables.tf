@@ -58,6 +58,14 @@ variable "firehose_buffer_size_in_seconds" {
   default = 60
 }
 
+variable "firehose_partitioning_retry_duration" {
+  default = 300
+}
+
+variable "data_compression_format" {
+  default = "GZIP"
+}
+
 variable "api_stage_name" {
   description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/)"
   default = "prod"

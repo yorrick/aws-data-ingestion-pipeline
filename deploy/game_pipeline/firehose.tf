@@ -137,7 +137,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     buffer_size     = var.firehose_buffer_size_in_mb
     buffer_interval = var.firehose_buffer_size_in_seconds
 
-    compression_format = "UNCOMPRESSED"
+    compression_format = var.data_compression_format
 
     cloudwatch_logging_options {
       enabled         = true
@@ -149,9 +149,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     # https://github.com/hashicorp/terraform-provider-aws/pull/20769
     dynamic_partitioning_configuration {
       enabled = true
-#      retry_options {
-#        duration_in_seconds = 300
-#      }
+      retry_duration = var.firehose_partitioning_retry_duration
     }
 
     prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:timestamp_day}/hour=!{partitionKeyFromQuery:timestamp_hour}/"
