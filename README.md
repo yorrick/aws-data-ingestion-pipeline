@@ -24,6 +24,22 @@ Activate virtual environment
 poetry shell
 ```
 
+### Tests
+
+#### Unit tests
+
+```
+export PYTHONPATH=$PWD/src
+pytest -v -s
+```
+
+
+#### Load tests
+
+[This repo](https://github.com/PhoenixLabsCanada/hydra-telemetry-tools) contains all the necessary information to perform manual load tests.
+
+
+
 
 ### Deploy
 
@@ -138,21 +154,6 @@ python deploy/game_pipeline/scripts/deploy.py
 ```
 
 Terraform resources (for both account and pipeline levels) must be provisioned manually.
-
-
-### Tests
-
-#### Unit tests
-
-```
-export PYTHONPATH=$PWD/src
-pytest -v -s
-```
-
-
-#### Load tests
-
-[This repo](https://github.com/PhoenixLabsCanada/hydra-telemetry-tools) contains all the necessary information to perform manual load tests.
 
 
 ### Run in local
