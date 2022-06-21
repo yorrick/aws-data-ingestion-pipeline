@@ -128,7 +128,7 @@ jobs:
   # insights_dev = AWS account name + _dev = pipeline name
   deploy_insights_dev_dev:
     needs: package_upload_insights_dev_us_east_1
-    if: github.ref_name == 'test/gcp-integration'
+    if: github.ref_name == 'test/gcp-integration-2'
     uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: dev
