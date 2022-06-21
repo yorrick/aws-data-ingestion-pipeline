@@ -119,8 +119,8 @@ jobs:
       POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.ZEPHYR_DEV_AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.ZEPHYR_DEV_AWS_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.ONI_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.ONI_DEV_AWS_SECRET_ACCESS_KEY }}
 
 
 
