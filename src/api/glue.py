@@ -8,7 +8,6 @@ import logging
 
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
-DATA_COMPRESSION_FORMAT = os.environ["DATA_COMPRESSION_FORMAT"]
 
 config = Config(region_name=REGION, retries={"max_attempts": 3, "mode": "standard"})
 logger = logging.getLogger("models")
