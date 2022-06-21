@@ -5,16 +5,22 @@ Please note that
  - associated permissions will probably change in the future (particularly for production accounts where we'll want more restricted access than for dev accounts)
 
 Steps:
- - In Control Tower, enroll account, using same email pattern as other accounts
- - Wait for account to be enrolled
+ - In Control Tower => Account Factory => Create Account
+   - account-name: <environment>-<game>, like `dev-oni` for instance
+   - Account email: itadmin+<account-name>@phxlabs.ca
+   - Display name: <account-name>
+   - AWS SSO email: your email, that will be used to create a first user on SSO (yjansen@phxlabs.ca for instance)
+   - AWS SSO user name: your name
+   - Organizational unit: dev or prod, depending on the environment
+ - Wait for account to be created and enrolled
  - Ask for an increase lambda concurrency in quotas if needed
- - in AWS SSO, assign "Admin" group "AWSAdministratorAccess" and "SQLClient" permissions
- - in AWS SSO, assign "Analysts" group "AWSPowerUserAccess" and "SQLClient" permissions
- - in AWS SSO, assign "Developers" group "AWSPowerUserAccess" and "SQLClient" permissions
- - in AWS SSO, remove access to user used to enroll account (it is redundant)
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "AWSAdministratorAccess" and "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "AWSPowerUserAccess" and "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "AWSPowerUserAccess" and "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => click on account name, remove access to your user that was used to create account (it is redundant)
  - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions
- - Invite game devs / users into AWS SSO, and attach users to group
- - Provision new pipeline by following instructions above
+ - Invite game devs / users into AWS SSO if necessary, and attach users to group
+ - Provision new pipeline by following instructions in README
  - Setup CI/CD (register new GH Actions AWS credentials in GH, and update `ci.yml` file)
  - Add new environment in Postman
  - Register at Ping model for monitoring

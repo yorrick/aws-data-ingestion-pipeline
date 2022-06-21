@@ -50,7 +50,7 @@ hence we have 2 groups of terraform resources:
  - resources that are global to AWS account (in deploy/game_account)
  - resource that are specific to a pipeline (in deploy/game_pipeline); those use terraform workspaces to handle multiple states (one per pipeline)
  
-Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli, configure your AWS credentials, then run
+Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configure your AWS credentials, then run
 Terraform states are stored s3 in 
  - `s3://phxlabs-<$PIPELINE_NAME>-ops/<workspace>/pipeline`
  - `s3://phxlabs-test-ops/account`
