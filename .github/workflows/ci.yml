@@ -233,3 +233,34 @@ jobs:
         run: |
           curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
         shell: bash
+
+
+  # oni_dev = AWS account name + _main = pipeline name
+  deploy_oni_dev_main:
+    needs: package_upload_oni_dev_us_east_1
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      TF_WORKSPACE: main
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-oni-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.ONI_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.ONI_DEV_AWS_SECRET_ACCESS_KEY }}
+
+  test_oni_dev_main_deployment:
+    needs: deploy_oni_dev_main
+    runs-on: ubuntu-20.04
+    env:
+      PIPELINE_REGION: us-east-1
+      API_ID: d95l36zpcd
+      API_STAGE_NAME: prod
+      API_KEY: ${{ secrets.ONI_DEV_MAIN_API_KEY }}
+    steps:
+      - name: Ping newly deployed API
+        run: |
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+        shell: bash

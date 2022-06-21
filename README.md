@@ -74,9 +74,6 @@ export PIPELINE_NAME=<xxx>
 
 ./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
 ./deploy/switch.py <account-name> <pipeline-name> | source
-
-
-./deploy/game_pipeline.py apply $PIPELINE_NAME --exports-only | source
 ```
 
 
@@ -89,8 +86,7 @@ aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/game_pipeline/scripts/package_and_upload.py [package-name]
-python deploy/game_pipeline/scripts/deploy.py [package-name]
+python deploy/game_pipeline/scripts/package_and_upload_and_deploy.py
 ```
 
 Then, query the model API (it should return an empty list, as no models have been registered yet)
@@ -101,13 +97,14 @@ http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 
 
 Setup monitoring with Slack:
- - create AWS ChatBot configuration named `telemetry`
+ - Configure new client for Slack workspace: Phoenix Labs
+ - Create AWS ChatBot channel named `telemetry`
  - "Publish logs to Amazon CloudWatch Logs" => "All events"
  - Slack channel `insights-production-alerts` id is `C03EH1ZTBAS`
  - "Create an IAM role using a template", "AWSChatbot-role"
  - Policy templates: "Notification Permissions"
  - Channel guardrail policies: "ReadOnlyAccess"
- - SNS Topics: `$ACCOUNT_NAME-telemetry_api_alarms`
+ - SNS Topics: select region, then `$ACCOUNT_NAME-telemetry_api_alarms`
  - Go to newly created channel, "Send test message" and check message pops in Slack
 
 [Optional] subscribe `hydra-insights-ops@phxlabs.ca` to monitoring SNS topic .

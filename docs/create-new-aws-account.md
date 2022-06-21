@@ -26,4 +26,4 @@ Steps:
  - Register at Ping model for monitoring
  - Register other common models
  - Configure Datagrip or other SQL client following the instructions above
- - Add an alias to newly created account by login into the account, then go to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
+ - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
