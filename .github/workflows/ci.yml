@@ -108,6 +108,20 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.ZEPHYR_DEV_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.ZEPHYR_DEV_AWS_SECRET_ACCESS_KEY }}
 
+  package_upload_oni_dev_us_east_1:
+    needs: pytest
+    if: ${{ !startsWith(github.ref_name, 'dependabot/') }}
+    uses: ./.github/workflows/package_upload.yml
+    with:
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-oni-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.ZEPHYR_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.ZEPHYR_DEV_AWS_SECRET_ACCESS_KEY }}
+
 
 
 
