@@ -35,6 +35,19 @@ def tf():
 
 
 @tf.command()
+@click.argument('dynamodb-table-name')
+@click.argument('glue-database-name')
+def sync_models(dynamodb_table_name: str, glue_database_name: str):
+    """
+    ./deploy/game_pipeline_migrations.py sync-models $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    :param dynamodb_table_name:
+    :param glue_database_name:
+    :return:
+    """
+    _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
+
+
+@tf.command()
 @click.argument('bq-table')
 @click.argument('bq-ingestion-days', type=int)
 @click.argument('gcs-prefix')

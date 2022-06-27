@@ -23,6 +23,9 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
 }
 
 
+IGNORED_COLUMNS = ("event_name", )
+
+
 def table_exists(client, database_name, table_name):
     try:
         client.get_table(DatabaseName=database_name, Name=table_name)
@@ -39,6 +42,9 @@ def to_glue_columns(pydantic_schema: Dict) -> List:
     columns = []
 
     for field_name, props in pydantic_schema["fields"].items():
+        if field_name in IGNORED_COLUMNS:
+            continue
+
         column_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]]
 
         if column_type == "array":
@@ -47,7 +53,7 @@ def to_glue_columns(pydantic_schema: Dict) -> List:
 
         columns.append(glue_column(field_name, column_type, props.get("description")))
 
-    columns.append(glue_column("version", "string", "Event type version"))
+    # columns.append(glue_column("version", "string", "Event type version"))
 
     return columns
 
@@ -84,7 +90,7 @@ def create_or_update_glue_table(database_name: str, table_name: str, s3_path: st
             # https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html
             "projection.day.type": "date",
             "projection.day.format": "yyyy-MM-dd",
-            "projection.day.range": "NOW-2WEEKS,NOW",
+            "projection.day.range": "NOW-1YEAR,NOW",
             "projection.columnName.interval": str(1),
             "projection.columnName.interval.unit": "DAYS",
 
