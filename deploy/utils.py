@@ -3,6 +3,7 @@ from json import JSONDecodeError
 import subprocess
 from typing import Callable, Any, Dict
 import os
+import inspect
 
 
 no_print_fn = lambda _: _
@@ -20,7 +21,11 @@ def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r:
         print_fn(f'Could not parse "{stdout}" as json')
         raise e
 
-    return json_extract_fn(response_dict)
+    try:
+        return json_extract_fn(response_dict)
+    except KeyError as e:
+        print_fn(f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"')
+        raise e
 
 
 def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=None, print_fn=print):

@@ -44,6 +44,7 @@ def apply(pipeline_name, pipeline_region, exports_only, var_file, var, env_varia
                                  f"({no_workspace_env['TERRAFORM_BACKEND_BUCKET']}) you are trying to update. "
                                  f"Please update your credentials using AWS SSO, or switch to other environment.")
 
+    subprocess_run(f"rm -f .terraform/environment")
     subprocess_run(f'terraform init --reconfigure -backend-config=bucket={no_workspace_env["TERRAFORM_BACKEND_BUCKET"]}',
                    env=no_workspace_env, capture=True, print_fn=no_print_fn)
 
