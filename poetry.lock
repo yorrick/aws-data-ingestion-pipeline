@@ -665,7 +665,7 @@ python-versions = "*"
 
 [[package]]
 name = "moto"
-version = "3.1.12"
+version = "3.1.15"
 description = "A library that allows your python tests to easily mock out the boto library"
 category = "dev"
 optional = false
@@ -1323,7 +1323,7 @@ python-versions = ">=3.4"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "32434277482b8832f49cf11ca916749a5b1f71d1bc0395895cd24afdfd5cf70d"
+content-hash = "000f4bf6ce7b8403b3b01053675ee4d64c64b6de72ce317e2451daf13f64d564"
 
 [metadata.files]
 anyio = [
@@ -1785,8 +1785,8 @@ mccabe = [
     {file = "mccabe-0.6.1.tar.gz", hash = "sha256:dd8d182285a0fe56bace7f45b5e7d1a6ebcbf524e8f3bd87eb0f125271b8831f"},
 ]
 moto = [
-    {file = "moto-3.1.12-py3-none-any.whl", hash = "sha256:726ca7d9f0694c86620a6cf0436b0fd89db1f3cee58b4f3cbb03f7b69b585f90"},
-    {file = "moto-3.1.12.tar.gz", hash = "sha256:c6f407715b7babd1ff7796576ba8d873870d9fe6aa4d32664554a6116cc55afb"},
+    {file = "moto-3.1.15-py3-none-any.whl", hash = "sha256:718bc842f463bf2df0c9c7c8ef16c0b6b8a868bf82a15e18afff7c6f3f85033c"},
+    {file = "moto-3.1.15.tar.gz", hash = "sha256:4c82eae1e6a0e7ea1244117e5e4311deb5c48ae089eff74689a024f3d3973719"},
 ]
 mypy = [
     {file = "mypy-0.960-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:3a3e525cd76c2c4f90f1449fd034ba21fcca68050ff7c8397bb7dd25dd8b8248"},
