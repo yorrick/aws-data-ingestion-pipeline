@@ -34,7 +34,7 @@ pytest-cov = "^3.0.0"
 flake8 = "^4.0.1"
 pytest-mock = "^3.8.1"
 
-uvicorn = "=0.18.1"
+uvicorn = "=0.18.2"
 black = "^22.3.0"
 mypy = "^0.961"
 moto = {extras = ["dynamodb"], version = "^3.1.15"}

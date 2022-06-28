@@ -1,4 +1,4 @@
-## Telemetry pipeline proof of concept
+## Easy Ingest Telemetry
 
 This will be deployed on AWS.
 
