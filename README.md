@@ -254,7 +254,7 @@ Installing a new version of Terraform can be done with `tvenv`.
 
 #### Terraform providers 
 
-Inside `deploy/game_account` or `deploy/game_pipeline`, simply run
+With valid AWS credentials, inside `deploy/game_account` or `deploy/game_pipeline`, simply run
 
 ```
 terraform init --upgrade
