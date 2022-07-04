@@ -565,7 +565,7 @@ python-versions = ">=2.6, !=3.0.*, !=3.1.*, !=3.2.*"
 
 [[package]]
 name = "jsf"
-version = "0.3.2"
+version = "0.4.0"
 description = "Creates fake JSON files from a JSON schema"
 category = "main"
 optional = false
@@ -1300,7 +1300,7 @@ python-versions = ">=3.4"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "feb5a5ce5f383066956b3a9791ed7177a633bb9dd9272a462d462237ced6ee96"
+content-hash = "3d96e07566f59da168dc44b758afe26ab589e2073892b693f345d6ed946138e3"
 
 [metadata.files]
 anyio = [
@@ -1695,8 +1695,8 @@ jmespath = [
     {file = "jmespath-0.10.0.tar.gz", hash = "sha256:b85d0567b8666149a93172712e68920734333c0ce7e89b78b3e987f71e5ed4f9"},
 ]
 jsf = [
-    {file = "jsf-0.3.2-py3-none-any.whl", hash = "sha256:d38e45adbf60c985255e509cf37ae25e23f110495cad4419813f7c0e442acfb1"},
-    {file = "jsf-0.3.2.tar.gz", hash = "sha256:9f13fa01d0c2ea5d15487b2da225176797ff6e710b7ca3903b982cd537b9d046"},
+    {file = "jsf-0.4.0-py3-none-any.whl", hash = "sha256:05238c4a9da0b288f7ad4c5ca32a5df9326c939cb307cb9aa2ffd694ecf0d293"},
+    {file = "jsf-0.4.0.tar.gz", hash = "sha256:81fc0f3fb8deec47688ce9057296bc2c20bed31bb4876e122c0d8c0e88958f5e"},
 ]
 jsonschema = [
     {file = "jsonschema-4.6.1-py3-none-any.whl", hash = "sha256:5eb781753403847fb320f05e9ab2191725b58c5e7f97f1bed63285ca423159bc"},
