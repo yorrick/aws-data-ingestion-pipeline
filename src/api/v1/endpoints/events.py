@@ -1,10 +1,12 @@
 import json
+import os
 from functools import partial
-from typing import List, Dict, Sequence, Tuple
+from typing import List, Dict, Sequence, Tuple, Optional, Any, Union
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
 from starlette.requests import Request
 
+from api.datetime import get_utc_now
 from api.model_store import store
 from api.models import deserialize_store_model, TelemetryModel
 from pydantic import parse_obj_as
@@ -39,8 +41,9 @@ MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
 KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
     os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
 )
-ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE = \
-    os.environ.get("ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", "false").lower() in ['1', 'true', 'yes']
+ALLOW_EVENT_ID_OVERRIDE = os.environ.get(
+    "ALLOW_EVENT_ID_OVERRIDE", "false"
+).lower() in ["1", "true", "yes"]
 
 
 config = Config(region_name=REGION, retries={"max_attempts": 20, "mode": "standard"})
@@ -48,7 +51,9 @@ kinesis_client = boto3.client("kinesis", config=config)
 
 
 @router.post("/events", status_code=201)
-async def post_events(request: Request, body=Body(...), response: Response = Response()):
+async def post_events(
+    request: Request, body=Body(...), response: Response = Response()
+):
     """
     Saves events into AWS Athena.
     :param request: raw request
@@ -57,10 +62,16 @@ async def post_events(request: Request, body=Body(...), response: Response = Res
     :return:
     """
     # adding these to log context helps retrieve logs associated to X-Ray trace
-    aws_request_id = request.scope["aws.context"].aws_request_id if "aws.context" in request.scope else None
+    aws_request_id = (
+        request.scope["aws.context"].aws_request_id
+        if "aws.context" in request.scope
+        else None
+    )
     xray_trace_id = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get("Root")
 
-    with add_logging_context(aws_request_id=aws_request_id, xray_trace_id=xray_trace_id):
+    with add_logging_context(
+        aws_request_id=aws_request_id, xray_trace_id=xray_trace_id
+    ):
         logger.debug("Receiving events payload %s", body)
 
         with xray_subsegment("models_loading"):
@@ -73,10 +84,12 @@ async def post_events(request: Request, body=Body(...), response: Response = Res
                 )
 
         with xray_subsegment("event_validation"):
-            events = validate_events(body, models, ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE)
+            events = validate_events(body, models, ALLOW_EVENT_ID_OVERRIDE)
 
         with xray_subsegment("event_push_to_kinesis"):
-            models_versions = {event_name: version for event_name, (_, version) in models.items()}
+            models_versions = {
+                event_name: version for event_name, (_, version) in models.items()
+            }
             logger.debug("models_versions: %s", models_versions)
             events_saved, failures = send_events_to_kinesis(events, models_versions)
 
@@ -86,8 +99,8 @@ async def post_events(request: Request, body=Body(...), response: Response = Res
         return {"events_saved": events_saved, "failures": failures}
 
 
-def get_xray_context(raw_context: str) -> (str, bool):
-    context = {}
+def get_xray_context(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
+    context: Dict[str, Union[str, Any]] = {}
 
     if raw_context is None:
         return context
@@ -104,8 +117,11 @@ def get_xray_context(raw_context: str) -> (str, bool):
     return context
 
 
-def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str]],
-                    allow_ts_and_id_override: bool) -> List[Dict]:
+def validate_events(
+    body: Body(...),
+    models: Dict[str, Tuple[TelemetryModel, str]],
+    allow_event_id_override: bool,
+) -> List[Dict]:
     events = []
 
     try:
@@ -125,13 +141,14 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
                     detail="event_name is mandatory",
                 )
 
-            if not allow_ts_and_id_override and ("timestamp" in event or "event_id" in event):
-                logger.warning("timestamp / event_id override is not allowed, got timestamp value "
-                               "'%s' and event_id value '%s'",
-                               event.get("timestamp"), event.get("event_id"))
+            if not allow_event_id_override and "event_id" in event:
+                logger.warning(
+                    "event_id override is not allowed, received event_id value '%s'",
+                    event.get("event_id"),
+                )
                 raise HTTPException(
                     status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Overriding 'timestamp' and/or 'event_id' must be explicitly allowed in app config",
+                    detail=f"Overriding 'event_id' must be explicitly allowed in app config",
                 )
 
             if event_name not in models:
@@ -156,7 +173,9 @@ def validate_events(body: Body(...), models: Dict[str, Tuple[TelemetryModel, str
         return events
 
 
-def send_events_to_kinesis(events: List[Dict], models_versions: Dict[str, str]) -> Dict[str, int]:
+def send_events_to_kinesis(
+    events: List[Dict], models_versions: Dict[str, str]
+) -> Tuple[int, int]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
@@ -202,10 +221,13 @@ def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
         raise e
 
 
-def enrich_event(models_versions: Dict[str, str], event: TelemetryModel) -> dict[str, ...]:
+def enrich_event(
+    models_versions: Dict[str, str], event: TelemetryModel
+) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
     event_dict["version"] = models_versions[event_dict["event_name"]]
+    event_dict["ingest_timestamp"] = get_utc_now()
     return event_dict
 
 

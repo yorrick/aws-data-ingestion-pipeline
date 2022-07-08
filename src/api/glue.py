@@ -23,7 +23,7 @@ PYDANTIC_TO_GLUE_TYPES_MAPPING = {
 }
 
 
-IGNORED_COLUMNS = ("event_name", )
+IGNORED_COLUMNS = ("event_name",)
 
 
 def table_exists(client, database_name, table_name):
@@ -54,6 +54,14 @@ def to_glue_columns(pydantic_schema: Dict) -> List:
         columns.append(glue_column(field_name, column_type, props.get("description")))
 
     # columns.append(glue_column("version", "string", "Event type version"))
+    columns.append(
+        glue_column(
+            "ingest_timestamp",
+            "timestamp",
+            "UTC timestamp of the moment the events was "
+            "successfully received by ingestion API",
+        )
+    )
 
     return columns
 
@@ -63,8 +71,9 @@ def delete_glue_table(database_name: str, table_name: str) -> Dict:
     return client.delete_table(DatabaseName=database_name, Name=table_name)
 
 
-def create_or_update_glue_table(database_name: str, table_name: str, s3_path: str,
-                                pydantic_schema: Dict) -> Dict:
+def create_or_update_glue_table(
+    database_name: str, table_name: str, s3_path: str, pydantic_schema: Dict
+) -> Dict:
     client = boto3.client("glue", config=config)
     columns = to_glue_columns(pydantic_schema)
 
@@ -86,23 +95,21 @@ def create_or_update_glue_table(database_name: str, table_name: str, s3_path: st
         "Parameters": {
             "projection.enabled": "true",
             "storage.location.template": f"{s3_path}day=${{day}}/hour=${{hour}}/",
-
             # https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html
             "projection.day.type": "date",
             "projection.day.format": "yyyy-MM-dd",
-            "projection.day.range": "NOW-1YEAR,NOW",
+            "projection.day.range": "NOW-3MONTHS,NOW",
             "projection.columnName.interval": str(1),
             "projection.columnName.interval.unit": "DAYS",
-
-            'projection.hour.type': 'integer',
-            'projection.hour.range': '0,23',
-            'projection.hour.digits': '2'
+            "projection.hour.type": "integer",
+            "projection.hour.range": "0,23",
+            "projection.hour.digits": "2",
         },
         "PartitionKeys": [
             glue_column("day", "string", "Date partition key"),
             # partitions do not use integer for type, but int
             glue_column("hour", "int", "Hour partition key"),
-        ]
+        ],
     }
 
     if table_exists(client, database_name, table_name):

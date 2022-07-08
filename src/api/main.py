@@ -25,7 +25,7 @@ app.include_router(router, prefix="/v1")
 
 @app.get("/")
 def read_root():
-    return RedirectResponse(url='./docs')
+    return RedirectResponse(url="./docs")
 
 
 # to make it work with Amazon Lambda, we create a handler object

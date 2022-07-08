@@ -1,22 +1,31 @@
-from pydantic import BaseModel, Field, validator, StrictInt, StrictBool, StrictStr, Extra
+from pydantic import (
+    BaseModel,
+    Field,
+    validator,
+    StrictInt,
+    StrictBool,
+    StrictStr,
+    Extra,
+)
 from pydantic.fields import FieldInfo
-from typing import Dict, List, Any, Literal, Optional, Type
-from datetime import datetime, timezone
+from typing import Dict, Any, Literal, Optional, Type
+from datetime import datetime
 from uuid import uuid4
 from copy import deepcopy, copy
 from pydantic import create_model
 import re
 import hashlib
 
+from api.datetime import get_utc_now
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
+RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
 
 
 class TelemetryModel(BaseModel):
     timestamp: datetime = Field(
-        description="The UTC timestamp of the event (defaults to time this event was received)",
-        default_factory=lambda: datetime.now(timezone.utc),
+        description="The UTC timestamp of the event (defaults to time this event was received)"
     )
 
     event_id: str = Field(
@@ -51,18 +60,27 @@ class MetaModel(BaseModel, extra=Extra.forbid):
     @validator("event_name")
     def event_name_validator(cls, value):
         if not re.search(FIELD_NAME_RE, value):
-            raise ValueError(f"event_name '{value}' does not match allowed pattern {FIELD_NAME_RE}")
+            raise ValueError(
+                f"event_name '{value}' does not match allowed pattern {FIELD_NAME_RE}"
+            )
         return value
 
     @validator("fields")
     def fields_validator(cls, value):
         for field_name in value.keys():
+            if field_name in RESERVED_FIELD_NAMES:
+                raise ValueError(f"field name '{field_name}' is reserved")
+
             if not re.search(FIELD_NAME_RE, field_name):
-                raise ValueError(f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}")
+                raise ValueError(
+                    f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}"
+                )
         return value
 
 
-def serialize_api_model(model: TelemetryModel, delete_parent_properties: bool = True) -> dict:
+def serialize_api_model(
+    model: Type[TelemetryModel], delete_parent_properties: bool = True
+) -> dict:
     """
     Transforms a pydantic model into a dict
     :param model: pydantic model
@@ -109,7 +127,11 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     :return: a Pydantic model
     """
     event_name = schema["event_name"]
-    schema["fields"]["event_name"] = {"type": "string", "default": event_name, "description": "Event discriminator"}
+    schema["fields"]["event_name"] = {
+        "type": "string",
+        "default": event_name,
+        "description": "Event discriminator",
+    }
 
     # handle array types
     for field_name, props in schema["fields"].items():
@@ -118,8 +140,11 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
             props["type"] = "array"
             props["items"] = {"type": items_type}
 
-    schema["required"] = [field_name for field_name, props in schema["fields"].items()
-                          if "default" not in props]
+    schema["required"] = [
+        field_name
+        for field_name, props in schema["fields"].items()
+        if "default" not in props
+    ]
 
     schema["properties"] = schema["fields"]
     del schema["fields"]
@@ -127,19 +152,26 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     return _deserialize_model(schema, event_name)
 
 
-def serialize_store_model(model: TelemetryModel) -> dict:
+def serialize_store_model(
+    model: TelemetryModel, remove_timestamp_field: bool = True
+) -> dict:
     """
     Transforms a pydantic model into a dict
     :param model: pydantic model
+    :param remove_timestamp_field: whether or not to remove the timestamp field
     :return: a dict representation of that model
     """
-    parent_properties = set(TelemetryModel.schema()["properties"].keys())
-    parent_properties.discard("event_name")
+    properties_to_remove = set(TelemetryModel.schema()["properties"].keys())
+    properties_to_remove.discard("event_name")
+
+    if not remove_timestamp_field:
+        properties_to_remove.discard("timestamp")
+
     # deepcopy is necessary since modifying schema will modify underlying model otherwise.
     schema = deepcopy(model.schema())
 
     # those need to be removed so they don't hide TelemetryModel field when Model is deserialized
-    for parent_property in parent_properties:
+    for parent_property in properties_to_remove:
         del schema["properties"][parent_property]
 
     return schema
@@ -156,7 +188,9 @@ def deserialize_store_model(schema: dict) -> Type[TelemetryModel]:
 
 def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     field_config = {
-        field_name: to_field_config(properties, field_name in schema.get("required", []))
+        field_name: to_field_config(
+            properties, field_name in schema.get("required", [])
+        )
         for field_name, properties in schema["properties"].items()
     }
 
@@ -222,7 +256,9 @@ def hash_string_validator(cls, string):
 
 
 class ModelDifference(object):
-    def __init__(self, old_model: Type[TelemetryModel], new_model: Type[TelemetryModel]):
+    def __init__(
+        self, old_model: Type[TelemetryModel], new_model: Type[TelemetryModel]
+    ):
         old_schema = serialize_api_model(old_model)["fields"]
         new_schema = serialize_api_model(new_model)["fields"]
 
@@ -232,17 +268,23 @@ class ModelDifference(object):
         old_props = lambda keys: {key: old_schema[key] for key in keys}
         new_props = lambda keys: {key: new_schema[key] for key in keys}
 
-        self.removed_fields = old_props(old_model_prop_names.difference(new_model_prop_names))
+        self.removed_fields = old_props(
+            old_model_prop_names.difference(new_model_prop_names)
+        )
 
         common_fields = old_model_prop_names.intersection(new_model_prop_names)
         old_common_fields = old_props(common_fields)
         new_common_fields = new_props(common_fields)
-        self.updated_fields = {prop_name: {"old": old_prop, "new": new_common_fields[prop_name]}
-                                   for prop_name, old_prop in old_common_fields.items()
-                                   if not old_prop == new_common_fields[prop_name]}
+        self.updated_fields = {
+            prop_name: {"old": old_prop, "new": new_common_fields[prop_name]}
+            for prop_name, old_prop in old_common_fields.items()
+            if not old_prop == new_common_fields[prop_name]
+        }
 
-        self.added_fields = {prop_name: new_schema[prop_name]
-                                 for prop_name in new_model_prop_names.difference(old_model_prop_names)}
+        self.added_fields = {
+            prop_name: new_schema[prop_name]
+            for prop_name in new_model_prop_names.difference(old_model_prop_names)
+        }
 
     @property
     def _removed_fields_backward_compatible(self):
@@ -250,8 +292,11 @@ class ModelDifference(object):
 
     @property
     def _updated_fields_backward_compatible(self):
-        return all((props["old"]["type"] == props["new"]["type"]) and not ("default" in props["old"] and "default" not in props["new"])
-                   for props in self.updated_fields.values())
+        return all(
+            (props["old"]["type"] == props["new"]["type"])
+            and not ("default" in props["old"] and "default" not in props["new"])
+            for props in self.updated_fields.values()
+        )
 
     @property
     def _added_fields_backward_compatible(self):
@@ -259,11 +304,14 @@ class ModelDifference(object):
 
     @property
     def is_backward_compatible(self) -> bool:
-        return self._removed_fields_backward_compatible and self._updated_fields_backward_compatible \
-               and self._added_fields_backward_compatible
+        return (
+            self._removed_fields_backward_compatible
+            and self._updated_fields_backward_compatible
+            and self._added_fields_backward_compatible
+        )
 
     def __repr__(self):
-        return f'ModelDifference(removed_fields={self.removed_fields}, updated_fields={self.updated_fields}, added_fields={self.added_fields})'
+        return f"ModelDifference(removed_fields={self.removed_fields}, updated_fields={self.updated_fields}, added_fields={self.added_fields})"
 
 
 class ModelNotBackwardCompatibleError(Exception):

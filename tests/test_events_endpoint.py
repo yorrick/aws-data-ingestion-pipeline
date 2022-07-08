@@ -10,6 +10,7 @@ import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
 import json
 from datetime import datetime
+from tests.test_utils import current_timestamp
 
 from tests.test_utils import patch_glue, patch_kinesis, patch_store
 
@@ -40,7 +41,7 @@ def test_no_model_registered(mocker):
     kinesis_client.put_records.assert_not_called()
 
 
-def test_firehose_put_fails_service_unavailable(mocker):
+def test_firehose_put_fails_service_unavailable(mocker, current_timestamp):
     store = patch_store(mocker)
 
     class Person(TelemetryModel):
@@ -48,7 +49,14 @@ def test_firehose_put_fails_service_unavailable(mocker):
         id: int
         name: str
 
-    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
+    store.save_model(
+        Model(
+            name="person",
+            version="vvv",
+            json_schema=serialize_store_model(Person),
+            s3_events_location="path",
+        )
+    )
 
     mocker.patch.object(
         kinesis_client,
@@ -68,7 +76,15 @@ def test_firehose_put_fails_service_unavailable(mocker):
     patch_glue(mocker)
 
     response = client.post(
-        "/v1/events", json=[{"event_name": "person", "id": 1, "name": "toto"}]
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 1,
+                "name": "toto",
+            }
+        ],
     )
     assert response.status_code == 429
     assert response.json() == {"events_saved": 0, "failures": 1}
@@ -78,25 +94,40 @@ def test_firehose_put_fails_service_unavailable(mocker):
     store.save_model.assert_called_once()
 
 
-def test_send_events(mocker):
+def test_send_events(mocker, current_timestamp):
     class User(TelemetryModel):
         event_name = "user"
         id: int
         name = "Jane Doe"
 
     store = patch_store(mocker)
-    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="path"))
+    store.save_model(
+        Model(
+            name="user",
+            version="vvv",
+            json_schema=serialize_store_model(User),
+            s3_events_location="path",
+        )
+    )
     patch_kinesis(mocker)
 
     assert (
         client.post(
-            "/v1/events", json=[{"event_name": "user", "id": 1, "name": "a name"}]
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "user",
+                    "id": 1,
+                    "name": "a name",
+                }
+            ],
         ).status_code
         == 201
     )
 
 
-def test_send_events_validation_error(mocker):
+def test_send_events_validation_error(mocker, current_timestamp):
     store = patch_store(mocker)
 
     class Person(TelemetryModel):
@@ -109,8 +140,22 @@ def test_send_events_validation_error(mocker):
         id: int
         name: str
 
-    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
-    store.save_model(Model(name="animal", version="vvv", json_schema=serialize_store_model(Animal), s3_events_location="path"))
+    store.save_model(
+        Model(
+            name="person",
+            version="vvv",
+            json_schema=serialize_store_model(Person),
+            s3_events_location="path",
+        )
+    )
+    store.save_model(
+        Model(
+            name="animal",
+            version="vvv",
+            json_schema=serialize_store_model(Animal),
+            s3_events_location="path",
+        )
+    )
     patch_kinesis(mocker)
 
     # invalid json
@@ -123,24 +168,50 @@ def test_send_events_validation_error(mocker):
     assert response.status_code == 422
     assert response.json() == {"detail": "Events should be a list"}
 
-    # event_name is mandatory
-    response = client.post("/v1/events", json={"id": 1, "name": "a name"})
+    # timestamp is mandatory
+    response = client.post(
+        "/v1/events", json=[{"id": 1, "event_name": "animal", "name": "a name"}]
+    )
     assert response.status_code == 422
-    assert response.json() == {"detail": "Events should be a list"}
+    assert response.json() == {
+        "detail": [
+            {
+                "loc": ["__root__", "timestamp"],
+                "msg": "field required",
+                "type": "value_error.missing",
+            }
+        ]
+    }
 
+    # event_name is mandatory
     response = client.post("/v1/events", json=[{"id": 1, "name": "a name"}])
     assert response.status_code == 422
     assert response.json() == {"detail": "event_name is mandatory"}
 
     response = client.post(
-        "/v1/events", json=[{"event_name": "unknown", "id": 1, "name": "a name"}]
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "unknown",
+                "id": 1,
+                "name": "a name",
+            }
+        ],
     )
     assert response.status_code == 422
     assert response.json() == {"detail": "Unknown event_name 'unknown'"}
 
     response = client.post(
         "/v1/events",
-        json=[{"event_name": "animal", "id": 1, "unknown_field": "a name"}],
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "animal",
+                "id": 1,
+                "unknown_field": "a name",
+            }
+        ],
     )
     assert response.status_code == 422
     assert response.json() == {
@@ -161,8 +232,13 @@ def test_send_events_validation_error(mocker):
     response = client.post(
         "/v1/events",
         json=[
-            {"event_name": "person", "id": 1},
-            {"event_name": "animal", "id": 1, "unknown_field": "a name"},
+            {"timestamp": current_timestamp, "event_name": "person", "id": 1},
+            {
+                "timestamp": current_timestamp,
+                "event_name": "animal",
+                "id": 1,
+                "unknown_field": "a name",
+            },
         ],
     )
     assert response.status_code == 422
@@ -177,26 +253,37 @@ def test_send_events_validation_error(mocker):
     }
 
 
-def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
+def test_send_events_validation_implicit_conversions_are_not_allowed(
+    mocker, current_timestamp
+):
     store = patch_store(mocker)
 
     class Person(TelemetryModel):
         event_name = "person"
         id: int
-        items: List[int] = Field(
-            default=[],
-            description='Items used during action'
-        )
+        items: List[int] = Field(default=[], description="Items used during action")
         items_2: List[str] = []
         float_field: float = None
 
-    store.save_model(Model(name="person", version="vvv", json_schema=serialize_store_model(Person), s3_events_location="path"))
+    store.save_model(
+        Model(
+            name="person",
+            version="vvv",
+            json_schema=serialize_store_model(Person),
+            s3_events_location="path",
+        )
+    )
     patch_kinesis(mocker)
 
     response = client.post(
         "/v1/events",
         json=[
-            {"event_name": "person", "id": 1, "items": [1, 9]},
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 1,
+                "items": [1, 9],
+            },
         ],
     )
     assert response.status_code == 201
@@ -205,119 +292,169 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(mocker):
     response = client.post(
         "/v1/events",
         json=[
-            {"event_name": "person", "id": "1", "items": ["4", "3"]},
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": "1",
+                "items": ["4", "3"],
+            },
         ],
     )
     assert response.status_code == 422
     assert response.json() == {
         "detail": [
             {
-                "loc": [
-                    "__root__",
-                    "id"
-                ],
+                "loc": ["__root__", "id"],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
+                "type": "type_error.integer",
             },
             {
-                "loc": [
-                    "__root__",
-                    "items",
-                    0
-                ],
+                "loc": ["__root__", "items", 0],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
+                "type": "type_error.integer",
             },
             {
-                "loc": [
-                    "__root__",
-                    "items",
-                    1
-                ],
+                "loc": ["__root__", "items", 1],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
-            }
+                "type": "type_error.integer",
+            },
         ]
     }
 
     response = client.post(
         "/v1/events",
         json=[
-            {"event_name": "person", "id": "definitely-not-a-number-1", "items": ["definitely-not-a-number-4", "definitely-not-a-number-3"]},
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": "definitely-not-a-number-1",
+                "items": ["definitely-not-a-number-4", "definitely-not-a-number-3"],
+            },
         ],
     )
     assert response.status_code == 422
     assert response.json() == {
         "detail": [
             {
-                "loc": [
-                    "__root__",
-                    "id"
-                ],
+                "loc": ["__root__", "id"],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
+                "type": "type_error.integer",
             },
             {
-                "loc": [
-                    "__root__",
-                    "items",
-                    0
-                ],
+                "loc": ["__root__", "items", 0],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
+                "type": "type_error.integer",
             },
             {
-                "loc": [
-                    "__root__",
-                    "items",
-                    1
-                ],
+                "loc": ["__root__", "items", 1],
                 "msg": "value is not a valid integer",
-                "type": "type_error.integer"
-            }
+                "type": "type_error.integer",
+            },
         ]
     }
 
     response = client.post(
         "/v1/events",
         json=[
-            {"event_name": "person", "id": 3, "items_2": "a string"},
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "items_2": "a string",
+            },
         ],
     )
     assert response.status_code == 422
     assert response.json() == {
         "detail": [
             {
-                "loc": [
-                    "__root__",
-                    "items_2"
-                ],
+                "loc": ["__root__", "items_2"],
                 "msg": "value is not a valid list",
-                "type": "type_error.list"
+                "type": "type_error.list",
             }
         ]
     }
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1.2}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": 1.2,
+            }
+        ],
+    )
     assert response.status_code == 201
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1.0}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": 1.0,
+            }
+        ],
+    )
     assert response.status_code == 201
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": 1}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": 1,
+            }
+        ],
+    )
     assert response.status_code == 201
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1"}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": "1",
+            }
+        ],
+    )
     assert response.status_code == 201
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1.0"}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": "1.0",
+            }
+        ],
+    )
     assert response.status_code == 201
 
-    response = client.post("/v1/events",json=[{"event_name": "person", "id": 3, "float_field": "1.2"}])
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 3,
+                "float_field": "1.2",
+            }
+        ],
+    )
     assert response.status_code == 201
 
 
-def test_send_events_throttled(mocker):
+def test_send_events_throttled(mocker, current_timestamp):
     store = patch_store(mocker)
 
     class User(TelemetryModel):
@@ -325,15 +462,27 @@ def test_send_events_throttled(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="path"))
+    store.save_model(
+        Model(
+            name="user",
+            version="vvv",
+            json_schema=serialize_store_model(User),
+            s3_events_location="path",
+        )
+    )
 
-    event = {"event_name": "user", "id": 1, "name": "a name"}
+    event = {
+        "timestamp": current_timestamp,
+        "event_name": "user",
+        "id": 1,
+        "name": "a name",
+    }
     patch_kinesis(mocker, ([event], 0, 0, 0))
 
     assert client.post("/v1/events", json=[event]).status_code == 429
 
 
-def test_override_timestamp_and_event_id(mocker):
+def test_override_event_id(mocker):
     store = patch_store(mocker)
 
     class User(TelemetryModel):
@@ -341,39 +490,54 @@ def test_override_timestamp_and_event_id(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="some_path"))
+    store.save_model(
+        Model(
+            name="user",
+            version="vvv",
+            json_schema=serialize_store_model(User),
+            s3_events_location="some_path",
+        )
+    )
 
     patch_kinesis(mocker, ([], 0, 0, 0))
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
-    mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", True)
+    mocker.patch("api.v1.endpoints.events.ALLOW_EVENT_ID_OVERRIDE", True)
+
+    mocker.patch(
+        "api.v1.endpoints.events.get_utc_now",
+        return_value=datetime.strptime("2022-06-28 15:28:25.954609", TIMESTAMP_FORMAT),
+    )
 
     ts = datetime.strptime("2022-05-10 12:34:02.123456", TIMESTAMP_FORMAT)
     event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
 
     event = {
-        "timestamp": ts.strftime(TIMESTAMP_FORMAT),
-        "event_id": event_id,
-        "event_name": "user",
-        "id": 1,
-        "name": "a name"
-    }
-
-    assert client.post("/v1/events", json=[event]).status_code == 201
-    retry_put_records_spy.assert_called_once
-
-    event_pushed_to_kinesis = json.loads(retry_put_records_spy.call_args_list[0].args[1][0]['Data'].decode('utf-8'))
-
-    assert event_pushed_to_kinesis == {
         "timestamp": ts.strftime(TIMESTAMP_FORMAT),
         "event_id": event_id,
         "event_name": "user",
         "id": 1,
         "name": "a name",
-        "version": "vvv"
+    }
+
+    assert client.post("/v1/events", json=[event]).status_code == 201
+    retry_put_records_spy.assert_called_once
+
+    event_pushed_to_kinesis = json.loads(
+        retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
+    )
+
+    assert event_pushed_to_kinesis == {
+        "timestamp": ts.strftime(TIMESTAMP_FORMAT),
+        "ingest_timestamp": "2022-06-28 15:28:25.954609",
+        "event_id": event_id,
+        "event_name": "user",
+        "id": 1,
+        "name": "a name",
+        "version": "vvv",
     }
 
 
-def test_override_timestamp_and_event_id_can_be_disabled(mocker):
+def test_override_event_id_can_be_disabled(mocker):
     store = patch_store(mocker)
 
     class User(TelemetryModel):
@@ -381,11 +545,18 @@ def test_override_timestamp_and_event_id_can_be_disabled(mocker):
         id: int
         name = "Jane Doe"
 
-    store.save_model(Model(name="user", version="vvv", json_schema=serialize_store_model(User), s3_events_location="some_path"))
+    store.save_model(
+        Model(
+            name="user",
+            version="vvv",
+            json_schema=serialize_store_model(User),
+            s3_events_location="some_path",
+        )
+    )
 
     patch_kinesis(mocker, ([], 0, 0, 0))
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
-    mocker.patch("api.v1.endpoints.events.ALLOW_TIMESTAMP_AND_EVENT_ID_OVERRIDE", False)
+    mocker.patch("api.v1.endpoints.events.ALLOW_EVENT_ID_OVERRIDE", False)
 
     ts = datetime.strptime("2022-05-10 12:34:02.123456", TIMESTAMP_FORMAT)
     event_id = "fbb3c695-5188-46ee-b988-7ffb2eed4cf6"
@@ -395,7 +566,7 @@ def test_override_timestamp_and_event_id_can_be_disabled(mocker):
         "event_id": event_id,
         "event_name": "user",
         "id": 1,
-        "name": "a name"
+        "name": "a name",
     }
 
     assert client.post("/v1/events", json=[event]).status_code == 422

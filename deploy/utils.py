@@ -9,8 +9,15 @@ import inspect
 no_print_fn = lambda _: _
 
 
-def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r: r, parse_output=True, print_fn: Callable = print) -> Any:
-    stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode('utf-8')
+def run_aws_cli(
+    command: str,
+    json_extract_fn: Callable[[Dict], Any] = lambda r: r,
+    parse_output=True,
+    print_fn: Callable = print,
+) -> Any:
+    stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode(
+        "utf-8"
+    )
 
     if not parse_output:
         return stdout
@@ -24,11 +31,15 @@ def run_aws_cli(command: str, json_extract_fn: Callable[[Dict], Any] = lambda r:
     try:
         return json_extract_fn(response_dict)
     except KeyError as e:
-        print_fn(f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"')
+        print_fn(
+            f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"'
+        )
         raise e
 
 
-def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=None, print_fn=print):
+def subprocess_run(
+    command, capture=True, cwd=".", raise_exception=True, env=None, print_fn=print
+):
     print_fn(command)
 
     kwargs = {
@@ -42,7 +53,7 @@ def subprocess_run(command, capture=True, cwd='.', raise_exception=True, env=Non
     result = subprocess.run(command.split(), **kwargs)
 
     if raise_exception and not result.returncode == 0:
-        detail = result.stderr.decode('utf-8') if capture else ''
+        detail = result.stderr.decode("utf-8") if capture else ""
         raise Exception(f'Command "{command}" failed: {detail}')
     return result
 
@@ -66,9 +77,15 @@ def env_add(env, **variables):
 
 
 def current_aws_account() -> str:
-    return run_aws_cli("aws sts get-caller-identity", lambda r: r["Account"], print_fn=no_print_fn)
+    return run_aws_cli(
+        "aws sts get-caller-identity", lambda r: r["Account"], print_fn=no_print_fn
+    )
 
 
 def current_account_alias() -> str:
-    aliases = run_aws_cli(f'aws iam list-account-aliases', lambda r: r['AccountAliases'], print_fn=no_print_fn)
+    aliases = run_aws_cli(
+        f"aws iam list-account-aliases",
+        lambda r: r["AccountAliases"],
+        print_fn=no_print_fn,
+    )
     return aliases[0] if aliases else None

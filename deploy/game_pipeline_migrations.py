@@ -14,8 +14,13 @@ from botocore.config import Config
 from click import ClickException
 
 from api.glue import create_or_update_glue_table
-from api.model_store import TelemetryModelS3ModelStore, TelemetryModelDynamoDBModelStore, to_dynamodb_dict, Model, \
-    to_data_dict
+from api.model_store import (
+    TelemetryModelS3ModelStore,
+    TelemetryModelDynamoDBModelStore,
+    to_dynamodb_dict,
+    Model,
+    to_data_dict,
+)
 from api.models import deserialize_store_model, serialize_api_model
 from google.cloud import bigquery
 from utils import subprocess_run
@@ -24,7 +29,7 @@ from utils import subprocess_run
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     sys.path.insert(0, deploy_dir)
 
@@ -35,8 +40,8 @@ def tf():
 
 
 @tf.command()
-@click.argument('dynamodb-table-name')
-@click.argument('glue-database-name')
+@click.argument("dynamodb-table-name")
+@click.argument("glue-database-name")
 def sync_models(dynamodb_table_name: str, glue_database_name: str):
     """
     ./deploy/game_pipeline_migrations.py sync-models $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
@@ -48,11 +53,13 @@ def sync_models(dynamodb_table_name: str, glue_database_name: str):
 
 
 @tf.command()
-@click.argument('bq-table')
-@click.argument('bq-ingestion-days', type=int)
-@click.argument('gcs-prefix')
-@click.argument('glue-database-name')
-def copy_events_from_bq_to_athena(bq_table: str, bq_ingestion_days: int, gcs_prefix: str, glue_database_name: str):
+@click.argument("bq-table")
+@click.argument("bq-ingestion-days", type=int)
+@click.argument("gcs-prefix")
+@click.argument("glue-database-name")
+def copy_events_from_bq_to_athena(
+    bq_table: str, bq_ingestion_days: int, gcs_prefix: str, glue_database_name: str
+):
     """
     ./deploy/game_pipeline_migrations.py copy-events-from-bq-to-athena fae-farm-prototyping.telemetry_events.client_performance 1 gs://ember-dev-main-phxlabs-telemetry/exports/ $GLUE_DATABASE_NAME
     :param bq_table:
@@ -66,15 +73,21 @@ def copy_events_from_bq_to_athena(bq_table: str, bq_ingestion_days: int, gcs_pre
     project, dataset_id, table_name = bq_table.split(".")
 
     click.echo(f"Exporting BQ table {bq_table} to GCS {gcs_prefix}")
-    gcs_path = bq_export(bq_client, project, dataset_id, table_name, bq_ingestion_days, gcs_prefix, now)
-    click.echo("Exported {}:{}.{} to {}".format(project, dataset_id, table_name, gcs_path))
+    gcs_path = bq_export(
+        bq_client, project, dataset_id, table_name, bq_ingestion_days, gcs_prefix, now
+    )
+    click.echo(
+        "Exported {}:{}.{} to {}".format(project, dataset_id, table_name, gcs_path)
+    )
 
     local_path = tempfile.mkdtemp()
     click.echo(f"Downloading BigQuery dump to {local_path}")
     subprocess_run(f"gsutil -m cp -r {gcs_path} {local_path}")
     click.echo(f"Downloaded BigQuery dump to {local_path}")
 
-    glue_client = boto3.client("glue", config=Config(region_name=os.environ["AWS_REGION"]))
+    glue_client = boto3.client(
+        "glue", config=Config(region_name=os.environ["AWS_REGION"])
+    )
     glue_table = glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)
     s3_prefix = glue_table["Table"]["StorageDescriptor"]["Location"]
     click.echo(f"Uploading dump {local_path} to {s3_prefix}")
@@ -86,8 +99,8 @@ def upload_to_s3_with_partitioning(table_name, s3_prefix, local_path):
     s3_resource = boto3.resource("s3")
     subprocess_run(f"aws s3 rm --rec {s3_prefix}")
 
-    for filename in glob.glob(os.path.join(local_path, '*.json')):
-        with open(filename, 'r', encoding='utf-8') as f:
+    for filename in glob.glob(os.path.join(local_path, "*.json")):
+        with open(filename, "r", encoding="utf-8") as f:
             current_file_path = None
             current_file_content = []
 
@@ -108,7 +121,9 @@ def upload_to_s3_with_partitioning(table_name, s3_prefix, local_path):
                         url = urlparse(target_path)
                         bucket = url.hostname
                         path = url.path[1:]
-                        s3_resource.Object(bucket, path).put(Body="".join(current_file_content).encode("utf-8"))
+                        s3_resource.Object(bucket, path).put(
+                            Body="".join(current_file_content).encode("utf-8")
+                        )
 
                         current_file_path = target_path
                         current_file_content = []
@@ -118,12 +133,18 @@ def upload_to_s3_with_partitioning(table_name, s3_prefix, local_path):
 
 
 def bq_table_columns(client, project, schema, table):
-    query_job = client.query(f"""
+    query_job = client.query(
+        f"""
         select * 
         from `{project}.{schema}.INFORMATION_SCHEMA.COLUMNS`
         where table_name = '{table}';
-    """)
-    return {row.column_name: row for row in query_job.result() if not row.column_name == "_PARTITIONTIME"}
+    """
+    )
+    return {
+        row.column_name: row
+        for row in query_job.result()
+        if not row.column_name == "_PARTITIONTIME"
+    }
 
 
 def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path, now):
@@ -134,23 +155,27 @@ def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path,
     dataset_ref = bigquery.DatasetReference(project, dataset_id)
     tmp_table_ref = dataset_ref.table(tmp_table_name.split(".")[-1])
 
-    location = bq_client.get_dataset(bigquery.DatasetReference(project, dataset_id)).location
+    location = bq_client.get_dataset(
+        bigquery.DatasetReference(project, dataset_id)
+    ).location
 
-    query = f"SELECT " \
-            f"  FORMAT_TIMESTAMP('%Y-%m-%d %H:%M:%E6S', timestamp) as timestamp, " \
-            f"  \"{table_name}\" as event_name, " \
-            f"  {', '.join(columns.keys())} " \
-            f"FROM `{project}.{dataset_id}.{table_name}`" \
-            f"WHERE DATE(_PARTITIONTIME) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'" \
-            f"ORDER BY timestamp ASC"
+    query = (
+        f"SELECT "
+        f"  FORMAT_TIMESTAMP('%Y-%m-%d %H:%M:%E6S', timestamp) as timestamp, "
+        f'  "{table_name}" as event_name, '
+        f"  {', '.join(columns.keys())} "
+        f"FROM `{project}.{dataset_id}.{table_name}`"
+        f"WHERE DATE(_PARTITIONTIME) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'"
+        f"ORDER BY timestamp ASC"
+    )
 
     query_job = bq_client.query(
         query,
         location=location,
         job_config=bigquery.QueryJobConfig(
             destination=tmp_table_ref,
-            write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE
-        )
+            write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
+        ),
     )
     query_job.result()
 
@@ -163,7 +188,8 @@ def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path,
             # print_header=False,
             # destination_format=bigquery.DestinationFormat.CSV,
             destination_format=bigquery.DestinationFormat.NEWLINE_DELIMITED_JSON,
-        ))
+        ),
+    )
 
     extract_job.result()
 
@@ -178,9 +204,9 @@ class CustomJSONEncoder(json.JSONEncoder):
 
 
 @tf.command()
-@click.argument('s3-path')
-@click.argument('dynamodb-table-name')
-@click.argument('glue-database-name')
+@click.argument("s3-path")
+@click.argument("dynamodb-table-name")
+@click.argument("glue-database-name")
 def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
     """
     ./deploy/game_pipeline_migrations.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
@@ -198,21 +224,27 @@ def sync_s3_events_location_and_version(s3_path):
     store = TelemetryModelS3ModelStore(s3_path)
 
     for model in store.get_models():
-        click.echo(f"Syncing s3_events_location and version for model {model.name} in S3")
-        store.save_model(Model(
-            name=model.name,
-            json_schema=model.json_schema,
-            # s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping_sku/v2022-05-19_18-49-43/
-            version=model.s3_events_location.strip("/").split("/")[-1],
-            s3_events_location=model.s3_events_location
-        ))
+        click.echo(
+            f"Syncing s3_events_location and version for model {model.name} in S3"
+        )
+        store.save_model(
+            Model(
+                name=model.name,
+                json_schema=model.json_schema,
+                # s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping_sku/v2022-05-19_18-49-43/
+                version=model.s3_events_location.strip("/").split("/")[-1],
+                s3_events_location=model.s3_events_location,
+            )
+        )
 
 
 def migrate_models(s3_path, dynamodb_table_name):
     s3_store = TelemetryModelS3ModelStore(s3_path)
     click.echo(f"Truncating table {dynamodb_table_name}")
     truncate_table(dynamodb_table_name)
-    dynamo_store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    dynamo_store = TelemetryModelDynamoDBModelStore(
+        dynamodb_table_name, region=os.environ["AWS_REGION"]
+    )
 
     for model in s3_store.get_models():
         click.echo(f"Migrate model {model.name} from S3 to DynamoDB")
@@ -220,8 +252,8 @@ def migrate_models(s3_path, dynamodb_table_name):
 
 
 @tf.command()
-@click.argument('dynamodb-table-name')
-@click.argument('glue-database-name')
+@click.argument("dynamodb-table-name")
+@click.argument("glue-database-name")
 def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     """
     ./deploy/game_pipeline_migrations.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
@@ -234,7 +266,9 @@ def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
 
 
 def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
-    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    store = TelemetryModelDynamoDBModelStore(
+        dynamodb_table_name, region=os.environ["AWS_REGION"]
+    )
     models = store.get_models()
 
     for model in models:
@@ -243,18 +277,23 @@ def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
             glue_database_name,
             model.name,
             model.s3_events_location,
-            serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+            serialize_api_model(
+                deserialize_store_model(model.json_schema),
+                delete_parent_properties=False,
+            ),
         )
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
+            raise ClickException(
+                f"Error response while creating/updating table {model.name}: {response}"
+            )
 
 
 @tf.command()
-@click.argument('dynamodb-table-name')
-@click.argument('model-name')
-@click.argument('version')
-@click.argument('glue-database-name')
+@click.argument("dynamodb-table-name")
+@click.argument("model-name")
+@click.argument("version")
+@click.argument("glue-database-name")
 def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
     """
     ./deploy/game_pipeline_migrations.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
@@ -264,29 +303,34 @@ def restore_model_version(dynamodb_table_name, model_name, version, glue_databas
     :param glue_database_name:
     :return:
     """
-    client = boto3.client("dynamodb", config=Config(region_name=os.environ["AWS_REGION"]))
+    client = boto3.client(
+        "dynamodb", config=Config(region_name=os.environ["AWS_REGION"])
+    )
 
     response = client.query(
         TableName=dynamodb_table_name,
-        KeyConditionExpression='event_name = :event_name AND version = :version',
-        ExpressionAttributeValues=to_dynamodb_dict({
-            ':event_name': model_name,
-            ':version': version
-        })["M"],
-        ConsistentRead=True
+        KeyConditionExpression="event_name = :event_name AND version = :version",
+        ExpressionAttributeValues=to_dynamodb_dict(
+            {":event_name": model_name, ":version": version}
+        )["M"],
+        ConsistentRead=True,
     )
 
     item = to_data_dict(response["Items"][0])
 
     if len(response["Items"]) == 0:
-        raise ClickException(f"Could not find model '{model_name}' with version '{version}'")
+        raise ClickException(
+            f"Could not find model '{model_name}' with version '{version}'"
+        )
 
-    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    store = TelemetryModelDynamoDBModelStore(
+        dynamodb_table_name, region=os.environ["AWS_REGION"]
+    )
     model = Model(
         name=model_name,
         version=item["version"],
         json_schema=item["json_schema"],
-        s3_events_location=item["s3_events_location"]
+        s3_events_location=item["s3_events_location"],
     )
 
     click.echo(f"Setting alias to 'current' for model '{model.name} {model.version}")
@@ -297,44 +341,55 @@ def restore_model_version(dynamodb_table_name, model_name, version, glue_databas
         glue_database_name,
         model.name,
         model.s3_events_location,
-        serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+        serialize_api_model(
+            deserialize_store_model(model.json_schema), delete_parent_properties=False
+        ),
     )
 
     if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-        raise ClickException(f"Error response while creating/updating table {model_name}: {response}")
+        raise ClickException(
+            f"Error response while creating/updating table {model_name}: {response}"
+        )
 
 
 def truncate_table(table_name):
-    dynamo = boto3.resource('dynamodb', config=Config(region_name='us-east-1'))
+    dynamo = boto3.resource("dynamodb", config=Config(region_name="us-east-1"))
     table = dynamo.Table(table_name)
 
     # get the table keys
     tableKeyNames = [key.get("AttributeName") for key in table.key_schema]
 
     # Only retrieve the keys for each item in the table (minimize data transfer)
-    projectionExpression = ", ".join('#' + key for key in tableKeyNames)
-    expressionAttrNames = {'#' + key: key for key in tableKeyNames}
+    projectionExpression = ", ".join("#" + key for key in tableKeyNames)
+    expressionAttrNames = {"#" + key: key for key in tableKeyNames}
 
-    page = table.scan(ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames)
+    page = table.scan(
+        ProjectionExpression=projectionExpression,
+        ExpressionAttributeNames=expressionAttrNames,
+    )
     with table.batch_writer() as batch:
         while page["Count"] > 0:
             # Delete items in batches
             for itemKeys in page["Items"]:
                 batch.delete_item(Key=itemKeys)
             # Fetch the next page
-            if 'LastEvaluatedKey' in page:
+            if "LastEvaluatedKey" in page:
                 page = table.scan(
-                    ProjectionExpression=projectionExpression, ExpressionAttributeNames=expressionAttrNames,
-                    ExclusiveStartKey=page['LastEvaluatedKey'])
+                    ProjectionExpression=projectionExpression,
+                    ExpressionAttributeNames=expressionAttrNames,
+                    ExclusiveStartKey=page["LastEvaluatedKey"],
+                )
             else:
                 break
 
 
 @tf.command()
-@click.argument('s3-path')
-@click.argument('dynamodb-table-name')
-@click.argument('glue-database-name')
-def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_database_name):
+@click.argument("s3-path")
+@click.argument("dynamodb-table-name")
+@click.argument("glue-database-name")
+def migrate_s3_data_for_new_partition_schema(
+    s3_path, dynamodb_table_name, glue_database_name
+):
     """
     ./deploy/game_pipeline_migrations.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param s3_path:
@@ -352,18 +407,25 @@ def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_
     keys_set = set(keys)
     sources_targets = {k: get_new_key(k) for k in keys}
 
-    to_copy = {key: new_key for key, new_key in sources_targets.items()
-               if new_key is not None and new_key not in keys_set}
+    to_copy = {
+        key: new_key
+        for key, new_key in sources_targets.items()
+        if new_key is not None and new_key not in keys_set
+    }
 
     copied = 0
     click.echo(f"Migrating data stored in {s3_path} to Hive partitioning")
     for key, new_key in to_copy.items():
-        resource.Object(bucket, new_key).copy_from(CopySource={"Bucket": bucket, "Key": key})
+        resource.Object(bucket, new_key).copy_from(
+            CopySource={"Bucket": bucket, "Key": key}
+        )
         copied += 1
-        print(f"{str(copied).rjust(4)} / {str(len(to_copy)).rjust(4)}", end='\r')
+        print(f"{str(copied).rjust(4)} / {str(len(to_copy)).rjust(4)}", end="\r")
 
     click.echo(f"Migrating Glue tables to Hive partitioning")
-    store = TelemetryModelDynamoDBModelStore(dynamodb_table_name, region=os.environ["AWS_REGION"])
+    store = TelemetryModelDynamoDBModelStore(
+        dynamodb_table_name, region=os.environ["AWS_REGION"]
+    )
     models = store.get_models()
 
     for model in models:
@@ -372,15 +434,20 @@ def migrate_s3_data_for_new_partition_schema(s3_path, dynamodb_table_name, glue_
             glue_database_name,
             model.name,
             model.s3_events_location,
-            serialize_api_model(deserialize_store_model(model.json_schema), delete_parent_properties=False)
+            serialize_api_model(
+                deserialize_store_model(model.json_schema),
+                delete_parent_properties=False,
+            ),
         )
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            raise ClickException(f"Error response while creating/updating table {model.name}: {response}")
+            raise ClickException(
+                f"Error response while creating/updating table {model.name}: {response}"
+            )
 
 
 @tf.command()
-@click.argument('s3-path')
+@click.argument("s3-path")
 def delete_old_s3_data(s3_path: str):
     """
     ./deploy/game_pipeline_migrations.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
@@ -401,7 +468,7 @@ def delete_old_s3_data(s3_path: str):
     click.echo(f"Deleting {len(to_delete)} files that do not match Hive partitioning")
     for key in to_delete:
         resource.Object(bucket, key).delete()
-        print(f"\r{str(deleted).rjust(4)} / {str(len(to_delete)).rjust(4)}", end='')
+        print(f"\r{str(deleted).rjust(4)} / {str(len(to_delete)).rjust(4)}", end="")
         deleted += 1
     click.echo("\n")
 
@@ -427,9 +494,13 @@ def get_new_key(key: str) -> str:
 
 def get_all_keys(bucket: str, prefix: str):
     prefix = prefix.strip("/") + "/"
-    paginator = boto3.client("s3").get_paginator('list_objects')
-    return (obj["Key"] for page in paginator.paginate(Bucket=bucket, Prefix=prefix) for obj in page["Contents"])
+    paginator = boto3.client("s3").get_paginator("list_objects")
+    return (
+        obj["Key"]
+        for page in paginator.paginate(Bucket=bucket, Prefix=prefix)
+        for obj in page["Contents"]
+    )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     tf()

@@ -1,4 +1,8 @@
 from api.model_store import InMemoryModelStore
+import pytest
+from datetime import datetime
+
+from api.models import TIMESTAMP_FORMAT
 
 
 def patch_glue(mocker):
@@ -14,9 +18,7 @@ def patch_glue(mocker):
 
 
 def patch_kinesis(mocker, return_value=([], 0, 0, 0)):
-    mocker.patch(
-        "api.v1.endpoints.events.retry_put_records", return_value=return_value
-    )
+    mocker.patch("api.v1.endpoints.events.retry_put_records", return_value=return_value)
 
 
 def patch_store(mocker):
@@ -28,3 +30,8 @@ def patch_store(mocker):
     mocker.spy(store, "save_model")
 
     return store
+
+
+@pytest.fixture
+def current_timestamp():
+    return datetime.utcnow().strftime(TIMESTAMP_FORMAT)

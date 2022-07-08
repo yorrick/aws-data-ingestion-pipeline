@@ -1,1 +1,1 @@
-__version__="SNAPSHOT"
+__version__ = "SNAPSHOT"

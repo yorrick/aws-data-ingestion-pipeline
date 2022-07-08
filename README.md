@@ -34,6 +34,24 @@ pytest -v -s
 ```
 
 
+### Code formatting
+
+We use [black](https://black.readthedocs.io/en/stable/installation.html) to format the code.
+
+```
+black src tests deploy
+```
+
+### Code coverage
+
+```
+coverage run -m pytest -vv -s
+coverage html
+open htmlcov/index.html
+```
+
+
+
 #### Load tests
 
 [This repo](https://github.com/PhoenixLabsCanada/hydra-telemetry-tools) contains all the necessary information to perform manual load tests.
@@ -50,7 +68,7 @@ hence we have 2 groups of terraform resources:
  - resources that are global to AWS account (in deploy/game_account)
  - resource that are specific to a pipeline (in deploy/game_pipeline); those use terraform workspaces to handle multiple states (one per pipeline)
  
-Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configure your AWS credentials, then run
+Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configure your AWS credentials (`./deploy/sso.py get-account-credentials <account-name> | source`), then run
 Terraform states are stored s3 in 
  - `s3://phxlabs-<$PIPELINE_NAME>-ops/<workspace>/pipeline`
  - `s3://phxlabs-test-ops/account`
@@ -113,7 +131,13 @@ Setup monitoring with Slack:
 
 #### Query the data with a SQL client
 
-GO to [AWS SSO](https://phxlabs-insights.awsapps.com/start/#/), then get credentials for "SQLClient" for the account that host the data you want to access ("Command line or programmatic access" => "Option 2: Add a profile to your AWS credentials file").
+SQL client credentials can be fetched for all AWS accounts at once with:
+
+```
+./deploy/sso.py get-all-sql-client-profiles > ~/.aws/credentials
+```
+
+Alternatively, you can go to [AWS SSO](https://phxlabs-insights.awsapps.com/start/#/), then get credentials for "SQLClient" for the account that host the data you want to access ("Command line or programmatic access" => "Option 2: Add a profile to your AWS credentials file").
 
 Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials`
 

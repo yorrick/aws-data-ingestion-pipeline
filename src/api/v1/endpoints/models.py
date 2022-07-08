@@ -10,7 +10,9 @@ from api.models import (
     serialize_api_model,
     deserialize_store_model,
     serialize_store_model,
-    TelemetryModel, ModelDifference, ModelNotBackwardCompatibleError,
+    TelemetryModel,
+    ModelDifference,
+    ModelNotBackwardCompatibleError,
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model
@@ -52,7 +54,10 @@ def get_model(model_title: str):
         raw_model = store.get_model(model_title)
         return serialize_api_model(deserialize_store_model(raw_model.json_schema))
     except ModelNotFoundError as e:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"Could not find model '{e.model_name}'")
+        raise HTTPException(
+            status_code=HTTP_404_NOT_FOUND,
+            detail=f"Could not find model '{e.model_name}'",
+        )
 
 
 @router.delete("/model/{model_title}", status_code=200)
@@ -67,7 +72,10 @@ def delete_model(model_title: str):
         model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
         response = delete_glue_table(GLUE_DATABASE_NAME, table_name=model_title)
     except ModelNotFoundError as e:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"Could not find model '{e.model_name}'")
+        raise HTTPException(
+            status_code=HTTP_404_NOT_FOUND,
+            detail=f"Could not find model '{e.model_name}'",
+        )
     else:
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             logger.error(
@@ -105,9 +113,9 @@ async def save_model(model: MetaModel):
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Model contains changes that are not backward compatible (changing field type, making an optional "
-                   f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
-                   f"breaking changes in model definition, please delete the model and re-create it (existing data"
-                   f" will be hidden but not lost)"
+            f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
+            f"breaking changes in model definition, please delete the model and re-create it (existing data"
+            f" will be hidden but not lost)",
         )
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
@@ -127,12 +135,14 @@ async def save_model(model: MetaModel):
 
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
-        store.save_model(Model(
-            name=table_name,
-            json_schema=serialize_store_model(pydantic_model),
-            s3_events_location=s3_events_location,
-            version=version
-        ))
+        store.save_model(
+            Model(
+                name=table_name,
+                json_schema=serialize_store_model(pydantic_model),
+                s3_events_location=s3_events_location,
+                version=version,
+            )
+        )
     except Exception as e:
         logger.warning("Could not save model in store: %s", e)
         raise e
@@ -184,8 +194,10 @@ async def get_model_example_event(model_name: str, n: int = 1):
     return generate_testing_events(pydantic_model, n)
 
 
-def generate_testing_events(model: Type[TelemetryModel], number_of_events: int) -> List[Dict]:
-    store_model = serialize_store_model(model)
+def generate_testing_events(
+    model: Type[TelemetryModel], number_of_events: int
+) -> List[Dict]:
+    store_model = serialize_store_model(model, remove_timestamp_field=False)
     testing_events = JSF(store_model).generate(number_of_events)
     testing_events = [testing_events] if number_of_events == 1 else testing_events
 
@@ -195,20 +207,21 @@ def generate_testing_events(model: Type[TelemetryModel], number_of_events: int) 
     return testing_events
 
 
-def verify_model_is_backward_compatible(new_pydantic_model: Type[TelemetryModel]) -> Model:
+def verify_model_is_backward_compatible(
+    new_pydantic_model: Type[TelemetryModel],
+) -> Model:
     try:
         old_model = store.get_model(new_pydantic_model.__name__)
     except ModelNotFoundError:
-        logger.debug('Model %s does not exist yet', new_pydantic_model.__name__)
+        logger.debug("Model %s does not exist yet", new_pydantic_model.__name__)
         old_model = None
 
     if old_model is None:
-        logger.debug('No model exist for %s yet', new_pydantic_model.__name__)
+        logger.debug("No model exist for %s yet", new_pydantic_model.__name__)
         return None
 
-
     diff = ModelDifference(old_model.pydantic_model, new_pydantic_model)
-    logger.debug('Diff between models %s', diff)
+    logger.debug("Diff between models %s", diff)
 
     if not diff.is_backward_compatible:
         raise ModelNotBackwardCompatibleError(diff)

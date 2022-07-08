@@ -1,11 +1,9 @@
 from fastapi.testclient import TestClient
-from unittest import TestCase
 from api.main import app
-from api.model_store import InMemoryModelStore, ModelStore
+from api.model_store import ModelStore
 import json
-
-from api.models import TelemetryModel
 from tests.test_utils import patch_glue, patch_store
+
 
 client = TestClient(app)
 
@@ -13,7 +11,6 @@ client = TestClient(app)
 TIM_BIT_MODEL = json.loads(
     open("tests/models/tim_bit.json", "r", encoding="utf-8").read()
 )
-TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
 
 
 def test_get_model_list(mocker):
@@ -71,7 +68,7 @@ def test_get_model(mocker):
                 "type": "string",
             },
             "optional_field_with_null_default": {"default": None, "type": "string"},
-        }
+        },
     }
 
 
@@ -101,7 +98,7 @@ def test_create_model(mocker):
                 "type": "string",
             },
             "optional_field_with_null_default": {"default": None, "type": "string"},
-        }
+        },
     }
 
     store.get_models.assert_not_called()
@@ -113,22 +110,12 @@ def test_create_model_field_types(mocker):
     model_definition = {
         "event_name": "test_event",
         "fields": {
-            "timestamp_field": {
-                "type": "timestamp"
-            },
-            "integer_field": {
-                "type": "integer"
-            },
-            "float_field": {
-                "type": "float"
-            },
-            "boolean_field": {
-                "type": "boolean"
-            },
-            "string_field": {
-                "type": "string"
-            }
-        }
+            "timestamp_field": {"type": "timestamp"},
+            "integer_field": {"type": "integer"},
+            "float_field": {"type": "float"},
+            "boolean_field": {"type": "boolean"},
+            "string_field": {"type": "string"},
+        },
     }
     response = client.post("/v1/model", json=model_definition)
     assert response.status_code == 201, response.json()
@@ -137,106 +124,79 @@ def test_create_model_field_types(mocker):
 
 def test_create_model_backward_compatible_changes(mocker):
     patch_all(mocker)
-    response = client.post("/v1/model", json={
-      "event_name": "tim_bit",
-      "fields": {
-        "name": {
-          "type": "string"
-        }
-      }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
+    )
     assert response.status_code == 201, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "string"
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {
+                "name": {"type": "string"},
+                "age": {"type": "integer", "default": None},
             },
-            "age": {
-                "type": "integer",
-                "default": None
-            }
-        }
-    })
+        },
+    )
     assert response.status_code == 201, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "string"
-            },
-            "age": {
-                "type": "integer"
-            }
-        }
-    })
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {"name": {"type": "string"}, "age": {"type": "integer"}},
+        },
+    )
     assert response.status_code == 422, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "string"
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {
+                "name": {"type": "string"},
+                "age": {"type": "string", "default": None},
             },
-            "age": {
-                "type": "string",
-                "default": None
-            }
-        }
-    })
+        },
+    )
     assert response.status_code == 422, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "string"
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {
+                "name": {"type": "string"},
+                "age": {"description": "some desc", "type": "integer", "default": None},
             },
-            "age": {
-                "description": "some desc",
-                "type": "integer",
-                "default": None
-            }
-        }
-    })
+        },
+    )
     assert response.status_code == 201, response.json()
 
 
 def test_delete_model(mocker):
     patch_all(mocker)
-    response = client.post("/v1/model", json={
-      "event_name": "tim_bit",
-      "fields": {
-        "name": {
-          "type": "string"
-        }
-      }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
+    )
     assert response.status_code == 201, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "integer"
-            }
-        }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"name": {"type": "integer"}}},
+    )
     assert response.status_code == 422, response.json()
 
     response = client.delete("/v1/model/tim_bit")
     assert response.status_code == 200, response.json()
 
-    response = client.post("/v1/model", json={
-        "event_name": "tim_bit",
-        "fields": {
-            "name": {
-                "type": "integer"
-            }
-        }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"name": {"type": "integer"}}},
+    )
     assert response.status_code == 201, response.json()
 
 
@@ -248,24 +208,44 @@ def test_delete_model_not_found(mocker):
 
 def test_model_field_names(mocker):
     patch_all(mocker)
-    response = client.post("/v1/model", json={
-      "event_name": "tim bit",
-      "fields": {
-        "name": {
-          "type": "string"
-        }
-      }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim bit", "fields": {"name": {"type": "string"}}},
+    )
+    assert response.status_code == 422, response.json()
+    print(response.json())
+
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"1name": {"type": "string"}}},
+    )
     assert response.status_code == 422, response.json()
 
-    response = client.post("/v1/model", json={
-      "event_name": "tim_bit",
-      "fields": {
-        "1name": {
-          "type": "string"
-        }
-      }
-    })
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"timestamp": {"type": "string"}}},
+    )
+    assert response.status_code == 422, response.json()
+
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"event_name": {"type": "string"}}},
+    )
+    assert response.status_code == 422, response.json()
+
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "tim_bit", "fields": {"event_id": {"type": "string"}}},
+    )
+    assert response.status_code == 422, response.json()
+
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {"ingest_timestamp": {"type": "string"}},
+        },
+    )
     assert response.status_code == 422, response.json()
 
 

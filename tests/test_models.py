@@ -5,13 +5,15 @@ from api.models import (
     MetaModel,
     MetaField,
     serialize_store_model,
-    serialize_api_model, ModelDifference,
+    serialize_api_model,
+    ModelDifference,
 )
 from pydantic import Field
 from typing_extensions import Literal
 from typing import Optional
 import json
-from pydantic import create_model, BaseModel, ValidationError
+from pydantic import ValidationError
+from tests.test_utils import current_timestamp
 import pytest
 
 
@@ -34,7 +36,7 @@ def test_dynamic_schema_creation():
     assert animal_json_schema == dynamic_model_schema
 
 
-def test_dynamic_model_with_pii_hash():
+def test_dynamic_model_with_pii_hash(current_timestamp):
     schema = {
         "event_name": "person",
         "fields": {
@@ -52,11 +54,13 @@ def test_dynamic_model_with_pii_hash():
                 "pii": True,
                 "type": "string",
             },
-        }
+        },
     }
 
     PersonModel = deserialize_api_model(schema)
-    person = PersonModel.parse_obj({"name": "yorrick", "age": 8888})
+    person = PersonModel.parse_obj(
+        {"timestamp": current_timestamp, "name": "yorrick", "age": 8888}
+    )
 
     assert person.age == 8888
     assert person.name == "6ad8621ea4a838076a274a770fe12bd265e083bf"
@@ -68,7 +72,7 @@ def test_dynamic_model_with_pii_hash():
     assert len(serialized_person["event_id"]) == 36
 
 
-def test_optional_fields_and_serialization():
+def test_optional_fields_and_serialization(current_timestamp):
     TestModel = deserialize_api_model(
         {
             "event_name": "test_model",
@@ -76,23 +80,29 @@ def test_optional_fields_and_serialization():
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
-            }
+            },
         }
     )
 
     DynamicTestModel = deserialize_store_model(serialize_store_model(TestModel))
     obj = DynamicTestModel.parse_obj(
-        {"event_name": "test_model", "mandatory_field": "tata"}
+        {
+            "timestamp": current_timestamp,
+            "event_name": "test_model",
+            "mandatory_field": "tata",
+        }
     )
     assert obj.optional_field_with_none_default is None
     assert obj.optional_field_with_default == "toto"
     assert obj.mandatory_field == "tata"
 
     with pytest.raises(ValidationError):
-        DynamicTestModel.parse_obj({"event_name": "test_model"})
+        DynamicTestModel.parse_obj(
+            {"timestamp": current_timestamp, "event_name": "test_model"}
+        )
 
 
-def test_optional_fields_and_api_serialization():
+def test_optional_fields_and_api_serialization(current_timestamp):
     TestModel = deserialize_api_model(
         {
             "event_name": "test_model",
@@ -100,32 +110,48 @@ def test_optional_fields_and_api_serialization():
                 "optional_field_with_none_default": {"type": "string", "default": None},
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
-            }
+            },
         }
     )
 
-    obj = TestModel.parse_obj({"event_name": "test_model", "mandatory_field": "tata"})
+    obj = TestModel.parse_obj(
+        {
+            "timestamp": current_timestamp,
+            "event_name": "test_model",
+            "mandatory_field": "tata",
+        }
+    )
     assert obj.optional_field_with_none_default is None
     assert obj.optional_field_with_default == "toto"
     assert obj.mandatory_field == "tata"
 
     with pytest.raises(ValidationError):
-        TestModel.parse_obj({"event_name": "test_model"})
+        TestModel.parse_obj(
+            {"timestamp": current_timestamp, "event_name": "test_model"}
+        )
 
 
-def test_optional_fields_and_store_serialization():
+def test_optional_fields_and_store_serialization(current_timestamp):
     class TestModel(TelemetryModel):
         optional_field_with_none_default: str = None
         optional_field_with_default = "toto"
         mandatory_field: str
 
-    obj = TestModel.parse_obj({"event_name": "test_model", "mandatory_field": "tata"})
+    obj = TestModel.parse_obj(
+        {
+            "timestamp": current_timestamp,
+            "event_name": "test_model",
+            "mandatory_field": "tata",
+        }
+    )
     assert obj.optional_field_with_none_default is None
     assert obj.optional_field_with_default == "toto"
     assert obj.mandatory_field == "tata"
 
     with pytest.raises(ValidationError):
-        TestModel.parse_obj({"event_name": "test_model"})
+        TestModel.parse_obj(
+            {"timestamp": current_timestamp, "event_name": "test_model"}
+        )
 
     serialized_model = serialize_store_model(TestModel)
     assert serialized_model == {
@@ -149,6 +175,7 @@ def test_optional_fields_and_store_serialization():
             },
         },
         "required": [
+            "timestamp",
             "event_name",
             "mandatory_field",
         ],
@@ -157,14 +184,20 @@ def test_optional_fields_and_store_serialization():
 
     DynamicTestModel = deserialize_store_model(serialized_model)
     obj = DynamicTestModel.parse_obj(
-        {"event_name": "test_model", "mandatory_field": "tata"}
+        {
+            "timestamp": current_timestamp,
+            "event_name": "test_model",
+            "mandatory_field": "tata",
+        }
     )
     assert obj.optional_field_with_none_default is None
     assert obj.optional_field_with_default == "toto"
     assert obj.mandatory_field == "tata"
 
     with pytest.raises(ValidationError):
-        DynamicTestModel.parse_obj({"event_name": "test_model"})
+        DynamicTestModel.parse_obj(
+            {"timestamp": current_timestamp, "event_name": "test_model"}
+        )
 
 
 def test_model_difference_removed_properties():

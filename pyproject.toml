@@ -37,7 +37,7 @@ pytest-mock = "^3.8.1"
 uvicorn = "==0.18.2"
 black = "^22.3.0"
 mypy = "^0.961"
-moto = {extras = ["dynamodb"], version = "^3.1.15"}
+moto = {extras = ["glue", "dynamodb"], version = "^3.1.16"}
 google-cloud-bigquery = "^3.2.0"
 
 [pytest]

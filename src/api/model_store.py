@@ -18,6 +18,7 @@ logger = logging.getLogger("model_store")
 @dataclass
 class Model:
     """Class for keeping track of an item in inventory."""
+
     name: str
     version: str
     s3_events_location: str
@@ -90,10 +91,10 @@ class TelemetryModelS3ModelStore(ModelStore):
                 name=name,
                 json_schema=self._load_object_content(s3_object),
                 s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY)
+                version=s3_object["Metadata"].get(self.VERSION_KEY),
             )
         except ClientError as e:
-            if e.response['Error']['Code'] == 'NoSuchKey':
+            if e.response["Error"]["Code"] == "NoSuchKey":
                 raise ModelNotFoundError(name)
             else:
                 raise e
@@ -106,10 +107,10 @@ class TelemetryModelS3ModelStore(ModelStore):
                 name=name,
                 json_schema=self._load_object_content(s3_object),
                 s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY)
+                version=s3_object["Metadata"].get(self.VERSION_KEY),
             )
         except ClientError as e:
-            if e.response['Error']['Code'] == 'NoSuchKey':
+            if e.response["Error"]["Code"] == "NoSuchKey":
                 raise ModelNotFoundError(name)
             else:
                 raise e
@@ -119,7 +120,10 @@ class TelemetryModelS3ModelStore(ModelStore):
             Bucket=self.bucket, Prefix=self.prefix, Delimiter="/"
         ).get("Contents", [])
 
-        s3_objects = (self.client.get_object(Bucket=self.bucket, Key=obj["Key"]) for obj in objects)
+        s3_objects = (
+            self.client.get_object(Bucket=self.bucket, Key=obj["Key"])
+            for obj in objects
+        )
         result = []
 
         for s3_object in s3_objects:
@@ -129,7 +133,7 @@ class TelemetryModelS3ModelStore(ModelStore):
                     name=json_schema["title"],
                     json_schema=json_schema,
                     s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                    version=s3_object["Metadata"].get(self.VERSION_KEY)
+                    version=s3_object["Metadata"].get(self.VERSION_KEY),
                 )
             )
 
@@ -151,8 +155,8 @@ class TelemetryModelS3ModelStore(ModelStore):
             Metadata={
                 self.METADATA_KEY: model.s3_events_location,
                 self.VERSION_KEY: model.version,
-                self.ALIAS_KEY: "current"
-            }
+                self.ALIAS_KEY: "current",
+            },
         )
 
 
@@ -182,7 +186,9 @@ class InMemoryModelStore(ModelStore):
 
 class TelemetryModelDynamoDBModelStore(ModelStore):
     def __init__(self, table_name: str, region: str, page_size: int = 100):
-        config = Config(region_name=region, retries={"max_attempts": 20, "mode": "standard"})
+        config = Config(
+            region_name=region, retries={"max_attempts": 20, "mode": "standard"}
+        )
         self.table_name = table_name
         self.dynamodb_client = boto3.client("dynamodb", config=config)
         self.page_size = page_size
@@ -204,58 +210,72 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
 
         if current_model is not None:
             if current_model.version == model.version:
-                logger.info("A model named '%s' exist, with same version '%s', updating in place", model.name,
-                            model.version)
+                logger.info(
+                    "A model named '%s' exist, with same version '%s', updating in place",
+                    model.name,
+                    model.version,
+                )
                 update_current_model = {
                     "TableName": self.table_name,
-                    "Key": to_dynamodb_dict({
-                        "event_name": model.name,
-                        "version": current_model.version
-                    })["M"],
+                    "Key": to_dynamodb_dict(
+                        {"event_name": model.name, "version": current_model.version}
+                    )["M"],
                     **update_items_params(
                         json_schema=model.json_schema,
-                        s3_events_location=model.s3_events_location
+                        s3_events_location=model.s3_events_location,
                     ),
-                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
                 }
                 transact_items.append({"Update": update_current_model})
             else:
-                logger.info("A different version of model '%s' exist, creating a new version '%s'", model.name,
-                            model.version)
+                logger.info(
+                    "A different version of model '%s' exist, creating a new version '%s'",
+                    model.name,
+                    model.version,
+                )
                 # remove current alias from old model
                 update_current_model = {
                     "TableName": self.table_name,
-                    "Key": to_dynamodb_dict({
-                        "event_name": model.name,
-                        "version": current_model.version
-                    })["M"],
-                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+                    "Key": to_dynamodb_dict(
+                        {"event_name": model.name, "version": current_model.version}
+                    )["M"],
+                    "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
                 }
-                update_current_model.update(update_items_params(alias=current_model.version))
+                update_current_model.update(
+                    update_items_params(alias=current_model.version)
+                )
                 transact_items.append({"Update": update_current_model})
 
                 transact_items.append(self._create_new_version(model))
 
         else:
-            logger.info("Creating new model with name '%s' and version %s", model.name, model.version)
+            logger.info(
+                "Creating new model with name '%s' and version %s",
+                model.name,
+                model.version,
+            )
             transact_items.append(self._create_new_version(model))
 
-        response = self.dynamodb_client.transact_write_items(TransactItems=transact_items)
+        response = self.dynamodb_client.transact_write_items(
+            TransactItems=transact_items
+        )
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             raise ModelStoreError(f"Could not save model '{model.name}' ({response})")
 
     def _create_new_version(self, model):
         create_new_version = {
             "TableName": self.table_name,
-            "Item": to_dynamodb_dict({
-                "event_name": model.name,
-                "version": model.version,
-                "json_schema": model.json_schema,
-                # version_creation_timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
-                "alias": "current",
-                "version": model.version,
-                "s3_events_location": model.s3_events_location
-            })["M"],
+            "Item": to_dynamodb_dict(
+                {
+                    "event_name": model.name,
+                    "version": model.version,
+                    "json_schema": model.json_schema,
+                    # version_creation_timestamp": get_utc_now().strftime(TIMESTAMP_FORMAT),
+                    "alias": "current",
+                    "version": model.version,
+                    "s3_events_location": model.s3_events_location,
+                }
+            )["M"],
         }
         return {"Put": create_new_version}
 
@@ -264,15 +284,16 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
 
         update_current_model = {
             "TableName": self.table_name,
-            "Key": to_dynamodb_dict({
-                "event_name": name,
-                "version": current_model.version
-            })["M"],
-            "ReturnValuesOnConditionCheckFailure": "ALL_OLD"
+            "Key": to_dynamodb_dict(
+                {"event_name": name, "version": current_model.version}
+            )["M"],
+            "ReturnValuesOnConditionCheckFailure": "ALL_OLD",
         }
 
         update_current_model.update(update_items_params(alias=current_model.version))
-        response = self.dynamodb_client.transact_write_items(TransactItems=[{"Update": update_current_model}])
+        response = self.dynamodb_client.transact_write_items(
+            TransactItems=[{"Update": update_current_model}]
+        )
 
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             raise ModelStoreError(f"Could not delete model '{name}' ({response})")
@@ -288,17 +309,16 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
         """
         response = self.dynamodb_client.query(
             TableName=self.table_name,
-            ExpressionAttributeValues=to_dynamodb_dict({
-                ':event_name': name,
-                ':alias': 'current'
-            })["M"],
-            KeyConditionExpression='event_name = :event_name',
+            ExpressionAttributeValues=to_dynamodb_dict(
+                {":event_name": name, ":alias": "current"}
+            )["M"],
+            KeyConditionExpression="event_name = :event_name",
             # please note that filter expressions are executed after scan, so all data
             # for partition key "name" is still scanned
             # A FilterExpression is applied after the items have already been read;
             # the process of filtering does not consume any additional read capacity units.
             FilterExpression="alias = :alias",
-            ConsistentRead=True
+            ConsistentRead=True,
         )
 
         if len(response["Items"]) == 1:
@@ -307,12 +327,14 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
                 name=name,
                 version=item["version"],
                 json_schema=item["json_schema"],
-                s3_events_location=item["s3_events_location"]
+                s3_events_location=item["s3_events_location"],
             )
         elif len(response["Items"]) == 0:
             raise ModelNotFoundError(name)
         else:
-            raise ModelStoreError(f"Found more than one current version for event_name {name}")
+            raise ModelStoreError(
+                f"Found more than one current version for event_name {name}"
+            )
 
     def get_models(self) -> List[Model]:
         return self._get_items(self.dynamodb_client, consistent_read=True)
@@ -323,31 +345,39 @@ class TelemetryModelDynamoDBModelStore(ModelStore):
     def _get_items(self, client, consistent_read):
         params = {
             "TableName": self.table_name,
-            "ExpressionAttributeValues": to_dynamodb_dict({':alias': 'current'})["M"],
-            "Limit":  self.page_size,
+            "ExpressionAttributeValues": to_dynamodb_dict({":alias": "current"})["M"],
+            "Limit": self.page_size,
             # please note that filter expressions are executed after scan, so all data
             # for partition key "name" is still scanned
             # A FilterExpression is applied after the items have already been read;
             # the process of filtering does not consume any additional read capacity units.
             "FilterExpression": "alias = :alias",
-            "ConsistentRead": consistent_read
+            "ConsistentRead": consistent_read,
         }
 
         response = client.scan(**params)
         items = response["Items"]
 
         while "LastEvaluatedKey" in response:
-            response = client.scan(ExclusiveStartKey=response["LastEvaluatedKey"], **params)
+            response = client.scan(
+                ExclusiveStartKey=response["LastEvaluatedKey"], **params
+            )
             items.extend(response["Items"])
 
         items = (to_data_dict(item) for item in items)
 
-        return sorted((Model(
-            name=item["event_name"],
-            json_schema=item["json_schema"],
-            s3_events_location=item["s3_events_location"],
-            version=item["version"]
-        ) for item in items), key=lambda m: m.name)
+        return sorted(
+            (
+                Model(
+                    name=item["event_name"],
+                    json_schema=item["json_schema"],
+                    s3_events_location=item["s3_events_location"],
+                    version=item["version"],
+                )
+                for item in items
+            ),
+            key=lambda m: m.name,
+        )
 
 
 def to_dynamodb_dict(value: Union[str, int, dict, list, bool]) -> dict:
@@ -359,9 +389,9 @@ def to_dynamodb_dict(value: Union[str, int, dict, list, bool]) -> dict:
     elif isinstance(value, (int, float)):
         return {"N": value}
     elif isinstance(value, list):
-        return {'L': [to_dynamodb_dict(item) for item in value]}
+        return {"L": [to_dynamodb_dict(item) for item in value]}
     elif isinstance(value, dict):
-        return {'M': {k: to_dynamodb_dict(v) for k, v in value.items()}}
+        return {"M": {k: to_dynamodb_dict(v) for k, v in value.items()}}
     else:
         raise ValueError(f"{type(value)} not supported")
 
@@ -387,12 +417,16 @@ def expression_attribute_names(item_attributes) -> dict:
 
 
 def expression_attribute_values(item_attributes) -> dict:
-    return {f":{column_name}": to_dynamodb_dict(column_value)
-            for column_name, column_value in item_attributes.items()}
+    return {
+        f":{column_name}": to_dynamodb_dict(column_value)
+        for column_name, column_value in item_attributes.items()
+    }
 
 
 def update_expression(item_attributes) -> str:
-    parts = [f"#{column_name} = :{column_name}" for column_name in item_attributes.keys()]
+    parts = [
+        f"#{column_name} = :{column_name}" for column_name in item_attributes.keys()
+    ]
     return f"SET {', '.join(parts)}"
 
 

@@ -152,7 +152,7 @@ jobs:
     steps:
       - name: Ping newly deployed API
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
 
 
@@ -183,7 +183,7 @@ jobs:
     steps:
       - name: Ping newly deployed API
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
 
 
@@ -214,7 +214,7 @@ jobs:
     steps:
       - name: Ping newly deployed API
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
 
 
@@ -245,7 +245,7 @@ jobs:
     steps:
       - name: Ping newly deployed API
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
 
 
@@ -276,5 +276,5 @@ jobs:
     steps:
       - name: Ping newly deployed API
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d '[{"event_name": "ping", "source": "Github CI/CD"}]'
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
