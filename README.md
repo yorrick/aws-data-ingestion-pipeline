@@ -13,8 +13,7 @@ Optionally, you can install [httpie](https://httpie.io/docs/cli/installation) as
 Configure poetry and install dependencies
 
 ```
-poetry config virtualenvs.path --unset
-poetry config virtualenvs.in-project true
+pyenv local 3.9.9  ## only if you use pyenv
 poetry install
 ```
 
