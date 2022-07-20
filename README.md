@@ -17,6 +17,12 @@ pyenv local 3.9.9  ## only if you use pyenv
 poetry install
 ```
 
+For some reason databricks-cli executable is not installed by poetry (it is installed by pip), a workaround is to define an alias in your shell, for instance if you use fish:
+
+```
+alias databricks='python $VIRTUAL_ENV/lib/python3.9/site-packages/databricks_cli/cli.py'
+```
+
 Activate virtual environment
 
 ```
