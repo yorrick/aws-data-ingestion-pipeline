@@ -4,10 +4,16 @@ terraform {
       source = "hashicorp/aws"
       version = ">=4.21.0"
     }
+
     archive = {}
+
     null = {
       source = "hashicorp/null"
       version = "3.1.1"
+    }
+
+    databricks = {
+      source = "databricks/databricks"
     }
   }
 
@@ -26,6 +32,13 @@ provider "aws" {
 provider "aws" {
   region = var.terraform_backend_region
   alias = "terraform_backend_region"
+}
+
+provider "databricks" {
+  alias    = "mws"
+  host     = "https://accounts.cloud.databricks.com"
+  username = var.databricks_account_username
+  password = var.databricks_account_password
 }
 
 data "terraform_remote_state" "game_account" {

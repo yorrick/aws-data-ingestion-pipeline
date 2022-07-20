@@ -58,3 +58,15 @@ output "api_domain_name" {
 output "api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
+
+
+
+
+output "databricks_host" {
+  value = databricks_mws_workspaces.this.workspace_url
+}
+
+output "databricks_token" {
+  value     = databricks_mws_workspaces.this.token[0].token_value
+  sensitive = true
+}

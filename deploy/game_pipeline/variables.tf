@@ -89,3 +89,20 @@ variable "default_monitoring_period_in_seconds" {
   description = "Default monitoring period for Cloudwatch alarms, in seconds"
   default = 300
 }
+
+// those variables are defined using environment variables (TF_VAR_...)
+variable "databricks_account_username" {}
+variable "databricks_account_password" {}
+variable "databricks_account_id" {}
+
+variable "tags" {
+  default = {"databricks-environment": "test-workspace"}
+}
+
+variable "cidr_block" {
+  default = "10.4.0.0/16"
+}
+
+locals {
+  prefix = "test-workspace"
+}
