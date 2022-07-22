@@ -30,3 +30,15 @@ Steps:
  - Register at Ping model for monitoring
  - Register other common models
  - Configure Datagrip or other SQL client following the instructions above
+
+
+### Give necessary info to game devs
+
+Things to give to game devs for onboarding:
+
+ - They should have received an invite on AWS SSO
+ - Confluence documentation to install Postman and Datagrip client: https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3260973065/How+to+create+events
+ - Give API_KEY and API_ENDPOINT
+ - Give name of the environment and collection created in Postman
+
+
