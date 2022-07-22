@@ -1,6 +1,6 @@
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_422" {
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422"
-  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned 422 error codes (invalid data)"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned 422 error codes (invalid data). See details about errors (with attached logs) https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#xray:traces/query?${urlencode("~(query~(expression~'error and http.url = https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}/v1/events and http.method = POST)~context~(timeRange~(delta~21600000)))")}"
 
   # no dimension for this alarm, since it is based on a custom metric
   namespace                 = "LogMetrics"
