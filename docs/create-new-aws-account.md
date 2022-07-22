@@ -18,7 +18,7 @@ Steps:
  - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "AWSPowerUserAccess" and "SQLClient" permissions
  - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "AWSPowerUserAccess" and "SQLClient" permissions
  - in AWS SSO => AWS accounts => <account-name> => click on account name, remove access to your user that was used to create account (it is redundant)
- - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions
+ - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions for the new account
  - Invite game devs / users into AWS SSO if necessary, and attach users to group
  - Provision new pipeline by following instructions in README
  - Setup CI/CD (register new GH Actions AWS credentials in GH, and update `ci.yml` file)
