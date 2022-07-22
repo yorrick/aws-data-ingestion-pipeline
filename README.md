@@ -86,7 +86,7 @@ export ACCOUNT_NAME=insights-dev
 Then, pipeline resources can be created:
 
 ```
-<choose your pipeline name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name>
+<choose your pipeline name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single pipeline for the account, "main" is usually the name chosen>
 export PIPELINE_NAME=<xxx>
 
 ./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
@@ -114,7 +114,7 @@ http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 
 
 Setup monitoring with Slack:
- - Configure new client for Slack workspace: Phoenix Labs
+ - In AWS ChatBot, configure new client for Slack workspace: Phoenix Labs
  - Create AWS ChatBot channel named `telemetry`
  - "Publish logs to Amazon CloudWatch Logs" => "All events"
  - Slack channel `insights-production-alerts` id is `C03EH1ZTBAS`

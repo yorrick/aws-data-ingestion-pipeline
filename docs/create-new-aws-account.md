@@ -20,10 +20,13 @@ Steps:
  - in AWS SSO => AWS accounts => <account-name> => click on account name, remove access to your user that was used to create account (it is redundant)
  - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions for the new account
  - Invite game devs / users into AWS SSO if necessary, and attach users to group
+ - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
+ - Add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/
  - Provision new pipeline by following instructions in README
- - Setup CI/CD (register new GH Actions AWS credentials in GH, and update `ci.yml` file)
+ - Setup CI/CD
+   - register new GH Actions AWS credentials in GH: API key can be found in API Gateway console, under "API Keys", "<pipeline-name>-github_actions", AWS access key for GH Actions can be created in IAM console for the pre-created user "github_actions" 
+   - update `ci.yml` file, without forgetting to update api_id
  - Add new environment in Postman
  - Register at Ping model for monitoring
  - Register other common models
  - Configure Datagrip or other SQL client following the instructions above
- - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
