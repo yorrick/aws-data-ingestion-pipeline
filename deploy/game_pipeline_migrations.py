@@ -54,27 +54,30 @@ def sync_models(dynamodb_table_name: str, glue_database_name: str):
 
 @tf.command()
 @click.argument("bq-table")
-@click.argument("bq-ingestion-days", type=int)
+@click.option("--since-days", type=int, default=None)
 @click.argument("gcs-prefix")
 @click.argument("glue-database-name")
 def copy_events_from_bq_to_athena(
-    bq_table: str, bq_ingestion_days: int, gcs_prefix: str, glue_database_name: str
+    bq_table: str, gcs_prefix: str, glue_database_name: str, since_days: int
 ):
     """
     ./deploy/game_pipeline_migrations.py copy-events-from-bq-to-athena fae-farm-prototyping.telemetry_events.client_performance 1 gs://ember-dev-main-phxlabs-telemetry/exports/ $GLUE_DATABASE_NAME
+    :param bq_ingestion_days:
     :param bq_table:
     :param days:
     :param gcs_prefix:
     :param glue_database_name:
     :return:
     """
+    click.confirm("This will override data in S3/Athena, confirm?")
+
     bq_client = bigquery.Client()
     now = datetime.utcnow()
     project, dataset_id, table_name = bq_table.split(".")
 
     click.echo(f"Exporting BQ table {bq_table} to GCS {gcs_prefix}")
     gcs_path = bq_export(
-        bq_client, project, dataset_id, table_name, bq_ingestion_days, gcs_prefix, now
+        bq_client, project, dataset_id, table_name, since_days, gcs_prefix, now
     )
     click.echo(
         "Exported {}:{}.{} to {}".format(project, dataset_id, table_name, gcs_path)
@@ -91,11 +94,11 @@ def copy_events_from_bq_to_athena(
     glue_table = glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)
     s3_prefix = glue_table["Table"]["StorageDescriptor"]["Location"]
     click.echo(f"Uploading dump {local_path} to {s3_prefix}")
-    upload_to_s3_with_partitioning(table_name, s3_prefix, local_path)
+    _upload_to_s3_with_partitioning(s3_prefix, local_path)
     click.echo(f"Uploaded dump {local_path} to {s3_prefix}")
 
 
-def upload_to_s3_with_partitioning(table_name, s3_prefix, local_path):
+def _upload_to_s3_with_partitioning(s3_prefix, local_path):
     s3_resource = boto3.resource("s3")
     subprocess_run(f"aws s3 rm --rec {s3_prefix}")
 
@@ -159,15 +162,19 @@ def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path,
         bigquery.DatasetReference(project, dataset_id)
     ).location
 
+    ts_statement = f"WHERE DATE(timestamp) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'" if days is not None else ""
+
     query = (
         f"SELECT "
         f"  FORMAT_TIMESTAMP('%Y-%m-%d %H:%M:%E6S', timestamp) as timestamp, "
         f'  "{table_name}" as event_name, '
         f"  {', '.join(columns.keys())} "
-        f"FROM `{project}.{dataset_id}.{table_name}`"
-        f"WHERE DATE(_PARTITIONTIME) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'"
+        f"FROM `{project}.{dataset_id}.{table_name}` "
+        f"{ts_statement}"
         f"ORDER BY timestamp ASC"
     )
+
+    click.echo(f"Running query: {query}")
 
     query_job = bq_client.query(
         query,
