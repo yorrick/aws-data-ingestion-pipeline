@@ -117,7 +117,7 @@ Setup monitoring with Slack:
  - In AWS ChatBot, configure new client for Slack workspace: Phoenix Labs
  - Create AWS ChatBot channel named `telemetry`
  - "Publish logs to Amazon CloudWatch Logs" => "All events"
- - Slack channel `insights-production-alerts` id is `C03EH1ZTBAS`
+ - Private Slack channel `insights-production-alerts` id is `C03EH1ZTBAS` for production, `C03G4JFPHSQ` for `hydra-test-alerts` test channel
  - "Create an IAM role using a template", "AWSChatbot-role"
  - Policy templates: "Notification Permissions"
  - Channel guardrail policies: "ReadOnlyAccess"
