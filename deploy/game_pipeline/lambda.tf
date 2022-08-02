@@ -73,13 +73,15 @@ resource "aws_lambda_function" "telemetry" {
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       PIPELINE_NAME         = var.pipeline_name
+
+      GIT_COMMIT_HASH       = "unknown"
     }
   }
 
   reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
-    ignore_changes = [s3_key, layers]
+    ignore_changes = [s3_key, layers, environment[0].variables["GIT_COMMIT_HASH"]]
   }
 
   tags = {
@@ -106,7 +108,7 @@ resource "aws_lambda_alias" "telemetry" {
   name             = "prod"
 
   lifecycle {
-    ignore_changes = [function_version]
+    ignore_changes = [function_version, description]
   }
 }
 

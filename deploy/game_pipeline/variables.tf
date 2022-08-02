@@ -89,3 +89,15 @@ variable "default_monitoring_period_in_seconds" {
   description = "Default monitoring period for Cloudwatch alarms, in seconds"
   default = 300
 }
+
+variable "apply_utc_timestamp" {
+  description = "TS of last Terraform apply"
+}
+
+variable "apply_username" {
+  description = "Username that performed last Terraform apply"
+}
+
+variable "apply_git_commit_hash" {
+  description = "Git commit hash of last Terraform apply"
+}

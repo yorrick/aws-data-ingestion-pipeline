@@ -58,3 +58,15 @@ output "api_domain_name" {
 output "api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
+
+output "apply_utc_timestamp" {
+  value = var.apply_utc_timestamp
+}
+
+output "apply_username" {
+  value = var.apply_username
+}
+
+output "apply_git_commit_hash" {
+  value = var.apply_git_commit_hash
+}

@@ -7,6 +7,8 @@ import sys
 import re
 from functools import partial
 from click import ClickException
+from dataclasses import dataclass
+from datetime import datetime
 
 
 if __name__ == "__main__":
@@ -19,7 +21,7 @@ from utils import (
     env_drop,
     no_print_fn,
     current_aws_account,
-    current_account_alias,
+    current_account_alias, get_git_hash,
 )
 
 
@@ -132,11 +134,36 @@ def apply(
 
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     var_option = " ".join(f"--var {v}" for v in var)
+    apply_info = ApplyInfo.current()
+    apply_info_vars = " ".join(f"--var {k}={v}" for k, v in apply_info.tf_vars().items())
+
     subprocess_run(
-        f"terraform apply -var pipeline_region={pipeline_region} "
-        f"-var pipeline_name={pipeline_name} {var_file_option} {var_option}",
+        f"terraform apply --var pipeline_region={pipeline_region} "
+        f"--var pipeline_name={pipeline_name} {var_file_option} {var_option} {apply_info_vars}",
         env=workspace_env,
     )
+
+
+@dataclass
+class ApplyInfo:
+    timestamp: datetime
+    username: str
+    git_commit_hash: str
+
+    @classmethod
+    def current(cls):
+        return cls(
+            timestamp=datetime.utcnow(),
+            username=os.environ["USER"],
+            git_commit_hash=get_git_hash(),
+        )
+
+    def tf_vars(self):
+        return {
+            "apply_utc_timestamp": self.timestamp.isoformat(),
+            "apply_username": self.username,
+            "apply_git_commit_hash": self.git_commit_hash,
+        }
 
 
 @tf.command()

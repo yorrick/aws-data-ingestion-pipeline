@@ -1,3 +1,4 @@
+import json
 import os
 from os import path, pardir
 import re
@@ -8,7 +9,7 @@ deploy_dir = os.path.abspath(
 )
 sys.path.insert(0, deploy_dir)
 
-from utils import subprocess_run, run_aws_cli
+from utils import subprocess_run, run_aws_cli, get_git_hash
 
 
 def extract_first_match(file_name, regexp):
@@ -35,9 +36,7 @@ BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
 FUNCTION_ALIAS_NAME = "prod"
-GIT_HASH = (
-    subprocess_run("git rev-parse --verify HEAD").stdout.decode("utf-8").rstrip("\n")
-)
+GIT_HASH = get_git_hash()
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
 LAYER_NAME = f"{POETRY_CONTENT_HASH}-telemetry_libs"
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
@@ -47,6 +46,8 @@ VENV_DIR = path.abspath(
         PYTHON_EXEC_PATH, pardir, pardir, f"lib/python{PYTHON_VERSION}/site-packages/"
     )
 )
+GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
+LAMBDA_ALIAS_NAME = "prod"
 
 
 def package_and_upload():
@@ -77,15 +78,36 @@ def deploy():
         f"--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{version}.zip"
     )
 
+    existing_environment_variables = run_aws_cli(
+        f"aws lambda get-function-configuration --function-name {FUNCTION_NAME} --region {AWS_REGION}",
+        json_extract_fn=lambda r: r["Environment"]["Variables"]
+    )
+
+    augmented_environment_variables = {
+        "Variables": {
+            **existing_environment_variables,
+            GIT_COMMIT_HASH: version,
+        }
+    }
+    serialized_environment_variables = json.dumps(augmented_environment_variables, separators=(",", ":"))
+
+    run_aws_cli(
+        f"aws lambda update-function-configuration --region {AWS_REGION} --function-name {FUNCTION_NAME} "
+        f"--environment '{serialized_environment_variables}'"
+    )
+
     run_aws_cli(
         f"aws lambda wait function-updated --function-name {FUNCTION_NAME} --region {AWS_REGION}"
     )
     new_version = run_aws_cli(
-        f"aws lambda publish-version --function-name {FUNCTION_NAME} --region {AWS_REGION}",
+        f"aws lambda publish-version --function-name {FUNCTION_NAME} --region {AWS_REGION} "
+        f"--description 'Git commit hash {version}'",
         lambda r: r["Version"],
     )
     run_aws_cli(
-        f"aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name prod --function-version {new_version}"
+        f"aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name {LAMBDA_ALIAS_NAME} "
+        f"--description 'Git commit hash {version}' "
+        f"--function-version {new_version}"
     )
 
 

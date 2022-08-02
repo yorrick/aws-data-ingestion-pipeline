@@ -50,7 +50,7 @@ def subprocess_run(
     if env is not None:
         kwargs["env"] = env
 
-    result = subprocess.run(command.split(), **kwargs)
+    result = subprocess.run(command, shell=True, **kwargs)
 
     if raise_exception and not result.returncode == 0:
         detail = result.stderr.decode("utf-8") if capture else ""
@@ -89,3 +89,12 @@ def current_account_alias() -> str:
         print_fn=no_print_fn,
     )
     return aliases[0] if aliases else None
+
+
+def get_git_hash() -> str:
+    local_changes = not subprocess_run("git status --porcelain").stdout.decode("utf-8").rstrip("\n") == ""
+    return (
+        subprocess_run("git rev-parse --verify HEAD").stdout.decode("utf-8").rstrip("\n") + (
+            "-SNAPSHOT" if local_changes else ""
+        )
+    )
