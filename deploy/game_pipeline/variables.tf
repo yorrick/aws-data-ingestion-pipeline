@@ -1,6 +1,11 @@
 variable "availability_zones" {
   description = "Name of availability zones to use. For High Availability, use at least 2."
-  default = ["a"]
+  default = ["a", "b"]
+
+  validation {
+    condition     = length(var.availability_zones) >= 1 && length(var.availability_zones) <= 3
+    error_message = "You must define at least 2 availability zones and at most 3."
+  }
 }
 
 variable "output_prefix" {
@@ -100,4 +105,9 @@ variable "apply_username" {
 
 variable "apply_git_commit_hash" {
   description = "Git commit hash of last Terraform apply"
+}
+
+variable "airflow_log_level" {
+  description = "Airflow logging level"
+  default = "INFO"
 }

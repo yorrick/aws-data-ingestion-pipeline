@@ -70,3 +70,23 @@ output "apply_username" {
 output "apply_git_commit_hash" {
   value = var.apply_git_commit_hash
 }
+
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+output "airflow_bucket_name" {
+  value = aws_s3_bucket.telemetry_airflow.bucket
+}
+
+output "airflow_dag_path" {
+  value = "s3://${aws_s3_bucket.telemetry_airflow.bucket}/${aws_mwaa_environment.telemetry_airflow.dag_s3_path}"
+}
+
+output "airflow_webserver_url" {
+  value = "https://${aws_mwaa_environment.telemetry_airflow.webserver_url}"
+}
+
+output "airflow_environment_name" {
+  value = aws_mwaa_environment.telemetry_airflow.name
+}

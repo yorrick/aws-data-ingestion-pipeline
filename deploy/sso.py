@@ -2,10 +2,10 @@
 import datetime
 import os
 import re
+from functools import partial
 from pathlib import Path
 from configparser import ConfigParser
 from typing import Dict
-
 import click
 import sys
 import json
@@ -15,6 +15,8 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 from utils import run_aws_cli, no_print_fn
+
+run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
 
 
 IGNORED_ACCOUNT_NAMES = ("Audit", "Log Archive", "phxlabs")
@@ -62,7 +64,6 @@ def get_account_info() -> Dict[str, str]:
     accounts = run_aws_cli(
         f"aws sso list-accounts --access-token {access_token} --region {SSO_REGION}",
         lambda r: r["accountList"],
-        print_fn=no_print_fn,
     )
 
     return {
@@ -78,7 +79,6 @@ def get_account_credentials(account_id, role_name):
     roles = run_aws_cli(
         f"aws sso list-account-roles --access-token {access_token} --account-id {account_id} --region {SSO_REGION}",
         lambda r: r["roleList"],
-        print_fn=no_print_fn,
     )
 
     roles_by_name = {role["roleName"]: role for role in roles}
@@ -92,7 +92,6 @@ def get_account_credentials(account_id, role_name):
         f"aws sso get-role-credentials --account-id {account_id} --role-name {role_name} "
         f"--access-token {access_token} --region {SSO_REGION}",
         lambda r: r["roleCredentials"],
-        print_fn=no_print_fn,
     )
 
     return account_credentials

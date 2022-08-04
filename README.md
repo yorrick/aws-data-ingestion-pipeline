@@ -294,3 +294,12 @@ poetry add pytest="==7.1.1" --dev
 ```
 
 This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
+
+
+### Airflow
+
+You can fetch Airflow's logs with
+
+```
+awslogs get airflow-$PIPELINE_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker] ALL --timestamp --start=5m --watch
+```
