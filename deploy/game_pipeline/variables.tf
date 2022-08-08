@@ -86,7 +86,7 @@ variable "phx_vpn_cidrs" {
 
 variable "extra_whitelisted_ips" {
   default = {
-    "yorrick" = "96.43.229.104/32"
+    "yorrick" = "96.43.239.197/32"
   }
 }
 
