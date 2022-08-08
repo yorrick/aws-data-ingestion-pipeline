@@ -71,7 +71,7 @@ def apply(
             raise ClickException(
                 f"Your current AWS credentials ({account} / {alias}) do not match the account "
                 f"({no_workspace_env['TERRAFORM_BACKEND_BUCKET']}) you are trying to update. "
-                f"Please update your credentials using AWS SSO, or switch to other environment."
+                f"Please update your credentials using AWS SSO, or load other environment's credentials."
             )
 
     subprocess_run(f"rm -f .terraform/environment", capture=True, print_fn=no_print_fn)

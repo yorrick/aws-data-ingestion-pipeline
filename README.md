@@ -90,7 +90,7 @@ Then, pipeline resources can be created:
 export PIPELINE_NAME=<xxx>
 
 ./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
-./deploy/switch.py <account-name> <pipeline-name> | source
+./deploy/environment_credentials.py <account-name> <pipeline-name> | source
 ```
 
 
@@ -154,10 +154,10 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
 ### Switching environments
 
 
-First, switch accounts if needed:
+First, load account's credentials if needed:
 
 ```
-./deploy/switch.py <account-name> <pipeline-name> | source
+./deploy/environment_credentials.py <account-name> <pipeline-name> | source
 ```
 
 
@@ -179,7 +179,7 @@ Terraform resources (for both account and pipeline levels) must be provisioned m
 ### Run in local
 
 ```
-./deploy/switch.py <account-name> <pipeline-name> | source
+./deploy/environment_credentials.py <account-name> <pipeline-name> | source
 uvicorn api.main:app --reload --log-config tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json

@@ -5,7 +5,7 @@
 - [ ] Communicate with users (for dev environments, no need to warn users in advance yet). Expected impact: NO DOWNTIME FOR INGEST API, but data may not be up to date in Athena for a couple of minutes
 - [ ] Update your database credentials in Datagrip
 - [ ] https://phxlabs-insights.awsapps.com/start#/ => AWSAdministratorAccess => Command line or programmatic access => Option 1 => Paste credentials in your terminal
-- [ ] `./deploy/switch.py <account name, eg insights-dev> <pipeline name, eg da_1> | source` to switch to desired environment
+- [ ] `./deploy/environment_credentials.py <account name, eg insights-dev> <pipeline name, eg da_1> | source` to load desired environment's creds
 - [ ] `./deploy/game_pipeline.py apply $PIPELINE_NAME --var-file deploy/dev.tfvars` to apply partitioning changes to Firehose (this will not cause downtime since Firehose partitioning will still have needed data points to perform dynamic partitioning)
 - [ ] IMPACT: At this point, data seen by users may not contain the latest records
 - [ ] `python deploy/game_pipeline/scripts/package_and_upload_and_deploy.py` to deploy lambda so model API will create tables that use Hive partitioning in the future (and events API is cleaned up)

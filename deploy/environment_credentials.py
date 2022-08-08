@@ -32,7 +32,7 @@ from game_pipeline import apply as pipeline_apply
     help="Region where the Terraform states will be stored",
 )
 @click.pass_context
-def switch(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_region):
+def environment_credentials(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_region):
     account_mapping = get_account_info()
     account_mapping_reverse = {
         account_number: account_name
@@ -96,4 +96,4 @@ def switch(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_
 
 
 if __name__ == "__main__":
-    switch()
+    environment_credentials()
