@@ -288,6 +288,90 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
     )
     assert response.status_code == 201
 
+
+def test_float_type_scale_is_constrained(
+    mocker, current_timestamp
+):
+    store = patch_store(mocker)
+
+    class Person(TelemetryModel):
+        event_name = "test"
+        float_field: float = None
+
+    store.save_model(
+        Model(
+            name="test",
+            version="vvv",
+            json_schema=serialize_store_model(Person),
+            s3_events_location="path",
+        )
+    )
+    patch_kinesis(mocker)
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "test",
+                "float_field": 1.123456789,
+            },
+        ],
+    )
+    assert response.status_code == 201
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "test",
+                "float_field": 1.123456789012345,
+            },
+        ],
+    )
+    assert response.status_code == 422
+    assert response.json() == {'detail': [{'ctx': {'decimal_places': 9},
+                      'loc': ['__root__', 'float_field'],
+                      'msg': 'ensure that there are no more than 9 decimal places',
+                      'type': 'value_error.decimal.max_places'}]}
+
+
+def test_send_events_validation_implicit_conversions_are_not_allowed(
+    mocker, current_timestamp
+):
+    store = patch_store(mocker)
+
+    class Person(TelemetryModel):
+        event_name = "person"
+        id: int
+        items: List[int] = Field(default=[], description="Items used during action")
+        items_2: List[str] = []
+        float_field: float = None
+
+    store.save_model(
+        Model(
+            name="person",
+            version="vvv",
+            json_schema=serialize_store_model(Person),
+            s3_events_location="path",
+        )
+    )
+    patch_kinesis(mocker)
+
+    response = client.post(
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "person",
+                "id": 1,
+                "items": [1, 9],
+            },
+        ],
+    )
+    assert response.status_code == 201
+
     # implicit cast from string to int should not work
     response = client.post(
         "/v1/events",

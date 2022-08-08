@@ -2,8 +2,11 @@ import json
 import os
 from functools import partial
 from typing import List, Dict, Sequence, Tuple, Optional, Any, Union
+from uuid import UUID
+
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
+from pydantic.types import Decimal
 from starlette.requests import Request
 
 from api.datetime import get_utc_now
@@ -292,4 +295,8 @@ class CustomJSONEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, datetime):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
+        elif isinstance(obj, UUID):
+            return str(obj)
+        elif isinstance(obj, Decimal):
+            return float(obj)
         return json.JSONEncoder.default(self, obj)
