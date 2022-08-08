@@ -6,19 +6,12 @@ Contains resources to deploy a version of Telemetry API.
 
 Service endpoints allow for traffic to be routed directly to AWS's services instead of going through the internet. It's more secure, and decreases egress costs.
 
-1. Create a ec2 bastion host in public subnet
-2. Create a ec2 in private subnet
-3. Make sure NACL allow SSH traffic in both directions (NACLs are stateless)
-4. Make sure associated SGs allow for inbound SSH traffic (SG are stateful and returning traffic will always be authorized)
-5. Open a tunnel going through bastion host
-```
-ssh -i ~/.ssh/phx-yorrick.pem -N ec2-user@<ec2-public-ip-of-instance-sitting-in-public-network> -L 22000:<ec2-private-ip-of-instance-sitting-in-private-network>:22
-```
-7. Using the tunnel, connect to ec2 instance sitting in private network
-```
-ssh -i ~/.ssh/phx-yorrick.pem -p 22000 ec2-user@127.0.0.1
-```
-8. Traceroute should not give you any hops, thus validating that traffic is indeed routed straight to endpoint
+
+1. Launch a new Amazon Linux2 EC2 instance in the private subnet that does not allow Internet access.
+2. EC2 instance should use a role (instance profile) that has access to SSM (`AmazonEC2RoleforSSM` policy)
+3. SSM agent is installed by default on Linux2 EC2 instances.
+4. Using SSM Session Manager, create a session for the EC2 instance.
+5. Traceroute should not give you any hops, thus validating that traffic is indeed routed straight to endpoint
 ```
 sudo traceroute -n -T -p 443 s3.<region>.amazonaws.com
 traceroute to s3.<region>.amazonaws.com (52.95.145.241), 30 hops max, 60 byte packets

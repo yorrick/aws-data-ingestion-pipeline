@@ -89,3 +89,113 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
     Name = "${terraform.workspace} endpoint for DynamoDB"
   }
 }
+
+# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
+# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
+resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.pipeline_region}.ssm"
+
+  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+  # So we only associate private_without_internet_access_x network to endpoints
+  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+    Name = "${terraform.workspace} endpoint for SSM"
+  }
+}
+
+# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
+# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
+resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.pipeline_region}.ssmmessages"
+
+  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+  # So we only associate private_without_internet_access_x network to endpoints
+  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+    Name = "${terraform.workspace} endpoint for Session Manager"
+  }
+}
+
+# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
+# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
+resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.pipeline_region}.ec2messages"
+
+  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+  # So we only associate private_without_internet_access_x network to endpoints
+  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+    Name = "${terraform.workspace} endpoint for EC2 Messages"
+  }
+}
+
+# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
+# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
+resource "aws_vpc_endpoint" "vpc_mks_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.pipeline_region}.kms"
+
+  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+  # So we only associate private_without_internet_access_x network to endpoints
+  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+    Name = "${terraform.workspace} endpoint for KMS"
+  }
+}
+
+# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
+# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
+resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.pipeline_region}.logs"
+
+  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+  # So we only associate private_without_internet_access_x network to endpoints
+  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+    Name = "${terraform.workspace} endpoint for Cloudwatch logs"
+  }
+}
