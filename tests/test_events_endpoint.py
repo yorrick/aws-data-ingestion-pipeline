@@ -289,9 +289,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
     assert response.status_code == 201
 
 
-def test_float_type_scale_is_constrained(
-    mocker, current_timestamp
-):
+def test_float_type_scale_is_constrained(mocker, current_timestamp):
     store = patch_store(mocker)
 
     class Person(TelemetryModel):
@@ -331,10 +329,16 @@ def test_float_type_scale_is_constrained(
         ],
     )
     assert response.status_code == 422
-    assert response.json() == {'detail': [{'ctx': {'decimal_places': 9},
-                      'loc': ['__root__', 'float_field'],
-                      'msg': 'ensure that there are no more than 9 decimal places',
-                      'type': 'value_error.decimal.max_places'}]}
+    assert response.json() == {
+        "detail": [
+            {
+                "ctx": {"decimal_places": 9},
+                "loc": ["__root__", "float_field"],
+                "msg": "ensure that there are no more than 9 decimal places",
+                "type": "value_error.decimal.max_places",
+            }
+        ]
+    }
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(
