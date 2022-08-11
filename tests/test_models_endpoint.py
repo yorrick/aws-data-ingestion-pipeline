@@ -1,8 +1,7 @@
 from fastapi.testclient import TestClient
 from api.main import app
-from api.model_store import ModelStore
 import json
-from tests.test_utils import patch_glue, patch_store
+from botocore.exceptions import ClientError
 
 
 client = TestClient(app)
@@ -13,9 +12,25 @@ TIM_BIT_MODEL = json.loads(
 )
 
 
-def test_get_model_list(mocker):
-    patch_all(mocker)
+def test_create_or_update_glue_table_fails(mocker, glue_client):
+    mock = mocker.patch(
+        "api.v1.endpoints.models.create_or_update_glue_table",
+        side_effect=Exception("some unexpected error"),
+    )
+    response = client.post("/v1/model", json=TIM_BIT_MODEL)
+    mock.assert_called_once()
+    assert response.status_code == 503, response.json()
 
+    mock = mocker.patch(
+        "api.v1.endpoints.models.create_or_update_glue_table",
+        side_effect=ClientError(error_response={}, operation_name="")
+    )
+    response = client.post("/v1/model", json=TIM_BIT_MODEL)
+    mock.assert_called_once()
+    assert response.status_code == 503, response.json()
+
+
+def test_get_model_list(model_store, glue_client):
     response = client.get("/v1/model")
     assert response.status_code == 200
     assert response.json() == []
@@ -28,9 +43,7 @@ def test_get_model_list(mocker):
     assert response.json() == ["tim_bit"]
 
 
-def test_get_model_example_event(mocker):
-    patch_all(mocker)
-
+def test_get_model_example_event(model_store, glue_client):
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
@@ -45,9 +58,7 @@ def test_get_model_example_event(mocker):
     assert len(response.json()) == 9
 
 
-def test_get_model(mocker):
-    patch_all(mocker)
-
+def test_get_model(model_store, glue_client):
     response = client.get("/v1/model/does-not-exist")
     assert response.status_code == 404
 
@@ -72,8 +83,7 @@ def test_get_model(mocker):
     }
 
 
-def test_create_model(mocker):
-    store = patch_all(mocker)
+def test_create_model(glue_client, model_store):
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
@@ -101,12 +111,11 @@ def test_create_model(mocker):
         },
     }
 
-    store.get_models.assert_not_called()
-    store.save_model.assert_called_once()
+    model_store.get_models.assert_not_called()
+    model_store.save_model.assert_called_once()
 
 
-def test_create_model_field_types(mocker):
-    patch_all(mocker)
+def test_create_model_field_types(glue_client, model_store):
     model_definition = {
         "event_name": "test_event",
         "fields": {
@@ -122,8 +131,7 @@ def test_create_model_field_types(mocker):
     assert response.json()["model_registered"] == model_definition
 
 
-def test_create_model_backward_compatible_changes(mocker):
-    patch_all(mocker)
+def test_create_model_backward_compatible_changes(glue_client, model_store):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
@@ -176,8 +184,7 @@ def test_create_model_backward_compatible_changes(mocker):
     assert response.status_code == 201, response.json()
 
 
-def test_delete_model(mocker):
-    patch_all(mocker)
+def test_delete_model(glue_client, model_store):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
@@ -200,20 +207,17 @@ def test_delete_model(mocker):
     assert response.status_code == 201, response.json()
 
 
-def test_delete_model_not_found(mocker):
-    patch_all(mocker)
+def test_delete_model_not_found(glue_client, model_store):
     response = client.delete("/v1/model/does-not-exist")
     assert response.status_code == 404, response.json()
 
 
-def test_model_field_names(mocker):
-    patch_all(mocker)
+def test_model_field_names(glue_client, model_store):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim bit", "fields": {"name": {"type": "string"}}},
     )
     assert response.status_code == 422, response.json()
-    print(response.json())
 
     response = client.post(
         "/v1/model",
@@ -247,8 +251,3 @@ def test_model_field_names(mocker):
         },
     )
     assert response.status_code == 422, response.json()
-
-
-def patch_all(mocker) -> ModelStore:
-    patch_glue(mocker)
-    return patch_store(mocker)

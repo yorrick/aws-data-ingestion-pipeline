@@ -55,109 +55,19 @@ class ModelStoreError(Exception):
 
 class ModelStore:
     def save_model(self, model: Model) -> None:
-        raise NotImplementedError()
+        raise NotImplementedError()  # pragma: no cover
 
     def delete_model(self, name: str) -> Model:
-        raise NotImplementedError()
+        raise NotImplementedError()  # pragma: no cover
 
     def get_model(self, name: str) -> Model:
-        raise NotImplementedError()
+        raise NotImplementedError()  # pragma: no cover
 
     def get_models(self) -> List[Model]:
-        raise NotImplementedError()
+        raise NotImplementedError()  # pragma: no cover
 
     def get_models_cached(self) -> List[Model]:
-        raise NotImplementedError()
-
-
-class TelemetryModelS3ModelStore(ModelStore):
-    METADATA_KEY = "s3_events_location"
-    VERSION_KEY = "version"
-    ALIAS_KEY = "alias"
-
-    def __init__(self, location):
-        url = urlparse(location)
-        self.bucket = url.hostname
-        self.prefix = f"{url.path.strip('/')}/"
-        self.client = boto3.client("s3")
-        # self.get_models()
-
-    def delete_model(self, name: str) -> Model:
-        try:
-            path = f"{self.prefix}{name}.json"
-            s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
-            self.client.delete_object(Bucket=self.bucket, Key=path)
-            return Model(
-                name=name,
-                json_schema=self._load_object_content(s3_object),
-                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY),
-            )
-        except ClientError as e:
-            if e.response["Error"]["Code"] == "NoSuchKey":
-                raise ModelNotFoundError(name)
-            else:
-                raise e
-
-    def get_model(self, name: str) -> Model:
-        try:
-            path = f"{self.prefix}{name}.json"
-            s3_object = self.client.get_object(Bucket=self.bucket, Key=path)
-            return Model(
-                name=name,
-                json_schema=self._load_object_content(s3_object),
-                s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                version=s3_object["Metadata"].get(self.VERSION_KEY),
-            )
-        except ClientError as e:
-            if e.response["Error"]["Code"] == "NoSuchKey":
-                raise ModelNotFoundError(name)
-            else:
-                raise e
-
-    def get_models(self) -> List[Model]:
-        objects = self.client.list_objects(
-            Bucket=self.bucket, Prefix=self.prefix, Delimiter="/"
-        ).get("Contents", [])
-
-        s3_objects = (
-            self.client.get_object(Bucket=self.bucket, Key=obj["Key"])
-            for obj in objects
-        )
-        result = []
-
-        for s3_object in s3_objects:
-            json_schema = self._load_object_content(s3_object)
-            result.append(
-                Model(
-                    name=json_schema["title"],
-                    json_schema=json_schema,
-                    s3_events_location=s3_object["Metadata"].get(self.METADATA_KEY),
-                    version=s3_object["Metadata"].get(self.VERSION_KEY),
-                )
-            )
-
-        return result
-
-    def get_models_cached(self) -> List[Model]:
-        return self.get_models()
-
-    @staticmethod
-    def _load_object_content(s3_object):
-        return json.loads(s3_object["Body"].read().decode("utf-8"))
-
-    def save_model(self, model: Model):
-        body = json.dumps(model.json_schema, indent=4).encode("utf-8")
-        self.client.put_object(
-            Body=body,
-            Bucket=self.bucket,
-            Key=f"{self.prefix}{model.name}.json",
-            Metadata={
-                self.METADATA_KEY: model.s3_events_location,
-                self.VERSION_KEY: model.version,
-                self.ALIAS_KEY: "current",
-            },
-        )
+        raise NotImplementedError()  # pragma: no cover
 
 
 class InMemoryModelStore(ModelStore):
@@ -441,8 +351,6 @@ def update_items_params(**attributes):
 def build_model_store(location):
     if location is None:
         return InMemoryModelStore()
-    elif location.startswith("s3://"):
-        return TelemetryModelS3ModelStore(location)
     else:
         return TelemetryModelDynamoDBModelStore(location, region=REGION)
 

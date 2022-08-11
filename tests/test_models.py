@@ -13,7 +13,6 @@ from typing_extensions import Literal
 from typing import Optional
 import json
 from pydantic import ValidationError
-from tests.test_utils import current_timestamp
 import pytest
 
 

@@ -10,9 +10,11 @@ env:
   AWS_REGION: 'ca-central-1'
   AWS_DEFAULT_REGION: 'ca-central-1'
 
+
 jobs:
   pytest:
     runs-on: ubuntu-20.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v2
       - uses: actions/setup-python@v2
@@ -142,7 +144,7 @@ jobs:
   # insights_dev = AWS account name + _dev = pipeline name
   deploy_insights_dev_dev:
     needs: package_upload_insights_dev_us_east_1
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'feature/return-codes-per-event'
     uses: ./.github/workflows/deploy.yml
     with:
       TF_WORKSPACE: dev

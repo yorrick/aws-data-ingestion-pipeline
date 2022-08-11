@@ -1,37 +1,44 @@
-from api.model_store import InMemoryModelStore
-import pytest
-from datetime import datetime
-
-from api.models import TIMESTAMP_FORMAT
+from typing import Dict
 
 
-def patch_glue(mocker):
-    mocker.patch(
-        "api.v1.endpoints.models.create_or_update_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+def event_response_assertions(
+    response,
+    response_code: int = 200,
+    event_error_code: int = None,
+    event_error_message: Dict = None,
+    response_payload: Dict[str, str] = None,
+):
+    assert response.status_code == response_code
 
-    mocker.patch(
-        "api.v1.endpoints.models.delete_glue_table",
-        return_value={"ResponseMetadata": {"HTTPStatusCode": 200}},
-    )
+    if response_payload is not None:
+        assert response.json() == response_payload
+    else:
+        for event_response in response.json():
+            if event_error_code is not None:
+                assert "error_code" in event_response
+                assert event_response["error_code"] == event_error_code
+            else:
+                assert "error_code" not in event_response
+                assert "event_id" in event_response
+                assert len(event_response["event_id"]) == 36
+
+            if event_error_message is not None:
+                assert (
+                    event_response["error_message"] == event_error_message
+                ), event_response
 
 
-def patch_kinesis(mocker, return_value=([], 0, 0, 0)):
-    mocker.patch("api.v1.endpoints.events.retry_put_records", return_value=return_value)
+class KinesisClientMock(object):
+    def __init__(self, put_records_payload):
+        self.put_records_payload = put_records_payload
+
+    def put_records(self, **kwargs):
+        return self.put_records_payload
 
 
-def patch_store(mocker):
-    store = InMemoryModelStore()
-    mocker.patch("api.v1.endpoints.events.store", store)
-    mocker.patch("api.v1.endpoints.models.store", store)
-    mocker.spy(store, "get_models")
-    mocker.spy(store, "get_models_cached")
-    mocker.spy(store, "save_model")
-
-    return store
+class AnyValue(object):
+    def __eq__(self, other):
+        return True
 
 
-@pytest.fixture
-def current_timestamp():
-    return datetime.utcnow().strftime(TIMESTAMP_FORMAT)
+any_value = AnyValue()

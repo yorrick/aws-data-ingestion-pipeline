@@ -16,13 +16,18 @@ from api.model_store import (
     TelemetryModelDynamoDBModelStore,
     to_data_dict,
     update_items_params,
-    Model,
+    Model, build_model_store,
 )
 from api.models import TelemetryModel, serialize_store_model
 
 TABLE_NAME = "model_version"
 REGION = "us-east-1"
 mock_dynamodb = mock_dynamodb()
+
+
+def test_build_dynamodb_model_store():
+    store = build_model_store("some-dynamodb-table")
+    assert isinstance(store, TelemetryModelDynamoDBModelStore)
 
 
 def test_dynamodb_data_conversion():
@@ -104,7 +109,7 @@ def test_dynamodb_utils():
     )
 
 
-def test_delete_model(current_ping_version):
+def test_delete_model():
     class Ping(TelemetryModel):
         event_name = "ping"
         id: int
@@ -129,7 +134,7 @@ def test_delete_model(current_ping_version):
         store.delete_model("does-not-exist")
 
 
-def test_create_model(current_ping_version):
+def test_create_model():
     class Ping(TelemetryModel):
         event_name = "ping"
         id: int
@@ -345,8 +350,6 @@ def test_get_current_versions_cached(
 def test_get_current_versions_no_models(
     previous_animal_version,
     previous_ping_version,
-    current_ping_version,
-    current_person_version,
 ):
     client = boto3.client("dynamodb", config=Config(region_name=REGION))
     assert (

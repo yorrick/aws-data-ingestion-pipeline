@@ -36,6 +36,10 @@ class TelemetryModel(BaseModel):
 
     event_name: str = Field(..., description="type of event, used as discriminator")
 
+    @validator("timestamp", pre=True)
+    def parse_timestamp(cls, value):
+        return datetime.strptime(value, TIMESTAMP_FORMAT)
+
     class Config:
         extra = "forbid"
         allow_mutation = False

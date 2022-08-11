@@ -1,11 +1,12 @@
 import pytest
 from fastapi.testclient import TestClient
-from unittest import TestCase
 from api.main import app
-from api.model_store import InMemoryModelStore, ModelStore
+
 import json
 
-from tests.test_utils import patch_glue, patch_kinesis, patch_store, current_timestamp
+from tests.test_utils import (
+    event_response_assertions,
+)
 
 client = TestClient(app)
 
@@ -27,17 +28,17 @@ def tim_bit_instance(current_timestamp):
     ]
 
 
-def test_create_model(mocker, current_timestamp, tim_bit_instance):
-    store = patch_store(mocker)
-    patch_kinesis(mocker)
-    patch_glue(mocker)
-
+def test_create_model(
+    kinesis_client, glue_client, model_store, current_timestamp, tim_bit_instance
+):
     # we cannot send tim bit before defining tim bit model
-    assert client.post("/v1/events", json=tim_bit_instance).status_code == 422
+    event_response_assertions(
+        client.post("/v1/events", json=tim_bit_instance), 422, 422
+    )
 
-    store.get_models.assert_not_called()
-    store.get_models_cached.assert_called_once()
-    store.save_model.assert_not_called()
+    model_store.get_models.assert_not_called()
+    model_store.get_models_cached.assert_called_once()
+    model_store.save_model.assert_not_called()
 
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
@@ -60,46 +61,43 @@ def test_create_model(mocker, current_timestamp, tim_bit_instance):
         },
     }
 
-    store.get_models.assert_not_called()
-    store.get_models_cached.assert_called_once()
-    store.save_model.assert_called_once()
+    model_store.get_models.assert_not_called()
+    model_store.get_models_cached.assert_called_once()
+    model_store.save_model.assert_called_once()
 
-    response = client.post("/v1/events", json=tim_bit_instance)
-    assert response.status_code == 201
+    event_response_assertions(client.post("/v1/events", json=tim_bit_instance), 200)
 
-    assert store.get_models_cached.call_count == 2
-    store.save_model.assert_called_once()
+    assert model_store.get_models_cached.call_count == 2
+    model_store.save_model.assert_called_once()
 
-    response = client.post(
-        "/v1/events",
-        json=[
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "tim_bit",
+                    "name": "chocolate tim",
+                }
+            ],
+        ),
+        422,
+        event_error_code=422,
+        event_error_message=[
             {
-                "timestamp": current_timestamp,
-                "event_name": "tim_bit",
-                "name": "chocolate tim",
+                "location": ["size"],
+                "message": "field required",
+                "type": "value_error.missing",
             }
         ],
     )
-    assert response.status_code == 422
-    assert response.json() == {
-        "detail": [
-            {
-                "loc": ["__root__", "size"],
-                "msg": "field required",
-                "type": "value_error.missing",
-            }
-        ]
-    }
 
-    response = client.post("/v1/events", json=testing_events)
-    assert response.status_code == 201, response.json()
+    event_response_assertions(client.post("/v1/events", json=testing_events))
 
 
-def test_create_model_with_list_field(mocker, current_timestamp):
-    store = patch_store(mocker)
-    patch_kinesis(mocker)
-    patch_glue(mocker)
-
+def test_create_model_with_list_field(
+    kinesis_client, glue_client, model_store, current_timestamp
+):
     response = client.post(
         "/v1/model",
         json=json.loads(
@@ -107,37 +105,37 @@ def test_create_model_with_list_field(mocker, current_timestamp):
         ),
     )
     assert response.status_code == 201, response.json()
-    store.save_model.assert_called_once()
+    model_store.save_model.assert_called_once()
 
-    response = client.post(
-        "/v1/events",
-        json=[
-            {
-                "timestamp": current_timestamp,
-                "event_name": "falcon_action",
-                "server_id": "dBXBnSlUunfGlAqqBulrMsTCw",
-                "session_id": "uwvizDPyUOTXuxqnAMMp",
-                "player_id": "iGcQQoCVwgWCeUsVhtdKQOiCGpMWvOH",
-                "action_name": "\u00a5",
-                "action_result": "\u00fc\udb85\udf15\u0001\udad4\udc855\udbc5\udc1b\uda7a\uddc4\u0006\u0006\u0098\u00dc0\u009c3\u00e0I\ud991\udd15\u00fb\u0015%\ud86d\udd21\u00a7\u0003\u008ff\u00faJ\u00a9_\u00ec",
-                "poi_id": None,
-                "poi_name": None,
-                "currency_used": None,
-                "items_used": [1, 9],
-                "loot_gained": ["item3"],
-            }
-        ],
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "falcon_action",
+                    "server_id": "dBXBnSlUunfGlAqqBulrMsTCw",
+                    "session_id": "uwvizDPyUOTXuxqnAMMp",
+                    "player_id": "iGcQQoCVwgWCeUsVhtdKQOiCGpMWvOH",
+                    "action_name": "\u00a5",
+                    "action_result": "\u00fc\udb85\udf15\u0001\udad4\udc855\udbc5\udc1b\uda7a\uddc4\u0006\u0006\u0098\u00dc0\u009c3\u00e0I\ud991\udd15\u00fb\u0015%\ud86d\udd21\u00a7\u0003\u008ff\u00faJ\u00a9_\u00ec",
+                    "poi_id": None,
+                    "poi_name": None,
+                    "currency_used": None,
+                    "items_used": [1, 9],
+                    "loot_gained": ["item3"],
+                }
+            ],
+        )
     )
-    assert response.status_code == 201, response.json()
-    store.get_models.assert_not_called()
-    store.get_models_cached.assert_called_once()
+
+    model_store.get_models.assert_not_called()
+    model_store.get_models_cached.assert_called_once()
 
 
-def test_create_model_with_nullable_fields(mocker, current_timestamp):
-    store = patch_store(mocker)
-    patch_kinesis(mocker)
-    patch_glue(mocker)
-
+def test_create_model_with_nullable_fields(
+    kinesis_client, glue_client, model_store, current_timestamp
+):
     # default None => nullable
     assert (
         client.post(
@@ -149,16 +147,15 @@ def test_create_model_with_nullable_fields(mocker, current_timestamp):
         ).status_code
         == 201
     )
-    store.save_model.assert_called_once()
+    model_store.save_model.assert_called_once()
 
-    assert (
+    event_response_assertions(
         client.post(
             "/v1/events",
             json=[
                 {"timestamp": current_timestamp, "event_name": "tim_bit", "name": None}
             ],
-        ).status_code
-        == 201
+        )
     )
 
     assert client.delete("/v1/model/tim_bit").status_code == 200
@@ -172,34 +169,33 @@ def test_create_model_with_nullable_fields(mocker, current_timestamp):
         == 201
     )
 
-    assert (
+    event_response_assertions(
         client.post(
             "/v1/events",
             json=[
                 {"timestamp": current_timestamp, "event_name": "tim_bit", "name": None}
             ],
-        ).status_code
-        == 422
+        ),
+        422,
+        422,
     )
 
     # default != null => not nullable
-    assert (
-        client.post(
-            "/v1/model",
-            json={
-                "event_name": "tim_bit",
-                "fields": {"name": {"type": "string", "default": "no name"}},
-            },
-        ).status_code
-        == 201
-    )
+    client.post(
+        "/v1/model",
+        json={
+            "event_name": "tim_bit",
+            "fields": {"name": {"type": "string", "default": "no name"}},
+        },
+    ).status_code == 201
 
-    assert (
+    event_response_assertions(
         client.post(
             "/v1/events",
             json=[
                 {"timestamp": current_timestamp, "event_name": "tim_bit", "name": None}
             ],
-        ).status_code
-        == 422
+        ),
+        422,
+        422,
     )

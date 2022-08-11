@@ -12,9 +12,11 @@ from starlette.requests import Request
 from api.datetime import get_utc_now
 from api.model_store import store
 from api.models import deserialize_store_model, TelemetryModel
+from api.pydantic import pydantic_error_to_api_error
+from api.v1.endpoints.events_api_result import *
 from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
-from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
+from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
 from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
@@ -30,7 +32,7 @@ from tenacity import (
 )
 from copy import copy
 from cachetools import cached, TTLCache
-from api.v1.endpoints import xray_subsegment
+from api.xray import xray_subsegment
 from log_with_context import add_logging_context, Logger
 
 
@@ -38,8 +40,6 @@ logger = Logger("events")
 router = APIRouter()
 
 
-KINESIS_STREAM_NAME = os.environ.get("KINESIS_STREAM_NAME")
-REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
 KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
     os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
@@ -49,11 +49,7 @@ ALLOW_EVENT_ID_OVERRIDE = os.environ.get(
 ).lower() in ["1", "true", "yes"]
 
 
-config = Config(region_name=REGION, retries={"max_attempts": 20, "mode": "standard"})
-kinesis_client = boto3.client("kinesis", config=config)
-
-
-@router.post("/events", status_code=201)
+@router.post("/events")
 async def post_events(
     request: Request, body=Body(...), response: Response = Response()
 ):
@@ -80,26 +76,54 @@ async def post_events(
         with xray_subsegment("models_loading"):
             models = get_cached_pydantic_models()
 
-            if not models:
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="No models are registered yet",
-                )
-
         with xray_subsegment("event_validation"):
-            events = validate_events(body, models, ALLOW_EVENT_ID_OVERRIDE)
+            validation_results = validate_events(body, models, ALLOW_EVENT_ID_OVERRIDE)
 
         with xray_subsegment("event_push_to_kinesis"):
             models_versions = {
                 event_name: version for event_name, (_, version) in models.items()
             }
             logger.debug("models_versions: %s", models_versions)
-            events_saved, failures = send_events_to_kinesis(events, models_versions)
+            kinesis_results = send_events_to_kinesis(
+                [e.event_obj for e in validation_results if e.is_success],
+                models_versions,
+            )
 
-        if failures > 0:
-            response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+            results: List[APIResult] = join_results(validation_results, kinesis_results)
 
-        return {"events_saved": events_saved, "failures": failures}
+        return return_response(response, results)
+
+
+def return_response(response: Response, results: List[APIResult]) -> List[dict]:
+    event_error_codes = set(e.error_code for e in results if not e.is_success)
+    dict_results = [result.to_dict() for result in results]
+
+    if HTTP_422_UNPROCESSABLE_ENTITY in event_error_codes:
+        response.status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    elif HTTP_429_TOO_MANY_REQUESTS in event_error_codes:
+        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    else:
+        response.status_code = status.HTTP_200_OK
+
+    print(response.status_code)
+
+    return dict_results
+
+
+def join_results(
+    validation_results: List[APIResult], kinesis_results: List[APIResult]
+) -> List[APIResult]:
+    kinesis_results.reverse()
+
+    result = []
+
+    for api_result in validation_results:
+        if not api_result.is_success:
+            result.append(api_result)
+        else:
+            result.append(kinesis_results.pop())
+
+    return result
 
 
 def get_xray_context(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
@@ -127,61 +151,72 @@ def validate_events(
 ) -> List[Dict]:
     events = []
 
-    try:
-        if not isinstance(body, list):
-            logger.warning("Events should be a list: '%s'", body)
-            raise HTTPException(
-                status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Events should be a list",
-            )
-
-        for event in body:
-            event_name = event.get("event_name")
-            if event_name is None:
-                logger.warning("event_name is mandatory: '%s'", body)
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="event_name is mandatory",
-                )
-
-            if not allow_event_id_override and "event_id" in event:
-                logger.warning(
-                    "event_id override is not allowed, received event_id value '%s'",
-                    event.get("event_id"),
-                )
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Overriding 'event_id' must be explicitly allowed in app config",
-                )
-
-            if event_name not in models:
-                logger.warning("Unknown event_name '%s': '%s'", event_name, body)
-                raise HTTPException(
-                    status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Unknown event_name '{event_name}'",
-                )
-
-            events.append(parse_obj_as(models[event_name][0], event))
-    except ValidationError as e:
-        xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
-        extra = {"data": event} if xray_context.get("Sampled", False) else {}
-        logger.warning("Invalid data: %s", e, extra=extra)
-        raise HTTPException(
-            status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors()
+    if not isinstance(body, list):
+        logger.warning(
+            "Events should be a list: '%s' is not a list (%s)", body, type(body)
         )
-    except Exception as e:
-        logger.warning(e)
-        raise e
-    else:
-        return events
+        raise HTTPException(
+            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Events payload should be a list, not {type(body)}",
+        )
+
+    for event in body:
+        event_name = event.get("event_name")
+        if event_name is None:
+            logger.warning("event_name is mandatory: '%s'", body)
+            events.append(
+                FailureApiResult(
+                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    error_message="event_name is mandatory",
+                )
+            )
+        elif not allow_event_id_override and "event_id" in event:
+            logger.warning(
+                "event_id override is not allowed, received event_id value '%s'",
+                event.get("event_id"),
+            )
+            events.append(
+                FailureApiResult(
+                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    error_message=f"Overriding 'event_id' must be explicitly allowed in app config",
+                )
+            )
+        elif event_name not in models:
+            logger.warning("Unknown event_name '%s': '%s'", event_name, body)
+            events.append(
+                FailureApiResult(
+                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    error_message=f"Unknown event_name '{event_name}'",
+                )
+            )
+        else:
+            try:
+                event_obj = parse_obj_as(models[event_name][0], event)
+                events.append(
+                    SuccessApiResult(event_id=event_obj.event_id, event_obj=event_obj)
+                )
+            except ValidationError as e:
+                xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
+                extra = {"data": event} if xray_context.get("Sampled", False) else {}
+                logger.warning("Invalid data: %s", e, extra=extra)
+                events.append(
+                    FailureApiResult(
+                        error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                        # here we could transform Pydantics validation errors
+                        error_message=[pydantic_error_to_api_error(e) for e in e.errors()],
+                    )
+                )
+
+    return events
 
 
 def send_events_to_kinesis(
     events: List[Dict], models_versions: Dict[str, str]
-) -> Tuple[int, int]:
+) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
         {
+            "event_id": event.get("event_id"),
             "Data": f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
             "PartitionKey": str(event["event_id"]),
         }
@@ -193,7 +228,7 @@ def send_events_to_kinesis(
         boto_retry_attempts,
         retry_attempts,
         total_put_time_in_seconds,
-    ) = retry_put_records(kinesis_client, serialized_events)
+    ) = retry_put_records(get_kinesis_client(), serialized_events)
 
     logging_extra = {
         "events_saved": len(events) - len(failed_records),
@@ -205,11 +240,22 @@ def send_events_to_kinesis(
     }
 
     if len(failed_records) > 0:
-        logger.warning("Could not push events to Firehose", extra=logging_extra)
+        logger.warning("Could not push events to Kinesis", extra=logging_extra)
     else:
         logger.info("Pushed events to Firehose", extra=logging_extra)
 
-    return len(events) - len(failed_records), len(failed_records)
+    failed_records_event_ids = [record["event_id"] for record in failed_records]
+    return [
+        (
+            SuccessApiResult(event_id=serialized_event["event_id"])
+            if serialized_event["event_id"] not in failed_records_event_ids
+            else FailureApiResult(
+                error_code=HTTP_429_TOO_MANY_REQUESTS,
+                error_message=f"Could not push event to Kinesis",
+            )
+        )
+        for serialized_event in serialized_events
+    ]
 
 
 @cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
@@ -234,6 +280,7 @@ def enrich_event(
     return event_dict
 
 
+# this is mocked
 def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]):
     current_records = copy(records_to_send)
     retries = {"boto_retry_attempts": 0, "retry_attempts": 0}
@@ -245,7 +292,11 @@ def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]
     )
     def _put_records():
         kinesis_response = client.put_records(
-            StreamName=KINESIS_STREAM_NAME, Records=current_records
+            StreamName=kinesis_stream_name(),
+            Records=[
+                {"Data": record["Data"], "PartitionKey": record["PartitionKey"]}
+                for record in current_records
+            ],
         )
 
         logger.debug("kinesis_response %s", kinesis_response)
@@ -276,7 +327,6 @@ def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]
         )
 
 
-# https://docs.aws.amazon.com/firehose/latest/APIReference/API_PutRecordBatch.html
 def is_successful_response(response: dict[str, ...]) -> bool:
     return "SequenceNumber" in response
 
@@ -300,3 +350,23 @@ class CustomJSONEncoder(json.JSONEncoder):
         elif isinstance(obj, Decimal):
             return float(obj)
         return json.JSONEncoder.default(self, obj)
+
+
+def kinesis_stream_name() -> str:
+    return os.environ.get("KINESIS_STREAM_NAME")
+
+
+kinesis_client = None
+
+
+def get_kinesis_client() -> boto3.client:
+    global kinesis_client
+
+    if kinesis_client is None:
+        config = Config(
+            region_name=os.environ["REGION"],
+            retries={"max_attempts": 20, "mode": "standard"},
+        )
+        kinesis_client = boto3.client("kinesis", config=config)
+
+    return kinesis_client

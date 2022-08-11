@@ -13,6 +13,7 @@ from api.models import (
     TelemetryModel,
     ModelDifference,
     ModelNotBackwardCompatibleError,
+    TIMESTAMP_FORMAT,
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model
@@ -28,7 +29,6 @@ from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY
 router = APIRouter()
 
 
-GLUE_DATABASE_NAME = os.environ.get("GLUE_DATABASE_NAME")
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = logging.getLogger("models")
 
@@ -70,7 +70,7 @@ def delete_model(model_title: str):
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
-        response = delete_glue_table(GLUE_DATABASE_NAME, table_name=model_title)
+        response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
         raise HTTPException(
             status_code=HTTP_404_NOT_FOUND,
@@ -81,12 +81,12 @@ def delete_model(model_title: str):
             logger.error(
                 "Could not delete glue table %s in database %s: %s",
                 model_title,
-                GLUE_DATABASE_NAME,
+                glue_database_name(),
                 response,
             )
             raise HTTPException(
                 status_code=503,
-                detail=f"Could not delete glue table {model_title} in database {GLUE_DATABASE_NAME}: {response}",
+                detail=f"Could not delete glue table {model_title} in database {glue_database_name()}: {response}",
             )
 
         return model
@@ -150,28 +150,29 @@ async def save_model(model: MetaModel):
     try:
         logger.debug("Creating or updating table in glue for model %s", body)
         response = create_or_update_glue_table(
-            GLUE_DATABASE_NAME,
+            glue_database_name(),
             table_name,
             s3_events_location,
             schema,
         )
         logger.debug("Glue table saved %s", response)
     except ClientError as e:
-        raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
+        logger.warning(f"error: {e}")
+        raise HTTPException(status_code=503, detail=f"Unknown boto3 exception {e}")
     except Exception as e:
         logger.warning(f"error: {e}")
-        raise e
+        raise HTTPException(status_code=503, detail=f"Unknown exception {e}")
     else:
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             logger.error(
                 "Could not create glue table %s in database %s: %s",
                 table_name,
-                GLUE_DATABASE_NAME,
+                glue_database_name(),
                 response,
             )
             raise HTTPException(
                 status_code=503,
-                detail=f"Could not create glue table {table_name} in database {GLUE_DATABASE_NAME}: {response}",
+                detail=f"Could not create glue table {table_name} in database {glue_database_name()}: {response}",
             )
 
     return {
@@ -201,6 +202,10 @@ def generate_testing_events(
     testing_events = JSF(store_model).generate(number_of_events)
     testing_events = [testing_events] if number_of_events == 1 else testing_events
 
+    # overrides timestamp field with current time, with correct format (JSF does not pick up @validator format)
+    for event in testing_events:
+        event["timestamp"] = datetime.utcnow().strftime(TIMESTAMP_FORMAT)
+
     for testing_event in testing_events:
         testing_event["event_name"] = store_model["title"]
 
@@ -227,3 +232,7 @@ def verify_model_is_backward_compatible(
         raise ModelNotBackwardCompatibleError(diff)
 
     return old_model
+
+
+def glue_database_name() -> str:
+    return os.environ.get("GLUE_DATABASE_NAME")
