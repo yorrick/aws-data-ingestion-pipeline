@@ -22,7 +22,7 @@ from game_pipeline import apply as pipeline_apply
 
 @click.command()
 @click.argument("account_name")
-@click.argument("pipeline-name")
+@click.argument("pipeline-name", default="main")
 @click.option(
     "--pipeline-region", default="us-east-1", help="Region where Ingest pipeline runs"
 )
