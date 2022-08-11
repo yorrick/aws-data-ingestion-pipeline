@@ -6,6 +6,7 @@ from botocore.config import Config
 import os
 import logging
 
+from api.constants import FLOAT_DECIMAL_PLACES
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
@@ -16,7 +17,7 @@ logger = logging.getLogger("models")
 PYDANTIC_TO_GLUE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
-    "float": "double",
+    "float": f"decimal({FLOAT_DECIMAL_PLACES},{FLOAT_DECIMAL_PLACES})",
     "integer": "bigint",
     "boolean": "boolean",
     "array": "array",

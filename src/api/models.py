@@ -17,7 +17,7 @@ from pydantic import create_model
 import re
 import hashlib
 
-from api.datetime import get_utc_now
+from api.constants import FLOAT_DECIMAL_PLACES
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
@@ -225,7 +225,8 @@ def to_type(type_name, items_type_name=None):
         return StrictBool
     elif type_name in ("number", "float"):
         # we don't use StrictFloat since it fails when clients send "2" instead of "2.0" and we find this to restrictive
-        return condecimal(decimal_places=9)
+        print(f"da float {type_name}")
+        return condecimal(decimal_places=FLOAT_DECIMAL_PLACES)
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":
