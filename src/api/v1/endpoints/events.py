@@ -345,10 +345,8 @@ class CustomJSONEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, datetime):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
-        elif isinstance(obj, UUID):
+        elif isinstance(obj, (UUID, Decimal)):
             return str(obj)
-        elif isinstance(obj, Decimal):
-            return float(obj)
         return json.JSONEncoder.default(self, obj)
 
 
