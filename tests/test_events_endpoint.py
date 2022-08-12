@@ -310,7 +310,7 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": float(f"1.{'1' * (FLOAT_DECIMAL_PLACES - 1)}"),
+                    "float_field": float(f"1.{'1' * (FLOAT_DECIMAL_PLACES)}"),
                 },
             ],
         )
@@ -346,7 +346,7 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": float(f"{'1' * (FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES - 1)}.0"),
+                    "float_field": float(f"{'1' * (FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES)}.0"),
                 },
             ],
         )
