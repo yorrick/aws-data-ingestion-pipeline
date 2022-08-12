@@ -290,6 +290,11 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
 
 
 def test_float_type_scale_is_constrained(kinesis_client, model_store, current_timestamp):
+    """
+    We send float values as strings in this test to be able to test huge float values that
+    python cannot handle. This work because Pydantic casts the value to a float on the server
+    side, because we do not use Pydantic's strict type for float.
+    """
     class Person(TelemetryModel):
         event_name = "test"
         float_field: float = None
@@ -386,7 +391,7 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": f,
+                    "float_field": "12345678.123456789012345678901",
                 },
             ]),
         ),
