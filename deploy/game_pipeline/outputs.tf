@@ -76,17 +76,17 @@ output "vpc_id" {
 }
 
 output "airflow_bucket_name" {
-  value = aws_s3_bucket.telemetry_airflow.bucket
+  value = aws_s3_bucket.telemetry_airflow[0].bucket
 }
 
 output "airflow_dag_path" {
-  value = "s3://${aws_s3_bucket.telemetry_airflow.bucket}/${aws_mwaa_environment.telemetry_airflow.dag_s3_path}"
+  value = "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}"
 }
 
 output "airflow_webserver_url" {
-  value = "https://${aws_mwaa_environment.telemetry_airflow.webserver_url}"
+  value = "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}"
 }
 
 output "airflow_environment_name" {
-  value = aws_mwaa_environment.telemetry_airflow.name
+  value = aws_mwaa_environment.telemetry_airflow[0].name
 }

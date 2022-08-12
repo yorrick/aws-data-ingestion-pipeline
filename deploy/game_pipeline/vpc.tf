@@ -202,6 +202,15 @@ resource "aws_network_acl" "airflow_subnet_acls" {
 
   ingress {
     rule_no    = 100
+    protocol   = "tcp"
+    action     = "deny"
+    cidr_block = "0.0.0.0/0"
+    from_port  = 22
+    to_port    = 22
+  }
+
+  ingress {
+    rule_no    = 10000
     protocol   = "-1"
     action     = "allow"
     cidr_block = "0.0.0.0/0"
@@ -265,6 +274,7 @@ resource "aws_security_group" "lambda_sg" {
 }
 
 resource "aws_security_group" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
   name        = "${terraform.workspace}-telemetry_airflow"
   vpc_id      = aws_vpc.main.id
 

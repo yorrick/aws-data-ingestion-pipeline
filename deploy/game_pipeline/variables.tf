@@ -107,3 +107,13 @@ variable "airflow_log_level" {
   description = "Airflow logging level"
   default = "INFO"
 }
+
+variable "create_redshift_resources" {
+  description = "Whether to create Redshift resources"
+  default     = false
+}
+
+variable "create_airflow_resources" {
+  description = "Whether to create Airflow resources"
+  default = false
+}

@@ -4,7 +4,8 @@ locals {
 }
 
 resource "aws_s3_object" "telemetry_airflow_requirements" {
-  bucket = aws_s3_bucket.telemetry_airflow.bucket
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[count.index].bucket
   key    = "requirements.txt"
   source = local.airflow_requirements_file_path
   # We use source_hash in favor of etags since when kms encryption is enabled, the etag is not
@@ -17,8 +18,9 @@ resource "aws_s3_object" "telemetry_airflow_requirements" {
 }
 
 resource "aws_s3_object" "verify_dbt_installation" {
-  bucket = aws_s3_bucket.telemetry_airflow.bucket
-  key    = "${aws_mwaa_environment.telemetry_airflow.dag_s3_path}verify_dbt_installation.py"
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[count.index].bucket
+  key    = "${aws_mwaa_environment.telemetry_airflow[count.index].dag_s3_path}verify_dbt_installation.py"
   source = local.verify_dbt_installation_file_path
   # We use source_hash in favor of etags since when kms encryption is enabled, the etag is not
   # set to the value computed by the aws_s3_object resource
@@ -29,12 +31,17 @@ resource "aws_s3_object" "verify_dbt_installation" {
   }
 }
 
+locals {
+  airflow_subnets = [for az in slice(var.availability_zones, 0, 2): aws_subnet.airflow_private_with_internet_access[az]]
+}
+
 resource "aws_mwaa_environment" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
   # Amazon MWAA automatically syncs new and changed objects from your Amazon S3 bucket to Amazon MWAA scheduler
   # and worker containers’ /usr/local/airflow/dags folder every 30 seconds,
   # preserving the Amazon S3 source’s file hierarchy, regardless of file type
   dag_s3_path        = "dags/"
-  execution_role_arn = aws_iam_role.telemetry_airflow.arn
+  execution_role_arn = aws_iam_role.telemetry_airflow[count.index].arn
   name               = "${terraform.workspace}-telemetry_airflow"
   webserver_access_mode = "PUBLIC_ONLY"
   environment_class  = "mw1.small"
@@ -46,14 +53,14 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
   # Your data is encrypted by default with a key that AWS owns and manages for you
 #  kms_key            = "aws/airflow"
   requirements_s3_path = "requirements.txt"
-  requirements_s3_object_version = aws_s3_object.telemetry_airflow_requirements.version_id
+  requirements_s3_object_version = aws_s3_object.telemetry_airflow_requirements[count.index].version_id
 
   network_configuration {
-    security_group_ids = [aws_security_group.telemetry_airflow.id]
-    subnet_ids         = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
+    security_group_ids = [aws_security_group.telemetry_airflow[count.index].id]
+    subnet_ids         = [for subnet in local.airflow_subnets: subnet.id]
   }
 
-  source_bucket_arn = aws_s3_bucket.telemetry_airflow.arn
+  source_bucket_arn = aws_s3_bucket.telemetry_airflow[count.index].arn
 
   airflow_configuration_options = {
     "core.default_task_retries" = 16
@@ -101,6 +108,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_DAGProcessing" {
+  count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-DAGProcessing"
   retention_in_days = 60
   kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
@@ -111,6 +119,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_DAGProcessing" {
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_Scheduler" {
+  count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Scheduler"
   retention_in_days = 60
   kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
@@ -121,6 +130,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Scheduler" {
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_Task" {
+  count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Task"
   retention_in_days = 60
   kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
@@ -131,6 +141,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Task" {
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_WebServer" {
+  count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-WebServer"
   retention_in_days = 60
   kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
@@ -141,6 +152,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_WebServer" {
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_Worker" {
+  count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Worker"
   retention_in_days = 60
   kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
@@ -151,6 +163,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Worker" {
 }
 
 resource "aws_s3_bucket" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-airflow-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
@@ -159,14 +172,16 @@ resource "aws_s3_bucket" "telemetry_airflow" {
 }
 
 resource "aws_s3_bucket_versioning" "telemetry_airflow" {
-  bucket = aws_s3_bucket.telemetry_airflow.id
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[count.index].id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_public_access_block" "telemetry_airflow" {
-  bucket = aws_s3_bucket.telemetry_airflow.id
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[count.index].id
 
   block_public_acls   = true
   block_public_policy = true
@@ -175,7 +190,8 @@ resource "aws_s3_bucket_public_access_block" "telemetry_airflow" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_airflow" {
-  bucket = aws_s3_bucket.telemetry_airflow.bucket
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[count.index].bucket
 
   rule {
     apply_server_side_encryption_by_default {
@@ -187,6 +203,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_airflow
 }
 
 resource "aws_iam_role" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
   name               = "${terraform.workspace}-telemetry_airflow"
   assume_role_policy = jsonencode(
 {
@@ -210,8 +227,9 @@ resource "aws_iam_role" "telemetry_airflow" {
 }
 
 resource "aws_iam_role_policy" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
   name = "${terraform.workspace}-telemetry_airflow"
-  role = aws_iam_role.telemetry_airflow.id
+  role = aws_iam_role.telemetry_airflow[count.index].id
 
   policy = jsonencode(
 {
@@ -222,24 +240,24 @@ resource "aws_iam_role_policy" "telemetry_airflow" {
             "Action": "airflow:PublishMetrics",
             "Resource": "arn:aws:airflow:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:environment/${terraform.workspace}-telemetry_airflow"
         },
-        { 
+        {
             "Effect": "Deny",
             "Action": "s3:ListAllMyBuckets",
             "Resource": [
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow.bucket}",
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow.bucket}/*"
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}/*"
             ]
         },
-        { 
+        {
             "Effect": "Allow",
-            "Action": [ 
+            "Action": [
                 "s3:GetObject*",
                 "s3:GetBucket*",
                 "s3:List*"
             ],
             "Resource": [
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow.bucket}",
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow.bucket}/*"
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}/*"
             ]
         },
         {

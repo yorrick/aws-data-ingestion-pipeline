@@ -144,10 +144,23 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
 
 ##### Datagrip
 
+###### Connect to Athena
+
  - New "Data Source" => "Other" => "AWS Athena"
  - Authentication should be set to "AWS Profile", "User" can be left empty, "Profile" is the name of the profile you just copied over to `~/.aws/credentials`.
  - Under "Schema" tab, select the schema named `<terraform-workspace>-telemetry`
  - Under "Advanced" tab, set `<terraform-workspace>-telemetry` for the "Workgroup" entry
+ - "Test Connection" should now say everything works!
+
+###### Connect to Redshift Serverless
+
+WARNING: this info is valid only for Ember dev for now
+
+ - New "Data Source" => "Other" => "Redshift"
+ - Connection type should be "URL only"
+ - Authentication should be set to "AWS Profile", "User" should be "admin", "Profile" is the name of the profile you just copied over to `~/.aws/credentials`.
+ - URL should be `jdbc:redshift:iam://redshift-serverless-test-workgroup:us-east-1/dev`
+ - You can select displayed schemas under the "Schema" tab
  - "Test Connection" should now say everything works!
 
 
