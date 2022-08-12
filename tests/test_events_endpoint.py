@@ -288,57 +288,6 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
     )
 
 
-def test_float_type_scale_is_constrained(kinesis_client, model_store, current_timestamp):
-    class Person(TelemetryModel):
-        event_name = "test"
-        float_field: float = None
-
-    model_store.save_model(
-        Model(
-            name="test",
-            version="vvv",
-            json_schema=serialize_store_model(Person),
-            s3_events_location="path",
-        )
-    )
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            json=[
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "test",
-                    "float_field": 1.123456789,
-                },
-            ],
-        )
-    )
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            json=[
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "test",
-                    "float_field": 1.123456789012345,
-                },
-            ],
-        ),
-        422,
-        422,
-        event_error_message=[
-            {
-                "context": {"decimal_places": 9},
-                "location": ["float_field"],
-                "message": "ensure that there are no more than 9 decimal places",
-                "type": "value_error.decimal.max_places",
-            }
-        ]
-    )
-
-
 def test_send_events_validation_implicit_conversions_are_not_allowed(
     kinesis_client, model_store, current_timestamp
 ):
