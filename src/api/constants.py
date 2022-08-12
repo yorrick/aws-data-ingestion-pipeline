@@ -1,4 +1,5 @@
 import os
 
-
-FLOAT_MAX_DECIMAL_PLACES = int(os.environ.get("FLOAT_MAX_DECIMAL_PLACES", "9"))
+# this values have been set so that we can use python's float type
+FLOAT_MAX_DIGITS = 17
+FLOAT_DECIMAL_PLACES = 9
