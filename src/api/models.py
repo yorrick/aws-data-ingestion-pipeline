@@ -6,7 +6,6 @@ from pydantic import (
     StrictBool,
     StrictStr,
     Extra,
-    condecimal,
 )
 from pydantic.fields import FieldInfo
 from typing import Dict, Any, Literal, Optional, Type
@@ -225,7 +224,7 @@ def to_type(type_name, items_type_name=None):
         return StrictBool
     elif type_name in ("number", "float"):
         # we don't use StrictFloat since it fails when clients send "2" instead of "2.0" and we find this to restrictive
-        return condecimal(decimal_places=9)
+        return float
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":

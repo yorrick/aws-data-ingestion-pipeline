@@ -6,7 +6,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
-from pydantic.types import Decimal
 from starlette.requests import Request
 
 from api.datetime import get_utc_now
@@ -347,8 +346,6 @@ class CustomJSONEncoder(json.JSONEncoder):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
         elif isinstance(obj, UUID):
             return str(obj)
-        elif isinstance(obj, Decimal):
-            return float(obj)
         return json.JSONEncoder.default(self, obj)
 
 
