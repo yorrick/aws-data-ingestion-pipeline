@@ -217,7 +217,7 @@ def send_events_to_kinesis(
     serialized_events = [
         {
             "event_id": event.get("event_id"),
-            "Data": f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
+            "Data": f"{json.dumps(event, cls=KinesisJSONEncoder)}\n".encode("utf-8"),
             "PartitionKey": str(event["event_id"]),
         }
         for event in map(partial(enrich_event, models_versions), events)
@@ -341,12 +341,14 @@ def remove_successful_records(
             removed += 1
 
 
-class CustomJSONEncoder(json.JSONEncoder):
+class KinesisJSONEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, datetime):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
-        elif isinstance(obj, (UUID, Decimal)):
+        elif isinstance(obj, UUID):
             return str(obj)
+        elif isinstance(obj, Decimal):
+            return float(obj)
         return json.JSONEncoder.default(self, obj)
 
 

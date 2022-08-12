@@ -6,7 +6,7 @@ from pydantic import Field
 from api.constants import FLOAT_MAX_DIGITS
 from api.main import app
 from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
-from api.v1.endpoints.events import remove_successful_records, CustomJSONEncoder
+from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
 import json
