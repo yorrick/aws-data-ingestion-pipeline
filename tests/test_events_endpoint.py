@@ -3,6 +3,7 @@ from typing import List
 from fastapi.testclient import TestClient
 from pydantic import Field
 
+from api.constants import FLOAT_MAX_DECIMAL_PLACES
 from api.main import app
 from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
 from api.v1.endpoints.events import remove_successful_records
@@ -309,7 +310,7 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": 1.123456789,
+                    "float_field": float(f"1.{'1' * (FLOAT_MAX_DECIMAL_PLACES - 1)}"),
                 },
             ],
         )
@@ -322,7 +323,7 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": 1.123456789012345,
+                    "float_field": float(f"1.{'1' * (FLOAT_MAX_DECIMAL_PLACES + 1)}"),
                 },
             ],
         ),
@@ -330,9 +331,9 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
         422,
         event_error_message=[
             {
-                "context": {"decimal_places": 9},
+                "context": {"decimal_places": FLOAT_MAX_DECIMAL_PLACES},
                 "location": ["float_field"],
-                "message": "ensure that there are no more than 9 decimal places",
+                "message": f"ensure that there are no more than {FLOAT_MAX_DECIMAL_PLACES} decimal places",
                 "type": "value_error.decimal.max_places",
             }
         ]
