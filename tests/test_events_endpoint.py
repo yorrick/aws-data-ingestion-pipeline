@@ -3,7 +3,7 @@ from typing import List
 from fastapi.testclient import TestClient
 from pydantic import Field
 
-from api.constants import FLOAT_MAX_DIGITS, FLOAT_DECIMAL_PLACES
+from api.constants import FLOAT_MAX_DIGITS
 from api.main import app
 from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
 from api.v1.endpoints.events import remove_successful_records, CustomJSONEncoder
@@ -315,7 +315,12 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": f"1.{'1' * (FLOAT_DECIMAL_PLACES)}",
+                    "float_field": f"1.{'1' * (FLOAT_MAX_DIGITS - 1)}",
+                },
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "test",
+                    "float_field": f"{'1' * (FLOAT_MAX_DIGITS - 1)}.1",
                 },
             ]),
         )
@@ -328,7 +333,17 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
                 {
                     "timestamp": current_timestamp,
                     "event_name": "test",
-                    "float_field": f"0.{'1' * (FLOAT_MAX_DIGITS + 1)}",
+                    "float_field": f"1.{'1' * FLOAT_MAX_DIGITS}",
+                },
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "test",
+                    "float_field": f"{'1' * FLOAT_MAX_DIGITS}.1",
+                },
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "test",
+                    "float_field": f"{'1' * FLOAT_MAX_DIGITS}.{'1' * FLOAT_MAX_DIGITS}",
                 },
             ]),
         ),
@@ -344,68 +359,6 @@ def test_float_type_scale_is_constrained(kinesis_client, model_store, current_ti
         ]
     )
 
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            data=json.dumps([
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "test",
-                    "float_field": f"{'1' * (FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES)}.0",
-                },
-            ]),
-        )
-    )
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            data=json.dumps([
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "test",
-                    "float_field": f"{'1' * (FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES + 1)}.0",
-                },
-            ]),
-        ),
-        422,
-        422,
-        event_error_message=[
-            {
-                "context": {"whole_digits": FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES},
-                "location": ["float_field"],
-                "message": f"ensure that there are no more than {FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES} digits before the decimal point",
-                "type": "value_error.decimal.whole_digits",
-            }
-        ]
-    )
-
-    print("-------------------------------------------")
-    f = str(f"{'1' * (FLOAT_MAX_DIGITS - FLOAT_DECIMAL_PLACES)}.{'1' * (FLOAT_DECIMAL_PLACES + 1)}")
-    print(f)
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            data=json.dumps([
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "test",
-                    "float_field": "12345678.123456789012345678901",
-                },
-            ]),
-        ),
-        422,
-        422,
-        event_error_message=[
-            {
-                "context": {"max_digits": FLOAT_MAX_DIGITS},
-                "location": ["float_field"],
-                "message": f"ensure that there are no more than {FLOAT_MAX_DIGITS} digits in total",
-                "type": "value_error.decimal.max_digits",
-            }
-        ]
-    )
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(
