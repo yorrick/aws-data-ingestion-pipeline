@@ -1,3 +1,6 @@
+# TODO add security group to Interface type endpoints
+# TODO add policies to all endpoints?
+
 resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.pipeline_region}.kinesis-streams"
