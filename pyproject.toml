@@ -38,7 +38,7 @@ uvicorn = "==0.18.2"
 black = "^22.3.0"
 mypy = "^0.971"
 google-cloud-bigquery = "^3.2.0"
-moto = "^3.1.17"
+moto = "^3.1.18"
 
 [pytest]
 testpaths = "tests"
