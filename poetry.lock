@@ -588,7 +588,7 @@ python-versions = ">=3.8,<4.0"
 
 [[package]]
 name = "mangum"
-version = "0.15.0"
+version = "0.15.1"
 description = "AWS Lambda support for ASGI applications"
 category = "main"
 optional = false
@@ -1261,7 +1261,7 @@ python-versions = ">=3.4"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "fc07a5c8e086481d5ec62ef69909bbcd842b9c6199fbb2ca2dcf71ea394faf33"
+content-hash = "d1371d628601bd3fab01704271638149160652f74e9224ccc140912fb7b9f751"
 
 [metadata.files]
 anyio = [
@@ -1663,8 +1663,8 @@ log-with-context = [
     {file = "log_with_context-0.3.0-py3-none-any.whl", hash = "sha256:d5c776e27cb724bfae57c4a0c427ed0b53f5a4762c25e09b791abafc548d8f0f"},
 ]
 mangum = [
-    {file = "mangum-0.15.0-py3-none-any.whl", hash = "sha256:bfd0e59ca8102be119b00b0d65894fcead8184438ecfa3110f87c7d2d9c90f01"},
-    {file = "mangum-0.15.0.tar.gz", hash = "sha256:12e84806198b23bbd5a54b9b69c1aef3c62177347219bb57c8ec114b8a6b8537"},
+    {file = "mangum-0.15.1-py3-none-any.whl", hash = "sha256:b9b63cc303ab6fd07c37c6d7c59fdd712b0ad07ef858faff9812be2a12d4d2ca"},
+    {file = "mangum-0.15.1.tar.gz", hash = "sha256:dafd45692fb74bbdaad44d32afc07ed393f6f9e6150b880b5b78d0c4cd0f392b"},
 ]
 markupsafe = [
     {file = "MarkupSafe-2.1.1-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:86b1f75c4e7c2ac2ccdaec2b9022845dbb81880ca318bb7a0a01fbf7813e3812"},
