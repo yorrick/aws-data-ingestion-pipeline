@@ -1,6 +1,6 @@
 ## Easy Ingest Telemetry
 
-This will be deployed on AWS.
+[![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
 
 
 ### Setup
