@@ -65,6 +65,11 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
   airflow_configuration_options = {
     "core.default_task_retries" = 16
     "core.parallelism"          = 1
+    # Will be given as "AIRFLOW__CORE__DBT_TARGET_PATH" in MWAA environment variables
+    # See https://docs.aws.amazon.com/mwaa/latest/userguide/configuring-env-variables.html#configuring-env-variables-reference
+    "core.dbt_target_path"      = "/usr/local/airflow/tmp/target"
+    "core.bucket_name"          = aws_s3_bucket.telemetry.bucket
+    "core.client_performance_athena_schema" = "client_performance"
   }
 
   logging_configuration {

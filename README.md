@@ -127,6 +127,15 @@ Setup monitoring with Slack:
 [Optional] subscribe `hydra-insights-ops@phxlabs.ca` to monitoring SNS topic .
 
 
+#### Conditional creation of resources for Airflow and Redshift
+
+Airflow and Redshift are not deployed by default, to minimize the cost of environments.
+We can create those resources if needed on a environment basis, with
+
+```
+./deploy/game_pipeline.py apply $PIPELINE_NAME --var-file=deploy/dev.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+```
+
 
 #### Query the data with a SQL client
 

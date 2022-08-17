@@ -227,3 +227,80 @@ resource "aws_iam_policy" "databricks_athena_glue_access" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_iam_user" "github_actions_dbt" {
+  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing"
+}
+
+resource "aws_iam_user_policy_attachment" "github_actions_dbt" {
+  user = aws_iam_user.github_actions_dbt.name
+  policy_arn = aws_iam_policy.github_hydra-telemetry-aws-processing.arn
+}
+
+resource "aws_iam_policy" "github_hydra-telemetry-aws-processing" {
+  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing"
+
+  policy = jsonencode(
+    {
+      "Statement": [
+          {
+              "Action": [
+                  "athena:Get*",
+				  "athena:StartQueryExecution"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                  "*"
+              ]
+          },
+          {
+              "Action": [
+                  "glue:DeleteDatabase",
+                  "glue:GetDatabase",
+                  "glue:GetDatabases",
+                  "glue:GetTable",
+                  "glue:GetTables",
+                  "glue:GetPartition",
+                  "glue:GetPartitions",
+                  "glue:BatchGetPartition",
+                  "glue:UpdateTable"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                  "*"
+              ]
+          },
+          {
+              "Action": [
+                  "s3:GetBucketLocation",
+                  "s3:GetObject",
+                  "s3:ListBucket",
+                  "s3:ListBucketMultipartUploads",
+                  "s3:ListMultipartUploadParts",
+                  "s3:AbortMultipartUpload",
+                  "s3:CreateBucket",
+                  "s3:PutObject"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}",
+                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}/*"
+              ]
+          },
+          {
+              "Action": [
+                  "s3:GetBucketLocation",
+                  "s3:GetObject",
+                  "s3:ListBucket"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}",
+                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}/*"
+              ]
+          }
+      ],
+      "Version": "2012-10-17"
+    }
+  )
+}
