@@ -325,3 +325,34 @@ jobs:
         run: |
           curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash
+
+
+  # dragon_dev = AWS account name + _main = pipeline name
+  deploy_dragon_dev_main:
+    needs: package_upload_dragon_dev_us_east_1
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      TF_WORKSPACE: main
+      PIPELINE_REGION: us-east-1
+      ARTIFACTS_BUCKET_PREFIX: phxlabs-dragon-dev-telemetry-artifacts
+      PYTHON_VERSION: 3.9
+      POETRY_VERSION: 1.1
+      OS: ubuntu-20.04
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.DRAGON_DEV_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.DRAGON_DEV_AWS_SECRET_ACCESS_KEY }}
+
+  test_dragon_dev_main_deployment:
+    needs: deploy_dragon_dev_main
+    runs-on: ubuntu-20.04
+    env:
+      PIPELINE_REGION: us-east-1
+      API_ID: wwxtvg9hci
+      API_STAGE_NAME: prod
+      API_KEY: ${{ secrets.DRAGON_DEV_MAIN_API_KEY }}
+    steps:
+      - name: Ping newly deployed API
+        run: |
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${PIPELINE_REGION}.amazonaws.com/${API_STAGE_NAME}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
+        shell: bash
