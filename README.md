@@ -78,7 +78,7 @@ Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in y
 
 ```
 export ACCOUNT_NAME=insights-dev
-./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx, --var-file account.tfvars]
+./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx]
 ./deploy/game_account.py apply $ACCOUNT_NAME --exports-only | source
 ```
 
