@@ -1,6 +1,5 @@
 locals {
   airflow_requirements_file_path = "./airflow_requirements.txt"
-  verify_dbt_installation_file_path = "./verify_dbt_installation.py"
 }
 
 resource "aws_s3_object" "telemetry_airflow_requirements" {
@@ -12,23 +11,9 @@ resource "aws_s3_object" "telemetry_airflow_requirements" {
   # set to the value computed by the aws_s3_object resource
   source_hash = filemd5(local.airflow_requirements_file_path)
 
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_s3_object" "verify_dbt_installation" {
-  count = var.create_airflow_resources ? 1 : 0
-  bucket = aws_s3_bucket.telemetry_airflow[count.index].bucket
-  key    = "${aws_mwaa_environment.telemetry_airflow[count.index].dag_s3_path}verify_dbt_installation.py"
-  source = local.verify_dbt_installation_file_path
-  # We use source_hash in favor of etags since when kms encryption is enabled, the etag is not
-  # set to the value computed by the aws_s3_object resource
-  source_hash = filemd5(local.verify_dbt_installation_file_path)
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
+#  tags = {
+#    tf_workspace = terraform.workspace
+#  }
 }
 
 locals {
@@ -69,6 +54,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     # See https://docs.aws.amazon.com/mwaa/latest/userguide/configuring-env-variables.html#configuring-env-variables-reference
     "core.dbt_target_path"      = "/usr/local/airflow/tmp/target"
     "core.bucket_name"          = aws_s3_bucket.telemetry.bucket
+    "core.airflow_bucket_name"  = aws_s3_bucket.telemetry_airflow[0].bucket
     "core.client_performance_athena_schema" = "client_performance"
   }
 
@@ -110,6 +96,10 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     aws_cloudwatch_log_group.airflow_telemetry_WebServer,
     aws_cloudwatch_log_group.airflow_telemetry_Worker,
   ]
+
+  lifecycle {
+    ignore_changes = [requirements_s3_path, requirements_s3_object_version]
+  }
 }
 
 resource "aws_cloudwatch_log_group" "airflow_telemetry_DAGProcessing" {

@@ -232,13 +232,24 @@ resource "aws_iam_user" "github_actions_dbt" {
   name = "${terraform.workspace}-github_hydra-telemetry-aws-processing"
 }
 
-resource "aws_iam_user_policy_attachment" "github_actions_dbt" {
+resource "aws_iam_user_policy_attachment" "github_actions_dbt_athena" {
   user = aws_iam_user.github_actions_dbt.name
-  policy_arn = aws_iam_policy.github_hydra-telemetry-aws-processing.arn
+  policy_arn = aws_iam_policy.github_hydra-telemetry-aws-processing_athena.arn
 }
 
-resource "aws_iam_policy" "github_hydra-telemetry-aws-processing" {
-  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing"
+resource "aws_iam_user_policy_attachment" "github_actions_dbt_airflow" {
+  user = aws_iam_user.github_actions_dbt.name
+  policy_arn = aws_iam_policy.github_hydra-telemetry-aws-processing_airflow[0].arn
+}
+
+# this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets
+resource "aws_iam_user_policy_attachment" "github_actions_dbt_vpc" {
+  user = aws_iam_user.github_actions_dbt.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonVPCReadOnlyAccess"
+}
+
+resource "aws_iam_policy" "github_hydra-telemetry-aws-processing_athena" {
+  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing_athena"
 
   policy = jsonencode(
     {
@@ -286,21 +297,44 @@ resource "aws_iam_policy" "github_hydra-telemetry-aws-processing" {
                   "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}",
                   "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}/*"
               ]
-          },
-          {
-              "Action": [
-                  "s3:GetBucketLocation",
-                  "s3:GetObject",
-                  "s3:ListBucket"
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}",
-                  "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}/*"
-              ]
           }
+
       ],
       "Version": "2012-10-17"
     }
   )
 }
+
+resource "aws_iam_policy" "github_hydra-telemetry-aws-processing_airflow" {
+  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing_airflow"
+  count = var.create_airflow_resources ? 1 : 0
+
+  policy = jsonencode(
+    {
+      "Statement": [
+        {
+            "Action": [
+                "s3:*"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[0].bucket}",
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[0].bucket}/*"
+            ]
+        },
+        {
+            "Action": [
+              "airflow:UpdateEnvironment",
+              "airflow:GetEnvironment"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                aws_mwaa_environment.telemetry_airflow[0].arn
+            ]
+        }
+      ],
+      "Version": "2012-10-17"
+    }
+  )
+}
+
