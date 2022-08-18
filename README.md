@@ -77,7 +77,7 @@ Note: Terraform version constraints is defined in `setup.tf` files.
 Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
 
 ```
-export ACCOUNT_NAME=insights-dev
+export ACCOUNT_NAME=insights-dev  # WARNING! the pattern is reversed compared to AWS SSO account name where it would be `dev-insights`. We plan to fix that
 ./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx]
 ./deploy/game_account.py apply $ACCOUNT_NAME --exports-only | source
 ```
