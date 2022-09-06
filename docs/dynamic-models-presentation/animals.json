@@ -1,0 +1,14 @@
+[
+     {
+       "timestamp": "2022-08-17 15:18:40.067954",
+       "name": "Indy the cat",
+       "age": 11,
+       "event_name": "animal"
+     },
+     {
+       "timestamp": "2022-08-17 15:18:40.067954",
+       "name": "Ben the bunny",
+       "age": 2,
+       "event_name": "animal"
+     }
+]

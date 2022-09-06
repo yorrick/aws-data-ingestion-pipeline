@@ -1,0 +1,13 @@
+{
+  "event_name": "animal",
+  "fields": {
+    "name": {
+      "description": "Source of ping, like monitoring, or Github CI/CD",
+      "type": "string"
+    },
+    "age": {
+      "description": "Age of the animal",
+      "type": "integer"
+    }
+  }
+}
