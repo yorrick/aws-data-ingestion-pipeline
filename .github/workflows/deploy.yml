@@ -9,9 +9,6 @@ on:
       PYTHON_VERSION:
         required: true
         type: string
-      POETRY_VERSION:
-        required: true
-        type: string
       OS:
         required: true
         type: string

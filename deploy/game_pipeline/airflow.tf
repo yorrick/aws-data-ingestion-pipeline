@@ -56,7 +56,8 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     "core.dbt_target"           = "prod"
     "core.bucket_name"          = aws_s3_bucket.telemetry.bucket
     "core.airflow_bucket_name"  = aws_s3_bucket.telemetry_airflow[0].bucket
-    "core.client_performance_athena_schema" = "client_performance"
+    "core.client_performance_athena_schema" = aws_athena_database.client_performance.name
+    "core.athena_workgroup"     = aws_athena_workgroup.telemetry.name
   }
 
   logging_configuration {
@@ -209,7 +210,7 @@ resource "aws_iam_role" "telemetry_airflow" {
       "Sid": "",
       "Effect": "Allow",
       "Principal": {
-        "Service": ["airflow.amazonaws.com","airflow-env.amazonaws.com"]
+        "Service": ["airflow.amazonaws.com", "airflow-env.amazonaws.com"]
       },
       "Action": "sts:AssumeRole"
     }
@@ -222,10 +223,74 @@ resource "aws_iam_role" "telemetry_airflow" {
   }
 }
 
-resource "aws_iam_role_policy" "telemetry_airflow" {
+resource "aws_iam_role_policy_attachment" "telemetry_airflow" {
   count = var.create_airflow_resources ? 1 : 0
-  name = "${terraform.workspace}-telemetry_airflow"
+  role       = aws_iam_role.telemetry_airflow[count.index].name
+  policy_arn = aws_iam_policy.athena_glue_access.arn
+}
+
+resource "aws_iam_user_policy_attachment" "github_actions_airflow_access" {
+  count = var.create_airflow_resources ? 1 : 0
+  user = aws_iam_user.github_actions_dbt.name
+  policy_arn = aws_iam_policy.airflow_access[count.index].arn
+}
+
+resource "aws_iam_policy" "airflow_access" {
+  count = var.create_airflow_resources ? 1 : 0
+  name = "${terraform.workspace}-airflow_access"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Action": [
+              "airflow:UpdateEnvironment",
+              "airflow:GetEnvironment"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                aws_mwaa_environment.telemetry_airflow[0].arn
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:GetBucket",
+                "s3:List*",
+                "s3:DeleteObject",
+                "s3:PutObject",
+            ],
+            "Resource": [
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
+                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}/*"
+            ]
+        },
+    ]
+}
+)
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_airflow_airflow_access" {
+  count = var.create_airflow_resources ? 1 : 0
   role = aws_iam_role.telemetry_airflow[count.index].id
+  policy_arn = aws_iam_policy.airflow_access[count.index].arn
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_airflow_mwaa" {
+  count = var.create_airflow_resources ? 1 : 0
+  role = aws_iam_role.telemetry_airflow[count.index].id
+  policy_arn = aws_iam_policy.mwaa[count.index].arn
+}
+
+resource "aws_iam_policy" "mwaa" {
+  count = var.create_airflow_resources ? 1 : 0
+  name = "${terraform.workspace}-mwaa"
 
   policy = jsonencode(
 {
@@ -239,18 +304,6 @@ resource "aws_iam_role_policy" "telemetry_airflow" {
         {
             "Effect": "Deny",
             "Action": "s3:ListAllMyBuckets",
-            "Resource": [
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
-                "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}/*"
-            ]
-        },
-        {
-            "Effect": "Allow",
-            "Action": [
-                "s3:GetObject*",
-                "s3:GetBucket*",
-                "s3:List*"
-            ],
             "Resource": [
                 "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
                 "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}/*"

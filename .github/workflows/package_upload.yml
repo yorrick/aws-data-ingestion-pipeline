@@ -6,9 +6,6 @@ on:
       PYTHON_VERSION:
         required: true
         type: string
-      POETRY_VERSION:
-        required: true
-        type: string
       OS:
         required: true
         type: string
@@ -44,7 +41,7 @@ jobs:
 
       - name: Install poetry
         run: |
-            pip install poetry==${{ inputs.POETRY_VERSION }}
+            pip install poetry==1.1.0 poetry-core==1.0.8
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |

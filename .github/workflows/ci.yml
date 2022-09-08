@@ -23,7 +23,7 @@ jobs:
 
       - name: Install poetry
         run: |
-          pip install poetry==1.1
+          pip install poetry==1.1.0 poetry-core==1.0.8
 
       - name: Install dependencies
         run: |
@@ -62,7 +62,6 @@ jobs:
 #      PIPELINE_REGION: ca-central-1
 #      ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
 #      PYTHON_VERSION: 3.9
-#      POETRY_VERSION: 1.1
 #      OS: ubuntu-20.04
 #    secrets:
 #      AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
@@ -76,7 +75,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
@@ -90,7 +88,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-ember-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.EMBER_DEV_AWS_ACCESS_KEY_ID }}
@@ -104,7 +101,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-zephyr-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.ZEPHYR_DEV_AWS_ACCESS_KEY_ID }}
@@ -118,7 +114,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-oni-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.ONI_DEV_AWS_ACCESS_KEY_ID }}
@@ -132,7 +127,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-infrapackman-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INFRAPACKMAN_DEV_AWS_ACCESS_KEY_ID }}
@@ -147,7 +141,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-dragon-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.DRAGON_DEV_AWS_ACCESS_KEY_ID }}
@@ -164,7 +157,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
@@ -195,7 +187,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-insights-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INSIGHTS_DEV_AWS_ACCESS_KEY_ID }}
@@ -226,7 +217,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-ember-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.EMBER_DEV_AWS_ACCESS_KEY_ID }}
@@ -257,7 +247,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-zephyr-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.ZEPHYR_DEV_AWS_ACCESS_KEY_ID }}
@@ -288,7 +277,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-oni-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.ONI_DEV_AWS_ACCESS_KEY_ID }}
@@ -319,7 +307,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-infrapackman-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.INFRAPACKMAN_DEV_AWS_ACCESS_KEY_ID }}
@@ -350,7 +337,6 @@ jobs:
       PIPELINE_REGION: us-east-1
       ARTIFACTS_BUCKET_PREFIX: phxlabs-dragon-dev-telemetry-artifacts
       PYTHON_VERSION: 3.9
-      POETRY_VERSION: 1.1
       OS: ubuntu-20.04
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.DRAGON_DEV_AWS_ACCESS_KEY_ID }}
