@@ -256,12 +256,7 @@ resource "aws_iam_policy" "airflow_access" {
         {
             "Effect": "Allow",
             "Action": [
-                "s3:GetObject",
-                "s3:GetBucket",
-                "s3:List*",
-                "s3:DeleteObject",
-                "s3:PutObject",
-                "s3:GetEncryptionConfiguration"
+                "s3:*"
             ],
             "Resource": [
                 "arn:aws:s3:::${aws_s3_bucket.telemetry_airflow[count.index].bucket}",
