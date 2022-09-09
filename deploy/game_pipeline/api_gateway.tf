@@ -280,7 +280,7 @@ resource "aws_api_gateway_stage" "telemetry" {
 resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
   name              = "API-Gateway-Execution-Logs_${aws_api_gateway_deployment.telemetry.rest_api_id}/${aws_api_gateway_stage.telemetry.stage_name}"
   retention_in_days = 30
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
@@ -290,7 +290,7 @@ resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
 resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
   name              = "/aws/api_gateway/${terraform.workspace}-telemetry_api_access_logs-${aws_api_gateway_deployment.telemetry.rest_api_id}"
   retention_in_days = 30
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace

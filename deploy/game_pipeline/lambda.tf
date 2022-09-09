@@ -114,7 +114,7 @@ resource "aws_lambda_alias" "telemetry" {
 resource "aws_cloudwatch_log_group" "telemetry_lambda" {
   name              = "/aws/lambda/${local.function_name}"
   retention_in_days = 30
-  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace

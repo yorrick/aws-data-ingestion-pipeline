@@ -108,7 +108,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_DAGProcessing" {
   count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-DAGProcessing"
   retention_in_days = 60
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
@@ -119,7 +119,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Scheduler" {
   count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Scheduler"
   retention_in_days = 60
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
@@ -130,7 +130,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Task" {
   count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Task"
   retention_in_days = 60
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
@@ -141,7 +141,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_WebServer" {
   count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-WebServer"
   retention_in_days = 60
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
@@ -152,7 +152,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Worker" {
   count = var.create_airflow_resources ? 1 : 0
   name              = "airflow-${terraform.workspace}-telemetry_airflow-Worker"
   retention_in_days = 60
-  kms_key_id        = aws_kms_key.cloudwatch_log_group.arn
+  kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace

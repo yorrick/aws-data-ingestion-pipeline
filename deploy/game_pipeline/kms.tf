@@ -1,3 +1,8 @@
+resource "aws_kms_alias" "cloudwatch_log_group" {
+  target_key_id = aws_kms_key.cloudwatch_log_group.id
+  name = "alias/cloudwatch-log-group-${terraform.workspace}"
+}
+
 resource "aws_kms_key" "cloudwatch_log_group" {
   description             = "CloudWatch Log Group key (${terraform.workspace})"
   deletion_window_in_days = 10
