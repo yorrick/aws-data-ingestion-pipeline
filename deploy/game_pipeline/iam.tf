@@ -42,6 +42,11 @@ resource "aws_iam_role_policy_attachment" "cloudwatch_telemetry_lambda" {
   role       = aws_iam_role.telemetry_lambda.name
 }
 
+resource "aws_iam_role_policy_attachment" "athena_glue_access_lambda" {
+  policy_arn = aws_iam_policy.athena_glue_access.arn
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
 # Lambda functions that run in your VPC require ec2:DescribeNetworkInterfaces, ec2:CreateNetworkInterface, and ec2:DeleteNetworkInterface, so that it can provision and delete ENIs
 resource "aws_iam_role_policy" "network_telemetry_lambda" {
   name = "${terraform.workspace}-network_telemetry_lambda"
