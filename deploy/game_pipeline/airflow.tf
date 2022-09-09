@@ -38,7 +38,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
   # Your data is encrypted by default with a key that AWS owns and manages for you
 #  kms_key            = "aws/airflow"
   requirements_s3_path = "requirements.txt"
-  requirements_s3_object_version = aws_s3_object.telemetry_airflow_requirements[count.index].version_id
+#  requirements_s3_object_version = aws_s3_object.telemetry_airflow_requirements[count.index].version_id
 
   network_configuration {
     security_group_ids = [aws_security_group.telemetry_airflow[count.index].id]
@@ -250,7 +250,7 @@ resource "aws_iam_policy" "airflow_access" {
             ],
             "Effect": "Allow",
             "Resource": [
-                aws_mwaa_environment.telemetry_airflow[0].arn
+                "*"
             ]
         },
         {
