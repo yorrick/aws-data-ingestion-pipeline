@@ -168,7 +168,7 @@ WARNING: this info is valid only for Ember dev for now
  - New "Data Source" => "Other" => "Redshift"
  - Connection type should be "URL only"
  - Authentication should be set to "AWS Profile", "User" should be "admin", "Profile" is the name of the profile you just copied over to `~/.aws/credentials`.
- - URL should be `jdbc:redshift:iam://redshift-serverless-test-workgroup:us-east-1/dev`
+ - URL should be `jdbc:redshift:iam://redshift-serverless-<pipeline-name>-telemetry:us-east-1/dev`
  - You can select displayed schemas under the "Schema" tab
  - "Test Connection" should now say everything works!
 

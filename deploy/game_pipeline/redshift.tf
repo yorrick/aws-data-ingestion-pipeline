@@ -128,3 +128,77 @@ resource "aws_security_group" "redshift_serverless" {
     tf_workspace = terraform.workspace
   }
 }
+
+# A workgroup is a collection of compute resources from which an endpoint is created
+resource "aws_redshiftserverless_workgroup" "telemetry" {
+  count = var.create_redshift_resources ? 1 : 0
+  namespace_name = aws_redshiftserverless_namespace.telemetry[0].namespace_name
+  workgroup_name = "${terraform.workspace}-telemetry"
+
+  publicly_accessible = true
+  enhanced_vpc_routing = true
+
+  base_capacity = 32
+
+  config_parameter {
+    parameter_key = "max_query_execution_time"
+    parameter_value = 3600
+  }
+
+  security_group_ids = [aws_security_group.redshift_serverless[0].id]
+  subnet_ids = [for subnet in aws_subnet.airflow_public: subnet.id]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+locals {
+  namespace_name = "${terraform.workspace}-telemetry"
+}
+
+# A namespace is a collection of database objects and users
+resource "aws_redshiftserverless_namespace" "telemetry" {
+  count = var.create_redshift_resources ? 1 : 0
+  namespace_name = local.namespace_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+
+  depends_on = [
+    aws_cloudwatch_log_group.redshift_serverless_connectionlog,
+    aws_cloudwatch_log_group.redshift_serverless_useractivitylog,
+    aws_cloudwatch_log_group.redshift_serverless_userlog
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "redshift_serverless_connectionlog" {
+  name              = "/aws/redshift/${local.namespace_name}/connectionlog"
+  retention_in_days = 90
+  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_log_group" "redshift_serverless_useractivitylog" {
+  name              = "/aws/redshift/${local.namespace_name}/useractivitylog"
+  retention_in_days = 90
+  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_log_group" "redshift_serverless_userlog" {
+  name              = "/aws/redshift/${local.namespace_name}/userlog"
+  retention_in_days = 90
+  kms_key_id = aws_kms_key.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
