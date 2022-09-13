@@ -21,13 +21,6 @@ jobs:
         with:
           python-version: 3.9
 
-      - name: Configure AWS Credentials for Beta Customers
-        if: github.ref_name == 'feature/provisioning'
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-region: us-east-1
-          role-to-assume: arn:aws:iam::663016125506:role/test-github-actions-role
-
       - name: Install poetry
         run: |
           pip install poetry==1.1.0 poetry-core==1.0.8
