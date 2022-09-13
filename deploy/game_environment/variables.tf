@@ -14,12 +14,12 @@ variable "output_prefix" {
   default = "events-partitioned"
 }
 
-variable "pipeline_region" {
-  description = "Region where pipeline is deployed"
+variable "environment_region" {
+  description = "Region where environment is deployed"
 }
 
-variable "pipeline_name" {
-  description = "Name of pipeline, same as TF workspace"
+variable "environment_name" {
+  description = "Name of environment, same as TF workspace"
 }
 
 # TODO rename this into TF state region
@@ -38,9 +38,9 @@ variable "models_client_caching_ttl_in_seconds" {
   default = 60
 }
 
-variable "allow_timestamp_and_event_id_override" {
+variable "allow_event_id_override" {
   default = false
-  description = "Whether we allow clients to force values for timestamp and event_id"
+  description = "Whether we allow clients to force values for event_id"
 }
 
 variable "lambda_reserved_concurrent_executions" {
@@ -82,7 +82,7 @@ variable "phx_vpn_cidrs" {
 
 variable "extra_whitelisted_ips" {
   default = {
-    "yorrick" = "96.43.239.197/32"
+    "yorrick" = "96.43.226.228/32"
   }
 }
 

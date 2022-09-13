@@ -3,7 +3,7 @@
 
 resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.kinesis-streams"
+  service_name      = "com.amazonaws.${var.environment_region}.kinesis-streams"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -23,7 +23,7 @@ resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.kinesis-firehose"
+  service_name      = "com.amazonaws.${var.environment_region}.kinesis-firehose"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -43,7 +43,7 @@ resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.glue"
+  service_name      = "com.amazonaws.${var.environment_region}.glue"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -63,7 +63,7 @@ resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.s3"
+  service_name      = "com.amazonaws.${var.environment_region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
     [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
@@ -79,7 +79,7 @@ resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
 
 resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.dynamodb"
+  service_name      = "com.amazonaws.${var.environment_region}.dynamodb"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
     [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
@@ -97,7 +97,7 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.ssm"
+  service_name      = "com.amazonaws.${var.environment_region}.ssm"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -119,7 +119,7 @@ resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.ssmmessages"
+  service_name      = "com.amazonaws.${var.environment_region}.ssmmessages"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -141,7 +141,7 @@ resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.ec2messages"
+  service_name      = "com.amazonaws.${var.environment_region}.ec2messages"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -163,7 +163,7 @@ resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_mks_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.kms"
+  service_name      = "com.amazonaws.${var.environment_region}.kms"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -185,7 +185,7 @@ resource "aws_vpc_endpoint" "vpc_mks_endpoint" {
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.pipeline_region}.logs"
+  service_name      = "com.amazonaws.${var.environment_region}.logs"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints

@@ -44,7 +44,7 @@ def tf():
 @click.argument("glue-database-name")
 def sync_models(dynamodb_table_name: str, glue_database_name: str):
     """
-    ./deploy/game_pipeline_migrations.py sync-models $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py sync-models $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
     :param glue_database_name:
     :return:
@@ -61,7 +61,7 @@ def copy_events_from_bq_to_athena(
     bq_table: str, gcs_prefix: str, glue_database_name: str, since_days: int
 ):
     """
-    ./deploy/game_pipeline_migrations.py copy-events-from-bq-to-athena fae-farm-prototyping.telemetry_events.client_performance 1 gs://ember-dev-main-phxlabs-telemetry/exports/ $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py copy-events-from-bq-to-athena fae-farm-prototyping.telemetry_events.client_performance 1 gs://ember-dev-main-phxlabs-telemetry/exports/ $GLUE_DATABASE_NAME
     :param bq_ingestion_days:
     :param bq_table:
     :param days:
@@ -216,7 +216,7 @@ class CustomJSONEncoder(json.JSONEncoder):
 @click.argument("glue-database-name")
 def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
     """
-    ./deploy/game_pipeline_migrations.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param s3_path:
     :param dynamodb_table_name:
     :param glue_database_name:
@@ -263,7 +263,7 @@ def migrate_models(s3_path, dynamodb_table_name):
 @click.argument("glue-database-name")
 def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
     """
-    ./deploy/game_pipeline_migrations.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
     :param glue_database_name:
     :param model_name:
@@ -303,7 +303,7 @@ def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
 @click.argument("glue-database-name")
 def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
     """
-    ./deploy/game_pipeline_migrations.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
     :param dynamodb_table_name:
     :param model_name:
     :param version:
@@ -398,7 +398,7 @@ def migrate_s3_data_for_new_partition_schema(
     s3_path, dynamodb_table_name, glue_database_name
 ):
     """
-    ./deploy/game_pipeline_migrations.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
     :param s3_path:
     :param dynamodb_table_name:
     :param glue_database_name:
@@ -457,7 +457,7 @@ def migrate_s3_data_for_new_partition_schema(
 @click.argument("s3-path")
 def delete_old_s3_data(s3_path: str):
     """
-    ./deploy/game_pipeline_migrations.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
+    ./deploy/game_environment_migrations.py delete-old-s3-data "$FIREHOSE_OUTPUT_PATH"
     :param s3_path:
     :return:
     """

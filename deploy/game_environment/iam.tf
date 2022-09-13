@@ -164,15 +164,15 @@ resource "aws_iam_policy" "athena_glue_access" {
               "glue:CreatePartition",
             ],
             "Resource": [
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry.name}",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance.name}",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance_ci_cd.name}",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance_dev.name}",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry.name}/*",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance.name}/*",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance_ci_cd.name}/*",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance_dev.name}/*",
-                "arn:aws:glue:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:catalog"
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry.name}",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance.name}",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance_ci_cd.name}",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.client_performance_dev.name}",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance_ci_cd.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.client_performance_dev.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:catalog"
             ]
         },
         {

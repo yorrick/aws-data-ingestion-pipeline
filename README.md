@@ -65,11 +65,11 @@ open htmlcov/index.html
 Telemetry API can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
 hence we have 2 groups of terraform resources: 
  - resources that are global to AWS account (in deploy/game_account)
- - resource that are specific to a pipeline (in deploy/game_pipeline); those use terraform workspaces to handle multiple states (one per pipeline)
+ - resource that are specific to a environment (in deploy/game_environment); those use terraform workspaces to handle multiple states (one per environment)
  
 Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configure your AWS credentials (`./deploy/sso.py get-account-credentials <account-name> | source`), then run
 Terraform states are stored s3 in 
- - `s3://phxlabs-<$PIPELINE_NAME>-ops/<workspace>/pipeline`
+ - `s3://phxlabs-<$ENVIRONMENT_NAME>-ops/<workspace>/environment`
  - `s3://phxlabs-test-ops/account`
 
 Note: Terraform version constraints is defined in `setup.tf` files.
@@ -77,33 +77,33 @@ Note: Terraform version constraints is defined in `setup.tf` files.
 Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
 
 ```
-export ACCOUNT_NAME=insights-dev  # WARNING! the pattern is reversed compared to AWS SSO account name where it would be `dev-insights`. We plan to fix that
+export ACCOUNT_NAME=insights-dev
 ./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx]
 ./deploy/game_account.py apply $ACCOUNT_NAME --exports-only | source
 ```
 
 
-Then, pipeline resources can be created:
+Then, environment resources can be created:
 
 ```
-<choose your pipeline name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single pipeline for the account, "main" is usually the name chosen>
-export PIPELINE_NAME=<xxx>
+<choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
+export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_pipeline.py apply $PIPELINE_NAME [--pipeline-region xxx, --var-file dev.tfvars]
-./deploy/environment_credentials.py <account-name> <pipeline-name> | source
+./deploy/game_environment.py apply $ENVIRONMENT_NAME [--environment-region xxx, --var-file [dev|prod].tfvars]
+./deploy/environment_credentials.py <account-name> <environment-name> | source
 ```
 
 
 Then, if changes were made to API, re-deploy API (terraform does not do it), using the web console or cli, and wait for 1 minute or so for changes to be propagated.
 
 ```
-aws apigateway create-deployment --rest-api-id $API_ID --region $PIPELINE_REGION --stage-name $API_STAGE_NAME
+aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REGION --stage-name $API_STAGE_NAME
 ```
 
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/game_pipeline/scripts/package_and_upload_and_deploy.py
+python deploy/game_environment/scripts/package_and_upload_and_deploy.py
 ```
 
 Then, query the model API (it should return an empty list, as no models have been registered yet)
@@ -133,7 +133,7 @@ Airflow and Redshift are not deployed by default, to minimize the cost of enviro
 We can create those resources if needed on a environment basis, with
 
 ```
-./deploy/game_pipeline.py apply $PIPELINE_NAME --var-file=deploy/dev.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod].tfvars --var create_airflow_resources=true --var create_redshift_resources=true
 ```
 
 
@@ -179,29 +179,29 @@ WARNING: this info is valid only for Ember dev for now
 First, load account's credentials if needed:
 
 ```
-./deploy/environment_credentials.py <account-name> <pipeline-name> | source
+./deploy/environment_credentials.py <account-name> <environment-name> | source
 ```
 
 
 ### CI/CD
 
 Github actions are used for testing and deploying the code.
-Mapping between Github branch name and game pipeline (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
+Mapping between Github branch name and game environment (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
 
-Alternatively, you can manually package and deploy your code on any Game Pipeline with 
+Alternatively, you can manually package and deploy your code on any Game Environment with 
 
 ```
-python deploy/game_pipeline/scripts/package_and_upload.py
-python deploy/game_pipeline/scripts/deploy.py
+python deploy/game_environment/scripts/package_and_upload.py
+python deploy/game_environment/scripts/deploy.py
 ```
 
-Terraform resources (for both account and pipeline levels) must be provisioned manually.
+Terraform resources (for both account and environment levels) must be provisioned manually.
 
 
 ### Run in local
 
 ```
-./deploy/environment_credentials.py <account-name> <pipeline-name> | source
+./deploy/environment_credentials.py <account-name> <environment-name> | source
 uvicorn api.main:app --reload --log-config tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json
@@ -276,13 +276,13 @@ end
 Fetch API logs with
 
 ```
-awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --aws-region $PIPELINE_REGION --timestamp --start=1m --watch
+awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --aws-region $ENVIRONMENT_REGION --timestamp --start=1m --watch
 ```
 
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/$TF_WORKSPACE-telemetry ALL --aws-region $PIPELINE_REGION --timestamp --start=1m --watch
+awslogs get /aws/lambda/$TF_WORKSPACE-telemetry ALL --aws-region $ENVIRONMENT_REGION --timestamp --start=1m --watch
 ```
 
 ### Update the dependencies
@@ -299,7 +299,7 @@ Installing a new version of Terraform can be done with `tvenv`.
 
 #### Terraform providers 
 
-With valid AWS credentials, inside `deploy/game_account` or `deploy/game_pipeline`, simply run
+With valid AWS credentials, inside `deploy/game_account` or `deploy/game_environment`, simply run
 
 ```
 terraform init --upgrade
@@ -323,5 +323,5 @@ This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
 You can fetch Airflow's logs with
 
 ```
-awslogs get airflow-$PIPELINE_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker] ALL --timestamp --start=5m --watch
+awslogs get airflow-$ENVIRONMENT_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker] ALL --timestamp --start=5m --watch
 ```

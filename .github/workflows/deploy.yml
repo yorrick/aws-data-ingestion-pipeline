@@ -12,7 +12,7 @@ on:
       OS:
         required: true
         type: string
-      PIPELINE_REGION:
+      ENVIRONMENT_REGION:
         required: true
         type: string
       ARTIFACTS_BUCKET_PREFIX:
@@ -27,10 +27,10 @@ on:
 
 env:
   TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
-  PIPELINE_REGION: ${{ inputs.PIPELINE_REGION }}
+  ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   ARTIFACTS_BUCKET_PREFIX: ${{ inputs.ARTIFACTS_BUCKET_PREFIX }}
-  AWS_REGION: ${{ inputs.PIPELINE_REGION }}
-  AWS_DEFAULT_REGION: ${{ inputs.PIPELINE_REGION }}
+  AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_DEFAULT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
@@ -45,4 +45,4 @@ jobs:
 
       - name: Deploy code
         run: |
-          python deploy/game_pipeline/scripts/deploy.py
+          python deploy/game_environment/scripts/deploy.py

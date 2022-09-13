@@ -6,11 +6,11 @@ Please note that
 
 Steps:
  - In Control Tower => Account Factory => Create Account
-   - account-name: <environment>-<game>, like `dev-oni` for instance
+   - account-name: <game>-<environment>, like `oni-dev` for instance
    - Account email: itadmin+<account-name>@phxlabs.ca
    - Display name: <account-name>
-   - AWS SSO email: your email, that will be used to create a first user on SSO (yjansen@phxlabs.ca for instance)
-   - AWS SSO user name: your name
+   - Identity Center user email: your email, that will be used to create a first user on SSO (yjansen@phxlabs.ca for instance)
+   - Identity Center user email user name: your name
    - Organizational unit: dev or prod, depending on the environment
  - Wait for account to be created and enrolled
  - Ask for an increase lambda concurrency in quotas if needed
@@ -21,10 +21,10 @@ Steps:
  - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions for the new account
  - Invite game devs / users into AWS SSO if necessary, and attach users to group
  - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
- - Add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/
- - Provision new pipeline by following instructions in README
+ - Add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/, using 1Password virtual MFA. At the same time, add credentials in 1Password, under "Hydra Shared" vault
+ - Provision new environment by following instructions in README
  - Setup CI/CD
-   - register new GH Actions AWS credentials in GH: API key can be found in API Gateway console, under "API Keys", "<pipeline-name>-github_actions", AWS access key for GH Actions can be created in IAM console for the pre-created user "github_actions" 
+   - register new GH Actions AWS credentials in GH: API key can be found in API Gateway console, under "API Keys", "<environment-name>-github_actions", AWS access key for GH Actions can be created in IAM console for the pre-created user "github_actions" 
    - update `ci.yml` file, without forgetting to update api_id
  - Add new environment in Postman
  - Register at Ping model for monitoring

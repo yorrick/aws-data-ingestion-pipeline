@@ -33,7 +33,7 @@ locals {
 resource "aws_subnet" "airflow_private_with_internet_access" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
-  availability_zone       = "${var.pipeline_region}${each.value}"
+  availability_zone       = "${var.environment_region}${each.value}"
   cidr_block              = local.subnet_cidr_blocks[0 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
   map_public_ip_on_launch = false
 
@@ -46,7 +46,7 @@ resource "aws_subnet" "airflow_private_with_internet_access" {
 resource "aws_subnet" "private_without_internet_access" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
-  availability_zone       = "${var.pipeline_region}${each.value}"
+  availability_zone       = "${var.environment_region}${each.value}"
   # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
   cidr_block              = local.subnet_cidr_blocks[1 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
   map_public_ip_on_launch = false
@@ -60,7 +60,7 @@ resource "aws_subnet" "private_without_internet_access" {
 resource "aws_subnet" "airflow_public" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
-  availability_zone       = "${var.pipeline_region}${each.value}"
+  availability_zone       = "${var.environment_region}${each.value}"
   # public blocks have only 2^8 = 256 addresses
   cidr_block              = local.subnet_cidr_blocks[2 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
   map_public_ip_on_launch = true

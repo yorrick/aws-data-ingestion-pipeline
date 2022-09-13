@@ -19,7 +19,24 @@ from utils import run_aws_cli, no_print_fn
 run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
 
 
-IGNORED_ACCOUNT_NAMES = ("Audit", "Log Archive", "phxlabs")
+IGNORED_ACCOUNT_NAMES = (
+    "Audit",
+    "Log Archive",
+    "phxlabs",
+    "dev-zephyr",  # deleted
+    "prod-insights"  # deleted
+)
+
+
+LEGACY_ACCOUNT_ALIASES_MAPPING = {
+    "phxlabs-insights-dev-dragon": ("dev", "dragon"),
+    "phxlabs-insights-dev-ember": ("dev", "ember"),
+    "phxlabs-insights-dev-infrapackman": ("dev", "infrapackman"),
+    "phxlabs-insights-dev-insights": ("dev", "insights"),
+    "phxlabs-insights-dev-oni": ("dev", "oni"),
+    # "phxlabs-insights-dev-zephyr": ("dev", "zephyr"),
+    # "phxlabs-insights-prod-insights": ("prod", "insights"),
+}
 
 
 SSO_PROFILE_NAME = "sso-profile"
@@ -160,11 +177,11 @@ def generate_credential_exports(account_credentials):
 
 
 def to_terraform_account_name(sso_account_name):
-    pattern = r"^(?P<environment>.+)\-(?P<game>.+)$"
-    if match := re.search(pattern, sso_account_name):
-        return f"{match['game']}-{match['environment']}"
+    account_alias_name = f"phxlabs-insights-{sso_account_name}"
+    if (account_info := LEGACY_ACCOUNT_ALIASES_MAPPING.get(account_alias_name)) is not None:
+        return f"{account_info[1]}-{account_info[0]}"
     else:
-        raise ClickException(f"{sso_account_name} does not match pattern {pattern}")
+        return sso_account_name
 
 
 if __name__ == "__main__":

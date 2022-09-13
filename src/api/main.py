@@ -18,7 +18,7 @@ ROOT_PATH = os.environ.get("ROOT_PATH", "")
 
 
 app = FastAPI(
-    title=f"Telemetry API ({os.environ.get('ACCOUNT_NAME')} / {os.environ.get('PIPELINE_NAME')} in {os.environ.get('REGION')})",
+    title=f"Telemetry API ({os.environ.get('ACCOUNT_NAME')} / {os.environ.get('ENVIRONMENT_NAME')} in {os.environ.get('REGION')})",
     description=f"Capture events, and define new types of events",
     root_path=ROOT_PATH,
     version=__version__,

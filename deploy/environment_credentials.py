@@ -17,14 +17,14 @@ sys.path.insert(0, deploy_dir)
 
 from utils import current_aws_account
 from game_account import apply as account_apply
-from game_pipeline import apply as pipeline_apply
+from game_environment import apply as environment_apply
 
 
 @click.command()
 @click.argument("account_name")
-@click.argument("pipeline-name", default="main")
+@click.argument("environment-name", default="main")
 @click.option(
-    "--pipeline-region", default="us-east-1", help="Region where Ingest pipeline runs"
+    "--environment-region", default="us-east-1", help="Region where Ingest environment runs"
 )
 @click.option(
     "--terraform-backend-region",
@@ -32,7 +32,7 @@ from game_pipeline import apply as pipeline_apply
     help="Region where the Terraform states will be stored",
 )
 @click.pass_context
-def environment_credentials(ctx, account_name, pipeline_name, pipeline_region, terraform_backend_region):
+def environment_credentials(ctx, account_name, environment_name, environment_region, terraform_backend_region):
     account_mapping = get_account_info()
     account_mapping_reverse = {
         account_number: account_name
@@ -82,17 +82,17 @@ def environment_credentials(ctx, account_name, pipeline_name, pipeline_region, t
         for export in account_exports
     }
 
-    pipeline_exports = ctx.invoke(
-        pipeline_apply,
-        pipeline_name=pipeline_name,
-        pipeline_region=pipeline_region,
+    environment_exports = ctx.invoke(
+        environment_apply,
+        environment_name=environment_name,
+        environment_region=environment_region,
         exports_only=True,
         env_variables=env_variables,
     )
 
     click.echo(generate_credential_exports(account_credentials))
     click.echo("\n".join(account_exports))
-    click.echo("\n".join(pipeline_exports))
+    click.echo("\n".join(environment_exports))
 
 
 if __name__ == "__main__":

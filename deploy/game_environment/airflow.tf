@@ -295,7 +295,7 @@ resource "aws_iam_policy" "mwaa" {
         {
             "Effect": "Allow",
             "Action": "airflow:PublishMetrics",
-            "Resource": "arn:aws:airflow:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:environment/${terraform.workspace}-telemetry_airflow"
+            "Resource": "arn:aws:airflow:${var.environment_region}:${data.aws_caller_identity.current.account_id}:environment/${terraform.workspace}-telemetry_airflow"
         },
         {
             "Effect": "Deny",
@@ -317,7 +317,7 @@ resource "aws_iam_policy" "mwaa" {
                 "logs:GetQueryResults"
             ],
             "Resource": [
-                "arn:aws:logs:${var.pipeline_region}:${data.aws_caller_identity.current.account_id}:log-group:airflow-${terraform.workspace}-telemetry_airflow-*"
+                "arn:aws:logs:${var.environment_region}:${data.aws_caller_identity.current.account_id}:log-group:airflow-${terraform.workspace}-telemetry_airflow-*"
             ]
         },
         {
@@ -353,7 +353,7 @@ resource "aws_iam_policy" "mwaa" {
                 "sqs:ReceiveMessage",
                 "sqs:SendMessage"
             ],
-            "Resource": "arn:aws:sqs:${var.pipeline_region}:*:airflow-celery-*"
+            "Resource": "arn:aws:sqs:${var.environment_region}:*:airflow-celery-*"
         },
         {
             "Effect": "Allow",
@@ -367,7 +367,7 @@ resource "aws_iam_policy" "mwaa" {
             "Condition": {
                 "StringLike": {
                     "kms:ViaService": [
-                        "sqs.${var.pipeline_region}.amazonaws.com"
+                        "sqs.${var.environment_region}.amazonaws.com"
                     ]
                 }
             }

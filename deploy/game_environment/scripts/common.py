@@ -31,7 +31,7 @@ def get_poetry_content_hash(lock_file_path):
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir, pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
-AWS_REGION = os.environ["PIPELINE_REGION"]
+AWS_REGION = os.environ["ENVIRONMENT_REGION"]
 BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"

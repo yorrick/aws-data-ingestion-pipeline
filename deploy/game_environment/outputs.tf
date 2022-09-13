@@ -1,9 +1,9 @@
-output "pipeline_region" {
-  value = var.pipeline_region
+output "environment_region" {
+  value = var.environment_region
 }
 
 output "region" {
-  value = var.pipeline_region
+  value = var.environment_region
 }
 
 output "api_id" {
@@ -52,11 +52,11 @@ output "api_stage_name" {
 }
 
 output "api_domain_name" {
-  value = "${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com"
+  value = "${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com"
 }
 
 output "api_endpoint" {
-  value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.pipeline_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
+  value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
 
 output "apply_utc_timestamp" {

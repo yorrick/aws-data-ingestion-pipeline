@@ -9,6 +9,6 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "terraform"
-    directory: "deploy/game_pipeline"
+    directory: "deploy/game_environment"
     schedule:
       interval: "weekly"

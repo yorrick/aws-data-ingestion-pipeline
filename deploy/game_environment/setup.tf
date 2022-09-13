@@ -12,7 +12,7 @@ terraform {
   }
 
   backend "s3" {
-    key = "pipeline"
+    key = "environment"
     workspace_key_prefix = ""
   }
 
@@ -20,7 +20,7 @@ terraform {
 }
 
 provider "aws" {
-  region = var.pipeline_region
+  region = var.environment_region
 }
 
 provider "aws" {

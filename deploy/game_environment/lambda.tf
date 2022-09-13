@@ -64,14 +64,14 @@ resource "aws_lambda_function" "telemetry" {
 
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
-      REGION                = var.pipeline_region
+      REGION                = var.environment_region
       LOGGING_LEVEL         = var.log_level
       ROOT_PATH             = "/${var.api_stage_name}"
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
-      ALLOW_EVENT_ID_OVERRIDE = var.allow_timestamp_and_event_id_override
+      ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
-      PIPELINE_NAME         = var.pipeline_name
+      ENVIRONMENT_NAME      = var.environment_name
 
       GIT_COMMIT_HASH       = "unknown"
     }

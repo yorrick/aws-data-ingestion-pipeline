@@ -109,5 +109,25 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
     )
 
 
+@tf.command()
+@click.argument("account-name")
+@click.option(
+    "--terraform-backend-region",
+    default="us-east-1",
+    help="Region where the Terraform states will be stored",
+)
+@click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
+def destroy(account_name, terraform_backend_region, var_file):
+    bucket = f"phxlabs-{account_name}-ops"
+
+    subprocess_run(f"terraform init --reconfigure -backend-config=bucket={bucket}")
+    var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
+    subprocess_run(
+        f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
+    )
+
+    click.echo(f"Please manually delete the bucket {bucket} in the AWS console")
+
+
 if __name__ == "__main__":
     tf()

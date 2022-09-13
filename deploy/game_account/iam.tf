@@ -54,7 +54,7 @@ resource "aws_iam_policy" "github_actions_s3" {
 }
 
 resource "aws_iam_policy" "github_actions_lambda" {
-  for_each = var.supported_pipeline_regions
+  for_each = var.supported_environment_regions
 
   name = "github_actions_lambda-${each.value}"
 
@@ -105,7 +105,7 @@ resource "aws_iam_user_policy_attachment" "github_actions_s3" {
 }
 
 resource "aws_iam_user_policy_attachment" "github_actions_lambda" {
-  for_each = var.supported_pipeline_regions
+  for_each = var.supported_environment_regions
   user = aws_iam_user.github_actions.name
   policy_arn = aws_iam_policy.github_actions_lambda[each.value].arn
 }
