@@ -76,7 +76,7 @@ jobs:
 
   ember_dev:
     needs: pytest
-    if: github.ref_name == 'feature/github-action-aws-integration'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: 663016125506
