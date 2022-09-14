@@ -7,32 +7,26 @@ on:
         required: true
         type: string
       PYTHON_VERSION:
-        required: true
+        required: false
         type: string
+        default: 3.9
       OS:
-        required: true
+        required: false
         type: string
+        default: ubuntu-20.04
       ENVIRONMENT_REGION:
+        required: false
+        type: string
+        default: us-east-1
+      ROLE:
         required: true
         type: string
-      ARTIFACTS_BUCKET_PREFIX:
-        required: true
-        type: string
-
-    secrets:
-      AWS_ACCESS_KEY_ID:
-        required: true
-      AWS_SECRET_ACCESS_KEY:
-        required: true
 
 env:
   TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
   ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
-  ARTIFACTS_BUCKET_PREFIX: ${{ inputs.ARTIFACTS_BUCKET_PREFIX }}
   AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_DEFAULT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
 jobs:
   deploy:
@@ -42,6 +36,17 @@ jobs:
       - uses: actions/setup-python@v2
         with:
           python-version: ${{ inputs.PYTHON_VERSION }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-region: ${{ inputs.ENVIRONMENT_REGION }}
+          role-to-assume: ${{ inputs.ROLE }}
+
+      - name: Get Artifacts bucket prefix
+        run: |
+          ACCOUNT_NAME=$(aws ssm get-parameter --name account_name --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }} --output text)
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
 
       - name: Deploy code
         run: |

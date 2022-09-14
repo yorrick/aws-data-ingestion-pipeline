@@ -118,7 +118,7 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
-# used by databricks role, github actions, and lambda
+# used by databricks role and lambda
 resource "aws_iam_policy" "athena_glue_access" {
   name = "${terraform.workspace}-athena_glue_access"
 
@@ -199,19 +199,4 @@ resource "aws_iam_policy" "athena_glue_access" {
   tags = {
     tf_workspace = terraform.workspace
   }
-}
-
-resource "aws_iam_user" "github_actions_dbt" {
-  name = "${terraform.workspace}-github_hydra-telemetry-aws-processing"
-}
-
-resource "aws_iam_user_policy_attachment" "github_actions_athena_glue_access" {
-  user = aws_iam_user.github_actions_dbt.name
-  policy_arn = aws_iam_policy.athena_glue_access.arn
-}
-
-# this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets
-resource "aws_iam_user_policy_attachment" "github_actions_dbt_vpc" {
-  user = aws_iam_user.github_actions_dbt.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonVPCReadOnlyAccess"
 }

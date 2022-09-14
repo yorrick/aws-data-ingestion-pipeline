@@ -229,12 +229,6 @@ resource "aws_iam_role_policy_attachment" "telemetry_airflow" {
   policy_arn = aws_iam_policy.athena_glue_access.arn
 }
 
-resource "aws_iam_user_policy_attachment" "github_actions_airflow_access" {
-  count = var.create_airflow_resources ? 1 : 0
-  user = aws_iam_user.github_actions_dbt.name
-  policy_arn = aws_iam_policy.airflow_access[count.index].arn
-}
-
 resource "aws_iam_policy" "airflow_access" {
   count = var.create_airflow_resources ? 1 : 0
   name = "${terraform.workspace}-airflow_access"

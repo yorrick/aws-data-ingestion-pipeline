@@ -23,8 +23,59 @@ resource "aws_iam_role_policy_attachment" "aws_api_gateway_account" {
   role       = aws_iam_role.aws_api_gateway_account.name
 }
 
-resource "aws_iam_user" "github_actions" {
+
+resource "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+
+  client_id_list = [
+    "sts.amazonaws.com",
+  ]
+
+  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
+}
+
+resource "aws_iam_role" "github_actions" {
   name = "github_actions"
+
+  assume_role_policy = jsonencode(
+  {
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Effect": "Allow",
+              "Principal": {
+                  "Federated": aws_iam_openid_connect_provider.github.arn
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                  "StringLike": {
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-poc:*"
+                  },
+                  "ForAllValues:StringEquals": {
+                      "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                      "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                  }
+              }
+          },
+          {
+              "Effect": "Allow",
+              "Principal": {
+                  "Federated": aws_iam_openid_connect_provider.github.arn
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                  "StringLike": {
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-aws-processing:*"
+                  },
+                  "ForAllValues:StringEquals": {
+                      "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                      "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                  }
+              }
+          }
+      ]
+  }
+  )
 }
 
 resource "aws_iam_policy" "github_actions_s3" {
@@ -43,11 +94,27 @@ resource "aws_iam_policy" "github_actions_s3" {
             ],
             # FIXME use for_each once TF allows it (https://github.com/hashicorp/terraform/issues/24476)
             "Resource": [
-              "${module.ca-central-1_telemetry_artifacts.bucket_arn}",
+              module.ca-central-1_telemetry_artifacts.bucket_arn,
               "${module.ca-central-1_telemetry_artifacts.bucket_arn}/artifacts/*",
-              "${module.us-east-1_telemetry_artifacts.bucket_arn}",
+              module.us-east-1_telemetry_artifacts.bucket_arn,
               "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*"
             ]
+        }
+    ]
+})
+}
+
+resource "aws_iam_policy" "github_actions_api_gateway" {
+  name = "github_actions_api_gateway"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "apigateway:GET",
+            "Resource": "*"
         }
     ]
 })
@@ -99,13 +166,146 @@ resource "aws_iam_policy" "github_actions_lambda" {
 })
 }
 
-resource "aws_iam_user_policy_attachment" "github_actions_s3" {
-  user = aws_iam_user.github_actions.name
+resource "aws_iam_policy" "github_actions_athena_glue_access" {
+  name = "github_actions_athena_glue_access"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "athena:*"
+            ],
+            "Resource": [
+                "*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+              "glue:*",
+            ],
+            "Resource": [
+                "*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetBucketLocation",
+                "s3:GetObject",
+                "s3:ListBucket",
+                "s3:ListBucketMultipartUploads",
+                "s3:ListMultipartUploadParts",
+                "s3:AbortMultipartUpload",
+                "s3:CreateBucket",
+                "s3:PutObject"
+            ],
+            "Resource": [
+                "*"
+            ]
+        }
+    ]
+}
+)
+}
+
+resource "aws_iam_policy" "github_actions_airflow_access" {
+  name = "github_actions_airflow_access"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Action": [
+              "airflow:UpdateEnvironment",
+              "airflow:GetEnvironment"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                "*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:*"
+            ],
+            "Resource": [
+                "arn:aws:s3:::*airflow*-phxlabs-telemetry",
+                "arn:aws:s3:::*airflow*-phxlabs-telemetry/*"
+            ]
+        },
+    ]
+}
+)
+}
+
+resource "aws_iam_policy" "github_actions_ssm" {
+  name = "github_actions_ssm"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ssm:DescribeParameters"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Action": [
+              "ssm:GetParameter",
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                aws_ssm_parameter.account_name.arn
+            ]
+        }
+    ]
+}
+)
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_s3" {
+  role = aws_iam_role.github_actions.name
   policy_arn = aws_iam_policy.github_actions_s3.arn
 }
 
-resource "aws_iam_user_policy_attachment" "github_actions_lambda" {
+resource "aws_iam_role_policy_attachment" "github_actions_api_gateway" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_api_gateway.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_lambda" {
   for_each = var.supported_environment_regions
-  user = aws_iam_user.github_actions.name
+  role = aws_iam_role.github_actions.name
   policy_arn = aws_iam_policy.github_actions_lambda[each.value].arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_athena_glue_access" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_athena_glue_access.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_airflow_access" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_airflow_access.arn
+}
+
+# this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets
+resource "aws_iam_role_policy_attachment" "github_actions_vpc" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonVPCReadOnlyAccess"
+}
+
+# this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets
+resource "aws_iam_role_policy_attachment" "github_actions_ssm" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_ssm.arn
 }

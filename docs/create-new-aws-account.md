@@ -23,9 +23,7 @@ Steps:
  - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
  - Add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/, using 1Password virtual MFA. At the same time, add credentials in 1Password, under "Hydra Shared" vault
  - Provision new environment by following instructions in README
- - Setup CI/CD
-   - register new GH Actions AWS credentials in GH: API key can be found in API Gateway console, under "API Keys", "<environment-name>-github_actions", AWS access key for GH Actions can be created in IAM console for the pre-created user "github_actions" 
-   - update `ci.yml` file, without forgetting to update api_id
+ - Setup CI/CD (update `ci.yml` file, you'll only need the AWS account number, name and environment name)
  - Add new environment in Postman
  - Register at Ping model for monitoring
  - Register other common models
