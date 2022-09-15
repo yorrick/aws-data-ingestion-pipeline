@@ -2,6 +2,9 @@
 
 [![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
 
+This repository contains the code for Data Processing.
+To see the code for the API and the Infrastructure provisioning, see [hydra-telemetry-poc](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/)
+
 
 ### Setup
 

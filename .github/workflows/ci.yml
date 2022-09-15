@@ -59,7 +59,7 @@ jobs:
     if: github.ref_name == 'main'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 185932304500
+      ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: dev
 
 
@@ -69,7 +69,7 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 185932304500
+      ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: da_1
 
 
@@ -79,7 +79,7 @@ jobs:
     if: github.ref_name == 'main'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 663016125506
+      ACCOUNT_NUMBER: "663016125506"
       TF_WORKSPACE: main
 
 
@@ -89,7 +89,7 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 772608730512
+      ACCOUNT_NUMBER: "772608730512"
       TF_WORKSPACE: main
 
 
@@ -99,7 +99,7 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 803056304326
+      ACCOUNT_NUMBER: "803056304326"
       TF_WORKSPACE: main
 
 
@@ -109,7 +109,7 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 787838529362
+      ACCOUNT_NUMBER: "787838529362"
       TF_WORKSPACE: main
 
 
@@ -119,5 +119,5 @@ jobs:
     if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
-      ACCOUNT_NUMBER: 092769585707
+      ACCOUNT_NUMBER: "092769585707"
       TF_WORKSPACE: main
