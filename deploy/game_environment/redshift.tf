@@ -148,6 +148,10 @@ resource "aws_redshiftserverless_workgroup" "telemetry" {
   security_group_ids = [aws_security_group.redshift_serverless[0].id]
   subnet_ids = [for subnet in aws_subnet.airflow_public: subnet.id]
 
+  lifecycle {
+    ignore_changes = [config_parameter]
+  }
+
   tags = {
     tf_workspace = terraform.workspace
   }
