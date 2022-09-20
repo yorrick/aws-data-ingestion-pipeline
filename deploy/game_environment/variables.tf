@@ -117,3 +117,8 @@ variable "create_airflow_resources" {
   description = "Whether to create Airflow resources"
   default = false
 }
+
+variable "create_ssm_ressources_for_private_subnets_without_internet_access" {
+  description = "For SSM sessions manager to work in private subnets without internet access, we need VPC endpoints to access SSM services"
+  default = false
+}

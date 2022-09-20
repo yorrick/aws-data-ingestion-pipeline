@@ -96,6 +96,7 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
+  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ssm"
 
@@ -118,6 +119,7 @@ resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
+  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ssmmessages"
 
@@ -140,6 +142,7 @@ resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
+  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ec2messages"
 
@@ -161,7 +164,8 @@ resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
 
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
-resource "aws_vpc_endpoint" "vpc_mks_endpoint" {
+resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
+  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.kms"
 
@@ -184,6 +188,7 @@ resource "aws_vpc_endpoint" "vpc_mks_endpoint" {
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
+  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.logs"
 
