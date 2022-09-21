@@ -1,0 +1,109 @@
+resource "aws_ssm_parameter" "environment_name" {
+  name  = "/environment/${var.environment_name}/environment_name"
+  type  = "String"
+  value = var.environment_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "create_redshift_resources" {
+  name  = "/environment/${var.environment_name}/terraform_variables/create_redshift_resources"
+  type  = "String"
+  value = var.create_redshift_resources
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "create_airflow_resources" {
+  name  = "/environment/${var.environment_name}/terraform_variables/create_airflow_resources"
+  type  = "String"
+  value = var.create_airflow_resources
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "log_level" {
+  name  = "/environment/${var.environment_name}/terraform_variables/log_level"
+  type  = "String"
+  value = var.log_level
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "lambda_reserved_concurrent_executions" {
+  name  = "/environment/${var.environment_name}/terraform_variables/lambda_reserved_concurrent_executions"
+  type  = "String"
+  value = var.lambda_reserved_concurrent_executions
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "availability_zones" {
+  name  = "/environment/${var.environment_name}/terraform_variables/availability_zones"
+  type  = "StringList"
+  value = join(",", var.availability_zones)
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "models_client_caching_ttl_in_seconds" {
+  name  = "/environment/${var.environment_name}/terraform_variables/models_client_caching_ttl_in_seconds"
+  type  = "String"
+  value = var.models_client_caching_ttl_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
+  name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
+  type  = "String"
+  value = var.firehose_buffer_size_in_mb
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "firehose_buffer_size_in_seconds" {
+  name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_seconds"
+  type  = "String"
+  value = var.firehose_buffer_size_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "allow_event_id_override" {
+  name  = "/environment/${var.environment_name}/terraform_variables/allow_event_id_override"
+  type  = "String"
+  value = var.allow_event_id_override
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "airflow_log_level" {
+  name  = "/environment/${var.environment_name}/terraform_variables/airflow_log_level"
+  type  = "String"
+  value = var.airflow_log_level
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

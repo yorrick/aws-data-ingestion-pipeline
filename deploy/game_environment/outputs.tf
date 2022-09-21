@@ -1,27 +1,102 @@
+resource "aws_ssm_parameter" "output_environment_name" {
+  name  = "/environment/${var.environment_name}/outputs/ENVIRONMENT_NAME"
+  type  = "String"
+  value = var.environment_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 output "environment_region" {
   value = var.environment_region
 }
 
+resource "aws_ssm_parameter" "environment_region" {
+  name  = "/environment/${var.environment_name}/outputs/ENVIRONMENT_REGION"
+  type  = "String"
+  value = var.environment_region
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "region" {
   value = var.environment_region
+}
+
+resource "aws_ssm_parameter" "region" {
+  name  = "/environment/${var.environment_name}/outputs/REGION"
+  type  = "String"
+  value = var.environment_region
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }
 
 output "api_id" {
   value = aws_api_gateway_rest_api.telemetry.id
 }
 
+resource "aws_ssm_parameter" "api_id" {
+  name  = "/environment/${var.environment_name}/outputs/API_ID"
+  type  = "String"
+  value = aws_api_gateway_rest_api.telemetry.id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "api_key" {
   value = aws_api_gateway_api_key.telemetry.value
   sensitive = true
 }
 
+resource "aws_ssm_parameter" "api_key" {
+  name  = "/environment/${var.environment_name}/outputs/API_KEY"
+  type  = "SecureString"
+  value = aws_api_gateway_api_key.telemetry.value
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "bucket_name" {
   value = aws_s3_bucket.telemetry.bucket
 }
 
+resource "aws_ssm_parameter" "bucket_name" {
+  name  = "/environment/${var.environment_name}/outputs/BUCKET_NAME"
+  type  = "String"
+  value = aws_s3_bucket.telemetry.bucket
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "kinesis_stream_name" {
   value = aws_kinesis_stream.telemetry.name
 }
+
+resource "aws_ssm_parameter" "kinesis_stream_name" {
+  name  = "/environment/${var.environment_name}/outputs/KINESIS_STREAM_NAME"
+  type  = "String"
+  value = aws_kinesis_stream.telemetry.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "account_id" {
   value = data.aws_caller_identity.current.account_id
@@ -31,33 +106,121 @@ output "tf_workspace" {
   value = terraform.workspace
 }
 
+resource "aws_ssm_parameter" "tf_workspace" {
+  name  = "/environment/${var.environment_name}/outputs/TF_WORKSPACE"
+  type  = "String"
+  value = terraform.workspace
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "glue_database_name" {
   value = aws_athena_database.telemetry.name
 }
+
+resource "aws_ssm_parameter" "glue_database_name" {
+  name  = "/environment/${var.environment_name}/outputs/GLUE_DATABASE_NAME"
+  type  = "String"
+  value = aws_athena_database.telemetry.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "data_compression_format" {
   value = var.data_compression_format
 }
 
+resource "aws_ssm_parameter" "data_compression_format" {
+  name  = "/environment/${var.environment_name}/outputs/DATA_COMPRESSION_FORMAT"
+  type  = "String"
+  value = var.data_compression_format
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "firehose_output_path" {
   value = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
 }
+
+resource "aws_ssm_parameter" "firehose_output_path" {
+  name  = "/environment/${var.environment_name}/outputs/FIREHOSE_OUTPUT_PATH"
+  type  = "String"
+  value = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "model_store_location" {
   value = aws_dynamodb_table.model_version.name
 }
 
-output "api_stage_name" {
-  value = "${aws_api_gateway_stage.telemetry.stage_name}"
+resource "aws_ssm_parameter" "model_store_location" {
+  name  = "/environment/${var.environment_name}/outputs/MODEL_STORE_LOCATION"
+  type  = "String"
+  value = aws_dynamodb_table.model_version.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }
+
+
+output "api_stage_name" {
+  value = aws_api_gateway_stage.telemetry.stage_name
+}
+
+resource "aws_ssm_parameter" "api_stage_name" {
+  name  = "/environment/${var.environment_name}/outputs/API_STAGE_NAME"
+  type  = "String"
+  value = aws_api_gateway_stage.telemetry.stage_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "api_domain_name" {
   value = "${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com"
 }
 
+resource "aws_ssm_parameter" "api_domain_name" {
+  name  = "/environment/${var.environment_name}/outputs/API_DOMAIN_NAME"
+  type  = "String"
+  value = "${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
+
+resource "aws_ssm_parameter" "api_endpoint" {
+  name  = "/environment/${var.environment_name}/outputs/API_ENDPOINT"
+  type  = "String"
+  value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "apply_utc_timestamp" {
   value = var.apply_utc_timestamp
@@ -75,18 +238,76 @@ output "vpc_id" {
   value = aws_vpc.main.id
 }
 
+resource "aws_ssm_parameter" "vpc_id" {
+  name  = "/environment/${var.environment_name}/outputs/VPC_ID"
+  type  = "String"
+  value = aws_vpc.main.id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "airflow_bucket_name" {
   value = var.create_airflow_resources ? aws_s3_bucket.telemetry_airflow[0].bucket: ""
 }
+
+resource "aws_ssm_parameter" "airflow_bucket_name" {
+  count = var.create_airflow_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_BUCKET_NAME"
+  type  = "String"
+  value = aws_s3_bucket.telemetry_airflow[0].bucket
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "airflow_dag_path" {
   value = var.create_airflow_resources ? "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}" : ""
 }
 
+resource "aws_ssm_parameter" "airflow_dag_path" {
+  count = var.create_airflow_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_DAG_PATH"
+  type  = "String"
+  value = "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "airflow_webserver_url" {
   value = var.create_airflow_resources ? "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}" : ""
 }
 
+resource "aws_ssm_parameter" "airflow_webserver_url" {
+  count = var.create_airflow_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_WEBSERVER_URL"
+  type  = "String"
+  value = "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "airflow_environment_name" {
   value = var.create_airflow_resources ? aws_mwaa_environment.telemetry_airflow[0].name : ""
+}
+
+resource "aws_ssm_parameter" "airflow_environment_name" {
+  count = var.create_airflow_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_ENVIRONMENT_NAME"
+  type  = "String"
+  value = aws_mwaa_environment.telemetry_airflow[0].name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }

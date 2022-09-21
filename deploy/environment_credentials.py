@@ -16,8 +16,8 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 from utils import current_aws_account
-from game_account import apply as account_apply
-from game_environment import apply as environment_apply
+from game_account import exports as account_exports_fn
+from game_environment import exports as environment_exports_fn
 
 
 @click.command()
@@ -63,16 +63,13 @@ def environment_credentials(ctx, account_name, environment_name, environment_reg
 
     # this message is not an error, but we want it printed and not sourced
     click.echo(
-        f"Retrieving environment variables values from Terraform, this can take a few seconds",
+        f"Retrieving environment variables values from SSM Parameter Store, this can take a few seconds",
         err=True,
     )
 
-    # ctx.forward(account_apply)
     account_exports = ctx.invoke(
-        account_apply,
-        account_name=account_name,
+        account_exports_fn,
         terraform_backend_region=terraform_backend_region,
-        exports_only=True,
     )
 
     env_variables = {
@@ -83,10 +80,9 @@ def environment_credentials(ctx, account_name, environment_name, environment_reg
     }
 
     environment_exports = ctx.invoke(
-        environment_apply,
+        environment_exports_fn,
         environment_name=environment_name,
         environment_region=environment_region,
-        exports_only=True,
         env_variables=env_variables,
     )
 

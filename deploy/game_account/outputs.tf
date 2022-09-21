@@ -24,3 +24,39 @@ output "telemetry_artifacts_buckets" {
 output "sns_topic_telemetry_api_alarms_arn" {
   value = aws_sns_topic.telemetry_api_alarms.arn
 }
+
+resource "aws_ssm_parameter" "account_name" {
+  name  = "/account/outputs/ACCOUNT_NAME"
+  type  = "String"
+  value = var.account_name
+}
+
+resource "aws_ssm_parameter" "aws_region" {
+  name  = "/account/outputs/AWS_REGION"
+  type  = "String"
+  value = var.terraform_backend_region
+}
+
+resource "aws_ssm_parameter" "terraform_backend_bucket" {
+  name  = "/account/outputs/TERRAFORM_BACKEND_BUCKET"
+  type  = "String"
+  value = "phxlabs-${var.account_name}-ops"
+}
+
+resource "aws_ssm_parameter" "tf_var_game_account_remote_state_bucket" {
+  name  = "/account/outputs/TF_VAR_game_account_remote_state_bucket"
+  type  = "String"
+  value = "phxlabs-${var.account_name}-ops"
+}
+
+resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {
+  name  = "/account/outputs/TF_VAR_terraform_backend_region"
+  type  = "String"
+  value = var.terraform_backend_region
+}
+
+resource "aws_ssm_parameter" "artifacts_bucket_prefix" {
+  name  = "/account/outputs/ARTIFACTS_BUCKET_PREFIX"
+  type  = "String"
+  value = "phxlabs-${var.account_name}-telemetry-artifacts"
+}

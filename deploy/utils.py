@@ -1,10 +1,13 @@
 import json
+from dataclasses import dataclass
+from datetime import datetime
 from json import JSONDecodeError
 import subprocess
 from typing import Callable, Any, Dict
 import os
 import inspect
 
+from click import ClickException
 
 no_print_fn = lambda _: _
 
@@ -98,3 +101,64 @@ def get_git_hash() -> str:
             "-SNAPSHOT" if local_changes else ""
         )
     )
+
+
+def get_environment_ssm_vars(environment_name, environment_region):
+    ssm_vars = get_ssm_parameters(f"/environment/{environment_name}/terraform_variables", environment_region)
+    return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
+
+
+def get_ssm_parameters(path, region):
+    ssm_vars = subprocess_run(
+        f"aws ssm get-parameters-by-path --path {path} "
+        f"--with-decryption --region {region}", capture=True, print_fn=no_print_fn)
+    return json.loads(ssm_vars.stdout.decode("utf-8"))["Parameters"]
+
+
+@dataclass
+class TerraformVariable:
+    """Represents a Terraform variable, all variables are of type string"""
+    name: str
+    value: Any
+
+    def to_tuple(self):
+        return self.name, self.value
+
+    @classmethod
+    def from_command_line(cls, command_line):
+        name, value = command_line.split("=")
+        return cls(name, value)
+
+    @classmethod
+    def from_ssm_parameter(cls, parameter):
+        if parameter["Type"] in ("String", "SecureString"):
+            value = parameter["Value"]
+        elif parameter["Type"] == "StringList":
+            values = (f'"{v}"' for v in parameter['Value'].split(","))
+            value = f"[{','.join(values)}]"
+        else:
+            raise ClickException(f"Unknown SSM parameter type {parameter['Type']}")
+
+        return cls(parameter["Name"].split("/")[-1], value)
+
+
+@dataclass
+class ApplyInfo:
+    timestamp: datetime
+    username: str
+    git_commit_hash: str
+
+    @classmethod
+    def current(cls):
+        return cls(
+            timestamp=datetime.utcnow(),
+            username=os.environ["USER"],
+            git_commit_hash=get_git_hash(),
+        )
+
+    def tf_vars(self):
+        return [
+            TerraformVariable("apply_utc_timestamp", self.timestamp.isoformat()),
+            TerraformVariable("apply_username", self.username),
+            TerraformVariable("apply_git_commit_hash", self.git_commit_hash),
+        ]

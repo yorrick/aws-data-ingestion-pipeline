@@ -6,7 +6,7 @@
 - [ ] Update your database credentials in Datagrip
 - [ ] https://phxlabs-insights.awsapps.com/start#/ => AWSAdministratorAccess => Command line or programmatic access => Option 1 => Paste credentials in your terminal
 - [ ] `./deploy/environment_credentials.py <account name, eg insights-dev> <environment name, eg da_1> | source` to load desired environment's creds
-- [ ] `./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file deploy/[dev|prod].tfvars` to apply partitioning changes to Firehose (this will not cause downtime since Firehose partitioning will still have needed data points to perform dynamic partitioning)
+- [ ] `./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file deploy/[dev|prod]-template.tfvars` to apply partitioning changes to Firehose (this will not cause downtime since Firehose partitioning will still have needed data points to perform dynamic partitioning)
 - [ ] IMPACT: At this point, data seen by users may not contain the latest records
 - [ ] `python deploy/game_environment/scripts/package_and_upload_and_deploy.py` to deploy lambda so model API will create tables that use Hive partitioning in the future (and events API is cleaned up)
 - [ ] `./deploy/game_environment.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME` to migrate data over to Hive partitioning, and migrate Athena tables, so they also use Hive partitioning

@@ -14,7 +14,7 @@ from utils import (
     subprocess_run,
     env_drop,
     current_aws_account,
-    current_account_alias,
+    current_account_alias, get_ssm_parameters,
 )
 
 
@@ -35,35 +35,15 @@ def tf():
 
 
 @tf.command()
-@click.argument("account-name")
+@click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.option(
     "--terraform-backend-region",
     default="us-east-1",
     help="Region where the Terraform states will be stored",
 )
-@click.option(
-    "--exports-only",
-    is_flag=True,
-    help="Use this option to generate shell exports that you can source",
-)
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
-def apply(account_name, terraform_backend_region, exports_only, var_file):
+def apply(account_name, terraform_backend_region, var_file):
     bucket = f"phxlabs-{account_name}-ops"
-
-    if exports_only:
-        exports = [
-            f"export ACCOUNT_NAME={account_name}",
-            f"export AWS_REGION={terraform_backend_region}",
-            f"export TERRAFORM_BACKEND_BUCKET={bucket}",
-            f"export TF_VAR_game_account_remote_state_bucket={bucket}",
-            f"export TF_VAR_terraform_backend_region={terraform_backend_region}",
-            f'export ARTIFACTS_BUCKET_PREFIX="phxlabs-{account_name}-telemetry-artifacts"',
-        ]
-        if __name__ == "__main__":
-            click.echo("\n".join(exports))
-            return
-        else:
-            return exports
 
     click.echo(
         f"Setup account resources:\n"
@@ -110,7 +90,24 @@ def apply(account_name, terraform_backend_region, exports_only, var_file):
 
 
 @tf.command()
-@click.argument("account-name")
+@click.option(
+    "--terraform-backend-region",
+    default="us-east-1",
+    help="Region where the Terraform states will be stored",
+)
+def exports(terraform_backend_region):
+    params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
+    exports_values = [f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params]
+
+    if __name__ == "__main__":
+        click.echo("\n".join(exports_values))
+        return
+    else:
+        return exports_values
+
+
+@tf.command()
+@click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.option(
     "--terraform-backend-region",
     default="us-east-1",

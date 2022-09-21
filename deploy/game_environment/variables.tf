@@ -1,5 +1,6 @@
 variable "availability_zones" {
   description = "Name of availability zones to use. For High Availability, use at least 2."
+  type        = list(string)
   default = ["a", "b"]
 
   validation {

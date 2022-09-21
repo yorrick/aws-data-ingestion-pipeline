@@ -81,8 +81,8 @@ Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in y
 
 ```
 export ACCOUNT_NAME=insights-dev
-./deploy/game_account.py apply $ACCOUNT_NAME [--terraform-backend-region xxx]
-./deploy/game_account.py apply $ACCOUNT_NAME --exports-only | source
+./deploy/game_account.py apply [--terraform-backend-region xxx]
+./deploy/game_account.py exports | source
 ```
 
 
@@ -92,8 +92,8 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_environment.py apply $ENVIRONMENT_NAME [--environment-region xxx, --var-file [dev|prod].tfvars]
-./deploy/environment_credentials.py <account-name> <environment-name> | source
+./deploy/game_environment.py apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+./deploy/environment_credentials.py | source
 ```
 
 
@@ -136,8 +136,19 @@ Airflow and Redshift are not deployed by default, to minimize the cost of enviro
 We can create those resources if needed on a environment basis, with
 
 ```
-./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod].tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
 ```
+
+#### Update environment / account
+
+Once the environment is created, it can be updated with
+
+```
+./deploy/game_account.py apply
+./deploy/game_environment.py apply
+```
+
+Optionally, you can specify variables to override their current values.
 
 
 #### Query the data with a SQL client
