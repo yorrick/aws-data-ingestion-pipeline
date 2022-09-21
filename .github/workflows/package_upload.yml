@@ -41,7 +41,7 @@ jobs:
 
       - name: Get Artifacts bucket prefix
         run: |
-          ACCOUNT_NAME=$(aws ssm get-parameter --name account_name --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }} --output text)
+          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }} --output text)
           echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
 
       - name: Install poetry
