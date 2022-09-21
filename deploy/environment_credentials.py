@@ -15,9 +15,8 @@ from sso import (
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
-from utils import current_aws_account
-from game_account import exports as account_exports_fn
-from game_environment import exports as environment_exports_fn
+import game_account
+import game_environment
 
 
 @click.command()
@@ -45,15 +44,6 @@ def environment_credentials(ctx, account_name, environment_name, environment_reg
             f"Unknown account '{account_name}' among {list(account_mapping.keys())}"
         )
 
-    # account_number = account_mapping[account_name]
-    # current_account = current_aws_account()
-    # if not current_account == account_mapping[account_name]:
-    #     raise ClickException(
-    #         f"Current credentials for account '{current_account}' "
-    #         f"({account_mapping_reverse.get(current_account, 'Unknown')}) do not match target "
-    #         f"account '{account_number}' ({account_name}), please update your current AWS credentials by"
-    #         f"going to AWS SSO ('Command line or programmatic access')")
-
     account_credentials = get_account_credentials(
         account_mapping[account_name], SSO_ADMIN_ROLE_NAME
     )
@@ -68,7 +58,7 @@ def environment_credentials(ctx, account_name, environment_name, environment_reg
     )
 
     account_exports = ctx.invoke(
-        account_exports_fn,
+        game_account.exports,
         terraform_backend_region=terraform_backend_region,
     )
 
@@ -80,7 +70,7 @@ def environment_credentials(ctx, account_name, environment_name, environment_reg
     }
 
     environment_exports = ctx.invoke(
-        environment_exports_fn,
+        game_environment.exports,
         environment_name=environment_name,
         environment_region=environment_region,
         env_variables=env_variables,
