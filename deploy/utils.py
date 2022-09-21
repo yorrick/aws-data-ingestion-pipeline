@@ -1,3 +1,4 @@
+# WARNING there should not be any non standard imports in this file since it's used by the CI/CD scripts
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -7,7 +8,6 @@ from typing import Callable, Any, Dict
 import os
 import inspect
 
-from click import ClickException
 
 no_print_fn = lambda _: _
 
@@ -137,7 +137,7 @@ class TerraformVariable:
             values = (f'"{v}"' for v in parameter['Value'].split(","))
             value = f"[{','.join(values)}]"
         else:
-            raise ClickException(f"Unknown SSM parameter type {parameter['Type']}")
+            raise Exception(f"Unknown SSM parameter type {parameter['Type']}")
 
         return cls(parameter["Name"].split("/")[-1], value)
 
