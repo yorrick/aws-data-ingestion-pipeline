@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      version = ">=4.29.0"
+      version = ">=4.31.0"
     }
     archive = {}
     null = {
@@ -16,7 +16,7 @@ terraform {
     workspace_key_prefix = ""
   }
 
-  required_version = "~> 1.1.7"
+  required_version = "~> 1.2.9"
 }
 
 provider "aws" {
@@ -26,6 +26,11 @@ provider "aws" {
 provider "aws" {
   region = var.terraform_backend_region
   alias = "terraform_backend_region"
+}
+
+provider "aws" {
+  region = var.backup_region
+  alias = "backup"
 }
 
 data "terraform_remote_state" "game_account" {

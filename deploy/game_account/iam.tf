@@ -304,7 +304,6 @@ resource "aws_iam_role_policy_attachment" "github_actions_vpc" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonVPCReadOnlyAccess"
 }
 
-# this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets
 resource "aws_iam_role_policy_attachment" "github_actions_ssm" {
   role = aws_iam_role.github_actions.name
   policy_arn = aws_iam_policy.github_actions_ssm.arn

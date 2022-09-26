@@ -83,6 +83,25 @@ resource "aws_ssm_parameter" "bucket_name" {
 }
 
 
+output "backup_bucket_name" {
+  value = var.s3_backups_enabled ? aws_s3_bucket.telemetry_backup[0].bucket : ""
+}
+
+resource "aws_ssm_parameter" "backup_bucket_name" {
+  count = var.s3_backups_enabled ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/BACKUP_BUCKET_NAME"
+  type  = "String"
+  value = aws_s3_bucket.telemetry_backup[0].bucket
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "s3_backups_enabled" {
+  value = var.s3_backups_enabled
+}
+
 output "kinesis_stream_name" {
   value = aws_kinesis_stream.telemetry.name
 }

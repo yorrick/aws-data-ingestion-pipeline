@@ -200,3 +200,77 @@ resource "aws_iam_policy" "athena_glue_access" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_iam_role" "telemetry_s3_replication_for_batch_operations" {
+  name = "${terraform.workspace}-telemetry_s3_replication_for_batch_operations"
+  assume_role_policy = jsonencode(
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Service": "batchoperations.s3.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+        }
+    ]
+  }
+)
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_s3_replication_for_batch_operations" {
+  role       = aws_iam_role.telemetry_s3_replication_for_batch_operations.name
+  policy_arn = aws_iam_policy.telemetry_s3_replication_for_batch_operations.arn
+}
+
+resource "aws_iam_policy" "telemetry_s3_replication_for_batch_operations" {
+  policy = jsonencode(
+    {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:InitiateReplication"
+            ],
+            "Resource": "${aws_s3_bucket.telemetry.arn}/*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:PutObject"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetReplicationConfiguration",
+                "s3:PutInventoryConfiguration"
+            ],
+            "Resource": aws_s3_bucket.telemetry.arn
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:PutObject"
+            ],
+            "Resource": "${aws_s3_bucket.telemetry.arn}/*"
+        }
+    ]
+}
+  )
+}

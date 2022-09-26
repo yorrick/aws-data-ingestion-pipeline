@@ -11,7 +11,7 @@ terraform {
     key = "account"
   }
 
-  required_version = "~> 1.1.7"
+  required_version = "~> 1.2.9"
 }
 
 provider "aws" {

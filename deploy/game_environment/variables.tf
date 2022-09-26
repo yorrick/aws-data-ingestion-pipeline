@@ -28,6 +28,11 @@ variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
 }
 
+variable "backup_region" {
+  description = "Region that hosts backups"
+  default = "us-west-1"
+}
+
 variable "game_account_remote_state_bucket" {
 }
 
@@ -123,3 +128,13 @@ variable "create_ssm_ressources_for_private_subnets_without_internet_access" {
   description = "For SSM sessions manager to work in private subnets without internet access, we need VPC endpoints to access SSM services"
   default = false
 }
+
+variable "s3_backups_enabled" {
+  description = "Whether to enable S3 backups, should be set to true in production"
+  default = false
+}
+
+#variable "s3_backups_object_lock_in_days" {
+#  description = "Number of days objects are locked in S3 backups bucket. TODO document what changes when this is changed"
+#  default = 1
+#}

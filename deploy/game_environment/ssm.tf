@@ -107,3 +107,13 @@ resource "aws_ssm_parameter" "airflow_log_level" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "s3_backups_enabled" {
+  name  = "/environment/${var.environment_name}/terraform_variables/s3_backups_enabled"
+  type  = "String"
+  value = var.s3_backups_enabled
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
