@@ -153,6 +153,9 @@ cython_debug/
 
 
 # terraform
+deploy/master_account/.terraform/
+deploy/master_account/.state/
+
 deploy/game_account/.terraform/
 deploy/game_account/.state/
 

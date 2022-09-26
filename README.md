@@ -93,7 +93,7 @@ Then, environment resources can be created:
 export ENVIRONMENT_NAME=<xxx>
 
 ./deploy/game_environment.py apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-./deploy/environment_credentials.py | source
+./deploy/credentials.py environment | source
 ```
 
 
@@ -215,7 +215,7 @@ Terraform resources (for both account and environment levels) must be provisione
 ### Run in local
 
 ```
-./deploy/environment_credentials.py <account-name> <environment-name> | source
+./deploy/credentials.py environment <account-name> <environment-name> | source
 uvicorn api.main:app --reload --log-config tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json

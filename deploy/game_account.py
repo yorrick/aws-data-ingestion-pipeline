@@ -14,7 +14,7 @@ from utils import (
     subprocess_run,
     env_drop,
     current_aws_account,
-    current_account_alias, get_ssm_parameters,
+    current_account_alias, get_ssm_parameters, create_ops_bucket,
 )
 
 
@@ -53,33 +53,7 @@ def apply(account_name, terraform_backend_region, var_file):
     )
     click.confirm("Confirm?")
 
-    try:
-        run_aws_cli(f"aws s3 ls {bucket}", parse_output=False)
-    except Exception:
-        click.echo(f'Create ops bucket "{bucket}" to store Terraform states')
-        run_aws_cli(
-            f"aws s3api create-bucket --bucket {bucket} --region {terraform_backend_region} --object-ownership BucketOwnerEnforced"
-        )
-        run_aws_cli(
-            f"aws s3api put-public-access-block --bucket {bucket} --region {terraform_backend_region} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
-        )
-        run_aws_cli(
-            f"aws s3api put-bucket-versioning --bucket {bucket} --region {terraform_backend_region} --versioning-configuration Status=Enabled"
-        )
-        # BucketKeyEnabled: Reduce encryption costs by decreasing calls to AWS KMS for new objects in this bucket.
-        encryption_config = {
-            "Rules": [
-                {
-                    "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"},
-                    "BucketKeyEnabled": True,
-                }
-            ]
-        }
-        run_aws_cli(
-            f"aws s3api put-bucket-encryption --bucket {bucket} --region {terraform_backend_region} --server-side-encryption-configuration {json.dumps(encryption_config, separators=(',', ':'))}"
-        )
-    else:
-        click.echo(f"Bucket {bucket} already exists")
+    create_ops_bucket(bucket, terraform_backend_region, print_fn=click.echo)
 
     click.echo(f"\n")
     subprocess_run(f"terraform init --reconfigure -backend-config=bucket={bucket}")

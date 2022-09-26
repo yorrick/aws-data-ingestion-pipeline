@@ -7,7 +7,6 @@ import sys
 import re
 from functools import partial
 from click import ClickException
-from sso import LEGACY_ACCOUNT_ALIASES_MAPPING
 
 
 if __name__ == "__main__":
@@ -139,9 +138,7 @@ def initialize_terraform_workspace(environment_name, env_variables):
 
 
 def get_account_type_and_game_name_from_aws_account_alias(alias):
-    if alias in LEGACY_ACCOUNT_ALIASES_MAPPING:
-        return LEGACY_ACCOUNT_ALIASES_MAPPING[alias]
-    elif match := re.search(r"phxlabs\-insights\-(?P<game>.+)\-(?P<account_type>.+)", alias):
+    if match := re.search(r"phxlabs\-insights\-(?P<game>.+)\-(?P<account_type>.+)", alias):
         return match.group("account_type"), match.group("game")
     else:
         raise ClickException(f"Unknown AWS account alias pattern {alias}")
