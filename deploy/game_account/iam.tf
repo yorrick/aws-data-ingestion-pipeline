@@ -263,9 +263,7 @@ resource "aws_iam_policy" "github_actions_ssm" {
               "ssm:GetParameter",
             ],
             "Effect": "Allow",
-            "Resource": [
-                aws_ssm_parameter.account_name.arn
-            ]
+            "Resource": ["*"]
         }
     ]
 }

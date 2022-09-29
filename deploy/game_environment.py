@@ -46,7 +46,7 @@ subprocess_run = partial(
 def apply(
     environment_name, environment_region, var_file, var, env_variables={}
 ):
-    account, alias, workspaces, no_workspace_env, workspace_env = initialize_terraform_workspace(
+    account, alias, workspaces, no_workspace_env, workspace_env, account_type, game_name = initialize_terraform_workspace(
         environment_name, env_variables
     )
 
@@ -72,7 +72,8 @@ def apply(
 
     subprocess_run(
         f"terraform apply --var environment_region={environment_region} "
-        f"--var environment_name={environment_name} {var_file_option} {var_option}",
+        f"--var environment_name={environment_name} --var account_type={account_type} "
+        f"--var game_name={game_name} {var_file_option} {var_option}",
         env=workspace_env,
     )
 
@@ -134,7 +135,7 @@ def initialize_terraform_workspace(environment_name, env_variables):
         if raw_workspace
     }
 
-    return account, alias, workspaces, no_workspace_env, workspace_env
+    return account, alias, workspaces, no_workspace_env, workspace_env, account_type, game_name
 
 
 def get_account_type_and_game_name_from_aws_account_alias(alias):

@@ -23,6 +23,14 @@ variable "environment_name" {
   description = "Name of environment, same as TF workspace"
 }
 
+variable "game_name" {
+  description = "Name of game"
+}
+
+variable "account_type" {
+  description = "Type of account, e.g. dev, test, prod"
+}
+
 # TODO rename this into TF state region
 variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
@@ -88,7 +96,7 @@ variable "phx_vpn_cidrs" {
 
 variable "extra_whitelisted_ips" {
   default = {
-    "yorrick" = "96.43.226.228/32"
+    "yorrick" = "96.43.228.70/32"
   }
 }
 
@@ -132,6 +140,16 @@ variable "create_ssm_ressources_for_private_subnets_without_internet_access" {
 variable "s3_backups_enabled" {
   description = "Whether to enable S3 backups, should be set to true in production"
   default = false
+}
+
+variable "validate_acm_certificate" {
+  description = "Whether to ACM certificate validation (should not be set to true until NS records have been updated in master account)"
+  default = false
+}
+
+variable "master_account_hosted_zone_name" {
+  description = "Hosted zone name of master account. We do not read that value from master account TF state because we do not want member/game accounts to have access to master account"
+  default = "telemetry.phxservices.net"
 }
 
 #variable "s3_backups_object_lock_in_days" {

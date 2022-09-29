@@ -40,11 +40,17 @@ jobs:
 
       - name: Fetch API_KEY and API_ID
         run: |
-          echo "API_KEY=$(aws apigateway get-api-keys --include-value --query 'items[?name==`'${{ inputs.TF_WORKSPACE }}'-github_actions`] | [0].value' --region ${{ inputs.ENVIRONMENT_REGION }} --output text)" >> $GITHUB_ENV
-          echo "API_ID=$(aws apigateway get-rest-apis --query 'items[?name==`'${{ inputs.TF_WORKSPACE }}'-telemetry_event_capture`] | [0].id' --region ${{ inputs.ENVIRONMENT_REGION }} --output text)" >> $GITHUB_ENV
+          echo "RAW_API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/RAW_API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
         shell: bash
 
-      - name: Ping newly deployed API
+      - name: Ping newly deployed API using raw endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "https://${API_ID}.execute-api.${{ inputs.ENVIRONMENT_REGION }}.amazonaws.com/${{ inputs.API_STAGE_NAME }}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${RAW_API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
+        shell: bash
+
+      - name: Ping newly deployed API using clean endpoint
+        run: |
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
         shell: bash

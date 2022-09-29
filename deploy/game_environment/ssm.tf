@@ -1,7 +1,30 @@
+# All parameters under "/environment/${var.environment_name}/terraform_variables/" are given to terraform
+# as variables during apply
+
 resource "aws_ssm_parameter" "environment_name" {
   name  = "/environment/${var.environment_name}/environment_name"
   type  = "String"
   value = var.environment_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "game_name" {
+  name  = "/environment/${var.environment_name}/terraform_variables/game_name"
+  type  = "String"
+  value = var.game_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "account_type" {
+  name  = "/environment/${var.environment_name}/terraform_variables/account_type"
+  type  = "String"
+  value = var.account_type
 
   tags = {
     tf_workspace = terraform.workspace
@@ -112,6 +135,16 @@ resource "aws_ssm_parameter" "s3_backups_enabled" {
   name  = "/environment/${var.environment_name}/terraform_variables/s3_backups_enabled"
   type  = "String"
   value = var.s3_backups_enabled
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "validate_acm_certificate" {
+  name  = "/environment/${var.environment_name}/terraform_variables/validate_acm_certificate"
+  type  = "String"
+  value = var.validate_acm_certificate
 
   tags = {
     tf_workspace = terraform.workspace

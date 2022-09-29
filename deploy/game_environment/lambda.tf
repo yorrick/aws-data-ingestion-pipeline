@@ -66,7 +66,7 @@ resource "aws_lambda_function" "telemetry" {
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
       REGION                = var.environment_region
       LOGGING_LEVEL         = var.log_level
-      ROOT_PATH             = "/${var.api_stage_name}"
+      ROOT_PATH             = ""
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20

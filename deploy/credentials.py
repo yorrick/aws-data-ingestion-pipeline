@@ -16,8 +16,8 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 
-
 import utils
+import phx_master_account
 import game_account
 import game_environment
 
@@ -40,7 +40,17 @@ def master_account(ctx, terraform_backend_region):
         account_mapping[utils.MASTER_ACCOUNT_NAME], SSO_ADMIN_ROLE_NAME
     )
 
+    os.environ["AWS_ACCESS_KEY_ID"] = account_credentials["accessKeyId"]
+    os.environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
+    os.environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
+
+    account_exports = ctx.invoke(
+        phx_master_account.exports,
+        terraform_backend_region=terraform_backend_region,
+    )
+
     click.echo(generate_credential_exports(account_credentials))
+    click.echo("\n".join(account_exports))
 
 
 @tf.command()
