@@ -64,6 +64,7 @@ resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
 resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.s3"
+  # for S3 we can use gateway endpoints that are free of charge
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
     [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
@@ -80,6 +81,7 @@ resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
 resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.dynamodb"
+  # for DynamoDB we can use gateway endpoints that are free of charge
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
     [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
