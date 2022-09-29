@@ -17,6 +17,7 @@ from utils import (
     env_drop,
     current_aws_account,
     current_account_alias, get_ssm_parameters, create_ops_bucket, MASTER_ACCOUNT_NAME, no_print_fn,
+    terraform_init_command,
 )
 
 
@@ -58,7 +59,7 @@ def apply(terraform_backend_region, var_file):
     create_ops_bucket(OPS_BUCKET, terraform_backend_region, print_fn=click.echo)
 
     click.echo(f"\n")
-    subprocess_run(f"terraform init --reconfigure -backend-config=bucket={OPS_BUCKET}")
+    subprocess_run(terraform_init_command(OPS_BUCKET))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={MASTER_ACCOUNT_NAME} {var_file_option}"
@@ -140,7 +141,7 @@ def create_ns_records_for_game_environment(master_account_hosted_zone_id, hosted
 def destroy(account_name, terraform_backend_region, var_file):
     bucket = f"phxlabs-{account_name}-ops"
 
-    subprocess_run(f"terraform init --reconfigure -backend-config=bucket={bucket}")
+    subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"

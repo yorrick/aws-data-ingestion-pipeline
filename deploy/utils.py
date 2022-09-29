@@ -286,3 +286,7 @@ def _get_cached_sso_file_content():
 
     with open(files[0], "r", encoding="utf-8") as f:
         return json.loads(f.read())
+
+
+def terraform_init_command(bucket):
+    return f"terraform init --reconfigure -backend-config=bucket={bucket}"

@@ -14,7 +14,7 @@ from utils import (
     subprocess_run,
     env_drop,
     current_aws_account,
-    current_account_alias, get_ssm_parameters, create_ops_bucket,
+    current_account_alias, get_ssm_parameters, create_ops_bucket, terraform_init_command,
 )
 
 
@@ -56,7 +56,7 @@ def apply(account_name, terraform_backend_region, var_file):
     create_ops_bucket(bucket, terraform_backend_region, print_fn=click.echo)
 
     click.echo(f"\n")
-    subprocess_run(f"terraform init --reconfigure -backend-config=bucket={bucket}")
+    subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
@@ -91,7 +91,7 @@ def exports(terraform_backend_region):
 def destroy(account_name, terraform_backend_region, var_file):
     bucket = f"phxlabs-{account_name}-ops"
 
-    subprocess_run(f"terraform init --reconfigure -backend-config=bucket={bucket}")
+    subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"

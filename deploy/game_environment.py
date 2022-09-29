@@ -21,6 +21,7 @@ from utils import (
     no_print_fn,
     current_aws_account,
     current_account_alias, get_git_hash, get_environment_ssm_vars, TerraformVariable, ApplyInfo, get_ssm_parameters,
+    terraform_init_command,
 )
 
 
@@ -116,7 +117,7 @@ def initialize_terraform_workspace(environment_name, env_variables):
 
     subprocess_run(f"rm -f .terraform/environment", capture=True, print_fn=no_print_fn)
     subprocess_run(
-        f'terraform init --reconfigure -backend-config=bucket={no_workspace_env["TERRAFORM_BACKEND_BUCKET"]}',
+        terraform_init_command(no_workspace_env["TERRAFORM_BACKEND_BUCKET"]),
         env=no_workspace_env,
         capture=True,
         print_fn=no_print_fn,
