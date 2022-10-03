@@ -166,6 +166,9 @@ resource "aws_redshiftserverless_namespace" "telemetry" {
   count = var.create_redshift_resources ? 1 : 0
   namespace_name = local.namespace_name
 
+  default_iam_role_arn = aws_iam_role.redshift_serverless[0].arn
+  iam_roles = [aws_iam_role.redshift_serverless[0].arn]
+
   tags = {
     tf_workspace = terraform.workspace
   }
