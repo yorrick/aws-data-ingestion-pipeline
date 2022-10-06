@@ -71,7 +71,7 @@ def apply(account_name, terraform_backend_region, var_file):
 )
 def exports(terraform_backend_region):
     params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
-    exports_values = [f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params]
+    exports_values = [f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params]
 
     if __name__ == "__main__":
         click.echo("\n".join(exports_values))

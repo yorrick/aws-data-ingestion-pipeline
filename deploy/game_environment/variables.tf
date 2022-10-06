@@ -94,10 +94,15 @@ variable "phx_vpn_cidrs" {
   }
 }
 
+# https://support.google.com/datastudio/answer/11377200?hl=en#notes&zippy=%2Cin-this-article%2Cshow-the-list-of-ip-addresses
+variable "google_data_studio_cidrs" {
+  default = ["142.251.74.0/23", "74.125.0.0/16"]
+}
+
 variable "extra_whitelisted_ips" {
-  default = {
-    "yorrick" = "96.43.228.70/32"
-  }
+  default = []
+  type = list(string)
+  description = "Extra whitelisted IPs for API Gateway, Redshift and so on. Must be given as ./deploy/game_environment.py apply --var extra_whitelisted_ips='[\"<ip-label-for-tracability>#11.22.33.44\"]'"
 }
 
 variable "default_monitoring_period_in_seconds" {
@@ -125,6 +130,20 @@ variable "airflow_log_level" {
 variable "create_redshift_resources" {
   description = "Whether to create Redshift resources"
   default     = false
+}
+
+variable "force_data_studio_user_recreation" {
+  description = "Whether to force destroy/create of Data Studio user in Redshift"
+  default     = false
+}
+
+variable "force_data_studio_user_recreation_value" {
+  description = "UUID value to force Data Studio user re-creation in Redshift"
+  default = "not set"
+}
+
+variable "redshift_data_studio_user_name" {
+  default = "data_studio"
 }
 
 variable "create_airflow_resources" {

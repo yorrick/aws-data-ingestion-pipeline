@@ -165,6 +165,7 @@ Once the environment is created, it can be updated with
 Optionally, you can specify variables to override their current values.
 
 
+
 #### Query the data with a SQL client
 
 SQL client credentials can be fetched for all AWS accounts at once with:
@@ -189,14 +190,16 @@ Copy those credentials (those will be valid for 12 hours) in `~/.aws/credentials
  - Under "Advanced" tab, set `<terraform-workspace>-telemetry` for the "Workgroup" entry
  - "Test Connection" should now say everything works!
 
-###### Connect to Redshift Serverless
+###### Connect to Redshift Serverless with an IAM user
 
-WARNING: this info is valid only for Ember dev for now
+This is applicable to environments where Redshift Serverless is deployed. 
 
  - New "Data Source" => "Other" => "Redshift"
  - Connection type should be "URL only"
- - Authentication should be set to "AWS Profile", "User" should be "admin", "Profile" is the name of the profile you just copied over to `~/.aws/credentials`.
- - URL should be `jdbc:redshift:iam://redshift-serverless-<pipeline-name>-telemetry:us-east-1/dev`
+ - Authentication should be set to "AWS Profile", 
+ - "User" should be fetched from [SSM](https://us-east-1.console.aws.amazon.com/systems-manager/parameters/environment/main/outputs/REDSHIFT_IAM_USER_NAME) 
+ - "Profile" is the name of the profile you just copied over to `~/.aws/credentials`.
+ - URL can be fetched from [SSM](https://us-east-1.console.aws.amazon.com/systems-manager/parameters/environment/main/outputs/REDSHIFT_IAM_ENDPOINT)
  - You can select displayed schemas under the "Schema" tab
  - "Test Connection" should now say everything works!
 

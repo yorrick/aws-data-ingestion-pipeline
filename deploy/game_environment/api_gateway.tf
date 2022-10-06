@@ -34,7 +34,7 @@ resource "aws_api_gateway_rest_api" "telemetry" {
             "Resource": "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*/*",
             "Condition": {
                 "IpAddress": {
-                    "aws:SourceIp": [for cidr in concat(values(var.phx_vpn_cidrs), values(var.extra_whitelisted_ips)): cidr]
+                    "aws:SourceIp": [for cidr in concat(values(var.phx_vpn_cidrs), [for ip in var.extra_whitelisted_ips: "${split("#", ip)[1]}/32"]): cidr]
                 }
             }
         },
@@ -53,7 +53,7 @@ resource "aws_api_gateway_rest_api" "telemetry" {
             "Resource": "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*/${var.api_stage_name}/*/v1/model*",
             "Condition": {
               "NotIpAddress": {
-                "aws:SourceIp": [for cidr in concat(values(var.phx_vpn_cidrs), values(var.extra_whitelisted_ips)): cidr]
+                "aws:SourceIp": [for cidr in concat(values(var.phx_vpn_cidrs), [for ip in var.extra_whitelisted_ips: "${split("#", ip)[1]}/32"]): cidr]
               }
             }
         }

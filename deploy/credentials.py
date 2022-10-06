@@ -9,7 +9,7 @@ from sso import (
     get_account_info,
     get_account_credentials,
     generate_credential_exports,
-    SSO_ADMIN_ROLE_NAME,
+    SSO_ADMIN_ROLE_NAME, _get_account_credentials,
 )
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -36,7 +36,7 @@ def tf():
 @click.pass_context
 def master_account(ctx, terraform_backend_region):
     account_mapping = get_account_info(remove_ignored_accounts=False)
-    account_credentials = get_account_credentials(
+    account_credentials = _get_account_credentials(
         account_mapping[utils.MASTER_ACCOUNT_NAME], SSO_ADMIN_ROLE_NAME
     )
 
@@ -74,7 +74,7 @@ def account(ctx, account_name, terraform_backend_region):
             f"Unknown account '{account_name}' among {list(account_mapping.keys())}"
         )
 
-    account_credentials = get_account_credentials(
+    account_credentials = _get_account_credentials(
         account_mapping[account_name], SSO_ADMIN_ROLE_NAME
     )
 

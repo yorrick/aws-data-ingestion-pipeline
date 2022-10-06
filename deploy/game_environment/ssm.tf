@@ -41,6 +41,16 @@ resource "aws_ssm_parameter" "create_redshift_resources" {
   }
 }
 
+resource "aws_ssm_parameter" "force_data_studio_user_recreation_value" {
+  name  = "/environment/${var.environment_name}/terraform_variables/force_data_studio_user_recreation_value"
+  type  = "String"
+  value = local.force_data_studio_user_recreation_value
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "create_airflow_resources" {
   name  = "/environment/${var.environment_name}/terraform_variables/create_airflow_resources"
   type  = "String"
@@ -55,6 +65,17 @@ resource "aws_ssm_parameter" "log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/log_level"
   type  = "String"
   value = var.log_level
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "extra_whitelisted_ips" {
+  count = length(var.extra_whitelisted_ips) > 0 ? 1 : 0
+  name  = "/environment/${var.environment_name}/terraform_variables/extra_whitelisted_ips"
+  type  = "StringList"
+  value = join(",", var.extra_whitelisted_ips)
 
   tags = {
     tf_workspace = terraform.workspace

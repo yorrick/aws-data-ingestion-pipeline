@@ -98,11 +98,15 @@ resource "aws_security_group" "redshift_serverless" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Allow traffic on port 5439 for Redshift from anywhere"
+    description = "Allow traffic on port 5439 for Redshift"
     from_port   = 5439
     to_port     = 5439
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [for cidr in concat(
+      values(var.phx_vpn_cidrs),
+      [for ip in var.extra_whitelisted_ips: "${split("#", ip)[1]}/32"],
+      var.google_data_studio_cidrs
+    ): cidr]
   }
 
   # only adds the rule if Airflow resources are created
@@ -165,12 +169,20 @@ locals {
 resource "aws_redshiftserverless_namespace" "telemetry" {
   count = var.create_redshift_resources ? 1 : 0
   namespace_name = local.namespace_name
+  # Specify both the user name and password, or neither
+#  admin_username = "admin"
+  db_name = local.namespace_name
 
   default_iam_role_arn = aws_iam_role.redshift_serverless[0].arn
   iam_roles = [aws_iam_role.redshift_serverless[0].arn]
 
   tags = {
     tf_workspace = terraform.workspace
+  }
+
+  # See https://github.com/hashicorp/terraform-provider-aws/issues/26624
+  lifecycle {
+    ignore_changes = [iam_roles]
   }
 
   depends_on = [
@@ -181,6 +193,7 @@ resource "aws_redshiftserverless_namespace" "telemetry" {
 }
 
 resource "aws_cloudwatch_log_group" "redshift_serverless_connectionlog" {
+  count = var.create_redshift_resources ? 1 : 0
   name              = "/aws/redshift/${local.namespace_name}/connectionlog"
   retention_in_days = 90
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
@@ -191,6 +204,7 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_connectionlog" {
 }
 
 resource "aws_cloudwatch_log_group" "redshift_serverless_useractivitylog" {
+  count = var.create_redshift_resources ? 1 : 0
   name              = "/aws/redshift/${local.namespace_name}/useractivitylog"
   retention_in_days = 90
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
@@ -201,11 +215,69 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_useractivitylog" {
 }
 
 resource "aws_cloudwatch_log_group" "redshift_serverless_userlog" {
+  count = var.create_redshift_resources ? 1 : 0
   name              = "/aws/redshift/${local.namespace_name}/userlog"
   retention_in_days = 90
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
   tags = {
     tf_workspace = terraform.workspace
+  }
+}
+
+locals {
+  redshift_schemas = var.create_redshift_resources ? {
+    "dev" = aws_athena_database.client_performance_dev.name
+    "ci_cd" = aws_athena_database.client_performance_ci_cd.name
+    "prod" = aws_athena_database.client_performance.name
+  } : {}
+}
+
+# There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
+# and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
+module "redshift_client_performance_external_schema" {
+  for_each = local.redshift_schemas
+
+  source = "../modules/adhoc-terraform-resource"
+
+  create_command = "./../../redshift.py create-external-schema"
+  destroy_command = "./../../redshift.py destroy-external-schema"
+
+  triggers = {
+    schema_name = each.value
+    glue_database_name = each.value
+    role_name = aws_iam_role.redshift_serverless[0].name
+    database_name = aws_redshiftserverless_namespace.telemetry[0].namespace_name
+    workgroup_name = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
+  }
+}
+
+resource "random_password" "data_studio_user_password" {
+  length    = 16
+  special   = true
+  min_lower = 1
+  min_upper = 1
+  min_numeric = 1
+  min_special = 1
+}
+
+locals {
+  force_data_studio_user_recreation_value = var.force_data_studio_user_recreation ? uuid() : var.force_data_studio_user_recreation_value
+}
+
+# There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
+# and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
+module "redshift_client_performance_data_studio_user" {
+  source = "../modules/adhoc-terraform-resource"
+
+  create_command = "./../../redshift.py create-user"
+  destroy_command = "./../../redshift.py destroy-user"
+
+  triggers = {
+    force_recreate_value = local.force_data_studio_user_recreation_value
+    user_name = "data_studio"
+    password = random_password.data_studio_user_password.result
+    database_name = aws_redshiftserverless_namespace.telemetry[0].namespace_name
+    workgroup_name = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
   }
 }

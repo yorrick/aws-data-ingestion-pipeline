@@ -24,7 +24,7 @@ def get_all_sql_client_profiles():
     for account_id in get_account_info().values():
         click.echo(
             generate_profile_config(
-                get_account_credentials(account_id, SSO_SQL_CLIENT_ROLE_NAME),
+                _get_account_credentials(account_id, SSO_SQL_CLIENT_ROLE_NAME),
                 f"{account_id}_{SSO_SQL_CLIENT_ROLE_NAME}",
             )
         )
@@ -36,12 +36,12 @@ def get_all_sql_client_profiles():
 def get_account_credentials(account_name, role_name):
     click.echo(
         generate_credential_exports(
-            get_account_credentials(get_account_info()[account_name], role_name),
+            _get_account_credentials(get_account_info()[account_name], role_name),
         )
     )
 
 
-def get_account_credentials(account_id, role_name):
+def _get_account_credentials(account_id, role_name):
     access_token = get_sso_token()
 
     roles = run_aws_cli(
@@ -76,9 +76,9 @@ def generate_profile_config(account_credentials, profile_name):
 
 def generate_credential_exports(account_credentials):
     return (
-        f"export AWS_ACCESS_KEY_ID={account_credentials['accessKeyId']}\n"
-        f"export AWS_SECRET_ACCESS_KEY={account_credentials['secretAccessKey']}\n"
-        f"export AWS_SESSION_TOKEN={account_credentials['sessionToken']}\n"
+        f"export AWS_ACCESS_KEY_ID='{account_credentials['accessKeyId']}'\n"
+        f"export AWS_SECRET_ACCESS_KEY='{account_credentials['secretAccessKey']}'\n"
+        f"export AWS_SESSION_TOKEN='{account_credentials['sessionToken']}'\n"
     )
 
 

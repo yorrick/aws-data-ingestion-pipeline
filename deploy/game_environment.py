@@ -2,7 +2,6 @@
 import os
 
 import click
-import json
 import sys
 import re
 from functools import partial
@@ -20,8 +19,8 @@ from utils import (
     env_drop,
     no_print_fn,
     current_aws_account,
-    current_account_alias, get_git_hash, get_environment_ssm_vars, TerraformVariable, ApplyInfo, get_ssm_parameters,
-    terraform_init_command,
+    current_account_alias, get_environment_ssm_vars, TerraformVariable, ApplyInfo, get_ssm_parameters,
+    terraform_init_command
 )
 
 
@@ -88,7 +87,7 @@ def apply(
 )
 def exports(environment_name, environment_region, env_variables):
     params = get_ssm_parameters(f"/environment/{environment_name}/outputs", environment_region)
-    exports_values = [f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params]
+    exports_values = [f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params]
 
     if __name__ == "__main__":
         click.echo("\n".join(exports_values))

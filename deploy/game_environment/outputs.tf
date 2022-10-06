@@ -400,3 +400,146 @@ resource "aws_ssm_parameter" "api_endpoint" {
     tf_workspace = terraform.workspace
   }
 }
+
+output "redshift_workgroup_name" {
+  value = var.create_redshift_resources ? aws_redshiftserverless_workgroup.telemetry[0].workgroup_name : ""
+}
+
+resource "aws_ssm_parameter" "redshift_workgroup_name" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_WORKGROUP_NAME"
+  type  = "String"
+  value = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "redshift_namespace_name" {
+  value = var.create_redshift_resources ? aws_redshiftserverless_namespace.telemetry[0].namespace_name : ""
+}
+
+resource "aws_ssm_parameter" "redshift_namespace_name" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_NAMESPACE_NAME"
+  type  = "String"
+  value = aws_redshiftserverless_namespace.telemetry[0].namespace_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
+data "aws_iam_roles" "sql_client" {
+  name_regex  = "AWSReservedSSO_SQLClient_.*"
+  path_prefix = "/aws-reserved/sso.amazonaws.com/"
+}
+
+output "redshift_iam_user_name" {
+  value = tostring(tolist(data.aws_iam_roles.sql_client.names)[0])
+}
+
+resource "aws_ssm_parameter" "redshift_iam_user_name" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_IAM_USER_NAME"
+  type  = "String"
+  value = tostring(tolist(data.aws_iam_roles.sql_client.names)[0])
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
+output "redshift_iam_profile" {
+  value = "${data.aws_caller_identity.current.account_id}_SQLClient"
+}
+
+resource "aws_ssm_parameter" "redshift_iam_profile" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_IAM_PROFILE"
+  type  = "String"
+  value = "${data.aws_caller_identity.current.account_id}_SQLClient"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+locals {
+  redshift_iam_endpoint = "jdbc:redshift:iam://redshift-serverless-${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}:${var.environment_region}/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}"
+}
+
+output "redshift_iam_endpoint" {
+  value = local.redshift_iam_endpoint
+}
+
+resource "aws_ssm_parameter" "redshift_iam_endpoint" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_IAM_ENDPOINT"
+  type  = "String"
+  value = local.redshift_iam_endpoint
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
+
+
+
+
+
+output "redshift_data_studio_user_name" {
+  value = var.redshift_data_studio_user_name
+}
+
+resource "aws_ssm_parameter" "redshift_data_studio_user_name" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_DATA_STUDIO_USER_NAME"
+  type  = "String"
+  value = var.redshift_data_studio_user_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "redshift_data_studio_user_password" {
+  value = var.create_redshift_resources ? random_password.data_studio_user_password.result : ""
+  sensitive = true
+}
+
+resource "aws_ssm_parameter" "redshift_data_studio_user_password" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_DATA_STUDIO_USER_PASSWORD"
+  type  = "SecureString"
+  value = random_password.data_studio_user_password.result
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+locals {
+  redshift_data_studio_endpoint = "jdbc:redshift://${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}.${data.aws_caller_identity.current.account_id}.${var.environment_region}.redshift-serverless.amazonaws.com:5439/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}"
+}
+
+output "redshift_data_studio_endpoint" {
+  value = local.redshift_data_studio_endpoint
+}
+
+resource "aws_ssm_parameter" "redshift_data_studio_endpoint" {
+  count = var.create_redshift_resources ? 1 : 0
+  name  = "/environment/${var.environment_name}/outputs/REDSHIFT_DATA_STUDIO_ENDPOINT"
+  type  = "String"
+  value = local.redshift_data_studio_endpoint
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
