@@ -84,6 +84,7 @@ def create_user(user_name, password, database_name, workgroup_name):
 @click.option("--workgroup_name", required=True)
 def destroy_user(user_name, password, database_name, workgroup_name):
     # NOTE we could also fetch revoke DDL from v_generate_user_grant_revoke_ddl
+    # We tried to create v_generate_user_grant_revoke_ddl using Redshift data API, but had strange errors with single quotes
     _run_and_wait_for_redshift_statement(f"""
         revoke select on all tables in schema public from {user_name}
     """, database_name, workgroup_name)
