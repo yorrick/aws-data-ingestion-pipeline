@@ -64,12 +64,16 @@ def create_user(user_name, password, database_name, workgroup_name):
         PASSWORD '{password}'
     """, database_name, workgroup_name)
 
-    external_schemas = _get_all_external_schemas(database_name, workgroup_name)
+    schemas = _get_all_external_schemas(database_name, workgroup_name)
 
     _run_and_wait_for_redshift_statement(f"""
         GRANT USAGE
-        ON SCHEMA {", ".join(external_schemas)}
+        ON SCHEMA {", ".join(schemas)}
         TO {user_name}
+    """, database_name, workgroup_name)
+
+    _run_and_wait_for_redshift_statement(f"""
+        grant select on all tables in schema public to {user_name}
     """, database_name, workgroup_name)
 
 
@@ -79,11 +83,20 @@ def create_user(user_name, password, database_name, workgroup_name):
 @click.option("--database_name", required=True)
 @click.option("--workgroup_name", required=True)
 def destroy_user(user_name, password, database_name, workgroup_name):
-    external_schemas = _get_all_external_schemas(database_name, workgroup_name)
+    # NOTE we could also fetch revoke DDL from v_generate_user_grant_revoke_ddl
+    _run_and_wait_for_redshift_statement(f"""
+        revoke select on all tables in schema public from {user_name}
+    """, database_name, workgroup_name)
+
+    _run_and_wait_for_redshift_statement(f"""
+        REVOKE ALL on schema public FROM {user_name}
+    """, database_name, workgroup_name)
+
+    schemas = _get_all_external_schemas(database_name, workgroup_name)
 
     _run_and_wait_for_redshift_statement(f"""
         REVOKE USAGE
-        ON SCHEMA {", ".join(external_schemas)}
+        ON SCHEMA {", ".join(schemas)}
         FROM {user_name}
     """, database_name, workgroup_name, raise_on_error=False)
 
