@@ -543,3 +543,30 @@ resource "aws_ssm_parameter" "redshift_data_studio_endpoint" {
   }
 }
 
+output "client_performance_athena_schema" {
+  value = aws_athena_database.client_performance.name
+}
+
+resource "aws_ssm_parameter" "client_performance_athena_schema" {
+  name  = "/environment/${var.environment_name}/outputs/CLIENT_PERFORMANCE_ATHENA_SCHEMA"
+  type  = "String"
+  value = aws_athena_database.client_performance.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "athena_workgroup" {
+  value = aws_athena_workgroup.telemetry.name
+}
+
+resource "aws_ssm_parameter" "athena_workgroup" {
+  name  = "/environment/${var.environment_name}/outputs/ATHENA_WORKGROUP"
+  type  = "String"
+  value = aws_athena_workgroup.telemetry.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

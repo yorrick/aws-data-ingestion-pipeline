@@ -9,7 +9,7 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 from utils import run_aws_cli, no_print_fn, get_sso_token, get_account_info, SSO_ADMIN_ROLE_NAME, SSO_REGION, \
-    SSO_SQL_CLIENT_ROLE_NAME
+    SSO_SQL_CLIENT_ROLE_NAME, subprocess_run, SSO_PROFILE_NAME
 
 run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
 

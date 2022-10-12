@@ -11,6 +11,8 @@ from pathlib import Path
 from configparser import ConfigParser
 import json
 
+import boto3
+from botocore.exceptions import ClientError
 
 no_print_fn = lambda _: _
 
@@ -266,14 +268,30 @@ def get_sso_token():
         sso_credentials["expiresAt"], "%Y-%m-%dT%H:%M:%SZ"
     )
     if utc_expires_at < datetime.utcnow():
-        raise Exception(
-            f"SSO token expired, please run `aws sso login --profile {SSO_PROFILE_NAME}` again"
-        )
+        _trigger_sso_login()
+        sso_credentials = _get_cached_sso_file_content()
+
+    try:
+        boto3.client("sso", region_name=SSO_REGION).list_accounts(accessToken=sso_credentials["accessToken"])
+    except ClientError as e:
+        # botocore.errorfactory.UnauthorizedException
+        _trigger_sso_login()
+        sso_credentials = _get_cached_sso_file_content()
 
     return sso_credentials["accessToken"]
 
 
 def _get_cached_sso_file_content():
+    cached_sso_file_name = _get_cached_sso_file_name()
+    if not cached_sso_file_name:
+        _trigger_sso_login()
+    cached_sso_file_name = _get_cached_sso_file_name()
+
+    with open(cached_sso_file_name, "r", encoding="utf-8") as f:
+        return json.loads(f.read())
+
+
+def _get_cached_sso_file_name():
     sso_path = Path("~/.aws/sso/cache").expanduser()
     files = [
         child
@@ -282,10 +300,12 @@ def _get_cached_sso_file_content():
     ]
 
     if not files:
-        raise Exception(f"Could not find SSO token file name in {sso_path}")
+        return None
+    return files[0]
 
-    with open(files[0], "r", encoding="utf-8") as f:
-        return json.loads(f.read())
+
+def _trigger_sso_login():
+    subprocess_run("aws sso login --profile {}".format(SSO_PROFILE_NAME))
 
 
 def terraform_init_command(bucket):
