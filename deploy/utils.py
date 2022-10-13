@@ -12,6 +12,7 @@ from configparser import ConfigParser
 import json
 
 import boto3
+import click
 from botocore.exceptions import ClientError
 
 no_print_fn = lambda _: _
@@ -268,6 +269,7 @@ def get_sso_token():
         sso_credentials["expiresAt"], "%Y-%m-%dT%H:%M:%SZ"
     )
     if utc_expires_at < datetime.utcnow():
+        click.echo("SSO token has expired, refreshing...", err=True)
         _trigger_sso_login()
         sso_credentials = _get_cached_sso_file_content()
 
@@ -275,6 +277,7 @@ def get_sso_token():
         boto3.client("sso", region_name=SSO_REGION).list_accounts(accessToken=sso_credentials["accessToken"])
     except ClientError as e:
         # botocore.errorfactory.UnauthorizedException
+        click.echo("SSO token is invalid, refreshing...", err=True)
         _trigger_sso_login()
         sso_credentials = _get_cached_sso_file_content()
 
@@ -284,8 +287,9 @@ def get_sso_token():
 def _get_cached_sso_file_content():
     cached_sso_file_name = _get_cached_sso_file_name()
     if not cached_sso_file_name:
+        click.echo("SSO token cannot be found, refreshing...", err=True)
         _trigger_sso_login()
-    cached_sso_file_name = _get_cached_sso_file_name()
+        cached_sso_file_name = _get_cached_sso_file_name()
 
     with open(cached_sso_file_name, "r", encoding="utf-8") as f:
         return json.loads(f.read())
