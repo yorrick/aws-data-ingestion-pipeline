@@ -5,15 +5,20 @@ from json import JSONDecodeError
 import subprocess
 from typing import Callable, Any, Dict
 import os
+import sys
 import inspect
 import re
 from pathlib import Path
 from configparser import ConfigParser
 import json
-import click
 
 
-no_print_fn = lambda _: _
+def no_print_fn(value):
+    pass
+
+
+def stderr_print(value):
+    print(value, file=sys.stderr)
 
 
 def run_aws_cli(
@@ -244,7 +249,7 @@ def get_account_info(remove_ignored_accounts=True) -> Dict[str, str]:
     }
 
 
-def get_sso_token():
+def get_sso_token(print_fn=stderr_print):
     parser = ConfigParser(allow_no_value=True)
     parser.read(os.path.expanduser("~/.aws/config"))
     section = f"profile {SSO_PROFILE_NAME}"
@@ -261,31 +266,31 @@ def get_sso_token():
     with open(os.path.expanduser("~/.aws/config"), "w", encoding="utf-8") as f:
         parser.write(f)
 
-    sso_credentials = _get_cached_sso_file_content()
+    sso_credentials = _get_cached_sso_file_content(print_fn)
 
     utc_expires_at = datetime.strptime(
         sso_credentials["expiresAt"], "%Y-%m-%dT%H:%M:%SZ"
     )
     if utc_expires_at < datetime.utcnow():
-        click.echo("SSO token has expired, refreshing...", err=True)
+        print_fn("SSO token has expired, refreshing...")
         _trigger_sso_login()
-        sso_credentials = _get_cached_sso_file_content()
+        sso_credentials = _get_cached_sso_file_content(print_fn)
 
     try:
         run_aws_cli(f"aws sso list-accounts --access-token {sso_credentials['accessToken']} --region {SSO_REGION}",
                     print_fn=no_print_fn)
     except Exception as e:
-        click.echo("SSO token is invalid, refreshing...", err=True)
+        print_fn("SSO token is invalid, refreshing...")
         _trigger_sso_login()
-        sso_credentials = _get_cached_sso_file_content()
+        sso_credentials = _get_cached_sso_file_content(print_fn)
 
     return sso_credentials["accessToken"]
 
 
-def _get_cached_sso_file_content():
+def _get_cached_sso_file_content(print_fn):
     cached_sso_file_name = _get_cached_sso_file_name()
     if not cached_sso_file_name:
-        click.echo("SSO token cannot be found, refreshing...", err=True)
+        print_fn("SSO token cannot be found, refreshing...")
         _trigger_sso_login()
         cached_sso_file_name = _get_cached_sso_file_name()
 
