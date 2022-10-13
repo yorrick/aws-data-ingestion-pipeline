@@ -307,7 +307,7 @@ def _get_cached_sso_file_name():
 
 
 def _trigger_sso_login():
-    subprocess_run("aws sso login --profile {}".format(SSO_PROFILE_NAME))
+    subprocess_run("aws sso login --profile {}".format(SSO_PROFILE_NAME), capture=True, print_fn=no_print_fn)
 
 
 def terraform_init_command(bucket):
