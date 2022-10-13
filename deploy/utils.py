@@ -10,10 +10,8 @@ import re
 from pathlib import Path
 from configparser import ConfigParser
 import json
-
-import boto3
 import click
-from botocore.exceptions import ClientError
+
 
 no_print_fn = lambda _: _
 
@@ -274,9 +272,9 @@ def get_sso_token():
         sso_credentials = _get_cached_sso_file_content()
 
     try:
-        boto3.client("sso", region_name=SSO_REGION).list_accounts(accessToken=sso_credentials["accessToken"])
-    except ClientError as e:
-        # botocore.errorfactory.UnauthorizedException
+        run_aws_cli(f"aws sso list-accounts --access-token {sso_credentials['accessToken']} --region {SSO_REGION}",
+                    print_fn=no_print_fn)
+    except Exception as e:
         click.echo("SSO token is invalid, refreshing...", err=True)
         _trigger_sso_login()
         sso_credentials = _get_cached_sso_file_content()
