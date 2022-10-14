@@ -38,8 +38,15 @@ def create_external_schema(schema_name, glue_database_name, role_name, database_
         iam_role 'arn:aws:iam::{current_aws_account()}:role/{role_name}'
         create external database if not exists
     """
-    statement_id = _run_redshift_statement(create_schema_statement, database_name, workgroup_name)
-    _wait_for_redshift_statement(statement_id)
+    _run_and_wait_for_redshift_statement(create_schema_statement, database_name, workgroup_name)
+
+    for redshift_sso_user in _get_redshift_sso_users(database_name, workgroup_name):
+        _run_and_wait_for_redshift_statement(
+            f"""
+                GRANT USAGE
+                ON SCHEMA {schema_name}
+                TO "{redshift_sso_user}"
+            """, database_name, workgroup_name)
 
 
 @tf.command()
@@ -49,8 +56,23 @@ def create_external_schema(schema_name, glue_database_name, role_name, database_
 @click.option("--database_name", required=True)
 @click.option("--workgroup_name", required=True)
 def destroy_external_schema(schema_name, glue_database_name, role_name, database_name, workgroup_name):
-    statement_id = _run_redshift_statement(f"drop schema {schema_name}", database_name, workgroup_name)
-    _wait_for_redshift_statement(statement_id, raise_on_error=False)
+    for redshift_sso_user in _get_redshift_sso_users(database_name, workgroup_name):
+        _run_and_wait_for_redshift_statement(
+            f"""
+                REVOKE USAGE
+                ON SCHEMA {schema_name}
+                FROM "{redshift_sso_user}"
+            """, database_name, workgroup_name, raise_on_error=False)
+
+    _run_and_wait_for_redshift_statement(f"drop schema {schema_name}", database_name, workgroup_name,
+                                         raise_on_error=False)
+
+
+def _get_redshift_sso_users(database_name, workgroup_name):
+    raw_sso_users = _run_and_wait_for_redshift_statement(f"""
+        select usename from pg_user where usename like 'IAM:AWSReservedSSO_%' 
+    """, database_name, workgroup_name)["Records"]
+    return sorted([row[0]["stringValue"] for row in raw_sso_users])
 
 
 @tf.command()
@@ -114,16 +136,21 @@ def _get_all_external_schemas(database_name, workgroup_name):
     return sorted([es[0]["stringValue"] for es in raw_external_schemas])
 
 
-def _run_and_wait_for_redshift_statement(statement, database_name, workgroup_name, raise_on_error=True):
-    statement_id = _run_redshift_statement(statement, database_name, workgroup_name)
+def _run_and_wait_for_redshift_statement(statement, database_name, workgroup_name, parameters={}, raise_on_error=True):
+    statement_id = _run_redshift_statement(statement, database_name, workgroup_name, parameters=parameters)
     return _wait_for_redshift_statement(statement_id, raise_on_error=raise_on_error)
 
 
-def _run_redshift_statement(statement, database_name, workgroup_name):
+def _run_redshift_statement(statement, database_name, workgroup_name, parameters):
     statement = re.sub("[ \n\t]+", " ", statement)
-    command = (f"aws redshift-data execute-statement --database {database_name} "
-               f"--workgroup-name {workgroup_name} "
-               f"--sql \"{statement}\"")
+    parameters_values = json.dumps([{"name": name, "value": value} for name, value in parameters.items()],
+                                   separators=(",", ":"))
+    parameters = f"--parameters {json.dumps(parameters_values)}" if parameters else ""
+
+    command = (f"""aws redshift-data execute-statement --database {database_name} """
+               f"""--workgroup-name {workgroup_name} """
+               f"""--sql {json.dumps(statement)} """
+               f"""{parameters}""")
     return run_aws_cli(command, lambda r: r["Id"], print_fn=no_print_fn)
 
 

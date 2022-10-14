@@ -173,8 +173,13 @@ resource "aws_redshiftserverless_namespace" "telemetry" {
 #  admin_username = "admin"
   db_name = local.namespace_name
 
+
   default_iam_role_arn = aws_iam_role.redshift_serverless[0].arn
   iam_roles = [aws_iam_role.redshift_serverless[0].arn]
+
+  log_exports = ["userlog", "connectionlog", "useractivitylog"]
+  # Your data is encrypted by default with an AWS owned key.
+#  kms_key_id = "xxx"
 
   tags = {
     tf_workspace = terraform.workspace
@@ -233,6 +238,11 @@ locals {
   } : {}
 }
 
+locals {
+  force_redshift_client_performance_external_schema_recreation_value = var.force_redshift_client_performance_external_schema_recreation ? uuid() : var.force_redshift_client_performance_external_schema_recreation_value
+}
+
+
 # There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
 # and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
 module "redshift_client_performance_external_schema" {
@@ -244,6 +254,7 @@ module "redshift_client_performance_external_schema" {
   destroy_command = "./../../redshift.py destroy-external-schema"
 
   triggers = {
+    force_recreate_value = local.force_redshift_client_performance_external_schema_recreation_value
     schema_name = each.value
     glue_database_name = each.value
     role_name = aws_iam_role.redshift_serverless[0].name
@@ -280,4 +291,6 @@ module "redshift_client_performance_data_studio_user" {
     database_name = aws_redshiftserverless_namespace.telemetry[0].namespace_name
     workgroup_name = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
   }
+
+  depends_on = [module.redshift_client_performance_external_schema]
 }
