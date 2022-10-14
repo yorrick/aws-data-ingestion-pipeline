@@ -232,20 +232,20 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_userlog" {
 
 locals {
   redshift_schemas = var.create_redshift_resources ? {
-    "dev" = aws_athena_database.client_performance_dev.name
-    "ci_cd" = aws_athena_database.client_performance_ci_cd.name
-    "prod" = aws_athena_database.client_performance.name
+    "dev" = aws_athena_database.processed_dev.name
+    "ci_cd" = aws_athena_database.processed_ci_cd.name
+    "prod" = aws_athena_database.processed.name
   } : {}
 }
 
 locals {
-  force_redshift_client_performance_external_schema_recreation_value = var.force_redshift_client_performance_external_schema_recreation ? uuid() : var.force_redshift_client_performance_external_schema_recreation_value
+  force_redshift_processed_external_schema_recreation_value = var.force_redshift_processed_external_schema_recreation ? uuid() : var.force_redshift_processed_external_schema_recreation_value
 }
 
 
 # There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
 # and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
-module "redshift_client_performance_external_schema" {
+module "redshift_processed_external_schema" {
   for_each = local.redshift_schemas
 
   source = "../modules/adhoc-terraform-resource"
@@ -254,7 +254,7 @@ module "redshift_client_performance_external_schema" {
   destroy_command = "./../../redshift.py destroy-external-schema"
 
   triggers = {
-    force_recreate_value = local.force_redshift_client_performance_external_schema_recreation_value
+    force_recreate_value = local.force_redshift_processed_external_schema_recreation_value
     schema_name = each.value
     glue_database_name = each.value
     role_name = aws_iam_role.redshift_serverless[0].name
@@ -278,7 +278,7 @@ locals {
 
 # There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
 # and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
-module "redshift_client_performance_data_studio_user" {
+module "redshift_processed_data_studio_user" {
   source = "../modules/adhoc-terraform-resource"
 
   create_command = "./../../redshift.py create-user"
@@ -292,5 +292,5 @@ module "redshift_client_performance_data_studio_user" {
     workgroup_name = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
   }
 
-  depends_on = [module.redshift_client_performance_external_schema]
+  depends_on = [module.redshift_processed_external_schema]
 }

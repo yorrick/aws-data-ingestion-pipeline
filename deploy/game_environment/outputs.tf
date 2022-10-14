@@ -543,14 +543,14 @@ resource "aws_ssm_parameter" "redshift_data_studio_endpoint" {
   }
 }
 
-output "client_performance_athena_schema" {
-  value = aws_athena_database.client_performance.name
+output "athena_schema" {
+  value = aws_athena_database.processed.name
 }
 
-resource "aws_ssm_parameter" "client_performance_athena_schema" {
-  name  = "/environment/${var.environment_name}/outputs/CLIENT_PERFORMANCE_ATHENA_SCHEMA"
+resource "aws_ssm_parameter" "athena_schema" {
+  name  = "/environment/${var.environment_name}/outputs/ATHENA_SCHEMA"
   type  = "String"
-  value = aws_athena_database.client_performance.name
+  value = aws_athena_database.processed.name
 
   tags = {
     tf_workspace = terraform.workspace

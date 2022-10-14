@@ -142,12 +142,12 @@ variable "force_data_studio_user_recreation_value" {
   default = "not set"
 }
 
-variable "force_redshift_client_performance_external_schema_recreation" {
+variable "force_redshift_processed_external_schema_recreation" {
   description = "Whether to force destroy/create of Redshift external schemas"
   default     = false
 }
 
-variable "force_redshift_client_performance_external_schema_recreation_value" {
+variable "force_redshift_processed_external_schema_recreation_value" {
   description = "UUID value to force external schemas re-creation in Redshift"
   default = "not set"
 }

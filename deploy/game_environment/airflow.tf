@@ -56,7 +56,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     "core.dbt_target"           = "prod"
     "core.bucket_name"          = aws_s3_bucket.telemetry.bucket
     "core.airflow_bucket_name"  = aws_s3_bucket.telemetry_airflow[0].bucket
-    "core.client_performance_athena_schema" = aws_athena_database.client_performance.name
+    "core.athena_schema"        = aws_athena_database.processed.name
     "core.athena_workgroup"     = aws_athena_workgroup.telemetry.name
   }
 

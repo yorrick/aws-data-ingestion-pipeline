@@ -3,18 +3,18 @@ resource "aws_athena_database" "telemetry" {
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_database" "client_performance" {
-  name   = "${terraform.workspace}_client_performance"
+resource "aws_athena_database" "processed" {
+  name   = "${terraform.workspace}_processed"
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_database" "client_performance_ci_cd" {
-  name   = "${terraform.workspace}_client_performance_ci_cd"
+resource "aws_athena_database" "processed_ci_cd" {
+  name   = "${terraform.workspace}_processed_ci_cd"
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_database" "client_performance_dev" {
-  name   = "${terraform.workspace}_client_performance_dev"
+resource "aws_athena_database" "processed_dev" {
+  name   = "${terraform.workspace}_processed_dev"
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
