@@ -16,7 +16,7 @@ EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"]
 
 
 def handler(event, context):
-    potential_table_partitions = _get_potential_table_partitions(event)
+    potential_table_partitions = get_potential_table_partitions(event)
     partitions_to_create = {table_name: get_partitions_to_create(GLUE_DATABASE_NAME, table_name, partition_paths)
                             for table_name, partition_paths in potential_table_partitions.items()}
 
@@ -24,7 +24,7 @@ def handler(event, context):
         create_partitions_for_table(GLUE_DATABASE_NAME, table_name, partition_paths)
 
 
-def _get_potential_table_partitions(event):
+def get_potential_table_partitions(event):
     potential_table_partitions = defaultdict(set)
     for s3_event in event["Records"]:
         bucket = s3_event["s3"]["bucket"]["name"]
@@ -36,12 +36,25 @@ def _get_potential_table_partitions(event):
     return potential_table_partitions
 
 
+def get_partitions_to_create(database_name: str, table_name: str, potential_partition_paths: Set[Tuple[str]]) -> List[List[str]]:
+    """
+    Returns the list of tables that need to be created or updated
+    """
+    existing_partitions = {tuple(p["Values"]) for p in GLUE_CLIENT.batch_get_partition(
+        DatabaseName=database_name,
+        TableName=table_name,
+        PartitionsToGet=[{"Values": tuple(values)} for values in potential_partition_paths]
+    )["Partitions"]}
+
+    return sorted(list(potential_partition_paths - existing_partitions))
+
+
 def create_partitions_for_table(database_name: str, table_name: str, partition_paths: List[List[str]]):
     schema = GLUE_CLIENT.get_table(DatabaseName=GLUE_DATABASE_NAME, Name=table_name)["Table"]["StorageDescriptor"]
     response = GLUE_CLIENT.batch_create_partition(
         DatabaseName=database_name,
         TableName=table_name,
-        PartitionInputList=[_partition_input(partition_path, schema) for partition_path in partition_paths]
+        PartitionInputList=[get_partition_input(partition_path, schema) for partition_path in partition_paths]
     )
 
     if response["Errors"]:
@@ -50,7 +63,7 @@ def create_partitions_for_table(database_name: str, table_name: str, partition_p
     return response
 
 
-def _partition_input(partition_path: str, schema) -> str:
+def get_partition_input(partition_path: str, schema) -> str:
     pattern = f".+/day=(?P<day>\d{{4}}-\d{{2}}-\d{{2}})/hour=(?P<hour>\d{{2}})/"
     m = re.match(pattern, partition_path)
 
@@ -66,19 +79,6 @@ def _partition_input(partition_path: str, schema) -> str:
             'SerdeInfo': schema['SerdeInfo']
         }
     }
-
-
-def get_partitions_to_create(database_name: str, table_name: str, potential_partition_paths: Set[Tuple[str]]) -> List[List[str]]:
-    """
-    Returns the list of tables that need to be created or updated
-    """
-    existing_partitions = {tuple(p["Values"]) for p in GLUE_CLIENT.batch_get_partition(
-        DatabaseName=database_name,
-        TableName=table_name,
-        PartitionsToGet=[{"Values": tuple(values)} for values in potential_partition_paths]
-    )["Partitions"]}
-
-    return sorted(list(potential_partition_paths - existing_partitions))
 
 
 def get_table_name(s3_key) -> str:
