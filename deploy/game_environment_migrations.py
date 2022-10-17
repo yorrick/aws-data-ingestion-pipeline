@@ -473,13 +473,6 @@ def create_glue_table_partitions(glue_database_name: str, table_name: str):
         "glue", config=Config(region_name=os.environ["AWS_REGION"])
     )
 
-    # print("-------------------------------")
-    # print(json.dumps(glue_client.get_partitions(
-    #     DatabaseName=glue_database_name,
-    #     TableName=table_name,
-    # )["Partitions"]), indent=4)
-    # print("-------------------------------")
-
     existing_partitions = set(p["StorageDescriptor"]["Location"] for p in glue_client.get_partitions(
         DatabaseName=glue_database_name,
         TableName=table_name,
