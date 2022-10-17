@@ -2,6 +2,8 @@
 import json
 import os
 import glob
+from typing import List
+
 import boto3
 import click
 import sys
@@ -15,7 +17,6 @@ from click import ClickException
 
 from api.glue import create_or_update_glue_table
 from api.model_store import (
-    TelemetryModelS3ModelStore,
     TelemetryModelDynamoDBModelStore,
     to_dynamodb_dict,
     Model,
@@ -208,54 +209,6 @@ class CustomJSONEncoder(json.JSONEncoder):
         if isinstance(obj, datetime):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
         return json.JSONEncoder.default(self, obj)
-
-
-@tf.command()
-@click.argument("s3-path")
-@click.argument("dynamodb-table-name")
-@click.argument("glue-database-name")
-def s3_to_dynamodb_model_migration(s3_path, dynamodb_table_name, glue_database_name):
-    """
-    ./deploy/game_environment_migrations.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
-    :param s3_path:
-    :param dynamodb_table_name:
-    :param glue_database_name:
-    :return:
-    """
-    sync_s3_events_location_and_version(s3_path)
-    migrate_models(s3_path, dynamodb_table_name)
-    _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
-
-
-def sync_s3_events_location_and_version(s3_path):
-    store = TelemetryModelS3ModelStore(s3_path)
-
-    for model in store.get_models():
-        click.echo(
-            f"Syncing s3_events_location and version for model {model.name} in S3"
-        )
-        store.save_model(
-            Model(
-                name=model.name,
-                json_schema=model.json_schema,
-                # s3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping_sku/v2022-05-19_18-49-43/
-                version=model.s3_events_location.strip("/").split("/")[-1],
-                s3_events_location=model.s3_events_location,
-            )
-        )
-
-
-def migrate_models(s3_path, dynamodb_table_name):
-    s3_store = TelemetryModelS3ModelStore(s3_path)
-    click.echo(f"Truncating table {dynamodb_table_name}")
-    truncate_table(dynamodb_table_name)
-    dynamo_store = TelemetryModelDynamoDBModelStore(
-        dynamodb_table_name, region=os.environ["AWS_REGION"]
-    )
-
-    for model in s3_store.get_models():
-        click.echo(f"Migrate model {model.name} from S3 to DynamoDB")
-        dynamo_store.save_model(model)
 
 
 @tf.command()
@@ -507,6 +460,84 @@ def get_all_keys(bucket: str, prefix: str):
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix)
         for obj in page["Contents"]
     )
+
+
+@tf.command()
+@click.argument("glue-database-name")
+@click.argument("table-name")
+def create_glue_table_partitions(glue_database_name: str, table_name: str):
+    """
+    ./deploy/game_environment_migrations.py create-glue-table-partitions $GLUE_DATABASE_NAME <table-name>
+    """
+    glue_client = boto3.client(
+        "glue", config=Config(region_name=os.environ["AWS_REGION"])
+    )
+
+    # print("-------------------------------")
+    # print(json.dumps(glue_client.get_partitions(
+    #     DatabaseName=glue_database_name,
+    #     TableName=table_name,
+    # )["Partitions"]), indent=4)
+    # print("-------------------------------")
+
+    existing_partitions = set(p["StorageDescriptor"]["Location"] for p in glue_client.get_partitions(
+        DatabaseName=glue_database_name,
+        TableName=table_name,
+    )["Partitions"])
+
+    schema = glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)["Table"]["StorageDescriptor"]
+    location = schema["Location"]
+
+    expected_partitions = _get_partition_paths(location)
+    partitions_to_create = expected_partitions - existing_partitions
+
+    if not partitions_to_create:
+        click.echo(f"No partitions to create for table {table_name}")
+        return
+
+    partition_input_list = [_partition_input(partition, schema) for partition in partitions_to_create]
+    click.echo(partition_input_list)
+
+    response = glue_client.batch_create_partition(
+        DatabaseName=glue_database_name,
+        TableName=table_name,
+        PartitionInputList=partition_input_list,
+    )
+
+    if not response["Errors"]:
+        click.echo(f"Created {len(partitions_to_create)} partitions for table {table_name}")
+    else:
+        click.echo(f"Error creating partitions for table {table_name}")
+        click.echo(json.dumps(response, indent=4))
+
+
+def _partition_input(partition_path: str, schema) -> str:
+    pattern = f".+/day=(?P<day>\d{{4}}-\d{{2}}-\d{{2}})/hour=(?P<hour>\d{{2}})/"
+
+    m = re.match(pattern, partition_path)
+    return {
+        'Values': [
+            m.group("day"),
+            m.group("hour"),
+        ],
+        'StorageDescriptor': {
+            'Location': partition_path,
+            'InputFormat': schema['InputFormat'],
+            'OutputFormat': schema['OutputFormat'],
+            'SerdeInfo': schema['SerdeInfo']
+        }
+    }
+
+
+def _get_partition_paths(s3_url: str) -> List[str]:
+    url = urlparse(s3_url)
+    bucket = url.hostname
+    prefix = url.path[1:]
+
+    keys = list(get_all_keys(bucket, prefix))
+    pattern = f"(?P<partitionpath>{prefix.rstrip('/')}/day=\d{{4}}-\d{{2}}-\d{{2}}/hour=\d{{2}}/)(?P<filename>.+)"
+
+    return set(f"s3://{bucket}/{m.group('partitionpath')}" for k in keys if (m := re.match(pattern, k)))
 
 
 if __name__ == "__main__":
