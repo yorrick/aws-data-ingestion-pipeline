@@ -40,10 +40,12 @@ def get_partitions_to_create(glue_client, database_name: str, table_name: str, p
     """
     Returns the list of tables that need to be created or updated
     """
-    existing_partitions = {tuple(p["Values"]) for p in glue_client.batch_get_partition(
+    partitions_to_get = [{"Values": get_partition_values(pp)} for pp in potential_partition_paths]
+
+    existing_partitions = {p["StorageDescriptor"]["Location"] for p in glue_client.batch_get_partition(
         DatabaseName=database_name,
         TableName=table_name,
-        PartitionsToGet=[{"Values": tuple(values)} for values in potential_partition_paths]
+        PartitionsToGet=partitions_to_get
     )["Partitions"]}
 
     return sorted(list(potential_partition_paths - existing_partitions))
@@ -64,14 +66,8 @@ def create_partitions_for_table(glue_client, database_name: str, table_name: str
 
 
 def get_partition_input(partition_path: str, schema) -> str:
-    pattern = f".+/day=(?P<day>\\d{{4}}-\\d{{2}}-\\d{{2}})/hour=(?P<hour>\\d{{2}})/"
-    m = re.match(pattern, partition_path)
-
     return {
-        'Values': [
-            m.group("day"),
-            m.group("hour"),
-        ],
+        'Values': get_partition_values(partition_path),
         'StorageDescriptor': {
             'Location': partition_path,
             'InputFormat': schema['InputFormat'],
@@ -79,6 +75,13 @@ def get_partition_input(partition_path: str, schema) -> str:
             'SerdeInfo': schema['SerdeInfo']
         }
     }
+
+
+def get_partition_values(partition_path: str) -> List[str]:
+    pattern = f".+/day=(?P<day>\\d{{4}}-\\d{{2}}-\\d{{2}})/hour=(?P<hour>\\d{{2}})/"
+    m = re.match(pattern, partition_path)
+
+    return [m.group("day"), m.group("hour")]
 
 
 def get_table_name(s3_key) -> str:
