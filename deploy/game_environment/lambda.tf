@@ -176,7 +176,6 @@ resource "aws_lambda_function" "glue_partition_manager" {
   }
 }
 
-
 resource "aws_cloudwatch_log_group" "glue_partition_manager_lambda" {
   name              = "/aws/lambda/${local.glue_partition_manager_function_name}"
   retention_in_days = 30
