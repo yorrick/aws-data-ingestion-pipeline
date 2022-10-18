@@ -9,7 +9,7 @@ GLUE_CLIENT = boto3.client(
     "glue", config=Config(region_name=REGION, retries={"max_attempts": 3, "mode": "standard"})
 )
 GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
-EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"]
+EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"].rstrip("/") + "/"
 
 
 def handler(event, context):

@@ -35,6 +35,7 @@ AWS_REGION = os.environ["ENVIRONMENT_REGION"]
 BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
+GLUE_PARTITION_MANAGER_FUNCTION_NAME = f"{TF_WORKSPACE}-glue_partition_manager"
 FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
@@ -80,7 +81,11 @@ def package_and_upload():
 
 def deploy():
     version, layer_name = parse_args(sys.argv)
+    deploy_telemetry_lambda(version, layer_name)
+    deploy_partition_manager_lambda(version)
 
+
+def deploy_telemetry_lambda(version, layer_name):
     update_function_layer_if_necessary(FUNCTION_NAME, layer_name)
     run_aws_cli(
         f"aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} "
@@ -117,6 +122,13 @@ def deploy():
         f"aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name {LAMBDA_ALIAS_NAME} "
         f"--description 'Git commit hash {version}' "
         f"--function-version {new_version}"
+    )
+
+
+def deploy_partition_manager_lambda(version):
+    run_aws_cli(
+        f"aws lambda update-function-code --region {AWS_REGION} --function-name {GLUE_PARTITION_MANAGER_FUNCTION_NAME} "
+        f"--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/partition_manager-{version}.zip"
     )
 
 

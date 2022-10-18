@@ -264,6 +264,8 @@ module "redshift_processed_external_schema" {
 }
 
 resource "random_password" "data_studio_user_password" {
+  count = var.create_redshift_resources ? 1 : 0
+
   length    = 16
   special   = true
   min_lower = 1
@@ -279,6 +281,8 @@ locals {
 # There are Redshift Terraform providers out there, but none of them use the Redshift Data API that allow us to connnect to RS without a Postgres driver,
 # and those providers need connection info to be passed in at provider initialization time, which is not possible because TF also provisions the Redshift endpoint
 module "redshift_processed_data_studio_user" {
+  count = var.create_redshift_resources ? 1 : 0
+
   source = "../modules/adhoc-terraform-resource"
 
   create_command = "./../../redshift.py create-user"
@@ -287,7 +291,7 @@ module "redshift_processed_data_studio_user" {
   triggers = {
     force_recreate_value = local.force_data_studio_user_recreation_value
     user_name = "data_studio"
-    password = random_password.data_studio_user_password.result
+    password = random_password.data_studio_user_password[0].result
     database_name = aws_redshiftserverless_namespace.telemetry[0].namespace_name
     workgroup_name = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
   }
