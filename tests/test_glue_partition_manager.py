@@ -134,7 +134,7 @@ def test_get_potential_table_partitions():
             },
         ]
     }
-    assert get_potential_table_partitions(s3_event) == {
+    assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
         "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
         "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
     }

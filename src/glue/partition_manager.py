@@ -1,35 +1,15 @@
 import os
 import re
 from collections import defaultdict
-from typing import List, Set, Tuple, Dict
-
-import boto3
-from botocore.config import Config
+from typing import List, Set, Dict
 
 
-REGION = os.environ["AWS_REGION"]
-GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
-GLUE_CLIENT = boto3.client(
-    "glue", config=Config(region_name=os.environ["AWS_REGION"])
-)
-EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"]
-
-
-def handler(event, context):
-    potential_table_partitions = get_potential_table_partitions(event)
-    partitions_to_create = {table_name: get_partitions_to_create(GLUE_CLIENT, GLUE_DATABASE_NAME, table_name, partition_paths)
-                            for table_name, partition_paths in potential_table_partitions.items()}
-
-    for table_name, partition_paths in partitions_to_create.items():
-        create_partitions_for_table(GLUE_CLIENT, GLUE_DATABASE_NAME, table_name, partition_paths)
-
-
-def get_potential_table_partitions(event) -> Dict[str, Set[str]]:
+def get_potential_table_partitions(event, prefix) -> Dict[str, Set[str]]:
     potential_table_partitions = defaultdict(set)
     for s3_event in event["Records"]:
         bucket = s3_event["s3"]["bucket"]["name"]
         key = s3_event["s3"]["object"]["key"]
-        partition_path = get_partition_path(bucket, key, EVENTS_PARTITIONED_PREFIX)
+        partition_path = get_partition_path(bucket, key, prefix)
         if partition_path is not None:
             potential_table_partitions[get_table_name(key)].add(partition_path)
 
