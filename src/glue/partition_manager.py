@@ -101,22 +101,3 @@ def get_partition_path(bucket, s3_key, events_partitioned_prefix) -> str:
         return f"s3://{bucket}/{m.group('partitionpath')}"
     else:
         return None
-
-
-if __name__ == "__main__":
-    event = {
-        "Records": [
-            {
-                "s3": {
-                    "bucket": {
-                        "name": "insights-dev-dev-phxlabs-telemetry"
-                    },
-                    "object": {
-                        "key": "events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/hour=13/dev-telemetry-4-2022-10-17-13-00-38-9d495f9a-84b3-3d4b-a021-d8378ff4914e.gz"
-                    }
-                }
-            }
-        ]
-    }
-
-    handler(event, None)
