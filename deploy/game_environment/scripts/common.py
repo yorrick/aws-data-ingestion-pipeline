@@ -68,7 +68,14 @@ def package_and_upload():
     subprocess_run(f"git restore --staged src/api/version.py")
     subprocess_run(f"git restore src/api/version.py")
 
-    run_aws_cli(f"aws s3 cp {ROOT_DIR}/src/glue/partition_manager.py s3://{BUCKET_NAME}/{BUCKET_PATH}/partition_manager-{version}.py")
+    # Create partition manager zip file
+    partition_manager_app_zip_file_name = f"{BUILD_DIR}/partition_manager-{version}.zip"
+    print(f"Building and uploading app zip file {partition_manager_app_zip_file_name}")
+    subprocess_run(f"zip -g {partition_manager_app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/src/glue")
+    run_aws_cli(
+        f"aws s3 cp {partition_manager_app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
+        parse_output=False,
+    )
 
 
 def deploy():
