@@ -129,7 +129,7 @@ locals {
 resource "aws_lambda_function" "glue_partition_manager" {
   function_name = local.glue_partition_manager_function_name
   runtime       = "python3.9"
-  role          = aws_iam_role.telemetry_lambda.arn
+  role          = aws_iam_role.glue_partition_manager_lambda.arn
   description   = "Creates partitions for Glue tables ${terraform.workspace}"
 
   memory_size = 128

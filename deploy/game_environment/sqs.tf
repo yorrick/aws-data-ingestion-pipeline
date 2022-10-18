@@ -56,5 +56,12 @@ resource "aws_sqs_queue_policy" "glue_partition_manager" {
  ]
 }
 )
+}
 
+resource "aws_lambda_event_source_mapping" "glue_partition_manager" {
+  event_source_arn = aws_sqs_queue.glue_partition_manager.arn
+  function_name    = aws_lambda_function.glue_partition_manager.arn
+
+  batch_size = 10
+  enabled    = true
 }

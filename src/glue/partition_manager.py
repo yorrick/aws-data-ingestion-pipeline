@@ -4,6 +4,9 @@ from collections import defaultdict
 from typing import List, Set, Dict
 
 
+# TODO add logging
+
+
 def get_potential_table_partitions(event, prefix) -> Dict[str, Set[str]]:
     potential_table_partitions = defaultdict(set)
     for s3_event in event["Records"]:
