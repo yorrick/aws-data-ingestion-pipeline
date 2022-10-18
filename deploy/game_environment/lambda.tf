@@ -134,7 +134,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
 
   memory_size = 128
   timeout     = 30
-  handler     = "partition_manager_handler.handler"
+  handler     = "glue.partition_manager_handler.handler"
   publish     = true
 
   s3_bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
