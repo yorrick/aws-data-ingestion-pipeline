@@ -1,7 +1,7 @@
 import os
 import re
 from collections import defaultdict
-from typing import List, Set, Tuple
+from typing import List, Set, Tuple, Dict
 
 import boto3
 from botocore.config import Config
@@ -17,14 +17,14 @@ EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"]
 
 def handler(event, context):
     potential_table_partitions = get_potential_table_partitions(event)
-    partitions_to_create = {table_name: get_partitions_to_create(GLUE_DATABASE_NAME, table_name, partition_paths)
+    partitions_to_create = {table_name: get_partitions_to_create(GLUE_CLIENT, GLUE_DATABASE_NAME, table_name, partition_paths)
                             for table_name, partition_paths in potential_table_partitions.items()}
 
     for table_name, partition_paths in partitions_to_create.items():
-        create_partitions_for_table(GLUE_DATABASE_NAME, table_name, partition_paths)
+        create_partitions_for_table(GLUE_CLIENT, GLUE_DATABASE_NAME, table_name, partition_paths)
 
 
-def get_potential_table_partitions(event):
+def get_potential_table_partitions(event) -> Dict[str, Set[str]]:
     potential_table_partitions = defaultdict(set)
     for s3_event in event["Records"]:
         bucket = s3_event["s3"]["bucket"]["name"]
@@ -36,11 +36,11 @@ def get_potential_table_partitions(event):
     return potential_table_partitions
 
 
-def get_partitions_to_create(database_name: str, table_name: str, potential_partition_paths: Set[Tuple[str]]) -> List[List[str]]:
+def get_partitions_to_create(glue_client, database_name: str, table_name: str, potential_partition_paths: Set[str]) -> List[str]:
     """
     Returns the list of tables that need to be created or updated
     """
-    existing_partitions = {tuple(p["Values"]) for p in GLUE_CLIENT.batch_get_partition(
+    existing_partitions = {tuple(p["Values"]) for p in glue_client.batch_get_partition(
         DatabaseName=database_name,
         TableName=table_name,
         PartitionsToGet=[{"Values": tuple(values)} for values in potential_partition_paths]
@@ -49,22 +49,22 @@ def get_partitions_to_create(database_name: str, table_name: str, potential_part
     return sorted(list(potential_partition_paths - existing_partitions))
 
 
-def create_partitions_for_table(database_name: str, table_name: str, partition_paths: List[List[str]]):
-    schema = GLUE_CLIENT.get_table(DatabaseName=GLUE_DATABASE_NAME, Name=table_name)["Table"]["StorageDescriptor"]
-    response = GLUE_CLIENT.batch_create_partition(
+def create_partitions_for_table(glue_client, database_name: str, table_name: str, partition_paths: List[List[str]]):
+    schema = glue_client.get_table(DatabaseName=database_name, Name=table_name)["Table"]["StorageDescriptor"]
+    response = glue_client.batch_create_partition(
         DatabaseName=database_name,
         TableName=table_name,
         PartitionInputList=[get_partition_input(partition_path, schema) for partition_path in partition_paths]
     )
 
-    if response["Errors"]:
+    if response.get("Errors", []):
         raise Exception(
             f"Failed to create partitions for table {table_name} and paths {partition_paths}: {response['Errors']}")
     return response
 
 
 def get_partition_input(partition_path: str, schema) -> str:
-    pattern = f".+/day=(?P<day>\d{{4}}-\d{{2}}-\d{{2}})/hour=(?P<hour>\d{{2}})/"
+    pattern = f".+/day=(?P<day>\\d{{4}}-\\d{{2}}-\\d{{2}})/hour=(?P<hour>\\d{{2}})/"
     m = re.match(pattern, partition_path)
 
     return {
@@ -88,11 +88,11 @@ def get_table_name(s3_key) -> str:
     return s3_key.split("/")[1]
 
 
-def get_partition_path(bucket, s3_key, events_partitioned_prefix):
+def get_partition_path(bucket, s3_key, events_partitioned_prefix) -> str:
     """
     Extracts the Glue partition path from the S3 key
     """
-    pattern = f"(?P<partitionpath>{events_partitioned_prefix.rstrip('/')}/.+/day=\d{{4}}-\d{{2}}-\d{{2}}/hour=\d{{2}}/)(?P<filename>.+)"
+    pattern = f"(?P<partitionpath>{events_partitioned_prefix.rstrip('/')}/.+/day=\\d{{4}}-\\d{{2}}-\\d{{2}}/hour=\\d{{2}}/)(?P<filename>.+)"
 
     if m := re.match(pattern, s3_key):
         return f"s3://{bucket}/{m.group('partitionpath')}"
