@@ -60,7 +60,7 @@ def package_and_upload():
     # app zip file is always built
     print(f"Building and uploading app zip file {app_zip_file_name}")
     generate_version_file(version, f"{ROOT_DIR}/src/api/")
-    subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/src")
+    subprocess_run(f"zip -g {app_zip_file_name} -r . -x 'glue/*'", cwd=f"{ROOT_DIR}/src")
     run_aws_cli(
         f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
         parse_output=False,
@@ -72,7 +72,7 @@ def package_and_upload():
     # Create partition manager zip file
     partition_manager_app_zip_file_name = f"{BUILD_DIR}/partition_manager-{version}.zip"
     print(f"Building and uploading app zip file {partition_manager_app_zip_file_name}")
-    subprocess_run(f"zip -g {partition_manager_app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/src/glue")
+    subprocess_run(f"zip -g {partition_manager_app_zip_file_name} -r . -x 'api/*'", cwd=f"{ROOT_DIR}/src")
     run_aws_cli(
         f"aws s3 cp {partition_manager_app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
         parse_output=False,
