@@ -68,6 +68,8 @@ def package_and_upload():
     subprocess_run(f"git restore --staged src/api/version.py")
     subprocess_run(f"git restore src/api/version.py")
 
+    run_aws_cli(f"aws s3 cp {ROOT_DIR}/src/glue/partition_manager.py s3://{BUCKET_NAME}/{BUCKET_PATH}/partition_manager-{version}.py")
+
 
 def deploy():
     version, layer_name = parse_args(sys.argv)
