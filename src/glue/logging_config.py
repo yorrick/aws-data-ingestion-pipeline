@@ -39,8 +39,13 @@ logging.config.dictConfig(
             "console": {
                 "level": "DEBUG",
                 "class": "logging.StreamHandler",
-                "formatter": "json",
+                "formatter": "basic",
             }
+        },
+        "formatters": {
+            "basic": {
+                "format": "%(name)s - %(levelname)s - %(message)s",
+            },
         },
     }
 )
