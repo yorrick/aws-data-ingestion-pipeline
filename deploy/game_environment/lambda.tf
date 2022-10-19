@@ -153,6 +153,8 @@ resource "aws_lambda_function" "glue_partition_manager" {
     }
   }
 
+  # partition_manager does not support concurrent executions (to make it so, we'd need to make it ignore
+  # partition creation failures when partitions already exist)
   reserved_concurrent_executions = 1
 
   lifecycle {

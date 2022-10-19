@@ -1,9 +1,23 @@
-# a FIFO queue for S3 events will have all events in the same group (MessageGroupId) so parallelism level
+resource "aws_s3_bucket_notification" "glue_partition_manager" {
+  bucket = aws_s3_bucket.telemetry.id
+
+  queue {
+    queue_arn = aws_sqs_queue.glue_partition_manager.arn
+    events    = ["s3:ObjectCreated:*"]
+    filter_prefix = var.output_prefix
+#    filter_suffix = ".gz"
+  }
+
+  eventbridge = true
+}
+
 # for consuming lambda will be 1 (one lambda per group)
 resource "aws_sqs_queue" "glue_partition_manager" {
-  name = "${terraform.workspace}-glue_partition_manager.fifo"
+  name = "${terraform.workspace}-glue_partition_manager"
 
-  # do not delay messages
+  # do not delay messages for now, in case the lambda is called too often we could add a small delay,
+  # since it's more efficient to process messages by batches
+  # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html
   delay_seconds = 0
 
   # 14 days (maximum)
@@ -13,13 +27,19 @@ resource "aws_sqs_queue" "glue_partition_manager" {
   # https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
   visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
 
-  fifo_queue = true
-
-  redrive_policy = "{\"deadLetterTargetArn\":\"${aws_sqs_queue.glue_partition_manager_dlq.arn}\",\"maxReceiveCount\":10}"
+  # FIFO queues are not supported for S3 event notifications, so we need to use a standard queue
+  # To control parallelism, we use concurrency limit on the lambda function (which can lead to throttling, because
+  # SQS => Lambda integration is silly and does not take concurrency limit into account, but this can be avoided by
+  # having enough retries in redrive policy)
+  fifo_queue = false
+  redrive_policy = jsonencode({
+    "deadLetterTargetArn": aws_sqs_queue.glue_partition_manager_dlq.arn,
+    "maxReceiveCount": 50
+  })
 }
 
 resource "aws_sqs_queue" "glue_partition_manager_dlq" {
-  name = "${terraform.workspace}-glue_partition_manager_dlq.fifo"
+  name = "${terraform.workspace}-glue_partition_manager_dlq"
 
   # do not delay messages
   delay_seconds = 0
@@ -32,7 +52,7 @@ resource "aws_sqs_queue" "glue_partition_manager_dlq" {
   visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
 
   # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-subscribe-queue-sns-topic.html
-  fifo_queue = true
+  fifo_queue = false
 }
 
 resource "aws_sqs_queue_policy" "glue_partition_manager" {
@@ -62,6 +82,7 @@ resource "aws_lambda_event_source_mapping" "glue_partition_manager" {
   event_source_arn = aws_sqs_queue.glue_partition_manager.arn
   function_name    = aws_lambda_function.glue_partition_manager.arn
 
+  # max batch size, to improve performance
   batch_size = 10
   enabled    = true
 }

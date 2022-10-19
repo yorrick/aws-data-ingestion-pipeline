@@ -1,22 +1,35 @@
-import os
+import json
 import re
+import logging
 from collections import defaultdict
 from typing import List, Set, Dict
 
 
-# TODO add logging
+logger = logging.getLogger("partition_manager")
 
 
 def get_potential_table_partitions(event, prefix) -> Dict[str, Set[str]]:
     potential_table_partitions = defaultdict(set)
-    for s3_event in event["Records"]:
-        bucket = s3_event["s3"]["bucket"]["name"]
-        key = s3_event["s3"]["object"]["key"]
+    for s3_event in get_embedded_s3_records(event):
+        bucket, key = get_bucket_and_key_from_record(s3_event)
         partition_path = get_partition_path(bucket, key, prefix)
         if partition_path is not None:
             potential_table_partitions[get_table_name(key)].add(partition_path)
 
     return potential_table_partitions
+
+
+def get_embedded_s3_records(event):
+    """
+    Extracts the embedded S3 records from the event
+    """
+    for record in event["Records"]:
+        body = json.loads(record["body"])
+        yield from json.loads(body["Message"])["Records"]
+
+
+def get_bucket_and_key_from_record(record):
+    return record["s3"]["bucket"]["name"], record["s3"]["object"]["key"]
 
 
 def get_partitions_to_create(glue_client, database_name: str, table_name: str, potential_partition_paths: Set[str]) -> List[str]:
