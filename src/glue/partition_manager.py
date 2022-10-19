@@ -33,44 +33,62 @@ def get_bucket_and_key_from_record(record):
     return record["s3"]["bucket"]["name"], unquote(record["s3"]["object"]["key"])
 
 
-def get_partitions_to_create(glue_client, database_name: str, table_name: str, potential_partition_paths: Set[str]) -> List[str]:
+def get_partitions_to_create(
+    glue_client,
+    database_name: str,
+    table_name: str,
+    potential_partition_paths: Set[str],
+) -> List[str]:
     """
     Returns the list of tables that need to be created or updated
     """
-    partitions_to_get = [{"Values": get_partition_values(pp)} for pp in potential_partition_paths]
+    partitions_to_get = [
+        {"Values": get_partition_values(pp)} for pp in potential_partition_paths
+    ]
 
-    existing_partitions = {p["StorageDescriptor"]["Location"] for p in glue_client.batch_get_partition(
-        DatabaseName=database_name,
-        TableName=table_name,
-        PartitionsToGet=partitions_to_get
-    )["Partitions"]}
+    existing_partitions = {
+        p["StorageDescriptor"]["Location"]
+        for p in glue_client.batch_get_partition(
+            DatabaseName=database_name,
+            TableName=table_name,
+            PartitionsToGet=partitions_to_get,
+        )["Partitions"]
+    }
 
     return sorted(list(potential_partition_paths - existing_partitions))
 
 
-def create_partitions_for_table(glue_client, database_name: str, table_name: str, partition_paths: List[List[str]]):
-    schema = glue_client.get_table(DatabaseName=database_name, Name=table_name)["Table"]["StorageDescriptor"]
+def create_partitions_for_table(
+    glue_client, database_name: str, table_name: str, partition_paths: List[List[str]]
+):
+    schema = glue_client.get_table(DatabaseName=database_name, Name=table_name)[
+        "Table"
+    ]["StorageDescriptor"]
     response = glue_client.batch_create_partition(
         DatabaseName=database_name,
         TableName=table_name,
-        PartitionInputList=[get_partition_input(partition_path, schema) for partition_path in partition_paths]
+        PartitionInputList=[
+            get_partition_input(partition_path, schema)
+            for partition_path in partition_paths
+        ],
     )
 
     if response.get("Errors", []):
         raise Exception(
-            f"Failed to create partitions for table {table_name} and paths {partition_paths}: {response['Errors']}")
+            f"Failed to create partitions for table {table_name} and paths {partition_paths}: {response['Errors']}"
+        )
     return response
 
 
 def get_partition_input(partition_path: str, schema) -> str:
     return {
-        'Values': get_partition_values(partition_path),
-        'StorageDescriptor': {
-            'Location': partition_path,
-            'InputFormat': schema['InputFormat'],
-            'OutputFormat': schema['OutputFormat'],
-            'SerdeInfo': schema['SerdeInfo']
-        }
+        "Values": get_partition_values(partition_path),
+        "StorageDescriptor": {
+            "Location": partition_path,
+            "InputFormat": schema["InputFormat"],
+            "OutputFormat": schema["OutputFormat"],
+            "SerdeInfo": schema["SerdeInfo"],
+        },
     }
 
 
