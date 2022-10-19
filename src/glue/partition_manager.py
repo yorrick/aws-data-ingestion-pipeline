@@ -1,8 +1,8 @@
 import json
 import re
-import logging
 from collections import defaultdict
 from typing import List, Set, Dict
+from glue.logging_config import *
 
 
 logger = logging.getLogger("partition_manager")
