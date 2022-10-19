@@ -111,30 +111,30 @@ def test_get_partitions_to_create(glue_client, testing_table):
     ) == [PARTITION_PATH]
 
 
-def test_get_potential_table_partitions():
-    s3_event = {
-        "Records": [
-            {
-                "s3": {
-                    "bucket": {"name": BUCKET_NAME},
-                    "object": {"key": FIREHOSE_FILE_KEY}
-                }
-            },
-            {
-                "s3": {
-                    "bucket": {"name": BUCKET_NAME},
-                    "object": {"key": FIREHOSE_FILE_KEY.replace("hour=13", "hour=14")}
-                }
-            },
-            {
-                "s3": {
-                    "bucket": {"name": BUCKET_NAME},
-                    "object": {"key": FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")}
-                }
-            },
-        ]
-    }
-    assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
-        "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
-        "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
-    }
+# def test_get_potential_table_partitions():
+#     s3_event = {
+#         "Records": [
+#             {
+#                 "s3": {
+#                     "bucket": {"name": BUCKET_NAME},
+#                     "object": {"key": FIREHOSE_FILE_KEY}
+#                 }
+#             },
+#             {
+#                 "s3": {
+#                     "bucket": {"name": BUCKET_NAME},
+#                     "object": {"key": FIREHOSE_FILE_KEY.replace("hour=13", "hour=14")}
+#                 }
+#             },
+#             {
+#                 "s3": {
+#                     "bucket": {"name": BUCKET_NAME},
+#                     "object": {"key": FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")}
+#                 }
+#             },
+#         ]
+#     }
+#     assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
+#         "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
+#         "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
+#     }
