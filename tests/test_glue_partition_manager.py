@@ -1,4 +1,5 @@
 import pytest
+import json
 
 from glue.partition_manager import get_partition_path, get_table_name, get_partition_input, create_partitions_for_table, \
     get_partitions_to_create, get_partition_values, get_potential_table_partitions
@@ -111,30 +112,48 @@ def test_get_partitions_to_create(glue_client, testing_table):
     ) == [PARTITION_PATH]
 
 
-# def test_get_potential_table_partitions():
-#     s3_event = {
-#         "Records": [
-#             {
-#                 "s3": {
-#                     "bucket": {"name": BUCKET_NAME},
-#                     "object": {"key": FIREHOSE_FILE_KEY}
-#                 }
-#             },
-#             {
-#                 "s3": {
-#                     "bucket": {"name": BUCKET_NAME},
-#                     "object": {"key": FIREHOSE_FILE_KEY.replace("hour=13", "hour=14")}
-#                 }
-#             },
-#             {
-#                 "s3": {
-#                     "bucket": {"name": BUCKET_NAME},
-#                     "object": {"key": FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")}
-#                 }
-#             },
-#         ]
-#     }
-#     assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
-#         "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
-#         "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
-#     }
+def test_get_potential_table_partitions():
+    embedded_body = create_s3_records([
+        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY),
+        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY.replace("hour=13", "hour=14")),
+        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")),
+    ])
+
+    s3_event = {
+        "Records": [
+            {
+                "messageId": "8caf4c52-daf5-4267-a66b-13c5a0c83091",
+                "receiptHandle": "AQEBnZLH1oZylfRrzN90sCTNXJfYKo0NowPv04fkoZALP7Is4xFlCC/OFZx3hx+OFkWKWYak2whq+fKuuIiaATdhuoYfH8luWPzWvO6degPysWbLQ4sgfzdDPexV+qdETermzhsBVUmBW61G8P0sV3ozCnz1R7Sykg671HBtgYxNa6wUT5jun+tj8U0IcLj1RuDKvdbUvgp2Kps8d8GcI92qA4P2aFl0KcnL9HgIb1KSbPHZ1nkfWlAJPwEWXvf83RKVM57/oauFJRPPPt1ytCsrn1WrEVxIG4jwadnR5Y/mnMFlJaIBtoCav/05cU7UafoZZPijLoRePvHt29Sk3nb5TMmu03eO08LLj+TsZ3oadDschV82ZEbDm/uGdgMf6Ke6/yabSofIGy0rDoUfpxQYug==",
+                "body": embedded_body,
+                "attributes": {
+                    "ApproximateReceiveCount": "1",
+                    "SentTimestamp": "1666187214393",
+                    "SenderId": "AIDAJHIPRHEMV73VRJEBU",
+                    "ApproximateFirstReceiveTimestamp": "1666187214399"
+                },
+                "messageAttributes": {},
+                "md5OfBody": "a523d5c7e06041ae298cf46097af0fbe",
+                "eventSource": "aws:sqs",
+                "eventSourceARN": "arn:aws:sqs:us-east-1:185932304500:dev-glue_partition_manager",
+                "awsRegion": "us-east-1"
+            }
+        ]
+    }
+
+    assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
+        "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
+        "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
+    }
+
+
+def create_s3_records(records) -> str:
+    return json.dumps({"Records": records})
+
+
+def create_s3_record(bucket, key) -> str:
+    return {
+        "s3": {
+            "bucket": {"name": bucket},
+            "object": {"key": key}
+        }
+    }

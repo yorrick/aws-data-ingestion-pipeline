@@ -25,7 +25,7 @@ def get_embedded_s3_records(event):
     """
     for record in event["Records"]:
         body = json.loads(record["body"])
-        yield from json.loads(body["Message"])["Records"]
+        yield from body["Records"]
 
 
 def get_bucket_and_key_from_record(record):
