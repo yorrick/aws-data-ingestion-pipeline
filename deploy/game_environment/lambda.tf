@@ -148,7 +148,8 @@ resource "aws_lambda_function" "glue_partition_manager" {
     variables = {
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       REGION                = var.environment_region
-      LOGGING_LEVEL         = var.log_level
+#      LOGGING_LEVEL         = var.log_level
+      LOGGING_LEVEL         = "DEBUG"
       EVENTS_PARTITIONED_PREFIX = var.output_prefix
     }
   }

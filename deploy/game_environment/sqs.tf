@@ -36,6 +36,8 @@ resource "aws_sqs_queue" "glue_partition_manager" {
     "deadLetterTargetArn": aws_sqs_queue.glue_partition_manager_dlq.arn,
     "maxReceiveCount": 50
   })
+
+  sqs_managed_sse_enabled = true
 }
 
 resource "aws_sqs_queue" "glue_partition_manager_dlq" {
@@ -53,6 +55,7 @@ resource "aws_sqs_queue" "glue_partition_manager_dlq" {
 
   # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-subscribe-queue-sns-topic.html
   fifo_queue = false
+  sqs_managed_sse_enabled = true
 }
 
 resource "aws_sqs_queue_policy" "glue_partition_manager" {
