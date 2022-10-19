@@ -1,5 +1,6 @@
 import pytest
 import json
+from urllib.parse import quote
 
 from glue.partition_manager import get_partition_path, get_table_name, get_partition_input, create_partitions_for_table, \
     get_partitions_to_create, get_partition_values, get_potential_table_partitions
@@ -114,9 +115,9 @@ def test_get_partitions_to_create(glue_client, testing_table):
 
 def test_get_potential_table_partitions():
     embedded_body = create_s3_records([
-        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY),
-        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY.replace("hour=13", "hour=14")),
-        create_s3_record(BUCKET_NAME, FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")),
+        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY)),
+        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY.replace("hour=13", "hour=14"))),
+        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2"))),
     ])
 
     s3_event = {

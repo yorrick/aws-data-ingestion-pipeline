@@ -2,6 +2,7 @@ import json
 import re
 from collections import defaultdict
 from typing import List, Set, Dict
+from urllib.parse import unquote
 from glue.logging_config import *
 
 
@@ -29,7 +30,7 @@ def get_embedded_s3_records(event):
 
 
 def get_bucket_and_key_from_record(record):
-    return record["s3"]["bucket"]["name"], record["s3"]["object"]["key"]
+    return record["s3"]["bucket"]["name"], unquote(record["s3"]["object"]["key"])
 
 
 def get_partitions_to_create(glue_client, database_name: str, table_name: str, potential_partition_paths: Set[str]) -> List[str]:
