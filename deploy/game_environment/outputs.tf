@@ -257,12 +257,42 @@ output "apply_utc_timestamp" {
   value = var.apply_utc_timestamp
 }
 
+resource "aws_ssm_parameter" "apply_utc_timestamp" {
+  name  = "/environment/${var.environment_name}/outputs/APPLY_UTC_TIMESTAMP"
+  type  = "String"
+  value = var.apply_utc_timestamp
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 output "apply_username" {
   value = var.apply_username
 }
 
+resource "aws_ssm_parameter" "apply_username" {
+  name  = "/environment/${var.environment_name}/outputs/APPLY_USERNAME"
+  type  = "String"
+  value = var.apply_username
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 output "apply_git_commit_hash" {
   value = var.apply_git_commit_hash
+}
+
+resource "aws_ssm_parameter" "apply_git_commit_hash" {
+  name  = "/environment/${var.environment_name}/outputs/APPLY_GIT_COMMIT_HASH"
+  type  = "String"
+  value = var.apply_git_commit_hash
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }
 
 output "vpc_id" {
