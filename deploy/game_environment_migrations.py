@@ -24,6 +24,8 @@ from api.model_store import (
 )
 from api.models import deserialize_store_model, serialize_api_model
 from google.cloud import bigquery
+
+from glue.partition_manager import get_partitions_to_create, create_partitions_for_table
 from utils import subprocess_run
 
 
@@ -464,44 +466,47 @@ def get_all_keys(bucket: str, prefix: str):
 
 @tf.command()
 @click.argument("glue-database-name")
-@click.argument("table-name")
+@click.option("--table-name")
 def create_glue_table_partitions(glue_database_name: str, table_name: str):
     """
-    ./deploy/game_environment_migrations.py create-glue-table-partitions $GLUE_DATABASE_NAME <table-name>
+    ./deploy/game_environment_migrations.py create-glue-table-partitions $GLUE_DATABASE_NAME
     """
     glue_client = boto3.client(
         "glue", config=Config(region_name=os.environ["AWS_REGION"])
     )
 
-    existing_partitions = set(p["StorageDescriptor"]["Location"] for p in glue_client.get_partitions(
-        DatabaseName=glue_database_name,
-        TableName=table_name,
-    )["Partitions"])
+    tables = glue_client.get_tables(DatabaseName=glue_database_name)["TableList"] if table_name is None \
+        else [glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)["Table"]]
 
-    schema = glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)["Table"]["StorageDescriptor"]
-    location = schema["Location"]
+    for table_input in tables:
+        table_name = table_input["Name"]
+        click.echo(f"Creating partitions for {table_name}")
+        potential_table_partitions = get_potential_table_partitions_from_s3(table_input["StorageDescriptor"]["Location"])
+        partitions_to_create = get_partitions_to_create(
+            glue_client, glue_database_name, table_name, potential_table_partitions
+        )
+        create_partitions_for_table(
+            glue_client, glue_database_name, table_name, partitions_to_create
+        )
 
-    expected_partitions = _get_partition_paths(location)
-    partitions_to_create = expected_partitions - existing_partitions
-
-    if not partitions_to_create:
-        click.echo(f"No partitions to create for table {table_name}")
-        return
-
-    partition_input_list = [_partition_input(partition, schema) for partition in partitions_to_create]
-    click.echo(partition_input_list)
-
-    response = glue_client.batch_create_partition(
-        DatabaseName=glue_database_name,
-        TableName=table_name,
-        PartitionInputList=partition_input_list,
-    )
-
-    if not response["Errors"]:
         click.echo(f"Created {len(partitions_to_create)} partitions for table {table_name}")
-    else:
-        click.echo(f"Error creating partitions for table {table_name}")
-        click.echo(json.dumps(response, indent=4))
+
+        # Disable partition projection AFTER creating the partitions so data is always available
+        toggle_partition_projection(glue_client, glue_database_name, table_input, enable=False)
+        click.echo(f"Disabled partition projection for {table_name} table")
+
+
+def toggle_partition_projection(glue_client, glue_database_name, table_input, enable: bool):
+    table_input["Parameters"]["projection.enabled"] = json.dumps(enable)
+
+    new_table_input = {k: v for k, v in table_input.items()
+                       if k in ["Name", "Description", "Owner", "StorageDescriptor", "TableType",
+                                "Parameters", "PartitionKeys"]}
+
+    return glue_client.update_table(
+        DatabaseName=glue_database_name,
+        TableInput=new_table_input,
+    )
 
 
 def _partition_input(partition_path: str, schema) -> str:
@@ -522,7 +527,7 @@ def _partition_input(partition_path: str, schema) -> str:
     }
 
 
-def _get_partition_paths(s3_url: str) -> List[str]:
+def get_potential_table_partitions_from_s3(s3_url: str) -> List[str]:
     url = urlparse(s3_url)
     bucket = url.hostname
     prefix = url.path[1:]

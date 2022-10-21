@@ -10,6 +10,9 @@ logger = logging.getLogger("partition_manager")
 
 
 def get_potential_table_partitions(event, prefix) -> Dict[str, Set[str]]:
+    """
+    Extracts the potential partitions for each S3 event
+    """
     potential_table_partitions = defaultdict(set)
     for s3_event in get_embedded_s3_records(event):
         bucket, key = get_bucket_and_key_from_record(s3_event)
