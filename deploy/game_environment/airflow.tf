@@ -55,6 +55,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     "core.dbt_target_path"      = "/usr/local/airflow/tmp/target"
     "core.dbt_target"           = "prod"
     "core.bucket_name"          = aws_s3_bucket.telemetry.bucket
+    "core.account_name"         = data.terraform_remote_state.game_account.outputs.account_name
     "core.airflow_bucket_name"  = aws_s3_bucket.telemetry_airflow[0].bucket
     "core.athena_schema"        = aws_athena_database.processed.name
     "core.athena_workgroup"     = aws_athena_workgroup.telemetry.name
