@@ -92,19 +92,7 @@ def create_or_update_glue_table(
         },
         "TableType": "EXTERNAL_TABLE",
         # partitioning, see https://docs.aws.amazon.com/athena/latest/ug/partition-projection-kinesis-firehose-example.html
-        "Parameters": {
-            # "projection.enabled": "true",
-            # "storage.location.template": f"{s3_path}day=${{day}}/hour=${{hour}}/",
-            # # https://docs.aws.amazon.com/athena/latest/ug/partition-projection-supported-types.html
-            # "projection.day.type": "date",
-            # "projection.day.format": "yyyy-MM-dd",
-            # "projection.day.range": "NOW-3MONTHS,NOW",
-            # "projection.columnName.interval": str(1),
-            # "projection.columnName.interval.unit": "DAYS",
-            # "projection.hour.type": "integer",
-            # "projection.hour.range": "0,23",
-            # "projection.hour.digits": "2",
-        },
+        "Parameters": {},
         "PartitionKeys": [
             glue_column("day", "string", "Date partition key"),
             # partitions do not use integer for type, but int
