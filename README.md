@@ -168,6 +168,14 @@ Once the environment is created, it can be updated with
 Optionally, you can specify variables to override their current values.
 
 
+#### Get information about environment
+
+You can know what resources have been provisioned in an environment with
+
+```
+aws ssm get-parameters-by-path --path  /environment/dev/provisioned | jq '.Parameters | map([.Name, .Value])'
+```
+
 
 #### Query the data with a SQL client
 

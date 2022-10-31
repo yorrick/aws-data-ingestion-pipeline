@@ -120,3 +120,71 @@ resource "aws_cloudwatch_log_group" "telemetry_lambda" {
     tf_workspace = terraform.workspace
   }
 }
+
+
+locals {
+  glue_partition_manager_function_name = "${terraform.workspace}-glue_partition_manager"
+}
+
+resource "aws_lambda_function" "glue_partition_manager" {
+  function_name = local.glue_partition_manager_function_name
+  runtime       = "python3.9"
+  role          = aws_iam_role.glue_partition_manager_lambda.arn
+  description   = "Creates partitions for Glue tables ${terraform.workspace}"
+
+  memory_size = 128
+  timeout     = 30
+  handler     = "glue.partition_manager_handler.handler"
+  publish     = true
+
+  s3_bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
+  s3_key     = aws_s3_object.bootstrap_lambda.key
+
+  tracing_config {
+    mode = "Active"
+  }
+
+  environment {
+    variables = {
+      GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
+      REGION                = var.environment_region
+      LOGGING_LEVEL         = var.log_level
+      EVENTS_PARTITIONED_PREFIX = var.output_prefix
+    }
+  }
+
+  # partition_manager does not support concurrent executions (to make it so, we'd need to make it ignore
+  # partition creation failures when partitions already exist)
+  reserved_concurrent_executions = 1
+
+  lifecycle {
+    ignore_changes = [s3_key, layers]
+  }
+
+  tags = {
+    Name = terraform.workspace
+    tf_workspace = terraform.workspace
+  }
+
+  depends_on = [
+    aws_cloudwatch_log_group.telemetry_lambda
+  ]
+
+  vpc_config {
+    subnet_ids         = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+    security_group_ids = [
+      aws_security_group.lambda_sg.id
+    ]
+  }
+}
+
+resource "aws_cloudwatch_log_group" "glue_partition_manager_lambda" {
+  name              = "/aws/lambda/${local.glue_partition_manager_function_name}"
+  retention_in_days = 30
+  kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+

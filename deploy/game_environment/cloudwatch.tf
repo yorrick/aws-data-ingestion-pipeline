@@ -113,6 +113,33 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle" {
   }
 }
 
+
+resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_lambda_error" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-glue_partition_manager_lambda_error"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Glue partition manager lambda failed"
+
+  namespace                 = "AWS/Lambda"
+  metric_name               = "Errors"
+  dimensions = {
+    FunctionName = aws_lambda_function.glue_partition_manager.function_name
+  }
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  period                    = var.default_monitoring_period_in_seconds
+  statistic                 = "Sum"
+  threshold                 = 0
+  treat_missing_data        = "notBreaching"
+
+  insufficient_data_actions = []
+  alarm_actions = [data.terraform_remote_state.game_account.outputs.sns_topic_telemetry_api_alarms_arn]
+  ok_actions = [data.terraform_remote_state.game_account.outputs.sns_topic_telemetry_api_alarms_arn]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 # We monitor Firehose delivery through logs presence in Firehose's Destination error logs
 resource "aws_cloudwatch_metric_alarm" "telemetry_firehose_destination_error_logs" {
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_firehose_destination_error_logs"

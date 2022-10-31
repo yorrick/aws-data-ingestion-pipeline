@@ -261,8 +261,13 @@ output "apply_username" {
   value = var.apply_username
 }
 
+
 output "apply_git_commit_hash" {
   value = var.apply_git_commit_hash
+}
+
+output "apply_git_latest_tag" {
+  value = var.apply_git_latest_tag
 }
 
 output "vpc_id" {
@@ -279,6 +284,10 @@ resource "aws_ssm_parameter" "vpc_id" {
   }
 }
 
+
+output "create_airflow_resources" {
+  value = var.create_airflow_resources
+}
 
 output "airflow_bucket_name" {
   value = var.create_airflow_resources ? aws_s3_bucket.telemetry_airflow[0].bucket: ""
@@ -401,6 +410,10 @@ resource "aws_ssm_parameter" "api_endpoint" {
   }
 }
 
+output "create_redshift_resources" {
+  value = var.create_redshift_resources
+}
+
 output "redshift_workgroup_name" {
   value = var.create_redshift_resources ? aws_redshiftserverless_workgroup.telemetry[0].workgroup_name : ""
 }
@@ -469,7 +482,7 @@ resource "aws_ssm_parameter" "redshift_iam_profile" {
 }
 
 locals {
-  redshift_iam_endpoint = "jdbc:redshift:iam://redshift-serverless-${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}:${var.environment_region}/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}"
+  redshift_iam_endpoint = var.create_redshift_resources ? "jdbc:redshift:iam://redshift-serverless-${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}:${var.environment_region}/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}" : ""
 }
 
 output "redshift_iam_endpoint" {
@@ -509,7 +522,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_user_name" {
 }
 
 output "redshift_data_studio_user_password" {
-  value = var.create_redshift_resources ? random_password.data_studio_user_password.result : ""
+  value = var.create_redshift_resources ? random_password.data_studio_user_password[0].result : ""
   sensitive = true
 }
 
@@ -517,7 +530,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_user_password" {
   count = var.create_redshift_resources ? 1 : 0
   name  = "/environment/${var.environment_name}/outputs/REDSHIFT_DATA_STUDIO_USER_PASSWORD"
   type  = "SecureString"
-  value = random_password.data_studio_user_password.result
+  value = random_password.data_studio_user_password[0].result
 
   tags = {
     tf_workspace = terraform.workspace
@@ -525,7 +538,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_user_password" {
 }
 
 locals {
-  redshift_data_studio_endpoint = "jdbc:redshift://${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}.${data.aws_caller_identity.current.account_id}.${var.environment_region}.redshift-serverless.amazonaws.com:5439/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}"
+  redshift_data_studio_endpoint = var.create_redshift_resources ? "jdbc:redshift://${aws_redshiftserverless_workgroup.telemetry[0].workgroup_name}.${data.aws_caller_identity.current.account_id}.${var.environment_region}.redshift-serverless.amazonaws.com:5439/${aws_redshiftserverless_namespace.telemetry[0].namespace_name}" : ""
 }
 
 output "redshift_data_studio_endpoint" {

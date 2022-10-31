@@ -111,10 +111,17 @@ def current_account_alias() -> str:
     return aliases[0] if aliases else None
 
 
+def get_git_latest_tag():
+    try:
+        return subprocess_run("git describe --abbrev=0 --tags", capture=True, print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n")
+    except Exception:
+        return None
+
+
 def get_git_hash() -> str:
-    local_changes = not subprocess_run("git status --porcelain").stdout.decode("utf-8").rstrip("\n") == ""
+    local_changes = not subprocess_run("git status --porcelain", print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n") == ""
     return (
-        subprocess_run("git rev-parse --verify HEAD").stdout.decode("utf-8").rstrip("\n") + (
+        subprocess_run("git rev-parse --verify HEAD", print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n") + (
             "-SNAPSHOT" if local_changes else ""
         )
     )
@@ -164,6 +171,7 @@ class ApplyInfo:
     timestamp: datetime
     username: str
     git_commit_hash: str
+    git_latest_tag: str
 
     @classmethod
     def current(cls):
@@ -171,6 +179,7 @@ class ApplyInfo:
             timestamp=datetime.utcnow(),
             username=os.environ["USER"],
             git_commit_hash=get_git_hash(),
+            git_latest_tag=get_git_latest_tag()
         )
 
     def tf_vars(self):
@@ -178,6 +187,7 @@ class ApplyInfo:
             TerraformVariable("apply_utc_timestamp", self.timestamp.isoformat()),
             TerraformVariable("apply_username", self.username),
             TerraformVariable("apply_git_commit_hash", self.git_commit_hash),
+            TerraformVariable("apply_git_latest_tag", self.git_latest_tag),
         ]
 
 

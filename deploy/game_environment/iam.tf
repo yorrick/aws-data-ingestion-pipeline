@@ -47,10 +47,13 @@ resource "aws_iam_role_policy_attachment" "athena_glue_access_lambda" {
   role       = aws_iam_role.telemetry_lambda.name
 }
 
-# Lambda functions that run in your VPC require ec2:DescribeNetworkInterfaces, ec2:CreateNetworkInterface, and ec2:DeleteNetworkInterface, so that it can provision and delete ENIs
-resource "aws_iam_role_policy" "network_telemetry_lambda" {
-  name = "${terraform.workspace}-network_telemetry_lambda"
-  role = aws_iam_role.telemetry_lambda.id
+resource "aws_iam_role_policy_attachment" "network_telemetry_lambda" {
+  policy_arn = aws_iam_policy.network_lambda.arn
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
+resource "aws_iam_policy" "network_lambda" {
+  name = "${terraform.workspace}-network_lambda"
 
   policy = jsonencode(
 {
@@ -68,7 +71,6 @@ resource "aws_iam_role_policy" "network_telemetry_lambda" {
     ]
 }
 )
-
 }
 
 resource "aws_iam_role_policy" "s3_telemetry_lambda" {
@@ -273,4 +275,73 @@ resource "aws_iam_policy" "telemetry_s3_replication_for_batch_operations" {
     ]
 }
   )
+}
+
+resource "aws_iam_role" "glue_partition_manager_lambda" {
+  name               = "${terraform.workspace}-glue_partition_manager_lambda"
+  assume_role_policy = jsonencode(
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "lambda.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+)
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "xray_glue_partition_manager_lambda" {
+  policy_arn = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
+  role       = aws_iam_role.glue_partition_manager_lambda.name
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_glue_partition_manager_lambda" {
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"
+  role       = aws_iam_role.glue_partition_manager_lambda.name
+}
+
+resource "aws_iam_role_policy_attachment" "athena_glue_access_glue_partition_manager_lambda" {
+  policy_arn = aws_iam_policy.athena_glue_access.arn
+  role       = aws_iam_role.glue_partition_manager_lambda.name
+}
+
+resource "aws_iam_role_policy_attachment" "network_glue_partition_manager_lambda" {
+  policy_arn = aws_iam_policy.network_lambda.arn
+  role       = aws_iam_role.glue_partition_manager_lambda.name
+}
+
+resource "aws_iam_role_policy_attachment" "sqs_glue_partition_manager_lambda" {
+  policy_arn = aws_iam_policy.sqs_glue_partition_manager_lambda.arn
+  role       = aws_iam_role.glue_partition_manager_lambda.name
+}
+
+resource "aws_iam_policy" "sqs_glue_partition_manager_lambda" {
+  name = "${terraform.workspace}-sqs_glue_partition_manager_lambda"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+              "sqs:ReceiveMessage",
+              "sqs:DeleteMessage",
+              "sqs:GetQueueAttributes"
+            ],
+            "Resource": aws_sqs_queue.glue_partition_manager.arn
+        }
+    ]
+}
+)
 }

@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ inputs.OS }}
     steps:
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v1
+        uses: aws-actions/configure-aws-credentials@v1-node16
         with:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
@@ -47,10 +47,10 @@ jobs:
 
       - name: Ping newly deployed API using raw endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${RAW_API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${RAW_API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from RAW API endpoint\"}]"
         shell: bash
 
       - name: Ping newly deployed API using clean endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD\"}]"
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from clean DBS name\"}]"
         shell: bash

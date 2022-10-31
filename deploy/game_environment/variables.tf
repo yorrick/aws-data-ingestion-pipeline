@@ -122,6 +122,10 @@ variable "apply_git_commit_hash" {
   description = "Git commit hash of last Terraform apply"
 }
 
+variable "apply_git_latest_tag" {
+  description = "Name of most recent Git tag of last Terraform apply"
+}
+
 variable "airflow_log_level" {
   description = "Airflow logging level"
   default = "INFO"
