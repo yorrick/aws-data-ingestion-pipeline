@@ -105,7 +105,8 @@ resource "aws_security_group" "redshift_serverless" {
     cidr_blocks = [for cidr in concat(
       values(var.phx_vpn_cidrs),
       [for ip in var.extra_whitelisted_ips: "${split("#", ip)[1]}/32"],
-      var.google_data_studio_cidrs
+      var.google_data_studio_cidrs,
+      var.aws_quicksight_cidrs,
     ): cidr]
   }
 

@@ -99,6 +99,11 @@ variable "google_data_studio_cidrs" {
   default = ["142.251.74.0/23", "74.125.0.0/16"]
 }
 
+# https://docs.aws.amazon.com/quicksight/latest/user/regions.html
+variable "aws_quicksight_cidrs" {
+  default = ["52.23.63.224/27"]
+}
+
 variable "extra_whitelisted_ips" {
   default = []
   type = list(string)
