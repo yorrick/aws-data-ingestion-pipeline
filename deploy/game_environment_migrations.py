@@ -25,7 +25,7 @@ from api.model_store import (
 from api.models import deserialize_store_model, serialize_api_model
 from google.cloud import bigquery
 
-from glue.partition_manager import get_partitions_to_create, create_partitions_for_table
+from glue.partition_manager import get_partitions_to_create, create_partitions_for_table, disjoint_window
 from utils import subprocess_run
 
 
@@ -483,20 +483,16 @@ def create_glue_table_partitions(glue_database_name: str, table_name: str):
         table_name = table_input["Name"]
         click.echo(f"Creating partitions for {table_name} at {table_input['StorageDescriptor']['Location']}")
         potential_table_partitions = get_potential_table_partitions_from_s3(table_input["StorageDescriptor"]["Location"])
-        partitions_to_create = get_partitions_to_create(
+        all_partitions_to_create = get_partitions_to_create(
             glue_client, glue_database_name, table_name, potential_table_partitions
         )
 
-        if len(partitions_to_create) > 100:
-            click.echo(f"Too many partitions to create for {table_name}, keeping the first 100. "
-                       f"Re-run the command to create the remaining partitions.")
-            partitions_to_create = partitions_to_create[:100]
+        for partitions_to_create in disjoint_window(all_partitions_to_create, 100):
+            create_partitions_for_table(
+                glue_client, glue_database_name, table_name, partitions_to_create
+            )
 
-        create_partitions_for_table(
-            glue_client, glue_database_name, table_name, partitions_to_create
-        )
-
-        click.echo(f"Created {len(partitions_to_create)} partitions for table {table_name}")
+        click.echo(f"Created {len(all_partitions_to_create)} partitions for table {table_name}")
 
         # Disable partition projection AFTER creating the partitions so data is always available
         toggle_partition_projection(glue_client, glue_database_name, table_input, enable=False)

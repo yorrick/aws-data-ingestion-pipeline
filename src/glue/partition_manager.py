@@ -51,16 +51,28 @@ def get_partitions_to_create(
         {"Values": get_partition_values(pp)} for pp in potential_partition_paths
     ]
 
-    existing_partitions = {
-        p["StorageDescriptor"]["Location"]
-        for p in glue_client.batch_get_partition(
-            DatabaseName=database_name,
-            TableName=table_name,
-            PartitionsToGet=partitions_to_get,
-        )["Partitions"]
-    }
+    existing_partitions = get_existing_partitions(glue_client, database_name, table_name, partitions_to_get)
 
     return sorted(list(potential_partition_paths - existing_partitions))
+
+
+def get_existing_partitions(glue_client, database_name, table_name, all_partitions_to_get):
+    result = []
+    for partitions_to_get in disjoint_window(all_partitions_to_get, 1000):
+        result.extend({
+            p["StorageDescriptor"]["Location"]
+                for p in glue_client.batch_get_partition(
+                DatabaseName=database_name,
+                TableName=table_name,
+                PartitionsToGet=partitions_to_get,
+            )["Partitions"]
+        })
+    return set(result)
+
+
+def disjoint_window(iterable, window_size):
+    for i in range(0, len(iterable), window_size):
+        yield iterable[i : i + window_size]
 
 
 def create_partitions_for_table(
