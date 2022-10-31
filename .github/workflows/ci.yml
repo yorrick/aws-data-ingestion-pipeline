@@ -106,7 +106,7 @@ jobs:
 
   dragon_dev:
     needs: pytest
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: "787838529362"
@@ -116,7 +116,7 @@ jobs:
 
   hydraservices_prod:
     needs: pytest
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'prod'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: "092769585707"
