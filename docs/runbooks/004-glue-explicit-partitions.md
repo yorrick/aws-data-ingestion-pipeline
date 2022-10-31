@@ -18,5 +18,5 @@ Update environment from the least to the most sensitive.
 - [x] dragon-dev
 - [x] infrapackman-dev
 - [x] ember-dev
-- [ ] oni-dev
-- [ ] hydraservices-prod
+- [x] oni-dev
+- [x] hydraservices-prod
