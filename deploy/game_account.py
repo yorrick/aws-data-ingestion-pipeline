@@ -14,7 +14,10 @@ from utils import (
     subprocess_run,
     env_drop,
     current_aws_account,
-    current_account_alias, get_ssm_parameters, create_ops_bucket, terraform_init_command,
+    current_account_alias,
+    get_ssm_parameters,
+    create_ops_bucket,
+    terraform_init_command,
 )
 
 
@@ -71,7 +74,9 @@ def apply(account_name, terraform_backend_region, var_file):
 )
 def exports(terraform_backend_region):
     params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
-    exports_values = [f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params]
+    exports_values = [
+        f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params
+    ]
 
     if __name__ == "__main__":
         click.echo("\n".join(exports_values))

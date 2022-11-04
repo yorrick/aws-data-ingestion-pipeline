@@ -25,7 +25,11 @@ from api.model_store import (
 from api.models import deserialize_store_model, serialize_api_model
 from google.cloud import bigquery
 
-from glue.partition_manager import get_partitions_to_create, create_partitions_for_table, disjoint_window
+from glue.partition_manager import (
+    get_partitions_to_create,
+    create_partitions_for_table,
+    disjoint_window,
+)
 from utils import subprocess_run
 
 
@@ -165,7 +169,11 @@ def bq_export(bq_client, project, dataset_id, table_name, days, gcs_bucket_path,
         bigquery.DatasetReference(project, dataset_id)
     ).location
 
-    ts_statement = f"WHERE DATE(timestamp) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'" if days is not None else ""
+    ts_statement = (
+        f"WHERE DATE(timestamp) >= '{(now - timedelta(days=days)).strftime('%Y-%m-%d')}'"
+        if days is not None
+        else ""
+    )
 
     query = (
         f"SELECT "
@@ -476,39 +484,67 @@ def create_glue_table_partitions(glue_database_name: str, table_name: str):
         "glue", config=Config(region_name=os.environ["AWS_REGION"])
     )
 
-    tables = glue_client.get_tables(DatabaseName=glue_database_name)["TableList"] if table_name is None \
-        else [glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)["Table"]]
+    tables = (
+        glue_client.get_tables(DatabaseName=glue_database_name)["TableList"]
+        if table_name is None
+        else [
+            glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)[
+                "Table"
+            ]
+        ]
+    )
 
     for table_input in tables:
         table_name = table_input["Name"]
 
-        potential_table_partitions = get_potential_table_partitions_from_s3(table_input["StorageDescriptor"]["Location"])
+        potential_table_partitions = get_potential_table_partitions_from_s3(
+            table_input["StorageDescriptor"]["Location"]
+        )
         all_partitions_to_create = get_partitions_to_create(
             glue_client, glue_database_name, table_name, potential_table_partitions
         )
 
         if all_partitions_to_create:
-            click.echo(f"Creating {len(all_partitions_to_create)} partitions for {table_name} at {table_input['StorageDescriptor']['Location']}")
+            click.echo(
+                f"Creating {len(all_partitions_to_create)} partitions for {table_name} at {table_input['StorageDescriptor']['Location']}"
+            )
 
             for partitions_to_create in disjoint_window(all_partitions_to_create, 100):
                 create_partitions_for_table(
                     glue_client, glue_database_name, table_name, partitions_to_create
                 )
 
-            click.echo(f"Created {len(all_partitions_to_create)} partitions for table {table_name}")
+            click.echo(
+                f"Created {len(all_partitions_to_create)} partitions for table {table_name}"
+            )
 
         # Disable partition projection AFTER creating the partitions so data is always available
         if table_input["Parameters"].get("projection.enabled") == "true":
-            toggle_partition_projection(glue_client, glue_database_name, table_input, enable=False)
+            toggle_partition_projection(
+                glue_client, glue_database_name, table_input, enable=False
+            )
             click.echo(f"Disabled partition projection for {table_name} table")
 
 
-def toggle_partition_projection(glue_client, glue_database_name, table_input, enable: bool):
+def toggle_partition_projection(
+    glue_client, glue_database_name, table_input, enable: bool
+):
     table_input["Parameters"]["projection.enabled"] = json.dumps(enable)
 
-    new_table_input = {k: v for k, v in table_input.items()
-                       if k in ["Name", "Description", "Owner", "StorageDescriptor", "TableType",
-                                "Parameters", "PartitionKeys"]}
+    new_table_input = {
+        k: v
+        for k, v in table_input.items()
+        if k
+        in [
+            "Name",
+            "Description",
+            "Owner",
+            "StorageDescriptor",
+            "TableType",
+            "Parameters",
+            "PartitionKeys",
+        ]
+    }
 
     return glue_client.update_table(
         DatabaseName=glue_database_name,
@@ -521,16 +557,16 @@ def _partition_input(partition_path: str, schema) -> str:
 
     m = re.match(pattern, partition_path)
     return {
-        'Values': [
+        "Values": [
             m.group("day"),
             m.group("hour"),
         ],
-        'StorageDescriptor': {
-            'Location': partition_path,
-            'InputFormat': schema['InputFormat'],
-            'OutputFormat': schema['OutputFormat'],
-            'SerdeInfo': schema['SerdeInfo']
-        }
+        "StorageDescriptor": {
+            "Location": partition_path,
+            "InputFormat": schema["InputFormat"],
+            "OutputFormat": schema["OutputFormat"],
+            "SerdeInfo": schema["SerdeInfo"],
+        },
     }
 
 
@@ -542,7 +578,11 @@ def get_potential_table_partitions_from_s3(s3_url: str) -> List[str]:
     keys = list(get_all_keys(bucket, prefix))
     pattern = f"(?P<partitionpath>{prefix.rstrip('/')}/day=\d{{4}}-\d{{2}}-\d{{2}}/hour=\d{{2}}/)(?P<filename>.+)"
 
-    return set(f"s3://{bucket}/{m.group('partitionpath')}" for k in keys if (m := re.match(pattern, k)))
+    return set(
+        f"s3://{bucket}/{m.group('partitionpath')}"
+        for k in keys
+        if (m := re.match(pattern, k))
+    )
 
 
 if __name__ == "__main__":

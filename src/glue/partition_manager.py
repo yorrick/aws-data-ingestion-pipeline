@@ -47,7 +47,9 @@ def get_partitions_to_create(
     """
     Returns the list of tables that need to be created or updated
     """
-    table_location = glue_client.get_table(DatabaseName=database_name, Name=table_name)["Table"]["StorageDescriptor"]["Location"]
+    table_location = glue_client.get_table(DatabaseName=database_name, Name=table_name)[
+        "Table"
+    ]["StorageDescriptor"]["Location"]
     logger.info("Table location: %s", table_location)
     logger.info("Potential partitions: %s", potential_partition_paths)
 
@@ -61,7 +63,7 @@ def get_partitions_to_create(
 
     result = list(potential_partition_paths - existing_partitions)
     logger.info("Unfiltered partitions to create: %s", result)
-    
+
     # do not consider potential partitions that are not related to the current version of the table
     return sorted(p for p in result if p.startswith(table_location))
 

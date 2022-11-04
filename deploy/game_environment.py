@@ -19,8 +19,12 @@ from utils import (
     env_drop,
     no_print_fn,
     current_aws_account,
-    current_account_alias, get_environment_ssm_vars, TerraformVariable, ApplyInfo, get_ssm_parameters,
-    terraform_init_command
+    current_account_alias,
+    get_environment_ssm_vars,
+    TerraformVariable,
+    ApplyInfo,
+    get_ssm_parameters,
+    terraform_init_command,
 )
 
 
@@ -43,12 +47,16 @@ subprocess_run = partial(
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 @click.option("--var", "-v", multiple=True)
-def apply(
-    environment_name, environment_region, var_file, var, env_variables={}
-):
-    account, alias, workspaces, no_workspace_env, workspace_env, account_type, game_name = initialize_terraform_workspace(
-        environment_name, env_variables
-    )
+def apply(environment_name, environment_region, var_file, var, env_variables={}):
+    (
+        account,
+        alias,
+        workspaces,
+        no_workspace_env,
+        workspace_env,
+        account_type,
+        game_name,
+    ) = initialize_terraform_workspace(environment_name, env_variables)
 
     click.echo(
         f"Setup environment resources using :\n"
@@ -58,17 +66,26 @@ def apply(
     )
 
     if environment_name not in workspaces:
-        subprocess_run(f"terraform workspace new {environment_name}", env=no_workspace_env)
+        subprocess_run(
+            f"terraform workspace new {environment_name}", env=no_workspace_env
+        )
 
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
 
     # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
-    ssm_vars = dict(var.to_tuple() for var in get_environment_ssm_vars(environment_name, environment_region))
-    command_line_vars = dict(TerraformVariable.from_command_line(v).to_tuple() for v in var)
+    ssm_vars = dict(
+        var.to_tuple()
+        for var in get_environment_ssm_vars(environment_name, environment_region)
+    )
+    command_line_vars = dict(
+        TerraformVariable.from_command_line(v).to_tuple() for v in var
+    )
     apply_info_vars = dict(var.to_tuple() for var in ApplyInfo.current().tf_vars())
 
     all_vars = ssm_vars | command_line_vars | apply_info_vars
-    var_option = " ".join(f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items())
+    var_option = " ".join(
+        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    )
 
     subprocess_run(
         f"terraform apply --var environment_region={environment_region} "
@@ -86,8 +103,12 @@ def apply(
     help="Region where the Terraform states will be stored",
 )
 def exports(environment_name, environment_region, env_variables):
-    params = get_ssm_parameters(f"/environment/{environment_name}/outputs", environment_region)
-    exports_values = [f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params]
+    params = get_ssm_parameters(
+        f"/environment/{environment_name}/outputs", environment_region
+    )
+    exports_values = [
+        f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params
+    ]
 
     if __name__ == "__main__":
         click.echo("\n".join(exports_values))
@@ -102,11 +123,13 @@ def initialize_terraform_workspace(environment_name, env_variables):
     alias = current_account_alias()
     account = current_aws_account()
 
-    account_type, game_name = get_account_type_and_game_name_from_aws_account_alias(alias)
+    account_type, game_name = get_account_type_and_game_name_from_aws_account_alias(
+        alias
+    )
 
     if (
-            not no_workspace_env["TERRAFORM_BACKEND_BUCKET"]
-                == f"phxlabs-{game_name}-{account_type}-ops"
+        not no_workspace_env["TERRAFORM_BACKEND_BUCKET"]
+        == f"phxlabs-{game_name}-{account_type}-ops"
     ):
         raise ClickException(
             f"Your current AWS credentials ({account} / {alias}) do not match the account "
@@ -135,11 +158,21 @@ def initialize_terraform_workspace(environment_name, env_variables):
         if raw_workspace
     }
 
-    return account, alias, workspaces, no_workspace_env, workspace_env, account_type, game_name
+    return (
+        account,
+        alias,
+        workspaces,
+        no_workspace_env,
+        workspace_env,
+        account_type,
+        game_name,
+    )
 
 
 def get_account_type_and_game_name_from_aws_account_alias(alias):
-    if match := re.search(r"phxlabs\-insights\-(?P<game>.+)\-(?P<account_type>.+)", alias):
+    if match := re.search(
+        r"phxlabs\-insights\-(?P<game>.+)\-(?P<account_type>.+)", alias
+    ):
         return match.group("account_type"), match.group("game")
     else:
         raise ClickException(f"Unknown AWS account alias pattern {alias}")
@@ -163,11 +196,14 @@ def destroy(environment_name, environment_region):
     no_workspace_env = env_drop(workspace_env, "TF_WORKSPACE")
 
     subprocess_run(
-        f"terraform destroy -var environment_region={environment_region}", env=workspace_env
+        f"terraform destroy -var environment_region={environment_region}",
+        env=workspace_env,
     )
 
     subprocess_run(f"terraform workspace select default", env=no_workspace_env)
-    subprocess_run(f"terraform workspace delete {environment_name}", env=no_workspace_env)
+    subprocess_run(
+        f"terraform workspace delete {environment_name}", env=no_workspace_env
+    )
 
 
 if __name__ == "__main__":

@@ -16,7 +16,8 @@ from api.model_store import (
     TelemetryModelDynamoDBModelStore,
     to_data_dict,
     update_items_params,
-    Model, build_model_store,
+    Model,
+    build_model_store,
 )
 from api.models import TelemetryModel, serialize_store_model
 

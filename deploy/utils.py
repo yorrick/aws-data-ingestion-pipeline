@@ -46,7 +46,9 @@ def run_aws_cli(
         print_fn(
             f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"'
         )
-        raise AWSCliError(f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"') from e
+        raise AWSCliError(
+            f'Could not extract "{inspect.getsource(json_extract_fn)}" from "{stdout}"'
+        ) from e
 
 
 def subprocess_run(
@@ -113,35 +115,50 @@ def current_account_alias() -> str:
 
 def get_git_latest_tag():
     try:
-        return subprocess_run("git describe --abbrev=0 --tags", capture=True, print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n")
+        return (
+            subprocess_run(
+                "git describe --abbrev=0 --tags", capture=True, print_fn=no_print_fn
+            )
+            .stdout.decode("utf-8")
+            .rstrip("\n")
+        )
     except Exception:
         return None
 
 
 def get_git_hash() -> str:
-    local_changes = not subprocess_run("git status --porcelain", print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n") == ""
-    return (
-        subprocess_run("git rev-parse --verify HEAD", print_fn=no_print_fn).stdout.decode("utf-8").rstrip("\n") + (
-            "-SNAPSHOT" if local_changes else ""
-        )
+    local_changes = (
+        not subprocess_run("git status --porcelain", print_fn=no_print_fn)
+        .stdout.decode("utf-8")
+        .rstrip("\n")
+        == ""
     )
+    return subprocess_run(
+        "git rev-parse --verify HEAD", print_fn=no_print_fn
+    ).stdout.decode("utf-8").rstrip("\n") + ("-SNAPSHOT" if local_changes else "")
 
 
 def get_environment_ssm_vars(environment_name, environment_region):
-    ssm_vars = get_ssm_parameters(f"/environment/{environment_name}/terraform_variables", environment_region)
+    ssm_vars = get_ssm_parameters(
+        f"/environment/{environment_name}/terraform_variables", environment_region
+    )
     return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
 
 
 def get_ssm_parameters(path, region):
     ssm_vars = subprocess_run(
         f"aws ssm get-parameters-by-path --path {path} "
-        f"--with-decryption --region {region}", capture=True, print_fn=no_print_fn)
+        f"--with-decryption --region {region}",
+        capture=True,
+        print_fn=no_print_fn,
+    )
     return json.loads(ssm_vars.stdout.decode("utf-8"))["Parameters"]
 
 
 @dataclass
 class TerraformVariable:
     """Represents a Terraform variable, all variables are of type string"""
+
     name: str
     value: Any
 
@@ -158,7 +175,7 @@ class TerraformVariable:
         if parameter["Type"] in ("String", "SecureString"):
             value = parameter["Value"]
         elif parameter["Type"] == "StringList":
-            values = (f'"{v}"' for v in parameter['Value'].split(","))
+            values = (f'"{v}"' for v in parameter["Value"].split(","))
             value = f"[{','.join(values)}]"
         else:
             raise Exception(f"Unknown SSM parameter type {parameter['Type']}")
@@ -179,7 +196,7 @@ class ApplyInfo:
             timestamp=datetime.utcnow(),
             username=os.environ["USER"],
             git_commit_hash=get_git_hash(),
-            git_latest_tag=get_git_latest_tag()
+            git_latest_tag=get_git_latest_tag(),
         )
 
     def tf_vars(self):
@@ -236,7 +253,7 @@ IGNORED_ACCOUNT_NAMES = (
     "Log Archive",
     MASTER_ACCOUNT_NAME,
     "dev-zephyr",  # deleted
-    "prod-insights"  # deleted
+    "prod-insights",  # deleted
 )
 
 
@@ -249,8 +266,11 @@ def get_account_info(remove_ignored_accounts=True) -> Dict[str, str]:
         print_fn=no_print_fn,
     )
 
-    account_filter = (lambda account: account["accountName"] not in IGNORED_ACCOUNT_NAMES) if remove_ignored_accounts \
+    account_filter = (
+        (lambda account: account["accountName"] not in IGNORED_ACCOUNT_NAMES)
+        if remove_ignored_accounts
         else (lambda _: True)
+    )
 
     return {
         account["accountName"]: account["accountId"]
@@ -287,8 +307,10 @@ def get_sso_token(print_fn=stderr_print):
         sso_credentials = _get_cached_sso_file_content(print_fn)
 
     try:
-        run_aws_cli(f"aws sso list-accounts --access-token {sso_credentials['accessToken']} --region {SSO_REGION}",
-                    print_fn=no_print_fn)
+        run_aws_cli(
+            f"aws sso list-accounts --access-token {sso_credentials['accessToken']} --region {SSO_REGION}",
+            print_fn=no_print_fn,
+        )
     except Exception as e:
         print_fn("SSO token is invalid, refreshing...")
         _trigger_sso_login()
@@ -322,7 +344,11 @@ def _get_cached_sso_file_name():
 
 
 def _trigger_sso_login():
-    subprocess_run("aws sso login --profile {}".format(SSO_PROFILE_NAME), capture=True, print_fn=no_print_fn)
+    subprocess_run(
+        "aws sso login --profile {}".format(SSO_PROFILE_NAME),
+        capture=True,
+        print_fn=no_print_fn,
+    )
 
 
 def terraform_init_command(bucket):

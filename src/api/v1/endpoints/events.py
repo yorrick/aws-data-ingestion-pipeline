@@ -202,7 +202,9 @@ def validate_events(
                     FailureApiResult(
                         error_code=HTTP_422_UNPROCESSABLE_ENTITY,
                         # here we could transform Pydantics validation errors
-                        error_message=[pydantic_error_to_api_error(e) for e in e.errors()],
+                        error_message=[
+                            pydantic_error_to_api_error(e) for e in e.errors()
+                        ],
                     )
                 )
 

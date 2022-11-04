@@ -9,7 +9,8 @@ from sso import (
     get_account_info,
     get_account_credentials,
     generate_credential_exports,
-    SSO_ADMIN_ROLE_NAME, _get_account_credentials,
+    SSO_ADMIN_ROLE_NAME,
+    _get_account_credentials,
 )
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -97,7 +98,9 @@ def account(ctx, account_name, terraform_backend_region):
 @click.argument("account_name", envvar="ACCOUNT_NAME")
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 @click.option(
-    "--environment-region", default="us-east-1", help="Region where Ingest environment runs"
+    "--environment-region",
+    default="us-east-1",
+    help="Region where Ingest environment runs",
 )
 @click.option(
     "--terraform-backend-region",
@@ -105,7 +108,9 @@ def account(ctx, account_name, terraform_backend_region):
     help="Region where the Terraform states will be stored",
 )
 @click.pass_context
-def environment(ctx, account_name, environment_name, environment_region, terraform_backend_region):
+def environment(
+    ctx, account_name, environment_name, environment_region, terraform_backend_region
+):
     account_credentials, account_exports = ctx.invoke(
         account,
         account_name=account_name,

@@ -29,10 +29,14 @@ def trigger_dag(airflow_environment_name: str, dag_name: str):
     Generate airflow login token for the given environment name
     ./deploy/airflow.py trigger-dag $AIRFLOW_ENVIRONMENT_NAME dbt-installation-test
     """
-    token, hostname = run_aws_cli(f"aws mwaa --region {SSO_REGION} create-cli-token --name {airflow_environment_name}",
-                                  lambda r: (r["CliToken"], r["WebServerHostname"]))
-    result = subprocess_run(f"curl --request POST 'https://{hostname}/aws_mwaa/cli' --header 'Authorization: Bearer {token}' "
-                            f"--header 'Content-Type: text/plain' --data-raw 'dags trigger {dag_name}'")
+    token, hostname = run_aws_cli(
+        f"aws mwaa --region {SSO_REGION} create-cli-token --name {airflow_environment_name}",
+        lambda r: (r["CliToken"], r["WebServerHostname"]),
+    )
+    result = subprocess_run(
+        f"curl --request POST 'https://{hostname}/aws_mwaa/cli' --header 'Authorization: Bearer {token}' "
+        f"--header 'Content-Type: text/plain' --data-raw 'dags trigger {dag_name}'"
+    )
 
     # all data is placed in json in stdout
     parsed_result = json.loads(result.stdout.decode("utf-8"))

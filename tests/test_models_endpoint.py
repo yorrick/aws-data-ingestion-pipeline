@@ -23,7 +23,7 @@ def test_create_or_update_glue_table_fails(mocker, glue_client):
 
     mock = mocker.patch(
         "api.v1.endpoints.models.create_or_update_glue_table",
-        side_effect=ClientError(error_response={}, operation_name="")
+        side_effect=ClientError(error_response={}, operation_name=""),
     )
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     mock.assert_called_once()
