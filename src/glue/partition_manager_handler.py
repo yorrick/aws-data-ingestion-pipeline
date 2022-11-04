@@ -6,6 +6,7 @@ from glue.partition_manager import (
     get_potential_table_partitions,
     get_partitions_to_create,
     create_partitions_for_table,
+    is_test_event,
 )
 
 
@@ -23,6 +24,11 @@ EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"].rstrip("/") 
 
 def handler(event, context):
     logger.debug("Received event: %s", event)
+
+    if is_test_event(event):
+        logger.info("Received test event %s, skipping", event)
+        return
+
     potential_table_partitions = get_potential_table_partitions(
         event, EVENTS_PARTITIONED_PREFIX
     )

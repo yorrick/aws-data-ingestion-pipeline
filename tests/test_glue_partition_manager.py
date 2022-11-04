@@ -2,8 +2,16 @@ import pytest
 import json
 from urllib.parse import quote
 
-from glue.partition_manager import get_partition_path, get_table_name, get_partition_input, create_partitions_for_table, \
-    get_partitions_to_create, get_partition_values, get_potential_table_partitions
+from glue.partition_manager import (
+    get_partition_path,
+    get_table_name,
+    get_partition_input,
+    create_partitions_for_table,
+    get_partitions_to_create,
+    get_partition_values,
+    get_potential_table_partitions,
+    is_test_event,
+)
 from tests.conftest import GLUE_TESTING_DATABASE
 
 
@@ -12,20 +20,30 @@ FIREHOSE_FILE_KEY = "events-partitioned/partition_test/v2022-10-17_12-58-37.8997
 PARTITION_PATH = f"s3://{BUCKET_NAME}/events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/hour=13/"
 EXISTING_PARTITION_PATH = PARTITION_PATH.replace("hour=13", "hour=14")
 TEST_TABLE = "unit_test_table"
+SQS_TEST_EVENT = {
+    "Service": "Amazon S3",
+    "Event": "s3:TestEvent",
+    "Time": "2022-10-21T15:26:27.165Z",
+    "Bucket": "dragon-dev-main-phxlabs-telemetry",
+    "RequestId": "G74EA3M0X503AFB1",
+    "HostId": "/Ru/PChvBmE4aRlAEs/U6qbqR/SwzOCHX9Gy/yppAwPSAGWklkWPF5unSC4yy7En/5ob31J2iSaGbLfRDoDHwA==",
+}
 
 
 def test_get_partition_path():
-    assert get_partition_path(
-        BUCKET_NAME,
-        FIREHOSE_FILE_KEY,
-        "events-partitioned/"
-    ) == PARTITION_PATH
+    assert (
+        get_partition_path(BUCKET_NAME, FIREHOSE_FILE_KEY, "events-partitioned/")
+        == PARTITION_PATH
+    )
 
-    assert get_partition_path(
-        BUCKET_NAME,
-        "events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/pcdjsxvpcxvpcxvj",
-        "events-partitioned/"
-    ) is None
+    assert (
+        get_partition_path(
+            BUCKET_NAME,
+            "events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/pcdjsxvpcxvpcxvj",
+            "events-partitioned/",
+        )
+        is None
+    )
 
 
 def test_get_table_name():
@@ -37,11 +55,14 @@ def test_get_partition_values():
 
 
 def test_get_partition_input():
-    assert get_partition_input(PARTITION_PATH, {
-        "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
-        "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-        "SerdeInfo": {}
-    }) == {
+    assert get_partition_input(
+        PARTITION_PATH,
+        {
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {},
+        },
+    ) == {
         "Values": [
             "2022-10-22",
             "13",
@@ -50,10 +71,10 @@ def test_get_partition_input():
             "Location": PARTITION_PATH,
             "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
             "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-            "SerdeInfo": {}
-        }
+            "SerdeInfo": {},
+        },
     }
-    
+
 
 @pytest.fixture(scope="function")
 def testing_table(glue_client):
@@ -62,22 +83,16 @@ def testing_table(glue_client):
         TableInput={
             "Name": TEST_TABLE,
             "StorageDescriptor": {
-                "Location": "s3://some-bucket/events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/hour=13/",
+                "Location": "s3://some-bucket/events-partitioned/partition_test/v2022-10-17_12-58-37.899789/",
                 "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
                 "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-                "SerdeInfo": {}
+                "SerdeInfo": {},
             },
             "PartitionKeys": [
-                {
-                    "Name": "day",
-                    "Type": "string"
-                },
-                {
-                    "Name": "hour",
-                    "Type": "string"
-                }
-            ]
-        }
+                {"Name": "day", "Type": "string"},
+                {"Name": "hour", "Type": "string"},
+            ],
+        },
     )
 
     glue_client.batch_create_partition(
@@ -93,32 +108,44 @@ def testing_table(glue_client):
                     "Location": EXISTING_PARTITION_PATH,
                     "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
                     "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-                    "SerdeInfo": {}
-                }
+                    "SerdeInfo": {},
+                },
             },
-       ]
+        ],
     )
     yield
     glue_client.delete_table(DatabaseName=GLUE_TESTING_DATABASE, Name=TEST_TABLE)
 
 
 def test_create_partitions_for_table(glue_client, testing_table):
-    result = create_partitions_for_table(glue_client, GLUE_TESTING_DATABASE, TEST_TABLE, [PARTITION_PATH])
+    result = create_partitions_for_table(
+        glue_client, GLUE_TESTING_DATABASE, TEST_TABLE, [PARTITION_PATH]
+    )
     assert "ResponseMetadata" in result
 
 
 def test_get_partitions_to_create(glue_client, testing_table):
     assert get_partitions_to_create(
-        glue_client, GLUE_TESTING_DATABASE, TEST_TABLE, set([EXISTING_PARTITION_PATH, PARTITION_PATH])
+        glue_client,
+        GLUE_TESTING_DATABASE,
+        TEST_TABLE,
+        set([EXISTING_PARTITION_PATH, PARTITION_PATH]),
     ) == [PARTITION_PATH]
 
 
 def test_get_potential_table_partitions():
-    embedded_body = create_s3_records([
-        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY)),
-        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY.replace("hour=13", "hour=14"))),
-        create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2"))),
-    ])
+    embedded_body = create_s3_records(
+        [
+            create_s3_record(BUCKET_NAME, quote(FIREHOSE_FILE_KEY)),
+            create_s3_record(
+                BUCKET_NAME, quote(FIREHOSE_FILE_KEY.replace("hour=13", "hour=14"))
+            ),
+            create_s3_record(
+                BUCKET_NAME,
+                quote(FIREHOSE_FILE_KEY.replace("partition_test", "partition_test_2")),
+            ),
+        ]
+    )
 
     s3_event = {
         "Records": [
@@ -130,21 +157,30 @@ def test_get_potential_table_partitions():
                     "ApproximateReceiveCount": "1",
                     "SentTimestamp": "1666187214393",
                     "SenderId": "AIDAJHIPRHEMV73VRJEBU",
-                    "ApproximateFirstReceiveTimestamp": "1666187214399"
+                    "ApproximateFirstReceiveTimestamp": "1666187214399",
                 },
                 "messageAttributes": {},
                 "md5OfBody": "a523d5c7e06041ae298cf46097af0fbe",
                 "eventSource": "aws:sqs",
                 "eventSourceARN": "arn:aws:sqs:us-east-1:185932304500:dev-glue_partition_manager",
-                "awsRegion": "us-east-1"
+                "awsRegion": "us-east-1",
             }
         ]
     }
 
     assert get_potential_table_partitions(s3_event, "events-partitioned/") == {
-        "partition_test": set([PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]),
-        "partition_test_2": set([PARTITION_PATH.replace("partition_test", "partition_test_2")])
+        "partition_test": set(
+            [PARTITION_PATH, PARTITION_PATH.replace("hour=13", "hour=14")]
+        ),
+        "partition_test_2": set(
+            [PARTITION_PATH.replace("partition_test", "partition_test_2")]
+        ),
     }
+
+
+def test_is_test_event():
+    assert not is_test_event({"Records": []})
+    assert is_test_event(SQS_TEST_EVENT)
 
 
 def create_s3_records(records) -> str:
@@ -152,9 +188,4 @@ def create_s3_records(records) -> str:
 
 
 def create_s3_record(bucket, key) -> str:
-    return {
-        "s3": {
-            "bucket": {"name": bucket},
-            "object": {"key": key}
-        }
-    }
+    return {"s3": {"bucket": {"name": bucket}, "object": {"key": key}}}

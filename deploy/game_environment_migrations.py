@@ -481,22 +481,26 @@ def create_glue_table_partitions(glue_database_name: str, table_name: str):
 
     for table_input in tables:
         table_name = table_input["Name"]
-        click.echo(f"Creating partitions for {table_name} at {table_input['StorageDescriptor']['Location']}")
+
         potential_table_partitions = get_potential_table_partitions_from_s3(table_input["StorageDescriptor"]["Location"])
         all_partitions_to_create = get_partitions_to_create(
             glue_client, glue_database_name, table_name, potential_table_partitions
         )
 
-        for partitions_to_create in disjoint_window(all_partitions_to_create, 100):
-            create_partitions_for_table(
-                glue_client, glue_database_name, table_name, partitions_to_create
-            )
+        if all_partitions_to_create:
+            click.echo(f"Creating {len(all_partitions_to_create)} partitions for {table_name} at {table_input['StorageDescriptor']['Location']}")
 
-        click.echo(f"Created {len(all_partitions_to_create)} partitions for table {table_name}")
+            for partitions_to_create in disjoint_window(all_partitions_to_create, 100):
+                create_partitions_for_table(
+                    glue_client, glue_database_name, table_name, partitions_to_create
+                )
+
+            click.echo(f"Created {len(all_partitions_to_create)} partitions for table {table_name}")
 
         # Disable partition projection AFTER creating the partitions so data is always available
-        toggle_partition_projection(glue_client, glue_database_name, table_input, enable=False)
-        click.echo(f"Disabled partition projection for {table_name} table")
+        if table_input["Parameters"].get("projection.enabled") == "true":
+            toggle_partition_projection(glue_client, glue_database_name, table_input, enable=False)
+            click.echo(f"Disabled partition projection for {table_name} table")
 
 
 def toggle_partition_projection(glue_client, glue_database_name, table_input, enable: bool):

@@ -194,3 +194,8 @@ variable "master_account_hosted_zone_name" {
 #  description = "Number of days objects are locked in S3 backups bucket. TODO document what changes when this is changed"
 #  default = 1
 #}
+
+variable "events_api_allowed_422_rate" {
+  description = "Allowed 422 rate for events API"
+  default = 10
+}

@@ -34,7 +34,7 @@ resource "aws_sqs_queue" "glue_partition_manager" {
   fifo_queue = false
   redrive_policy = jsonencode({
     "deadLetterTargetArn": aws_sqs_queue.glue_partition_manager_dlq.arn,
-    "maxReceiveCount": 50
+    "maxReceiveCount": 10
   })
 
   sqs_managed_sse_enabled = true

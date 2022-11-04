@@ -171,3 +171,13 @@ resource "aws_ssm_parameter" "validate_acm_certificate" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "events_api_allowed_422_rate" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_422_rate"
+  type  = "String"
+  value = var.events_api_allowed_422_rate
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

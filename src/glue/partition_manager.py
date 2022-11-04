@@ -47,26 +47,40 @@ def get_partitions_to_create(
     """
     Returns the list of tables that need to be created or updated
     """
+    table_location = glue_client.get_table(DatabaseName=database_name, Name=table_name)["Table"]["StorageDescriptor"]["Location"]
+    logger.info("Table location: %s", table_location)
+    logger.info("Potential partitions: %s", potential_partition_paths)
+
     partitions_to_get = [
         {"Values": get_partition_values(pp)} for pp in potential_partition_paths
     ]
 
-    existing_partitions = get_existing_partitions(glue_client, database_name, table_name, partitions_to_get)
+    existing_partitions = get_existing_partitions(
+        glue_client, database_name, table_name, partitions_to_get
+    )
 
-    return sorted(list(potential_partition_paths - existing_partitions))
+    result = list(potential_partition_paths - existing_partitions)
+    logger.info("Unfiltered partitions to create: %s", result)
+    
+    # do not consider potential partitions that are not related to the current version of the table
+    return sorted(p for p in result if p.startswith(table_location))
 
 
-def get_existing_partitions(glue_client, database_name, table_name, all_partitions_to_get):
+def get_existing_partitions(
+    glue_client, database_name, table_name, all_partitions_to_get
+):
     result = []
     for partitions_to_get in disjoint_window(all_partitions_to_get, 1000):
-        result.extend({
-            p["StorageDescriptor"]["Location"]
+        result.extend(
+            {
+                p["StorageDescriptor"]["Location"]
                 for p in glue_client.batch_get_partition(
-                DatabaseName=database_name,
-                TableName=table_name,
-                PartitionsToGet=partitions_to_get,
-            )["Partitions"]
-        })
+                    DatabaseName=database_name,
+                    TableName=table_name,
+                    PartitionsToGet=partitions_to_get,
+                )["Partitions"]
+            }
+        )
     return set(result)
 
 
@@ -135,3 +149,7 @@ def get_partition_path(bucket, s3_key, events_partitioned_prefix) -> str:
         return f"s3://{bucket}/{m.group('partitionpath')}"
     else:
         return None
+
+
+def is_test_event(event):
+    return event.get("Event") == "s3:TestEvent"
