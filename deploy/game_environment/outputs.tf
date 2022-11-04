@@ -22,6 +22,20 @@ resource "aws_ssm_parameter" "output_game_name" {
   }
 }
 
+output "dbt_game_select" {
+  value = "tag:whitelabel tag:${var.game_name}"
+}
+
+resource "aws_ssm_parameter" "dbt_game_select" {
+  name  = "/environment/${var.environment_name}/outputs/DBT_GAME_SELECT"
+  type  = "String"
+  value = "tag:whitelabel tag:${var.game_name}"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 output "output_account_type" {
   value = var.account_type
 }
