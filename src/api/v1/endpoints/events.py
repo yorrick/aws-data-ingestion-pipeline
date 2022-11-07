@@ -83,10 +83,15 @@ async def post_events(
                 event_name: version for event_name, (_, version) in models.items()
             }
             logger.debug("models_versions: %s", models_versions)
-            kinesis_results = send_events_to_kinesis(
-                [e.event_obj for e in validation_results if e.is_success],
-                models_versions,
-            )
+            kinesis_events = [e.event_obj for e in validation_results if e.is_success]
+
+            if len(kinesis_events) > 0:
+                kinesis_results = send_events_to_kinesis(
+                    kinesis_events,
+                    models_versions,
+                )
+            else:
+                kinesis_results = []
 
             results: List[APIResult] = join_results(validation_results, kinesis_results)
 
