@@ -4,11 +4,10 @@
 # you are working with, at the right side of your prompt.
 
 
-
 set PROMPT_COLOR bryellow
 set PROMPT_BG_COLOR normal
 
-function inside_repo
+function inside_teletry_poc_repo
     set INSIDE_GIT_REPO (git rev-parse --is-inside-work-tree 2> /dev/null)
     if [ "$INSIDE_GIT_REPO" = "true" ]
         set CURRENT_GIT_REPO (basename (git rev-parse --show-toplevel))
@@ -24,7 +23,7 @@ end
 
 # https://github.com/IlanCosman/tide/wiki/Custom-items-%28prompt-segments%29
 function _tide_item_telemetry_poc_tf_workspace
-    set inside_repo_result (inside_repo)
+    set inside_repo_result (inside_teletry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -42,7 +41,7 @@ set -U tide_telemetry_poc_tf_workspace_bg_color $PROMPT_BG_COLOR
 
 
 function _tide_item_telemetry_poc_aws_region
-    set inside_repo_result (inside_repo)
+    set inside_repo_result (inside_teletry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -62,7 +61,7 @@ set -U tide_telemetry_poc_aws_region_bg_color $PROMPT_BG_COLOR
 
 
 function _tide_item_telemetry_poc_aws_account
-    set inside_repo_result (inside_repo)
+    set inside_repo_result (inside_teletry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -79,6 +78,4 @@ set -U tide_telemetry_poc_aws_account_color $PROMPT_COLOR
 set -U tide_telemetry_poc_aws_account_bg_color $PROMPT_BG_COLOR
 
 
-
-
-set -U tide_right_prompt_items cmd_duration time telemetry_poc_tf_workspace telemetry_poc_aws_account telemetry_poc_aws_region
+set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_tf_workspace telemetry_poc_aws_account telemetry_poc_aws_region
