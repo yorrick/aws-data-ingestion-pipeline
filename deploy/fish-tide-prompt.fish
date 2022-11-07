@@ -1,0 +1,84 @@
+# Defines prompt for Fish plugin Tide (https://github.com/IlanCosman/tide)
+# Using Tide is interesting because of its asynchronous rendering that does not slow down the shell
+# Sourcing this script in your ~/.config/fish/config.fish will add contextual information about the current AWS environment
+# you are working with, at the right side of your prompt.
+
+
+
+set PROMPT_COLOR bryellow
+set PROMPT_BG_COLOR normal
+
+function inside_repo
+    set INSIDE_GIT_REPO (git rev-parse --is-inside-work-tree 2> /dev/null)
+    if [ "$INSIDE_GIT_REPO" = "true" ]
+        set CURRENT_GIT_REPO (basename (git rev-parse --show-toplevel))
+        if not [ "$CURRENT_GIT_REPO" = "telemetry-poc" ]
+            echo "no"
+        else
+            echo "yes"
+        end
+    else
+        echo "no"
+    end
+end
+
+# https://github.com/IlanCosman/tide/wiki/Custom-items-%28prompt-segments%29
+function _tide_item_telemetry_poc_tf_workspace
+    set inside_repo_result (inside_repo)
+    if not [ "$inside_repo_result" = "yes" ]
+        return 0
+    end
+
+    if not string length -q -- "$TF_WORKSPACE"
+        _tide_print_item telemetry_poc_tf_workspace "<No TF Workspace>"
+    else
+        _tide_print_item telemetry_poc_tf_workspace "$TF_WORKSPACE"
+    end
+end
+
+funcsave _tide_item_telemetry_poc_tf_workspace
+set -U tide_telemetry_poc_tf_workspace_color $PROMPT_COLOR
+set -U tide_telemetry_poc_tf_workspace_bg_color $PROMPT_BG_COLOR
+
+
+function _tide_item_telemetry_poc_aws_region
+    set inside_repo_result (inside_repo)
+    if not [ "$inside_repo_result" = "yes" ]
+        return 0
+    end
+
+    if not string length -q -- "$AWS_REGION"
+        _tide_print_item telemetry_poc_aws_region "<No AWS Region>"
+    else
+        #_tide_print_item telemetry_poc_aws_region "$AWS_REGION"
+        #_tide_print_item telemetry_poc_aws_region (aws ec2 describe-availability-zones --output text --query 'AvailabilityZones[0].[RegionName]')
+        _tide_print_item telemetry_poc_aws_region (aws configure list | grep region | awk '{print $2}')
+    end
+end
+
+funcsave _tide_item_telemetry_poc_aws_region
+set -U tide_telemetry_poc_aws_region_color $PROMPT_COLOR
+set -U tide_telemetry_poc_aws_region_bg_color $PROMPT_BG_COLOR
+
+
+function _tide_item_telemetry_poc_aws_account
+    set inside_repo_result (inside_repo)
+    if not [ "$inside_repo_result" = "yes" ]
+        return 0
+    end
+
+    if not string length -q -- "$ACCOUNT_NAME"
+        _tide_print_item telemetry_poc_aws_account "<No AWS Account>"
+    else
+        _tide_print_item telemetry_poc_aws_account "$ACCOUNT_NAME"
+    end
+end
+
+funcsave _tide_item_telemetry_poc_aws_account
+set -U tide_telemetry_poc_aws_account_color $PROMPT_COLOR
+set -U tide_telemetry_poc_aws_account_bg_color $PROMPT_BG_COLOR
+
+
+
+
+set -U tide_right_prompt_items cmd_duration time telemetry_poc_tf_workspace telemetry_poc_aws_account telemetry_poc_aws_region
