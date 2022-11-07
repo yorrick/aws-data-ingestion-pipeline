@@ -22,22 +22,22 @@ function inside_teletry_poc_repo
 end
 
 # https://github.com/IlanCosman/tide/wiki/Custom-items-%28prompt-segments%29
-function _tide_item_telemetry_poc_tf_workspace
+function _tide_item_telemetry_poc_environment_name
     set inside_repo_result (inside_teletry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
 
-    if not string length -q -- "$TF_WORKSPACE"
-        _tide_print_item telemetry_poc_tf_workspace "<No TF Workspace>"
+    if not string length -q -- "$ENVIRONMENT_NAME"
+        _tide_print_item telemetry_poc_environment_name "<No TF Workspace>"
     else
-        _tide_print_item telemetry_poc_tf_workspace "$TF_WORKSPACE"
+        _tide_print_item telemetry_poc_environment_name "$ENVIRONMENT_NAME"
     end
 end
 
-funcsave _tide_item_telemetry_poc_tf_workspace
-set -U tide_telemetry_poc_tf_workspace_color $PROMPT_COLOR
-set -U tide_telemetry_poc_tf_workspace_bg_color $PROMPT_BG_COLOR
+funcsave _tide_item_telemetry_poc_environment_name
+set -U tide_telemetry_poc_environment_name_color $PROMPT_COLOR
+set -U tide_telemetry_poc_environment_name_bg_color $PROMPT_BG_COLOR
 
 
 function _tide_item_telemetry_poc_aws_region
@@ -78,4 +78,4 @@ set -U tide_telemetry_poc_aws_account_color $PROMPT_COLOR
 set -U tide_telemetry_poc_aws_account_bg_color $PROMPT_BG_COLOR
 
 
-set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_tf_workspace telemetry_poc_aws_account telemetry_poc_aws_region
+set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_environment_name telemetry_poc_aws_account telemetry_poc_aws_region
