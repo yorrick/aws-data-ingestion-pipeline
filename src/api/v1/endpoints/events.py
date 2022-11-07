@@ -248,7 +248,7 @@ def send_events_to_kinesis(
     if len(failed_records) > 0:
         logger.warning("Could not push events to Kinesis", extra=logging_extra)
     else:
-        logger.info("Pushed events to Firehose", extra=logging_extra)
+        logger.info("Pushed events to Kinesis", extra=logging_extra)
 
     failed_records_event_ids = [record["event_id"] for record in failed_records]
     return [
