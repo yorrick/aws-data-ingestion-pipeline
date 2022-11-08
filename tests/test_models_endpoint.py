@@ -12,7 +12,7 @@ TIM_BIT_MODEL = json.loads(
 )
 
 
-def test_create_or_update_glue_table_fails(mocker, glue_client):
+def test_create_or_update_glue_table_fails(mocker, glue_client, model_store):
     mock = mocker.patch(
         "api.v1.endpoints.models.create_or_update_glue_table",
         side_effect=Exception("some unexpected error"),
