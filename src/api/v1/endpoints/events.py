@@ -83,10 +83,15 @@ async def post_events(
                 event_name: version for event_name, (_, version) in models.items()
             }
             logger.debug("models_versions: %s", models_versions)
-            kinesis_results = send_events_to_kinesis(
-                [e.event_obj for e in validation_results if e.is_success],
-                models_versions,
-            )
+            kinesis_events = [e.event_obj for e in validation_results if e.is_success]
+
+            if len(kinesis_events) > 0:
+                kinesis_results = send_events_to_kinesis(
+                    kinesis_events,
+                    models_versions,
+                )
+            else:
+                kinesis_results = []
 
             results: List[APIResult] = join_results(validation_results, kinesis_results)
 
@@ -243,7 +248,7 @@ def send_events_to_kinesis(
     if len(failed_records) > 0:
         logger.warning("Could not push events to Kinesis", extra=logging_extra)
     else:
-        logger.info("Pushed events to Firehose", extra=logging_extra)
+        logger.info("Pushed events to Kinesis", extra=logging_extra)
 
     failed_records_event_ids = [record["event_id"] for record in failed_records]
     return [
