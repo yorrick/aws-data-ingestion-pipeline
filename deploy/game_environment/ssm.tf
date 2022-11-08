@@ -11,10 +11,10 @@ resource "aws_ssm_parameter" "environment_name" {
   }
 }
 
-resource "aws_ssm_parameter" "game_name" {
-  name  = "/environment/${var.environment_name}/terraform_variables/game_name"
+resource "aws_ssm_parameter" "product_name" {
+  name  = "/environment/${var.environment_name}/terraform_variables/product_name"
   type  = "String"
-  value = var.game_name
+  value = var.product_name
 
   tags = {
     tf_workspace = terraform.workspace

@@ -8,28 +8,28 @@ resource "aws_ssm_parameter" "output_environment_name" {
   }
 }
 
-output "output_game_name" {
-  value = var.game_name
+output "output_product_name" {
+  value = var.product_name
 }
 
-resource "aws_ssm_parameter" "output_game_name" {
-  name  = "/environment/${var.environment_name}/outputs/GAME_NAME"
+resource "aws_ssm_parameter" "output_product_name" {
+  name  = "/environment/${var.environment_name}/outputs/PRODUCT_NAME"
   type  = "String"
-  value = var.game_name
+  value = var.product_name
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
 
-output "dbt_game_select" {
-  value = "tag:whitelabel tag:${var.game_name}"
+output "dbt_select" {
+  value = "tag:whitelabel tag:${var.product_name}"
 }
 
-resource "aws_ssm_parameter" "dbt_game_select" {
-  name  = "/environment/${var.environment_name}/outputs/DBT_GAME_SELECT"
+resource "aws_ssm_parameter" "dbt_select" {
+  name  = "/environment/${var.environment_name}/outputs/DBT_SELECT"
   type  = "String"
-  value = "tag:whitelabel tag:${var.game_name}"
+  value = "tag:whitelabel tag:${var.product_name}"
 
   tags = {
     tf_workspace = terraform.workspace

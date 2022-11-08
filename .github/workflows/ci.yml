@@ -56,7 +56,7 @@ jobs:
 
   insights_dev_dev:
     needs: pytest
-    if: github.ref_name == 'fix/ingest-api'
+    if: github.ref_name == 'feature/product-name'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"

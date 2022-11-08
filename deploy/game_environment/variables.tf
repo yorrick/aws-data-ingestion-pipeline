@@ -23,8 +23,8 @@ variable "environment_name" {
   description = "Name of environment, same as TF workspace"
 }
 
-variable "game_name" {
-  description = "Name of game"
+variable "product_name" {
+  description = "Name of product (can be a game, but also a service or other)"
 }
 
 variable "account_type" {

@@ -55,7 +55,7 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
         no_workspace_env,
         workspace_env,
         account_type,
-        game_name,
+        product_name,
     ) = initialize_terraform_workspace(environment_name, env_variables)
 
     click.echo(
@@ -90,7 +90,7 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
     subprocess_run(
         f"terraform apply --var environment_region={environment_region} "
         f"--var environment_name={environment_name} --var account_type={account_type} "
-        f"--var game_name={game_name} {var_file_option} {var_option}",
+        f"--var product_name={product_name} {var_file_option} {var_option}",
         env=workspace_env,
     )
 
@@ -123,13 +123,14 @@ def initialize_terraform_workspace(environment_name, env_variables):
     alias = current_account_alias()
     account = current_aws_account()
 
-    account_type, game_name = get_account_type_and_game_name_from_aws_account_alias(
-        alias
-    )
+    (
+        account_type,
+        product_name,
+    ) = get_account_type_and_product_name_from_aws_account_alias(alias)
 
     if (
         not no_workspace_env["TERRAFORM_BACKEND_BUCKET"]
-        == f"phxlabs-{game_name}-{account_type}-ops"
+        == f"phxlabs-{product_name}-{account_type}-ops"
     ):
         raise ClickException(
             f"Your current AWS credentials ({account} / {alias}) do not match the account "
@@ -165,15 +166,15 @@ def initialize_terraform_workspace(environment_name, env_variables):
         no_workspace_env,
         workspace_env,
         account_type,
-        game_name,
+        product_name,
     )
 
 
-def get_account_type_and_game_name_from_aws_account_alias(alias):
+def get_account_type_and_product_name_from_aws_account_alias(alias):
     if match := re.search(
-        r"phxlabs\-insights\-(?P<game>.+)\-(?P<account_type>.+)", alias
+        r"phxlabs\-insights\-(?P<product>.+)\-(?P<account_type>.+)", alias
     ):
-        return match.group("account_type"), match.group("game")
+        return match.group("account_type"), match.group("product")
     else:
         raise ClickException(f"Unknown AWS account alias pattern {alias}")
 

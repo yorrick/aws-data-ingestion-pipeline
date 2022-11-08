@@ -1,7 +1,7 @@
 locals {
   # if we are in prod, only game name is used for subdomain, which would prevent us from having multiple environments in the same prod account
   # but this is not a problem for us, as we have a separate account for each prod environment
-  subdomain_name = join("", [var.account_type != "prod" ? "${replace(var.environment_name, "_", "-")}-${var.account_type}-" : "", var.game_name])
+  subdomain_name = join("", [var.account_type != "prod" ? "${replace(var.environment_name, "_", "-")}-${var.account_type}-" : "", var.product_name])
 }
 
 resource "aws_route53_zone" "game_telemetry_phxservices_net" {

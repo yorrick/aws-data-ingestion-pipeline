@@ -29,6 +29,22 @@ Activate virtual environment
 poetry shell
 ```
 
+
+#### Shell configuration
+
+If you are using Fish shell with Tide prompt, you can add the following to your `~/.config/fish/config.fish` file:
+
+```
+source <path-to-telemetry-poc-repo>/utils/fish-tide-prompt.fish
+```
+
+To add contextual information about the current AWS environment that looks like this:
+
+
+![](docs/fish-prompt.png)
+
+
+
 ### Tests
 
 #### Unit tests
