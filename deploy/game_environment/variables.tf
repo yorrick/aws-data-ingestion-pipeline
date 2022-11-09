@@ -23,6 +23,11 @@ variable "environment_name" {
   description = "Name of environment, same as TF workspace"
 }
 
+variable "dbt_whitelabel" {
+  description = "Whether or not to run whitelabels in DBT"
+  default = true
+}
+
 variable "product_name" {
   description = "Name of product (can be a game, but also a service or other)"
 }

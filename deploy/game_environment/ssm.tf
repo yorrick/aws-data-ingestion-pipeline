@@ -11,6 +11,16 @@ resource "aws_ssm_parameter" "environment_name" {
   }
 }
 
+resource "aws_ssm_parameter" "dbt_whitelabel" {
+  name  = "/environment/${var.environment_name}/terraform_variables/dbt_whitelabel"
+  type  = "String"
+  value = var.dbt_whitelabel
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "product_name" {
   name  = "/environment/${var.environment_name}/terraform_variables/product_name"
   type  = "String"

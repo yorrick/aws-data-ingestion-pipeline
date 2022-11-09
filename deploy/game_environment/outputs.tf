@@ -22,14 +22,15 @@ resource "aws_ssm_parameter" "output_product_name" {
   }
 }
 
+
 output "dbt_select" {
-  value = "tag:whitelabel tag:${var.product_name}"
+  value = "${var.dbt_whitelabel ? "tag:whitelabel" : ""} tag:${var.product_name}"
 }
 
 resource "aws_ssm_parameter" "dbt_select" {
   name  = "/environment/${var.environment_name}/outputs/DBT_SELECT"
   type  = "String"
-  value = "tag:whitelabel tag:${var.product_name}"
+  value = "${var.dbt_whitelabel ? "tag:whitelabel " : ""}tag:${var.product_name}"
 
   tags = {
     tf_workspace = terraform.workspace
