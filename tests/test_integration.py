@@ -1,9 +1,12 @@
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from api.main import app
 
 import json
 
+from api.models import TIMESTAMP_FORMAT
 from tests.test_utils import (
     event_response_assertions,
 )
@@ -91,6 +94,34 @@ def test_create_model(
             }
         ],
     )
+
+    event_response_assertions(client.post("/v1/events", json=testing_events))
+
+
+def test_create_model_with_custom_timestamp(
+    kinesis_client, glue_client, model_store, current_timestamp
+):
+    response = client.post("/v1/model", json={
+      "event_name": "test_custom_timestamp",
+      "fields": {
+        "value": {
+          "type": "timestamp"
+        },
+      }
+    })
+
+    assert response.status_code == 201, response.json()
+    testing_events = response.json()["testing_events"]
+
+    assert response.json()["model_registered"] == {
+        "event_name": "test_custom_timestamp",
+        "fields": {
+            "value": {"type": "timestamp"},
+        },
+    }
+
+    for testing_event in testing_events:
+        datetime.strptime(testing_event["value"], TIMESTAMP_FORMAT)
 
     event_response_assertions(client.post("/v1/events", json=testing_events))
 

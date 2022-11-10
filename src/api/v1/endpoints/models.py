@@ -199,6 +199,9 @@ def generate_testing_events(
     model: Type[TelemetryModel], number_of_events: int
 ) -> List[Dict]:
     store_model = serialize_store_model(model, remove_timestamp_field=False)
+    # print("=======================store_model")
+    # print(store_model)
+
     testing_events = JSF(store_model).generate(number_of_events)
     testing_events = [testing_events] if number_of_events == 1 else testing_events
 
