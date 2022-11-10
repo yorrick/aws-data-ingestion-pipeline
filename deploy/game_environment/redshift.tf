@@ -233,6 +233,7 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_userlog" {
 
 locals {
   redshift_schemas = var.create_redshift_resources ? {
+    "telemetry" = aws_athena_database.telemetry.name
     "dev" = aws_athena_database.processed_dev.name
     "ci_cd" = aws_athena_database.processed_ci_cd.name
     "prod" = aws_athena_database.processed.name

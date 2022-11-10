@@ -88,8 +88,8 @@ def destroy_external_schema(
 def _get_redshift_sso_users(database_name, workgroup_name):
     raw_sso_users = _run_and_wait_for_redshift_statement(
         f"""
-        select usename from pg_user where usename like 'IAM:AWSReservedSSO_%' 
-    """,
+            select usename from pg_user where usename like 'IAM:AWSReservedSSO_%' or usename like 'IAMR:AWSReservedSSO_%'
+        """,
         database_name,
         workgroup_name,
     )["Records"]

@@ -11,3 +11,13 @@ variable "master_account_hosted_zone_name" {
   description = "Hosted zone name of master account. We do not read that value from master account TF state because we do not want member/game accounts to have access to master account"
   default = "telemetry.phxservices.net"
 }
+
+variable "athena_policy_name" {
+  # do not change this value without updating the matching variable in game_account resources
+  default = "athena"
+}
+
+variable "sqlworkbench_policy_name" {
+  # do not change this value without updating the matching variable in game_account resources
+  default = "sqlworkbench"
+}

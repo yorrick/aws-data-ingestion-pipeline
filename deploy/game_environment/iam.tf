@@ -120,7 +120,7 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
-# used by databricks role and lambda
+# used by API lambda, partition manager lambda and Aiflow
 resource "aws_iam_policy" "athena_glue_access" {
   name = "${terraform.workspace}-athena_glue_access"
 

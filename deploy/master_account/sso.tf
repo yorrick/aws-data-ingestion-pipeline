@@ -1,5 +1,8 @@
 data "aws_ssoadmin_instances" "aws_phoenix" {}
 
+
+
+
 resource "aws_ssoadmin_permission_set" "sql_client" {
   name             = "SQLClient"
   description      = "Permission for SQL client to use Athena"
@@ -7,84 +10,38 @@ resource "aws_ssoadmin_permission_set" "sql_client" {
   session_duration = "PT12H"
 }
 
-resource "aws_ssoadmin_managed_policy_attachment" "sql_client_redshift" {
-  instance_arn       = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
-  managed_policy_arn = "arn:aws:iam::aws:policy/AmazonRedshiftFullAccess"
+resource "aws_ssoadmin_customer_managed_policy_attachment" "sql_client_athena" {
+  instance_arn  = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
   permission_set_arn = aws_ssoadmin_permission_set.sql_client.arn
-}
 
-data "aws_iam_policy_document" "athena" {
-  statement {
-    actions = [
-      "athena:*"
-    ]
-    effect    = "Allow"
-    resources = ["*"]
-  }
-  
-  statement {
-    actions = [
-      "glue:CreateDatabase",
-      "glue:DeleteDatabase",
-      "glue:GetDatabase",
-      "glue:GetDatabases",
-      "glue:UpdateDatabase",
-      "glue:CreateTable",
-      "glue:DeleteTable",
-      "glue:BatchDeleteTable",
-      "glue:UpdateTable",
-      "glue:GetTable",
-      "glue:GetTables",
-      "glue:BatchCreatePartition",
-      "glue:CreatePartition",
-      "glue:DeletePartition",
-      "glue:BatchDeletePartition",
-      "glue:UpdatePartition",
-      "glue:GetPartition",
-      "glue:GetPartitions",
-      "glue:BatchGetPartition",
-    ]
-    effect   = "Allow"
-    resources = ["*"]
-  }
-
-  statement {
-    actions = [
-      "s3:GetBucketLocation",
-      "s3:GetObject",
-      "s3:ListBucket",
-      "s3:ListBucketMultipartUploads",
-      "s3:ListMultipartUploadParts",
-      "s3:AbortMultipartUpload",
-      "s3:CreateBucket",
-      "s3:PutObject",
-    ]
-    effect   = "Allow"
-    resources = [
-      "arn:aws:s3:::*",
-      "arn:aws:s3:::*/*",
-    ]
-  }
-
-  statement {
-    actions = [
-      "s3:GetBucketLocation",
-      "s3:GetObject",
-      "s3:ListBucket",
-    ]
-    effect   = "Allow"
-    resources = [
-      "arn:aws:s3:::*",
-      "arn:aws:s3:::*/*",
-    ]
+  customer_managed_policy_reference {
+    # If your permission set will be provisioned in multiple AWS accounts, a policy with the same name must exist in each account.
+    name = var.athena_policy_name
   }
 }
 
-resource "aws_ssoadmin_permission_set_inline_policy" "sql_client_athena" {
-  inline_policy = data.aws_iam_policy_document.athena.json
+resource "aws_ssoadmin_customer_managed_policy_attachment" "sql_client_sqlworkbench" {
+  instance_arn  = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
+  permission_set_arn = aws_ssoadmin_permission_set.sql_client.arn
+
+  customer_managed_policy_reference {
+    name = var.sqlworkbench_policy_name
+  }
+}
+
+resource "aws_ssoadmin_managed_policy_attachment" "sql_client_AmazonRedshiftAllCommandsFullAccess" {
+  managed_policy_arn = "arn:aws:iam::aws:policy/AmazonRedshiftAllCommandsFullAccess"
   instance_arn  = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
   permission_set_arn = aws_ssoadmin_permission_set.sql_client.arn
 }
+
+resource "aws_ssoadmin_managed_policy_attachment" "sql_client_AmazonRedshiftFullAccess" {
+  managed_policy_arn = "arn:aws:iam::aws:policy/AmazonRedshiftFullAccess"
+  instance_arn       = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
+  permission_set_arn = aws_ssoadmin_permission_set.sql_client.arn
+}
+
+
 
 
 

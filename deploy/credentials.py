@@ -52,6 +52,8 @@ def master_account(ctx, terraform_backend_region):
 
     click.echo(generate_credential_exports(account_credentials))
     click.echo("\n".join(account_exports))
+    # to make sure we don't display an old environment name from a product account, we force the environment variable to n/a
+    click.echo("export ENVIRONMENT_NAME=n/a")
 
 
 @tf.command()
@@ -90,6 +92,8 @@ def account(ctx, account_name, terraform_backend_region):
 
     click.echo(generate_credential_exports(account_credentials))
     click.echo("\n".join(account_exports))
+    # to make sure we don't display an old environment name from a product account, we force the environment variable to n/a
+    click.echo("export ENVIRONMENT_NAME=n/a")
 
     return account_credentials, account_exports
 

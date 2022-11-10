@@ -14,3 +14,13 @@ variable "supported_environment_regions" {
     "us-east-1"
   ]
 }
+
+variable "athena_policy_name" {
+  # do not change this value without updating the matching variable in master_account resources
+  default = "athena"
+}
+
+variable "sqlworkbench_policy_name" {
+  # do not change this value without updating the matching variable in master_account resources
+  default = "sqlworkbench"
+}
