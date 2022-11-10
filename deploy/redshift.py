@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import json
 import os
 import sys
@@ -102,10 +103,12 @@ def _get_redshift_sso_users(database_name, workgroup_name):
 @click.option("--database_name", required=True)
 @click.option("--workgroup_name", required=True)
 def create_user(user_name, password, database_name, workgroup_name):
+    hashed_password = hashlib.md5(f"{password}{user_name}".encode('utf-8')).hexdigest()
+
     _run_and_wait_for_redshift_statement(
         f"""
         CREATE USER {user_name}
-        PASSWORD '{password}'
+        PASSWORD 'md5{hashed_password}'
     """,
         database_name,
         workgroup_name,
