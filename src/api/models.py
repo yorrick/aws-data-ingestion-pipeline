@@ -10,6 +10,7 @@ from pydantic import (
 from pydantic.fields import FieldInfo
 from typing import Dict, Any, Literal, Optional, Type, Callable
 from datetime import datetime
+import pytz
 from uuid import uuid4
 from copy import deepcopy, copy
 from pydantic import create_model
@@ -19,6 +20,8 @@ import hashlib
 from api.datetime import get_utc_now
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
+# kept for backwards compatibility on infrapackman-dev sync_end table, remove this once fix is deployed in packman
+ALTERNATE_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
 PYDANTIC_DATE_TIME_TYPE = "date-time"
@@ -288,7 +291,13 @@ def array_timestamp_validator(cls, string_list):
 
 
 def _timestamp_validator_function(string):
-    return datetime.strptime(string, TIMESTAMP_FORMAT)
+    try:
+        return datetime.strptime(string, TIMESTAMP_FORMAT)
+    except ValueError as e:
+        try:
+            return datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc)
+        except ValueError as e2:
+            raise e
 
 
 class ModelDifference(object):

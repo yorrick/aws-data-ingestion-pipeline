@@ -289,8 +289,9 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
 
 
 def test_custom_field_timestamp_validation(
-    kinesis_client, model_store, current_timestamp
+    kinesis_client, model_store, current_timestamp, mocker
 ):
+
     class Ping(TelemetryModel):
         event_name = "ping"
         value: datetime
@@ -306,7 +307,20 @@ def test_custom_field_timestamp_validation(
 
     ill_formed_timestamp = datetime.strptime(
         current_timestamp, TIMESTAMP_FORMAT
-    ).strftime("%Y-%m-%d %H:%M:%S")
+    ).strftime("%Y-%m %H:%M:%S")
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "value": current_timestamp,
+                },
+            ],
+        )
+    )
 
     event_response_assertions(
         client.post(
@@ -329,6 +343,42 @@ def test_custom_field_timestamp_validation(
             }
         ],
     )
+
+    ingest_timestamp = datetime.utcnow().strftime(TIMESTAMP_FORMAT)
+    retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
+    mocker.patch(
+        "api.v1.endpoints.events.get_utc_now",
+        return_value=datetime.strptime(ingest_timestamp, TIMESTAMP_FORMAT),
+    )
+
+    response = client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    # for backward compatibility, we allow that timestamp format
+                    "value": "2022-11-10T08:45:08-05:00",
+                },
+            ],
+        )
+
+    event_response_assertions(response)
+
+    retry_put_records_spy.assert_called_once
+    event_pushed_to_kinesis = json.loads(
+        retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
+    )
+
+    assert event_pushed_to_kinesis == {
+        "timestamp": current_timestamp,
+        "ingest_timestamp": ingest_timestamp,
+        "event_id": response.json()[0]["event_id"],
+        "event_name": "ping",
+        "version": "vvv",
+        "value": "2022-11-10 13:45:08.000000",
+    }
+
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(
