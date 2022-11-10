@@ -13,7 +13,9 @@ from api.models import (
     TelemetryModel,
     ModelDifference,
     ModelNotBackwardCompatibleError,
-    TIMESTAMP_FORMAT, is_timestamp_field, is_array_timestamp_field,
+    TIMESTAMP_FORMAT,
+    is_timestamp_field,
+    is_array_timestamp_field,
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model

@@ -22,7 +22,8 @@ SIMPLE_TYPES_MAPPING = {
 
 
 PYDANTIC_TO_GLUE_TYPES_MAPPING = SIMPLE_TYPES_MAPPING | {
-    f"array<{pydantic_type}>": f"array<{glue_type}>" for pydantic_type, glue_type in SIMPLE_TYPES_MAPPING.items()
+    f"array<{pydantic_type}>": f"array<{glue_type}>"
+    for pydantic_type, glue_type in SIMPLE_TYPES_MAPPING.items()
 }
 
 

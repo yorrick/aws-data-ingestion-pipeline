@@ -7,7 +7,8 @@ from api.models import (
     MetaField,
     serialize_store_model,
     serialize_api_model,
-    ModelDifference, SIMPLE_TYPES,
+    ModelDifference,
+    SIMPLE_TYPES,
 )
 from pydantic import Field
 from typing_extensions import Literal

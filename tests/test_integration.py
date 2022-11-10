@@ -110,7 +110,7 @@ def test_create_model_with_custom_timestamp(
                 "array_value": {
                     "type": "array<timestamp>",
                 },
-                "other_value": {"type": "string"}
+                "other_value": {"type": "string"},
             },
         },
     )
