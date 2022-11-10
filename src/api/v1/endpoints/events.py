@@ -109,8 +109,6 @@ def return_response(response: Response, results: List[APIResult]) -> List[dict]:
     else:
         response.status_code = status.HTTP_200_OK
 
-    print(response.status_code)
-
     return dict_results
 
 
