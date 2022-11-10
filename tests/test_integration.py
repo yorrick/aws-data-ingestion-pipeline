@@ -101,14 +101,19 @@ def test_create_model(
 def test_create_model_with_custom_timestamp(
     kinesis_client, glue_client, model_store, current_timestamp
 ):
-    response = client.post("/v1/model", json={
-      "event_name": "test_custom_timestamp",
-      "fields": {
-        "value": {
-          "type": "timestamp"
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "test_custom_timestamp",
+            "fields": {
+                "value": {"type": "timestamp"},
+                "array_value": {
+                    "type": "array<timestamp>",
+                },
+                "other_value": {"type": "string"}
+            },
         },
-      }
-    })
+    )
 
     assert response.status_code == 201, response.json()
     testing_events = response.json()["testing_events"]
@@ -117,6 +122,8 @@ def test_create_model_with_custom_timestamp(
         "event_name": "test_custom_timestamp",
         "fields": {
             "value": {"type": "timestamp"},
+            "array_value": {"type": "array<timestamp>"},
+            "other_value": {"type": "string"},
         },
     }
 

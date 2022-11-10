@@ -288,7 +288,9 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
     )
 
 
-def test_custom_field_timestamp_validation(kinesis_client, model_store, current_timestamp):
+def test_custom_field_timestamp_validation(
+    kinesis_client, model_store, current_timestamp
+):
     class Ping(TelemetryModel):
         event_name = "ping"
         value: datetime

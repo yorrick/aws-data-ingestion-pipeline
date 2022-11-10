@@ -21,6 +21,7 @@ from api.datetime import get_utc_now
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
+PYDANTIC_DATE_TIME_TYPE = "date-time"
 
 
 class TelemetryModel(BaseModel):
@@ -102,12 +103,20 @@ def serialize_api_model(
     for field_name, props in schema["properties"].items():
         if field_name not in schema.get("required", []) and "default" not in props:
             props["default"] = None
+
         if props["type"] == "number":
             props["type"] = "float"
-        # {'format': 'date-time', 'type': 'string'}
-        if props.get("format") == "date-time":
+
+        if is_timestamp_field(props):
             props["type"] = "timestamp"
             del props["format"]
+
+        if is_array_timestamp_field(props):
+            props["type"] = f"array<timestamp>"
+            del props["items"]
+        elif props["type"] == "array":
+            props["type"] = f"array<{props['items']['type']}>"
+            del props["items"]
 
     for property_values in schema["properties"].values():
         del property_values["title"]
@@ -211,12 +220,13 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
 
 def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
     if properties.get("pii", False):
-        return validator(field_name, allow_reuse=True)(
-            hash_string_validator
-        )
+        return validator(field_name, allow_reuse=True)(hash_string_validator)
 
-    if properties["type"] == "string" and properties.get("format") == "date-time":
+    if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
+
+    if is_array_timestamp_field(properties):
+        return validator(field_name, allow_reuse=True)(array_timestamp_validator)
 
     return None
 
@@ -271,6 +281,10 @@ def hash_string_validator(cls, string):
 
 def timestamp_validator(cls, string):
     return _timestamp_validator_function(string)
+
+
+def array_timestamp_validator(cls, string_list):
+    return [_timestamp_validator_function(string) for string in string_list]
 
 
 def _timestamp_validator_function(string):
@@ -339,3 +353,18 @@ class ModelDifference(object):
 class ModelNotBackwardCompatibleError(Exception):
     def __init__(self, diff):
         self.diff = diff
+
+
+def is_timestamp_field(field_properties: Dict) -> bool:
+    return (
+        field_properties["type"] == "string"
+        and field_properties.get("format") == PYDANTIC_DATE_TIME_TYPE
+    )
+
+
+def is_array_timestamp_field(field_properties: Dict) -> bool:
+    return (
+        field_properties["type"] == "array"
+        and field_properties["items"]["type"] == "string"
+        and field_properties["items"].get("format") == PYDANTIC_DATE_TIME_TYPE
+    )

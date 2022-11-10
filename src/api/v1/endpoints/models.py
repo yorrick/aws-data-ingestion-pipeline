@@ -13,7 +13,7 @@ from api.models import (
     TelemetryModel,
     ModelDifference,
     ModelNotBackwardCompatibleError,
-    TIMESTAMP_FORMAT,
+    TIMESTAMP_FORMAT, is_timestamp_field, is_array_timestamp_field,
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model
@@ -199,8 +199,18 @@ def generate_testing_events(
     model: Type[TelemetryModel], number_of_events: int
 ) -> List[Dict]:
     store_model = serialize_store_model(model, remove_timestamp_field=False)
-    # print("=======================store_model")
-    # print(store_model)
+
+    custom_timestamp_fields = [
+        field_name
+        for field_name, field_properties in store_model["properties"].items()
+        if is_timestamp_field(field_properties)
+    ]
+
+    custom_array_timestamp_fields = [
+        field_name
+        for field_name, field_properties in store_model["properties"].items()
+        if is_array_timestamp_field(field_properties)
+    ]
 
     testing_events = JSF(store_model).generate(number_of_events)
     testing_events = [testing_events] if number_of_events == 1 else testing_events
@@ -208,6 +218,11 @@ def generate_testing_events(
     # overrides timestamp field with current time, with correct format (JSF does not pick up @validator format)
     for event in testing_events:
         event["timestamp"] = datetime.utcnow().strftime(TIMESTAMP_FORMAT)
+
+        for field_name in custom_timestamp_fields:
+            event[field_name] = datetime.utcnow().strftime(TIMESTAMP_FORMAT)
+        for field_name in custom_array_timestamp_fields:
+            event[field_name] = [datetime.utcnow().strftime(TIMESTAMP_FORMAT)]
 
     for testing_event in testing_events:
         testing_event["event_name"] = store_model["title"]
