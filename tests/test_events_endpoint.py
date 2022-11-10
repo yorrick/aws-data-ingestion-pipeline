@@ -288,6 +288,47 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
     )
 
 
+def test_custom_field_timestamp_validation(kinesis_client, model_store, current_timestamp):
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        value: datetime
+
+    model_store.save_model(
+        Model(
+            name="ping",
+            version="vvv",
+            json_schema=serialize_store_model(Ping),
+            s3_events_location="path",
+        )
+    )
+
+    ill_formed_timestamp = datetime.strptime(
+        current_timestamp, TIMESTAMP_FORMAT
+    ).strftime("%Y-%m-%d %H:%M:%S")
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "value": ill_formed_timestamp,
+                },
+            ],
+        ),
+        422,
+        422,
+        [
+            {
+                "location": ["value"],
+                "message": f"time data '{ill_formed_timestamp}' does not match format '{TIMESTAMP_FORMAT}'",
+                "type": "value_error",
+            }
+        ],
+    )
+
+
 def test_send_events_validation_implicit_conversions_are_not_allowed(
     kinesis_client, model_store, current_timestamp
 ):

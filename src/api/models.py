@@ -8,7 +8,7 @@ from pydantic import (
     Extra,
 )
 from pydantic.fields import FieldInfo
-from typing import Dict, Any, Literal, Optional, Type
+from typing import Dict, Any, Literal, Optional, Type, Callable
 from datetime import datetime
 from uuid import uuid4
 from copy import deepcopy, copy
@@ -37,7 +37,7 @@ class TelemetryModel(BaseModel):
 
     @validator("timestamp", pre=True)
     def parse_timestamp(cls, value):
-        return datetime.strptime(value, TIMESTAMP_FORMAT)
+        return _timestamp_validator_function(value)
 
     class Config:
         extra = "forbid"
@@ -199,16 +199,26 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     }
 
     validators = {
-        f"{field_name}_validator": validator(field_name, allow_reuse=True)(
-            hash_string_validator
-        )
+        f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
-        if properties.get("pii", False)
+        if (pydantic_validator := _get_validator(field_name, properties)) is not None
     }
 
     return create_model(
         event_name, __base__=TelemetryModel, __validators__=validators, **field_config
     )
+
+
+def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
+    if properties.get("pii", False):
+        return validator(field_name, allow_reuse=True)(
+            hash_string_validator
+        )
+
+    if properties["type"] == "string" and properties.get("format") == "date-time":
+        return validator(field_name, allow_reuse=True)(timestamp_validator)
+
+    return None
 
 
 ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
@@ -257,6 +267,14 @@ def hash_string(string):
 
 def hash_string_validator(cls, string):
     return hash_string(string)
+
+
+def timestamp_validator(cls, string):
+    return _timestamp_validator_function(string)
+
+
+def _timestamp_validator_function(string):
+    return datetime.strptime(string, TIMESTAMP_FORMAT)
 
 
 class ModelDifference(object):
