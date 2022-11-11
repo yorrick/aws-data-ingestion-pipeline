@@ -17,7 +17,6 @@ from pydantic import create_model
 import re
 import hashlib
 
-from api.datetime import get_utc_now
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 # kept for backwards compatibility on infrapackman-dev sync_end table, remove this once fix is deployed in packman
@@ -260,6 +259,10 @@ def to_type(type_name, items_type_name=None):
 def to_field_config(properties, required):
     type_ = to_type(properties["type"], properties.get("items", {}).get("type"))
 
+    # we do not use StrictStr type for timestamps since we want to accept ints and floats as well
+    if properties["type"] == "string" and properties.get("format") == "date-time":
+        type_ = str
+
     if "default" in properties:
         default = properties["default"]
     elif not required:
@@ -291,13 +294,27 @@ def array_timestamp_validator(cls, string_list):
 
 
 def _timestamp_validator_function(string):
-    try:
-        return datetime.strptime(string, TIMESTAMP_FORMAT)
-    except ValueError as e:
-        try:
-            return datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc)
-        except ValueError as e2:
-            raise e
+    ts = stop_at_first_success(
+        lambda: datetime.strptime(string, TIMESTAMP_FORMAT),
+        lambda: datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc),
+        lambda: datetime.utcfromtimestamp(float(string)),
+    )()
+
+    if ts is None:
+        raise ValueError(f"time data '{string}' does not match format '{TIMESTAMP_FORMAT}', '{ALTERNATE_TIMESTAMP_FORMAT}' or 'float'")
+    else:
+        return ts
+
+
+def stop_at_first_success(*functions):
+    def wrapper(*args, **kwargs):
+        for function in functions:
+            try:
+                return function(*args, **kwargs)
+            except ValueError as e:
+                pass
+
+    return wrapper
 
 
 class ModelDifference(object):

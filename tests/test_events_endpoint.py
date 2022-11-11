@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from pydantic import Field
 
 from api.main import app
-from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
+from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model, ALTERNATE_TIMESTAMP_FORMAT
 from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
@@ -281,7 +281,7 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
         [
             {
                 "location": ["timestamp"],
-                "message": f"time data '{ill_formed_timestamp}' does not match format '{TIMESTAMP_FORMAT}'",
+                "message": f"time data '{ill_formed_timestamp}' does not match format '{TIMESTAMP_FORMAT}', '{ALTERNATE_TIMESTAMP_FORMAT}' or 'float'",
                 "type": "value_error",
             }
         ],
@@ -338,7 +338,7 @@ def test_custom_field_timestamp_validation(
         [
             {
                 "location": ["value"],
-                "message": f"time data '{ill_formed_timestamp}' does not match format '{TIMESTAMP_FORMAT}'",
+                "message": f"time data '{ill_formed_timestamp}' does not match format '{TIMESTAMP_FORMAT}', '{ALTERNATE_TIMESTAMP_FORMAT}' or 'float'",
                 "type": "value_error",
             }
         ],
@@ -369,16 +369,49 @@ def test_custom_field_timestamp_validation(
     event_pushed_to_kinesis = json.loads(
         retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
     )
+    assert event_pushed_to_kinesis["value"] == "2022-11-10 13:45:08.000000"
 
-    assert event_pushed_to_kinesis == {
-        "timestamp": current_timestamp,
-        "ingest_timestamp": ingest_timestamp,
-        "event_id": response.json()[0]["event_id"],
-        "event_name": "ping",
-        "version": "vvv",
-        "value": "2022-11-10 13:45:08.000000",
-    }
 
+def test_custom_field_timestamp_validation_for_int(
+    kinesis_client, model_store, current_timestamp, mocker
+):
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        value: datetime
+
+    model_store.save_model(
+        Model(
+            name="ping",
+            version="vvv",
+            json_schema=serialize_store_model(Ping),
+            s3_events_location="path",
+        )
+    )
+
+    retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
+    mocker.patch(
+        "api.v1.endpoints.events.get_utc_now",
+        return_value=datetime.strptime(current_timestamp, TIMESTAMP_FORMAT),
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "value": 1668586794.123456,
+                },
+            ],
+        )
+    )
+
+    retry_put_records_spy.assert_called_once
+    event_pushed_to_kinesis = json.loads(
+        retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
+    )
+    assert event_pushed_to_kinesis["value"] == "2022-11-16 08:19:54.123456"
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(
