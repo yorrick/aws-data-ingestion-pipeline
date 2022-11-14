@@ -14,15 +14,18 @@ Steps:
    - Organizational unit: dev or prod, depending on the environment
  - Wait for account to be created and enrolled
  - Ask for an increase lambda concurrency in quotas if needed
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "AWSAdministratorAccess" and "SQLClient" permissions
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "AWSPowerUserAccess" and "SQLClient" permissions
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "AWSPowerUserAccess" and "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "AWSAdministratorAccess" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "AWSPowerUserAccess" and permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "AWSPowerUserAccess" and permissions
  - in AWS SSO => AWS accounts => <account-name> => click on account name, remove access to your user that was used to create account (it is redundant)
  - in AWS SSO, create a new group for Game Team, if necessary, and assign this group "AWSReadOnlyAccess" and "SQLClient" permissions for the new account
  - Invite game devs / users into AWS SSO if necessary, and attach users to group
  - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
- - Add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/, using 1Password virtual MFA. At the same time, add credentials in 1Password, under "Hydra Shared" vault
+ - Using a private browser window, add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/, using 1Password virtual MFA. At the same time, add credentials in 1Password, under "Hydra Shared" vault
  - Provision new environment by following instructions in README
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "SQLClient" permissions
  - Setup CI/CD (update `ci.yml` file, you'll only need the AWS account number, name and environment name)
  - Add new environment in Postman
  - Register at Ping model for monitoring

@@ -15,13 +15,18 @@ resource "aws_organizations_organization" "phoenix" {
   ]
 }
 
-resource "aws_organizations_organizational_unit" "dev" {
-  name      = "Dev"
+resource "aws_organizations_organizational_unit" "products_dev" {
+  name      = "Products Dev"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
-resource "aws_organizations_organizational_unit" "prod" {
-  name      = "Prod"
+resource "aws_organizations_organizational_unit" "products_prod" {
+  name      = "Products Prod"
+  parent_id = aws_organizations_organization.phoenix.roots[0].id
+}
+
+resource "aws_organizations_organizational_unit" "operations" {
+  name      = "Operations"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
@@ -53,12 +58,12 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
 
 resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_dev" {
   policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.dev.id
+  target_id = aws_organizations_organizational_unit.products_dev.id
 }
 
 resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_prod" {
   policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.prod.id
+  target_id = aws_organizations_organizational_unit.products_prod.id
 }
 
 # this will prevent even root users to create other IAM users
@@ -88,5 +93,5 @@ resource "aws_organizations_policy" "prevent_user_creation" {
 
 resource "aws_organizations_policy_attachment" "prevent_user_creation_prod" {
   policy_id = aws_organizations_policy.prevent_user_creation.id
-  target_id = aws_organizations_organizational_unit.prod.id
+  target_id = aws_organizations_organizational_unit.products_prod.id
 }
