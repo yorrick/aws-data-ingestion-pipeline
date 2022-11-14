@@ -38,10 +38,10 @@ class TelemetryModel(BaseModel):
 
     event_name: str = Field(..., description="type of event, used as discriminator")
 
-    @validator("timestamp", pre=True)
-    # @validator("timestamp")
-    def parse_timestamp(cls, value):
-        return _timestamp_validator_function(value)
+    # @validator("timestamp", pre=True)
+    # # @validator("timestamp")
+    # def parse_timestamp(cls, value):
+    #     return _timestamp_validator_function(value)
 
     class Config:
         extra = "forbid"
@@ -210,19 +210,29 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
         for field_name, properties in schema["properties"].items()
     }
 
-    print("============================")
-    for field_name, c in field_config.items():
-        print(field_name, c)
+    # print("============================")
+    # for field_name, c in field_config.items():
+    #     print(field_name, c)
 
     validators = {
         f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
         if (pydantic_validator := _get_validator(field_name, properties)) is not None
+    } | {
+        "timestamp": validator("timestamp", allow_reuse=True)(timestamp_validator)
     }
 
-    return create_model(
+    # print("============================")
+    # print(validators)
+
+    model = create_model(
         event_name, __base__=TelemetryModel, __validators__=validators, **field_config
     )
+
+    print("-----------------------------------------")
+    print(model.schema())
+
+    return model
 
 
 def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
@@ -301,6 +311,9 @@ def array_timestamp_validator(cls, string_list):
 def _timestamp_validator_function(string):
     print("_timestamp_validator_function", string)
 
+    if isinstance(string, datetime):
+        return string
+
     ts = stop_at_first_success(
         lambda: datetime.strptime(string, TIMESTAMP_FORMAT),
         lambda: datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc),
@@ -308,6 +321,7 @@ def _timestamp_validator_function(string):
     )()
 
     if ts is None:
+        print("===================== I AM RAISING AN ERROR")
         raise ValueError(f"time data '{string}' does not match format '{TIMESTAMP_FORMAT}', '{ALTERNATE_TIMESTAMP_FORMAT}' or 'float'")
     else:
         return ts
