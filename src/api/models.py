@@ -39,6 +39,7 @@ class TelemetryModel(BaseModel):
     event_name: str = Field(..., description="type of event, used as discriminator")
 
     @validator("timestamp", pre=True)
+    # @validator("timestamp")
     def parse_timestamp(cls, value):
         return _timestamp_validator_function(value)
 
@@ -209,6 +210,10 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
         for field_name, properties in schema["properties"].items()
     }
 
+    print("============================")
+    for field_name, c in field_config.items():
+        print(field_name, c)
+
     validators = {
         f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
@@ -294,6 +299,8 @@ def array_timestamp_validator(cls, string_list):
 
 
 def _timestamp_validator_function(string):
+    print("_timestamp_validator_function", string)
+
     ts = stop_at_first_success(
         lambda: datetime.strptime(string, TIMESTAMP_FORMAT),
         lambda: datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc),

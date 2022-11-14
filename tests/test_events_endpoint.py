@@ -263,7 +263,7 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
 
     ill_formed_timestamp = datetime.strptime(
         current_timestamp, TIMESTAMP_FORMAT
-    ).strftime("%Y-%m-%d %H:%M:%S")
+    ).strftime("%Y-%m %H:%M:%S")
 
     event_response_assertions(
         client.post(
@@ -399,7 +399,7 @@ def test_custom_field_timestamp_validation_for_int(
             "/v1/events",
             json=[
                 {
-                    "timestamp": current_timestamp,
+                    "timestamp": 1668586794.111111,
                     "event_name": "ping",
                     "value": 1668586794.123456,
                 },
