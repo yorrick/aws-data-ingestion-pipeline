@@ -29,7 +29,7 @@ function _tide_item_telemetry_poc_environment_name
     end
 
     if not string length -q -- "$ENVIRONMENT_NAME"
-        _tide_print_item telemetry_poc_environment_name "<No TF Workspace>"
+        _tide_print_item telemetry_poc_environment_name "<n/a>"
     else
         _tide_print_item telemetry_poc_environment_name "$ENVIRONMENT_NAME"
     end
@@ -47,7 +47,7 @@ function _tide_item_telemetry_poc_aws_region
     end
 
     if not string length -q -- "$AWS_REGION"
-        _tide_print_item telemetry_poc_aws_region "<No AWS Region>"
+        _tide_print_item telemetry_poc_aws_region "<n/a>"
     else
         #_tide_print_item telemetry_poc_aws_region "$AWS_REGION"
         #_tide_print_item telemetry_poc_aws_region (aws ec2 describe-availability-zones --output text --query 'AvailabilityZones[0].[RegionName]')
@@ -67,7 +67,7 @@ function _tide_item_telemetry_poc_aws_account
     end
 
     if not string length -q -- "$ACCOUNT_NAME"
-        _tide_print_item telemetry_poc_aws_account "<No AWS Account>"
+        _tide_print_item telemetry_poc_aws_account "<n/a>"
     else
         _tide_print_item telemetry_poc_aws_account "$ACCOUNT_NAME"
     end

@@ -99,9 +99,9 @@ Note: Terraform version constraints is defined in `setup.tf` files.
 Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
 
 ```
-export ACCOUNT_NAME=insights-dev
+export ACCOUNT_NAME=<game-name>-dev
 ./deploy/game_account.py apply [--terraform-backend-region xxx]
-./deploy/game_account.py exports | source
+./deploy/credentials.py account | source
 ```
 
 
@@ -111,7 +111,7 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_environment.py apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars] --var validate_acm_certificate=false
+./deploy/game_environment.py apply  --var validate_acm_certificate=false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 ./deploy/credentials.py environment | source
 ```
 
@@ -125,7 +125,8 @@ Update NS records in master account so that Route53 zone for environment can be 
 Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
-./deploy/game_environment.py apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars] --var validate_acm_certificate=true
+./deploy/credentials.py environment $ACCOUNT_NAME main | source
+./deploy/game_environment.py apply --var validate_acm_certificate=true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 ./deploy/credentials.py environment | source
 ```
 
@@ -142,7 +143,7 @@ Initiate the first deployment of lambda (a python function placeholder is used f
 python deploy/game_environment/scripts/package_and_upload_and_deploy.py
 ```
 
-Then, query the model API (it should return an empty list, as no models have been registered yet)
+Then, (on the VPN if you're not in the office), query the model API (it should return an empty list, as no models have been registered yet)
 
 ```
 http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
@@ -151,7 +152,7 @@ http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 
 Setup monitoring with Slack:
  - In AWS ChatBot, configure new client for Slack workspace: Phoenix Labs
- - Create AWS ChatBot channel named `telemetry`
+ - Create AWS ChatBot channel with "Configuration name" `telemetry`
  - "Publish logs to Amazon CloudWatch Logs" => "All events"
  - Private Slack channel `insights-production-alerts` id is `C03EH1ZTBAS` for production, `C03G4JFPHSQ` for `hydra-test-alerts` test channel
  - "Create an IAM role using a template", "AWSChatbot-role"

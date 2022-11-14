@@ -466,11 +466,11 @@ data "aws_iam_roles" "sql_client" {
 }
 
 output "redshift_iam_user_name" {
-  value = tostring(tolist(data.aws_iam_roles.sql_client.names)[0])
+  value = length(data.aws_iam_roles.sql_client.names) > 0 ? tostring(tolist(data.aws_iam_roles.sql_client.names)[0]) : ""
 }
 
 resource "aws_ssm_parameter" "redshift_iam_user_name" {
-  count = var.create_redshift_resources ? 1 : 0
+  count = var.create_redshift_resources && length(data.aws_iam_roles.sql_client.names) > 0 ? 1 : 0
   name  = "/environment/${var.environment_name}/outputs/REDSHIFT_IAM_USER_NAME"
   type  = "String"
   value = tostring(tolist(data.aws_iam_roles.sql_client.names)[0])

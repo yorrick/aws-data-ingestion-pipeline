@@ -27,9 +27,12 @@ def run_aws_cli(
     parse_output=True,
     print_fn: Callable = print,
 ) -> Any:
-    stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode(
-        "utf-8"
-    )
+    try:
+        stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode(
+            "utf-8"
+        )
+    except Exception as e:
+        raise AWSCliError(e)
 
     if not parse_output:
         return stdout

@@ -58,8 +58,9 @@ variable "models_client_caching_ttl_in_seconds" {
 }
 
 variable "allow_event_id_override" {
-  default = false
   description = "Whether we allow clients to force values for event_id"
+  default     = false
+  type        = bool
 }
 
 variable "lambda_reserved_concurrent_executions" {
@@ -144,11 +145,13 @@ variable "airflow_log_level" {
 variable "create_redshift_resources" {
   description = "Whether to create Redshift resources"
   default     = false
+  type        = bool
 }
 
 variable "force_data_studio_user_recreation" {
   description = "Whether to force destroy/create of Data Studio user in Redshift"
   default     = false
+  type        = bool
 }
 
 variable "force_data_studio_user_recreation_value" {
@@ -159,6 +162,7 @@ variable "force_data_studio_user_recreation_value" {
 variable "force_redshift_processed_external_schema_recreation" {
   description = "Whether to force destroy/create of Redshift external schemas"
   default     = false
+  type        = bool
 }
 
 variable "force_redshift_processed_external_schema_recreation_value" {
@@ -172,22 +176,26 @@ variable "redshift_data_studio_user_name" {
 
 variable "create_airflow_resources" {
   description = "Whether to create Airflow resources"
-  default = false
+  default     = false
+  type        = bool
 }
 
 variable "create_ssm_ressources_for_private_subnets_without_internet_access" {
   description = "For SSM sessions manager to work in private subnets without internet access, we need VPC endpoints to access SSM services"
-  default = false
+  default     = false
+  type        = bool
 }
 
 variable "s3_backups_enabled" {
   description = "Whether to enable S3 backups, should be set to true in production"
-  default = false
+  default     = false
+  type        = bool
 }
 
 variable "validate_acm_certificate" {
   description = "Whether to ACM certificate validation (should not be set to true until NS records have been updated in master account)"
-  default = false
+  default     = false
+  type        = bool
 }
 
 variable "master_account_hosted_zone_name" {
