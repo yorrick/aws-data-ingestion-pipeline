@@ -114,6 +114,16 @@ jobs:
 
 
 
+  lax_dev:
+    needs: pytest
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/game_environment.yml
+    with:
+      ACCOUNT_NUMBER: "776031172245"
+      TF_WORKSPACE: main
+
+
+
   hydraservices_prod:
     needs: pytest
     if: github.ref_name == 'prod'
