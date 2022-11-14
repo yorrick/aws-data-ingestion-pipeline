@@ -249,11 +249,13 @@ SSO_SQL_CLIENT_ROLE_NAME = "SQLClient"
 SSO_ADMIN_ROLE_NAME = "AWSAdministratorAccess"
 
 MASTER_ACCOUNT_NAME = "phxlabs"
+OPS_ACCOUNT_NAME = "ops"
 
 
 IGNORED_ACCOUNT_NAMES = (
     "Audit",
     "Log Archive",
+    "ops-prod",
     MASTER_ACCOUNT_NAME,
     "dev-zephyr",  # deleted
     "prod-insights",  # deleted

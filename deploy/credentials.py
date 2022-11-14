@@ -57,6 +57,31 @@ def master_account(ctx, terraform_backend_region):
 
 
 @tf.command()
+@click.option(
+    "--terraform-backend-region",
+    default="us-east-1",
+    help="Region where the Terraform states will be stored",
+)
+@click.pass_context
+def ops_account(ctx, terraform_backend_region):
+    account_mapping = get_account_info(remove_ignored_accounts=False)
+    account_credentials = _get_account_credentials(
+        account_mapping[utils.OPS_ACCOUNT_NAME], SSO_ADMIN_ROLE_NAME
+    )
+
+    os.environ["AWS_ACCESS_KEY_ID"] = account_credentials["accessKeyId"]
+    os.environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
+    os.environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
+
+    click.echo(generate_credential_exports(account_credentials))
+
+    click.echo(f"export ACCOUNT_NAME={utils.OPS_ACCOUNT_NAME}")
+
+    # to make sure we don't display an old environment name from a product account, we force the environment variable to n/a
+    click.echo("export ENVIRONMENT_NAME=n/a")
+
+
+@tf.command()
 @click.argument("account_name", envvar="ACCOUNT_NAME")
 @click.option(
     "--terraform-backend-region",
