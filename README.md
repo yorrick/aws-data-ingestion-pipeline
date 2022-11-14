@@ -111,7 +111,7 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_environment.py apply  --var validate_acm_certificate=false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+./deploy/game_environment.py apply --var validate_acm_certificate=false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 ./deploy/credentials.py environment | source
 ```
 
@@ -125,7 +125,7 @@ Update NS records in master account so that Route53 zone for environment can be 
 Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
-./deploy/credentials.py environment $ACCOUNT_NAME main | source
+./deploy/credentials.py environment <account-name> main | source
 ./deploy/game_environment.py apply --var validate_acm_certificate=true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 ./deploy/credentials.py environment | source
 ```

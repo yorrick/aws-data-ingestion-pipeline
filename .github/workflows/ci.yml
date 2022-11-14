@@ -124,6 +124,16 @@ jobs:
 
 
 
+  bismuth_dev:
+    needs: pytest
+    if: github.ref_name == 'prod'
+    uses: ./.github/workflows/game_environment.yml
+    with:
+      ACCOUNT_NUMBER: "454559228349"
+      TF_WORKSPACE: main
+
+
+
   hydraservices_prod:
     needs: pytest
     if: github.ref_name == 'prod'
