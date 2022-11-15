@@ -59,6 +59,8 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
     "core.airflow_bucket_name"  = aws_s3_bucket.telemetry_airflow[0].bucket
     "core.athena_schema"        = aws_athena_database.processed.name
     "core.athena_workgroup"     = aws_athena_workgroup.telemetry.name
+    "core.product_name"         = var.product_name
+    "core.whitelabel"           = var.dbt_whitelabel
   }
 
   logging_configuration {
