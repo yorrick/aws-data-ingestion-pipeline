@@ -56,7 +56,7 @@ jobs:
 
   insights_dev_dev:
     needs: pytest
-    if: github.ref_name == 'feature/product-name'
+    if: github.ref_name == 'fix/timestamp-field-validation'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
@@ -96,7 +96,7 @@ jobs:
 
   infrapackman_dev:
     needs: pytest
-    if: github.ref_name == 'prod'
+    if: github.ref_name == 'fix/timestamp-field-validation'
     uses: ./.github/workflows/game_environment.yml
     with:
       ACCOUNT_NUMBER: "803056304326"

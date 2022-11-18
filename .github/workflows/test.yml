@@ -52,5 +52,5 @@ jobs:
 
       - name: Ping newly deployed API using clean endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from clean DBS name\"}]"
+          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from clean DNS name\"}]"
         shell: bash

@@ -1,5 +1,4 @@
 from typing import Dict, List
-
 from botocore.exceptions import ClientError
 import boto3
 from botocore.config import Config
@@ -13,13 +12,18 @@ config = Config(region_name=REGION, retries={"max_attempts": 3, "mode": "standar
 logger = logging.getLogger("models")
 
 
-PYDANTIC_TO_GLUE_TYPES_MAPPING = {
+SIMPLE_TYPES_MAPPING = {
     "string": "string",
     "timestamp": "timestamp",
     "float": "double",
     "integer": "bigint",
     "boolean": "boolean",
-    "array": "array",
+}
+
+
+PYDANTIC_TO_GLUE_TYPES_MAPPING = SIMPLE_TYPES_MAPPING | {
+    f"array<{pydantic_type}>": f"array<{glue_type}>"
+    for pydantic_type, glue_type in SIMPLE_TYPES_MAPPING.items()
 }
 
 
@@ -46,11 +50,6 @@ def to_glue_columns(pydantic_schema: Dict) -> List:
             continue
 
         column_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["type"]]
-
-        if column_type == "array":
-            items_type = PYDANTIC_TO_GLUE_TYPES_MAPPING[props["items"]["type"]]
-            column_type = f"{column_type}<{items_type}>"
-
         columns.append(glue_column(field_name, column_type, props.get("description")))
 
     # columns.append(glue_column("version", "string", "Event type version"))
@@ -75,6 +74,7 @@ def create_or_update_glue_table(
     database_name: str, table_name: str, s3_path: str, pydantic_schema: Dict
 ) -> Dict:
     client = boto3.client("glue", config=config)
+
     columns = to_glue_columns(pydantic_schema)
 
     logger.debug("Pydantic schema mapped to glue columns: %s", columns)
