@@ -11,7 +11,7 @@ deploy_dir = os.path.abspath(
 sys.path.insert(0, deploy_dir)
 
 
-from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag
+from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag, get_git_branch
 
 
 def extract_first_match(file_name, regexp):
@@ -37,6 +37,7 @@ AWS_REGION = os.environ["ENVIRONMENT_REGION"]
 BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
+INGEST_APP_INFO = f"/environment/{TF_WORKSPACE}/INGEST_APP_INFO"
 FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
@@ -118,6 +119,27 @@ def deploy_telemetry_lambda(version, layer_name):
         f"--description 'Git commit hash {version}' "
         f"--function-version {new_version}"
     )
+
+    ingest_app_info = {
+        "Ingest App": {
+            "version": shorten_version(version),
+            "latest_tag": get_git_latest_tag(),
+            "branch": get_git_branch(),
+        }
+    }
+
+    run_aws_cli(
+        f"aws secretsmanager put-secret-value --secret-id {INGEST_APP_INFO} "
+        f"--secret-string '{json.dumps(ingest_app_info, separators=(',', ':'))}' --region {AWS_REGION} "
+    )
+
+
+def shorten_version(version):
+    if "-" in version:
+        parts = version.split("-")
+        return f"{parts[0][:7]}-{parts[1]}"
+    else:
+        return version[:7]
 
 
 def parse_args(argv):

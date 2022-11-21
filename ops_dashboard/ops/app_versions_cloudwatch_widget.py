@@ -1,4 +1,6 @@
 import os
+from collections import defaultdict
+
 import boto3
 import json
 from ops.logging_config import *
@@ -10,10 +12,16 @@ logger = logging.getLogger("app_versions_cloudwatch_widget")
 
 REGION = os.environ["REGION"]
 MASTER_ACCOUNT_SECRET_ARN = os.environ["MASTER_ACCOUNT_SECRET_ARN"]
-PRODUCT_ACCOUNTS_SECRET_ARN = os.environ["PRODUCT_ACCOUNTS_SECRET_ARN"]
-PRODUCT_ACCOUNTS_SECRET_NAME = (
-    PRODUCT_ACCOUNTS_SECRET_ARN.split(":")[-1].rstrip("-??????").replace("*", "{env}")
+PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_ARN = os.environ["PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_ARN"]
+PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_NAME = (
+    PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_ARN.split(":")[-1].rstrip("-??????").replace("*", "{env}")
 )
+
+PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_ARN = os.environ["PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_ARN"]
+PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_NAME = (
+    PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_ARN.split(":")[-1].rstrip("-??????").replace("*", "{env}")
+)
+
 PRODUCT_ACCOUNTS_ENVIRONMENTS_SECRET_ARN = os.environ[
     "PRODUCT_ACCOUNTS_ENVIRONMENTS_SECRET_ARN"
 ]
@@ -53,18 +61,14 @@ def lambda_handler(event, context):
         f"Found {len(environments)} environments: {json.dumps(environments, indent=4)}"
     )
 
-    secret_names = {
-        (
-            account_name,
-            env,
-        ): f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_SECRET_NAME.format(env=env)}"""
-        for account_name, account_id, env in environments
-    }
+    secrets = {}
+    for account_name, account_id, env in environments:
+        terraform_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_NAME.format(env=env)}"""
+        ingest_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_NAME.format(env=env)}"""
 
-    secrets = {
-        (account_name, env): get_secret(client, secret_name)
-        for (account_name, env), secret_name in secret_names.items()
-    }
+        logger.info(f"Getting terraform info from {ingest_app_info_secret_name} {get_secret(client, ingest_app_info_secret_name)}")
+
+        secrets[account_name, env] = get_secret(client, terraform_info_secret_name) | get_secret(client, ingest_app_info_secret_name)
 
     table = build_table(secrets)
     return render_table(table)

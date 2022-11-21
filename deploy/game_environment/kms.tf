@@ -93,8 +93,25 @@ resource "aws_kms_key" "secrets_manager" {
           "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
         },
         "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${local.terraform_info_secret_name}-??????"
-          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????"
+          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????",
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": var.ops_role_arn
+      },
+      "Action": [
+        "kms:Decrypt"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
+        },
+        "StringLike": {
+          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????",
         }
       }
     }

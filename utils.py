@@ -129,6 +129,19 @@ def get_git_latest_tag():
         return None
 
 
+def get_git_branch():
+    try:
+        return (
+            subprocess_run(
+                "git rev-parse --abbrev-ref HEAD", capture=True, print_fn=no_print_fn
+            )
+            .stdout.decode("utf-8")
+            .rstrip("\n")
+        )
+    except Exception:
+        return None
+
+
 def get_git_hash(short=False) -> str:
     local_changes = (
         not subprocess_run("git status --porcelain", print_fn=no_print_fn)

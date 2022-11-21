@@ -8,7 +8,7 @@ resource "aws_secretsmanager_secret" "secret" {
 resource "aws_secretsmanager_secret_version" "secret" {
   secret_id     = aws_secretsmanager_secret.secret.id
   # this is managed dynamically by provisioning scripts
-  secret_string = jsonencode([])
+  secret_string = jsonencode({})
   lifecycle {
     ignore_changes = [secret_string]
   }
