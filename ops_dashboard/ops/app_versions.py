@@ -1,4 +1,5 @@
 import os
+from json import JSONDecodeError
 from typing import Dict, List, Any
 import boto3
 from botocore.exceptions import ClientError
@@ -11,7 +12,7 @@ logger = logging.getLogger("app_versions_cloudwatch_widget")
 
 def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str, str]:
     try:
-        get_secret_value_response = client.get_secret_value(SecretId=secret_arn)
+        raw_secret = client.get_secret_value(SecretId=secret_arn)["SecretString"]
     except ClientError as e:
         logger.warning(f"Failed to get secret value for {secret_arn}: {e}")
         if fail_on_error:
@@ -19,9 +20,13 @@ def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str
         else:
             return {}
     else:
-        result = json.loads(get_secret_value_response["SecretString"])
-        logger.info(f"Got secret value for {secret_arn}: {result}")
-        return result
+        try:
+            result = json.loads(raw_secret)
+            logger.info(f"Got secret value for {secret_arn}: {result}")
+            return result
+        except JSONDecodeError as e:
+            logger.warning(f"Failed to parse secret value {raw_secret} for {secret_arn}: {e}")
+            raise e
 
 
 def build_table(secrets: Dict[str, Dict[str, str]]) -> List[List[str]]:

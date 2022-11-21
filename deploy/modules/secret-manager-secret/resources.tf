@@ -14,21 +14,33 @@ resource "aws_secretsmanager_secret_version" "secret" {
   }
 }
 
-resource "aws_secretsmanager_secret_policy" "secret" {
-  policy     = jsonencode(
-    {
-      "Version": "2012-10-17",
-      "Statement": [
-        {
-          "Effect": "Allow",
-          "Principal": {
-            "AWS": var.ops_role_arn
-          },
-          "Action": "secretsmanager:GetSecretValue",
-          "Resource": aws_secretsmanager_secret.secret.arn
-        }
-      ]
+data "aws_iam_policy_document" "secret" {
+  statement {
+    effect = "Allow"
+    principals {
+      identifiers = [var.ops_role_arn]
+      type        = "AWS"
     }
-  )
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.secret.arn]
+  }
+
+  dynamic "statement" {
+    for_each = length(var.github_actions_role_arn) == 0 ? [] : [var.github_actions_role_arn]
+
+    content {
+      effect = "Allow"
+      principals {
+        identifiers = [var.github_actions_role_arn]
+        type        = "AWS"
+      }
+      actions = ["secretsmanager:PutSecretValue"]
+      resources = [aws_secretsmanager_secret.secret.arn]
+    }
+  }
+}
+
+resource "aws_secretsmanager_secret_policy" "secret" {
   secret_arn = aws_secretsmanager_secret.secret.arn
+  policy    = data.aws_iam_policy_document.secret.json
 }

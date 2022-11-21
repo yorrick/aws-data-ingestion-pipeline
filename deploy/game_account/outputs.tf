@@ -21,6 +21,10 @@ output "telemetry_artifacts_buckets" {
   }
 }
 
+output "github_actions_role_arn" {
+  value = aws_iam_role.github_actions.arn
+}
+
 output "sns_topic_telemetry_api_alarms_arn" {
   value = aws_sns_topic.telemetry_api_alarms.arn
 }

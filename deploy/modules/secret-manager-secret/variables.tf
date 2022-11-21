@@ -13,6 +13,12 @@ variable "ops_role_arn" {
   type = string
 }
 
+variable "github_actions_role_arn" {
+  description = "ARN of role used by Github actions"
+  default = ""
+  type = string
+}
+
 variable "tags" {
   description = "Tags to apply to resources"
   type = map(string)

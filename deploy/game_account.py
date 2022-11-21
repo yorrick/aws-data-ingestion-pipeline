@@ -54,7 +54,6 @@ def apply(account_name, terraform_backend_region, var_file):
         f"\tRegion  {terraform_backend_region}\n"
         f"\tBucket  {bucket}"
     )
-    click.confirm("Confirm?")
 
     create_ops_bucket(bucket, terraform_backend_region, print_fn=click.echo)
 
