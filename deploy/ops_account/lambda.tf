@@ -48,6 +48,7 @@ resource "aws_lambda_function" "app_versions_cloudwatch_widget" {
       PRODUCT_ACCOUNTS_ENVIRONMENTS_SECRET_ARN   = var.product_accounts_environments_secret_arn
       PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_ARN = var.product_accounts_terraform_info_secret_arn
       PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_ARN = var.product_accounts_ingest_app_info_secret_arn
+      PRODUCT_ACCOUNTS_PROCESSING_APP_INFO_SECRET_ARN = var.product_accounts_processing_app_info_secret_arn
     }
   }
 

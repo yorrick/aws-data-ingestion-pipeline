@@ -19,7 +19,9 @@ def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str
         else:
             return {}
     else:
-        return json.loads(get_secret_value_response["SecretString"])
+        result = json.loads(get_secret_value_response["SecretString"])
+        logger.info(f"Got secret value for {secret_arn}: {result}")
+        return result
 
 
 def build_table(secrets: Dict[str, Dict[str, str]]) -> List[List[str]]:

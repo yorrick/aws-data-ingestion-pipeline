@@ -19,6 +19,10 @@ variable "product_accounts_ingest_app_info_secret_arn" {
   default = "arn:aws:secretsmanager:*:*:secret:/environment/*/INGEST_APP_INFO"
 }
 
+variable "product_accounts_processing_app_info_secret_arn" {
+  default = "arn:aws:secretsmanager:*:*:secret:/environment/*/PROCESSING_APP_INFO"
+}
+
 # product accounts list of environments is located in us-east-1
 variable "product_accounts_environments_secret_arn" {
   default = "arn:aws:secretsmanager:us-east-1:*:secret:/environments"
