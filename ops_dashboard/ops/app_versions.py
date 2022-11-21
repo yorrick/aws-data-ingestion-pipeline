@@ -83,4 +83,7 @@ def render_value(value: str) -> str:
         rendered = "</br>".join([f"""{k}: {v}""" for k, v in value.items()])
         return f"<pre>{rendered}</pre>"
 
+    if value is None:
+        return "-"
+
     return value
