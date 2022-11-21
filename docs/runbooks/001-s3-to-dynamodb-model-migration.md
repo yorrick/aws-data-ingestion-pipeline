@@ -11,7 +11,7 @@
 - [ ] `./deploy/credentials.py environment $ACCOUNT_NAME $ENVIRONMENT_NAME | source` to export new variable from TF output
 - [ ] `./deploy/game_environment.py s3-to-dynamodb-model-migration s3://$BUCKET_NAME/models/ $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME` to migrate the models
 - [ ] `./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file deploy/dev-template.tfvars` to make next deployed version of lambda use DynamoDB backend for models
-- [ ] `python deploy/game_environment/scripts/package_and_upload_and_deploy.py <GIT_HASH> <poetry_libs_hash-telemetry_libs>` to deploy lambda (GIT_HASH should be the latest stable build of feature branch)
+- [ ] `python ingest_app_packaging/package_and_upload_and_deploy.py <GIT_HASH> <poetry_libs_hash-telemetry_libs>` to deploy lambda (GIT_HASH should be the latest stable build of feature branch)
 - [ ] Send ping event with Postman, make sure it goes to Athena
 - [ ] Communicate with users
 

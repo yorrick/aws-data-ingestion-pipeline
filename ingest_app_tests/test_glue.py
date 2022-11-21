@@ -1,5 +1,5 @@
 from api.glue import create_or_update_glue_table
-from tests.conftest import GLUE_TESTING_DATABASE
+from ingest_app_tests.conftest import GLUE_TESTING_DATABASE
 
 
 def test_create_or_update_glue_table(glue_client):

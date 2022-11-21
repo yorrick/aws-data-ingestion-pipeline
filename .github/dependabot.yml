@@ -1,14 +1,27 @@
 version: 2
 updates:
+
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
+
   - package-ecosystem: "terraform"
     directory: "deploy/game_account"
     schedule:
       interval: "weekly"
+
   - package-ecosystem: "terraform"
     directory: "deploy/game_environment"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "terraform"
+    directory: "deploy/master_account"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "terraform"
+    directory: "deploy/ops_account"
     schedule:
       interval: "weekly"

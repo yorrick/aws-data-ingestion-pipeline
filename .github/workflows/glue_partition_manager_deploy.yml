@@ -1,0 +1,53 @@
+name: Deploy Glue Partition Manager
+
+on:
+  workflow_call:
+    inputs:
+      TF_WORKSPACE:
+        required: true
+        type: string
+      PYTHON_VERSION:
+        required: false
+        type: string
+        default: 3.9
+      OS:
+        required: false
+        type: string
+        default: ubuntu-20.04
+      ENVIRONMENT_REGION:
+        required: false
+        type: string
+        default: us-east-1
+      ROLE:
+        required: true
+        type: string
+
+env:
+  TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
+  ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_DEFAULT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+
+jobs:
+  deploy:
+    runs-on: ${{ inputs.OS }}
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: ${{ inputs.PYTHON_VERSION }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1-node16
+        with:
+          aws-region: ${{ inputs.ENVIRONMENT_REGION }}
+          role-to-assume: ${{ inputs.ROLE }}
+
+      - name: Get Artifacts bucket prefix
+        run: |
+          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
+
+      - name: Deploy code
+        run: |
+          python glue_partition_manager_packaging/deploy.py

@@ -8,7 +8,7 @@ client = TestClient(app)
 
 
 TIM_BIT_MODEL = json.loads(
-    open("tests/models/tim_bit.json", "r", encoding="utf-8").read()
+    open("ingest_app_tests/models/tim_bit.json", "r", encoding="utf-8").read()
 )
 
 

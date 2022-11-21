@@ -7,6 +7,7 @@ resource "aws_organizations_organization" "phoenix" {
     "health.amazonaws.com",
     "reporting.trustedadvisor.amazonaws.com",
     "sso.amazonaws.com",
+    "member.org.stacksets.cloudformation.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",

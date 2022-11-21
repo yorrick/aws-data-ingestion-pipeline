@@ -10,7 +10,7 @@ import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
 import json
 from datetime import datetime
-from tests.test_utils import (
+from ingest_app_tests.test_utils import (
     event_response_assertions,
     KinesisClientMock,
     any_value,
@@ -20,7 +20,7 @@ client = TestClient(app)
 
 
 TIM_BIT_MODEL = json.loads(
-    open("tests/models/tim_bit.json", "r", encoding="utf-8").read()
+    open("ingest_app_tests/models/tim_bit.json", "r", encoding="utf-8").read()
 )
 TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
 

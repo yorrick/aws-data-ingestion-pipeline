@@ -103,7 +103,7 @@ def _get_redshift_sso_users(database_name, workgroup_name):
 @click.option("--database_name", required=True)
 @click.option("--workgroup_name", required=True)
 def create_user(user_name, password, database_name, workgroup_name):
-    hashed_password = hashlib.md5(f"{password}{user_name}".encode('utf-8')).hexdigest()
+    hashed_password = hashlib.md5(f"{password}{user_name}".encode("utf-8")).hexdigest()
 
     _run_and_wait_for_redshift_statement(
         f"""

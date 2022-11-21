@@ -13,6 +13,7 @@ Steps:
    - Identity Center user email user name: your name
    - Organizational unit: dev or prod, depending on the environment
  - Wait for account to be created and enrolled
+ - Apply TF changes for AWS master account `./deploy/credentials.py master-account | source; and ./deploy/master_account.py apply`
  - Ask for an increase lambda concurrency in quotas if needed
  - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "AWSAdministratorAccess" permissions
  - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "AWSPowerUserAccess" and permissions

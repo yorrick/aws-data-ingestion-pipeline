@@ -1,8 +1,6 @@
 name: ci
 on:
   push:
-    paths-ignore:
-      - 'deploy/**.tf'
 
 permissions:
   id-token: write
@@ -14,140 +12,129 @@ env:
   AWS_DEFAULT_REGION: 'ca-central-1'
 
 jobs:
-  pytest:
-    runs-on: ubuntu-20.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
-        with:
-          python-version: 3.9
+  ops-dashboard-unit-tests:
+    uses: ./.github/workflows/ops_dashboard_unit_tests.yml
 
-      - name: Install poetry
-        run: |
-          pip install poetry==1.1.0 poetry-core==1.0.8
+  ops-dashboard-package-upload:
+    needs: ops-dashboard-unit-tests
+    uses: ./.github/workflows/ops_dashboard_package_upload.yml
+    with:
+      ROLE: arn:aws:iam::899095441857:role/github_actions
 
-      - name: Install dependencies
-        run: |
-          poetry --version
-          poetry install
-
-      - name: Lint with flake8
-        run: |
-          # stop the build if there are Python syntax errors or undefined names
-          poetry run flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
-          # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-          poetry run flake8 src tests --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-
-      - name: Run unit tests
-        shell: bash
-        run: |
-          export PYTHONPATH=$PWD/src
-          poetry run pytest --cov=./ --cov-report=xml -v -s
-
-#      - uses: codecov/codecov-action@v2
-#        with:
-#          token: ${{ secrets.CODECOV_TOKEN }}
-#          files: ./coverage.xml
-#          fail_ci_if_error: true
-#          verbose: true
+  ops-dashboard-deploy:
+    needs: ops-dashboard-package-upload
+    uses: ./.github/workflows/ops_dashboard_deploy.yml
+    with:
+      ROLE: arn:aws:iam::899095441857:role/github_actions
 
 
 
-  insights_dev_dev:
-    needs: pytest
-    if: github.ref_name == 'fix/timestamp-field-validation'
-    uses: ./.github/workflows/game_environment.yml
+
+
+  glue-partition-manager-unit-tests:
+    uses: ./.github/workflows/glue_partition_manager_unit_tests.yml
+
+  ingest-app-unit-tests:
+    uses: ./.github/workflows/ingest_app_unit_tests.yml
+
+
+
+  package_deploy_test_insights_dev_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
+    if: github.ref_name == 'feature/ops-account'
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: dev
 
-
-
-  insights_dev_da_1:
-    needs: pytest
+  package_deploy_test_insights_dev_da_1:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'main'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: da_1
 
-
-
-  ember_dev:
-    needs: pytest
+  package_deploy_test_ember_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "663016125506"
       TF_WORKSPACE: main
 
-
-
-  oni_dev:
-    needs: pytest
+  package_deploy_test_oni_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "772608730512"
       TF_WORKSPACE: main
 
-
-
-  infrapackman_dev:
-    needs: pytest
-    if: github.ref_name == 'fix/timestamp-field-validation'
-    uses: ./.github/workflows/game_environment.yml
+  package_deploy_test_infrapackman_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
+    if: github.ref_name == 'main'
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "803056304326"
       TF_WORKSPACE: main
 
-
-
-  dragon_dev:
-    needs: pytest
+  package_deploy_test_dragon_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "787838529362"
       TF_WORKSPACE: main
 
-
-
-  lax_dev:
-    needs: pytest
+  package_deploy_test_lax_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "776031172245"
       TF_WORKSPACE: main
 
-
-
-  bismuth_dev:
-    needs: pytest
+  package_deploy_test_bismuth_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "454559228349"
       TF_WORKSPACE: main
 
-
-
-  falcon_dev:
-    needs: pytest
+  package_deploy_test_falcon_dev:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "789015163926"
       TF_WORKSPACE: main
 
-
-
-  hydraservices_prod:
-    needs: pytest
+  package_deploy_test_hydraservices_prod:
+    needs:
+      - glue-partition-manager-unit-tests
+      - ingest-app-unit-tests
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/game_environment.yml
+    uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "092769585707"
       TF_WORKSPACE: main

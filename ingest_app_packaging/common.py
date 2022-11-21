@@ -4,10 +4,12 @@ from os import path, pardir
 import re
 import sys
 
+
 deploy_dir = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), os.pardir, os.pardir)
+    os.path.join(os.path.dirname(__file__), os.pardir)
 )
 sys.path.insert(0, deploy_dir)
+
 
 from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag
 
@@ -28,14 +30,13 @@ def get_poetry_content_hash(lock_file_path):
     return extract_first_match(lock_file_path, '^content-hash\s+=\s+"(.+)"$')
 
 
-ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir, pardir, pardir))
+ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
 AWS_REGION = os.environ["ENVIRONMENT_REGION"]
 BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
-GLUE_PARTITION_MANAGER_FUNCTION_NAME = f"{TF_WORKSPACE}-glue_partition_manager"
 FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
@@ -59,35 +60,22 @@ def package_and_upload():
 
     # app zip file is always built
     print(f"Building and uploading app zip file {app_zip_file_name}")
-    generate_version_file(version, f"{ROOT_DIR}/src/api/")
+    generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
     subprocess_run(
-        f"zip -g {app_zip_file_name} -r . -x 'glue/*'", cwd=f"{ROOT_DIR}/src"
+        f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src"
     )
     run_aws_cli(
         f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
         parse_output=False,
     )
     print(f"Built zip file {app_zip_file_name}, cleanup Git changes")
-    subprocess_run(f"git restore --staged src/api/version.py")
-    subprocess_run(f"git restore src/api/version.py")
-
-    # Create partition manager zip file
-    partition_manager_app_zip_file_name = f"{BUILD_DIR}/partition_manager-{version}.zip"
-    print(f"Building and uploading app zip file {partition_manager_app_zip_file_name}")
-    subprocess_run(
-        f"zip -g {partition_manager_app_zip_file_name} -r . -x 'api/*'",
-        cwd=f"{ROOT_DIR}/src",
-    )
-    run_aws_cli(
-        f"aws s3 cp {partition_manager_app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
-        parse_output=False,
-    )
+    subprocess_run(f"git restore --staged ingest_app_src/api/version.py")
+    subprocess_run(f"git restore ingest_app_src/api/version.py")
 
 
 def deploy():
     version, layer_name = parse_args(sys.argv)
     deploy_telemetry_lambda(version, layer_name)
-    deploy_partition_manager_lambda(version)
 
 
 def deploy_telemetry_lambda(version, layer_name):
@@ -129,13 +117,6 @@ def deploy_telemetry_lambda(version, layer_name):
         f"aws lambda update-alias --function-name {FUNCTION_NAME} --region {AWS_REGION} --name {LAMBDA_ALIAS_NAME} "
         f"--description 'Git commit hash {version}' "
         f"--function-version {new_version}"
-    )
-
-
-def deploy_partition_manager_lambda(version):
-    run_aws_cli(
-        f"aws lambda update-function-code --region {AWS_REGION} --function-name {GLUE_PARTITION_MANAGER_FUNCTION_NAME} "
-        f"--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/partition_manager-{version}.zip"
     )
 
 

@@ -1,0 +1,54 @@
+name: Package and upload
+
+on:
+  workflow_call:
+    inputs:
+      PYTHON_VERSION:
+        required: false
+        type: string
+        default: 3.9
+      OS:
+        required: false
+        type: string
+        default: ubuntu-20.04
+      ENVIRONMENT_REGION:
+        required: false
+        type: string
+        default: us-east-1
+      ROLE:
+        required: true
+        type: string
+
+env:
+  ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_environment_region }}
+
+jobs:
+  package_upload:
+    runs-on: ${{ inputs.OS }}
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: ${{ inputs.PYTHON_VERSION }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1-node16
+        with:
+          aws-region: ${{ inputs.ENVIRONMENT_REGION }}
+          role-to-assume: ${{ inputs.ROLE }}
+
+      - name: Get Artifacts bucket prefix
+        run: |
+          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
+
+      - name: Install poetry
+        run: |
+            pip install poetry==1.1.0 poetry-core==1.0.8
+
+      - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
+        run: |
+          mkdir build
+          poetry run python ingest_app_packaging/package_and_upload.py

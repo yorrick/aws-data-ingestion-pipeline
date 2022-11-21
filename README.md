@@ -60,7 +60,9 @@ pytest -v -s
 We use [black](https://black.readthedocs.io/en/stable/installation.html) to format the code.
 
 ```
-black src tests deploy
+black ingest_app_src ingest_app_tests ingest_app_packaging
+black glue_partition_manager glue_partition_manager_packaging
+black ops_dashboard ops_dashboard_packaging
 ```
 
 ### Code coverage
@@ -140,7 +142,7 @@ aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REG
 Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
 
 ```
-python deploy/game_environment/scripts/package_and_upload_and_deploy.py
+python ingest_app_packaging/package_and_upload_and_deploy.py
 ```
 
 Then, (on the VPN if you're not in the office), query the model API (it should return an empty list, as no models have been registered yet)
@@ -250,8 +252,8 @@ Mapping between Github branch name and game environment (identified by Terraform
 Alternatively, you can manually package and deploy your code on any Game Environment with 
 
 ```
-python deploy/game_environment/scripts/package_and_upload.py
-python deploy/game_environment/scripts/deploy.py
+python ingest_app_packaging/package_and_upload.py
+python ingest_app_packaging/deploy.py
 ```
 
 Terraform resources (for both account and environment levels) must be provisioned manually.
@@ -261,9 +263,9 @@ Terraform resources (for both account and environment levels) must be provisione
 
 ```
 ./deploy/credentials.py environment <account-name> <environment-name> | source
-uvicorn api.main:app --reload --log-config tests/logging_config.json
-http POST http://127.0.0.1:8000/v1/events @tests/events/tim_bit.json
-curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @tests/events/tim_bit.json
+uvicorn api.main:app --reload --log-config ingest_app_tests/logging_config.json
+http POST http://127.0.0.1:8000/v1/events @ingest_app_tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @ingest_app_tests/events/tim_bit.json
 ```
 
 
@@ -273,8 +275,8 @@ curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events
 Send data
 
 ```
-http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
-curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @ingest_app_tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @ingest_app_tests/events/tim_bit.json
 ```
 
 Watch for changes
@@ -289,8 +291,8 @@ watch "aws s3 ls --rec s3://$BUCKET_NAME/events-partitioned/ | sort | tail -n 5"
 Try sending a tim bit:
 
 ```
-http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
-curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @ingest_app_tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @ingest_app_tests/events/tim_bit.json
 ```
 
 It does not work, since tim bit model is not registered yet.
@@ -298,31 +300,31 @@ It does not work, since tim bit model is not registered yet.
 Register model:
 
 ```
-http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @tests/models/tim_bit.json
-curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @tests/models/tim_bit.json
+http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/models/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @ingest_app_tests/models/tim_bit.json
 ```
 
 This time, tim bit event capture will work (please wait for model cache to be invalidated)
 
 ```
-http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @tests/events/tim_bit.json
-curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @tests/events/tim_bit.json
+http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @ingest_app_tests/events/tim_bit.json
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @ingest_app_tests/events/tim_bit.json
 ```
 
 
-To save all models under tests/models you can do:
+To save all models under ingest_app_tests/models you can do:
 
 ```fish
-for model_name in tests/models/*.json
+for model_name in ingest_app_tests/models/*.json
     http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @$model_name
     curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/model -d @$model_name
 end
 ```
 
-And then send all test events under tests/events:
+And then send all test events under ingest_app_tests/events:
 
 ```fish
-for event_name in tests/events/*.json
+for event_name in ingest_app_tests/events/*.json
     echo $event_name
     http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY" @$event_name
     curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events -d @$event_name

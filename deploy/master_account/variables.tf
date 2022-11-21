@@ -21,3 +21,7 @@ variable "sqlworkbench_policy_name" {
   # do not change this value without updating the matching variable in game_account resources
   default = "sqlworkbench"
 }
+
+variable "ops_role_arn" {
+  default = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
+}

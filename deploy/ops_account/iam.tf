@@ -1,0 +1,229 @@
+resource "aws_iam_role" "app_versions_cloudwatch_widget" {
+  name               = "app_versions_cloudwatch_widget"
+  assume_role_policy = jsonencode(
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "lambda.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+)
+}
+
+resource "aws_iam_role_policy_attachment" "network_telemetry_lambda" {
+  policy_arn = aws_iam_policy.app_versions_cloudwatch_widget.arn
+  role       = aws_iam_role.app_versions_cloudwatch_widget.name
+}
+
+resource "aws_iam_policy" "app_versions_cloudwatch_widget" {
+  name = "app_versions_cloudwatch_widget"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "logs:CreateLogGroup",
+            "Resource": "arn:aws:logs:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "Resource": [
+                "arn:aws:logs:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${local.app_versions_cloudwatch_widget_function_name}:*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ssm:*"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ssm:GetParameters",
+                "ssm:GetParameter"
+            ],
+            "Resource": "arn:aws:ssm:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:parameter/*"
+        }
+    ]
+}
+)
+}
+
+resource "aws_iam_role_policy_attachment" "secrets_manager" {
+  policy_arn = aws_iam_policy.secrets_manager.arn
+  role       = aws_iam_role.app_versions_cloudwatch_widget.name
+}
+
+
+resource "aws_iam_policy" "secrets_manager" {
+  name = "secrets_manager"
+
+  policy = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:GetSecretValue"
+          ],
+          "Resource": [
+            "${var.product_accounts_terraform_info_secret_arn}-??????",
+            "${var.master_account_secret_arn}-??????",
+            "${var.product_accounts_environments_secret_arn}-??????"
+          ]
+        },
+        {
+          "Effect": "Allow",
+          "Action": [
+            "kms:Decrypt"
+          ],
+          "Resource": [
+            "arn:aws:kms:*:*:key/*"
+          ]
+        }
+      ]
+    }
+  )
+}
+
+resource "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+
+  client_id_list = [
+    "sts.amazonaws.com",
+  ]
+
+  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
+}
+
+resource "aws_iam_role" "github_actions" {
+  name = "github_actions"
+
+  assume_role_policy = jsonencode(
+  {
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Effect": "Allow",
+              "Principal": {
+                  "Federated": aws_iam_openid_connect_provider.github.arn
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                  "StringLike": {
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-poc:*"
+                  },
+                  "ForAllValues:StringEquals": {
+                      "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                      "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                  }
+              }
+          }
+      ]
+  }
+  )
+}
+
+resource "aws_iam_policy" "github_actions_s3" {
+  name = "github_actions_s3"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:PutObject",
+                "s3:GetObject",
+                "s3:ListBucket"
+            ],
+            "Resource": [
+              module.us-east-1_telemetry_artifacts.bucket_arn,
+              "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*"
+            ]
+        }
+    ]
+})
+}
+
+resource "aws_iam_policy" "github_actions_lambda" {
+  name = "github_actions_lambda"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:UpdateFunctionCode",
+                "lambda:UpdateFunctionConfiguration",
+                "lambda:GetFunctionConfiguration",
+                "lambda:GetFunction",
+                "lambda:PublishVersion",
+            ],
+            "Resource": [
+                "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:*"
+            ]
+        },
+    ]
+})
+}
+
+resource "aws_iam_policy" "github_actions_ssm" {
+  name = "github_actions_ssm"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ssm:DescribeParameters"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Action": [
+              "ssm:GetParameter",
+            ],
+            "Effect": "Allow",
+            "Resource": ["*"]
+        }
+    ]
+}
+)
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_s3" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_s3.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_lambda" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_lambda.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_ssm" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_ssm.arn
+}

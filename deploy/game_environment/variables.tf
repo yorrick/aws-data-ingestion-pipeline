@@ -121,22 +121,6 @@ variable "default_monitoring_period_in_seconds" {
   default = 300
 }
 
-variable "apply_utc_timestamp" {
-  description = "TS of last Terraform apply"
-}
-
-variable "apply_username" {
-  description = "Username that performed last Terraform apply"
-}
-
-variable "apply_git_commit_hash" {
-  description = "Git commit hash of last Terraform apply"
-}
-
-variable "apply_git_latest_tag" {
-  description = "Name of most recent Git tag of last Terraform apply"
-}
-
 variable "airflow_log_level" {
   description = "Airflow logging level"
   default = "INFO"
@@ -211,4 +195,8 @@ variable "master_account_hosted_zone_name" {
 variable "events_api_allowed_422_rate" {
   description = "Allowed 422 rate for events API"
   default = 10
+}
+
+variable "ops_role_arn" {
+  default = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
 }

@@ -1,6 +1,10 @@
+import os
+
 import pytest
 import json
 from urllib.parse import quote
+from moto import mock_glue, mock_kinesis
+import boto3
 
 from glue.partition_manager import (
     get_partition_path,
@@ -12,9 +16,9 @@ from glue.partition_manager import (
     get_potential_table_partitions,
     is_test_event,
 )
-from tests.conftest import GLUE_TESTING_DATABASE
 
 
+GLUE_TESTING_DATABASE = "testing-database"
 BUCKET_NAME = "some-bucket"
 FIREHOSE_FILE_KEY = "events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/hour=13/dev-telemetry-4-2022-10-17-13-00-38-9d495f9a-84b3-3d4b-a021-d8378ff4914e.gz"
 PARTITION_PATH = f"s3://{BUCKET_NAME}/events-partitioned/partition_test/v2022-10-17_12-58-37.899789/day=2022-10-22/hour=13/"
@@ -189,3 +193,24 @@ def create_s3_records(records) -> str:
 
 def create_s3_record(bucket, key) -> str:
     return {"s3": {"bucket": {"name": bucket}, "object": {"key": key}}}
+
+
+@pytest.fixture(scope="function")
+def glue_client(aws_credentials):
+    os.environ["GLUE_DATABASE_NAME"] = GLUE_TESTING_DATABASE
+
+    with mock_glue():
+        client = boto3.client("glue", region_name=os.environ["AWS_DEFAULT_REGION"])
+        client.create_database(DatabaseInput={"Name": GLUE_TESTING_DATABASE})
+        yield client
+
+
+@pytest.fixture(scope="session")
+def aws_credentials():
+    """Mocked AWS Credentials for moto."""
+    os.environ["AWS_ACCESS_KEY_ID"] = "testing"
+    os.environ["AWS_SECRET_ACCESS_KEY"] = "testing"
+    os.environ["AWS_SECURITY_TOKEN"] = "testing"
+    os.environ["AWS_SESSION_TOKEN"] = "testing"
+    os.environ["AWS_DEFAULT_REGION"] = "us-east-1"
+    os.environ["REGION"] = "us-east-1"

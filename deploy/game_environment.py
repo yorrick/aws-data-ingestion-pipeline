@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import json
 import os
+from typing import Dict
 
 import click
 import sys
@@ -25,6 +27,7 @@ from utils import (
     ApplyInfo,
     get_ssm_parameters,
     terraform_init_command,
+    run_aws_cli,
 )
 
 
@@ -65,6 +68,8 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
         f"\tEnvironment {environment_name}"
     )
 
+    update_environment_list_secret(environment_name)
+
     if environment_name not in workspaces:
         subprocess_run(
             f"terraform workspace new {environment_name}", env=no_workspace_env
@@ -80,9 +85,8 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
     command_line_vars = dict(
         TerraformVariable.from_command_line(v).to_tuple() for v in var
     )
-    apply_info_vars = dict(var.to_tuple() for var in ApplyInfo.current().tf_vars())
 
-    all_vars = ssm_vars | command_line_vars | apply_info_vars
+    all_vars = ssm_vars | command_line_vars
     var_option = " ".join(
         f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
     )
@@ -92,6 +96,24 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
         f"--var environment_name={environment_name} --var account_type={account_type} "
         f"--var product_name={product_name} {var_file_option} {var_option}",
         env=workspace_env,
+    )
+
+    update_tf_ops_secret(ApplyInfo.current(), environment_name, all_vars)
+
+
+def update_tf_ops_secret(apply_info: ApplyInfo, environment_name: str, vars: Dict[str, str]):
+    secret = {
+        'Terraform apply': apply_info.to_dict(),
+        'Feature flags': {
+            "redshift_enabled": vars.get("create_redshift_resources"),
+            "airflow_enabled": vars.get("create_airflow_resources"),
+        }
+    }
+
+    run_aws_cli(
+        f"""aws secretsmanager put-secret-value --secret-id "/environment/{environment_name}/TERRAFORM_INFO" """
+        f"--secret-string '{json.dumps(secret)}'""",
+        print_fn=no_print_fn,
     )
 
 
@@ -115,6 +137,26 @@ def exports(environment_name, environment_region, env_variables):
         return
     else:
         return exports_values
+
+
+def update_environment_list_secret(environment_name):
+    environments = set(
+        json.loads(
+            run_aws_cli(
+                "aws secretsmanager get-secret-value --secret-id /environments",
+                lambda x: x["SecretString"],
+                print_fn=no_print_fn,
+            )
+        )
+    )
+
+    if environment_name not in environments:
+        environments.add(environment_name)
+        run_aws_cli(
+            f"aws secretsmanager put-secret-value --secret-id /environments "
+            f"--secret-string '{json.dumps(sorted(list(environments)))}'",
+            print_fn=no_print_fn,
+        )
 
 
 def initialize_terraform_workspace(environment_name, env_variables):

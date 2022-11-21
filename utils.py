@@ -129,16 +129,19 @@ def get_git_latest_tag():
         return None
 
 
-def get_git_hash() -> str:
+def get_git_hash(short=False) -> str:
     local_changes = (
         not subprocess_run("git status --porcelain", print_fn=no_print_fn)
         .stdout.decode("utf-8")
         .rstrip("\n")
         == ""
     )
-    return subprocess_run(
+
+    git_hash = subprocess_run(
         "git rev-parse --verify HEAD", print_fn=no_print_fn
-    ).stdout.decode("utf-8").rstrip("\n") + ("-SNAPSHOT" if local_changes else "")
+    ).stdout.decode("utf-8").rstrip("\n")
+
+    return (git_hash if not short else git_hash[:7]) + ("-SNAPSHOT" if local_changes else "")
 
 
 def get_environment_ssm_vars(environment_name, environment_region):
@@ -149,13 +152,11 @@ def get_environment_ssm_vars(environment_name, environment_region):
 
 
 def get_ssm_parameters(path, region):
-    ssm_vars = subprocess_run(
+    return run_aws_cli(
         f"aws ssm get-parameters-by-path --path {path} "
         f"--with-decryption --region {region}",
-        capture=True,
         print_fn=no_print_fn,
-    )
-    return json.loads(ssm_vars.stdout.decode("utf-8"))["Parameters"]
+    )["Parameters"]
 
 
 @dataclass
@@ -198,17 +199,17 @@ class ApplyInfo:
         return cls(
             timestamp=datetime.utcnow(),
             username=os.environ["USER"],
-            git_commit_hash=get_git_hash(),
+            git_commit_hash=get_git_hash(short=True),
             git_latest_tag=get_git_latest_tag(),
         )
 
-    def tf_vars(self):
-        return [
-            TerraformVariable("apply_utc_timestamp", self.timestamp.isoformat()),
-            TerraformVariable("apply_username", self.username),
-            TerraformVariable("apply_git_commit_hash", self.git_commit_hash),
-            TerraformVariable("apply_git_latest_tag", self.git_latest_tag),
-        ]
+    def to_dict(self):
+        return {
+            "utc_timestamp": self.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "username": self.username,
+            "git_commit_hash": self.git_commit_hash,
+            "git_latest_tag": self.git_latest_tag,
+        }
 
 
 def create_ops_bucket(bucket, region, print_fn=print):
@@ -255,7 +256,7 @@ OPS_ACCOUNT_NAME = "ops"
 IGNORED_ACCOUNT_NAMES = (
     "Audit",
     "Log Archive",
-    "ops-prod",
+    "ops",
     MASTER_ACCOUNT_NAME,
     "dev-zephyr",  # deleted
     "prod-insights",  # deleted

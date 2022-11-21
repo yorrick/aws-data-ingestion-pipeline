@@ -18,7 +18,8 @@ sys.path.insert(0, deploy_dir)
 
 
 import utils
-import phx_master_account
+import master_account as master
+import ops_account as ops
 import game_account
 import game_environment
 
@@ -46,7 +47,7 @@ def master_account(ctx, terraform_backend_region):
     os.environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
 
     account_exports = ctx.invoke(
-        phx_master_account.exports,
+        master.exports,
         terraform_backend_region=terraform_backend_region,
     )
 
@@ -73,10 +74,13 @@ def ops_account(ctx, terraform_backend_region):
     os.environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
     os.environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
 
+    account_exports = ctx.invoke(
+        ops.exports,
+        terraform_backend_region=terraform_backend_region,
+    )
+
     click.echo(generate_credential_exports(account_credentials))
-
-    click.echo(f"export ACCOUNT_NAME={utils.OPS_ACCOUNT_NAME}")
-
+    click.echo("\n".join(account_exports))
     # to make sure we don't display an old environment name from a product account, we force the environment variable to n/a
     click.echo("export ENVIRONMENT_NAME=n/a")
 

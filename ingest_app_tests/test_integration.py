@@ -7,7 +7,7 @@ from api.main import app
 import json
 
 from api.models import TIMESTAMP_FORMAT
-from tests.test_utils import (
+from ingest_app_tests.test_utils import (
     event_response_assertions,
 )
 
@@ -15,7 +15,7 @@ client = TestClient(app)
 
 
 TIM_BIT_MODEL = json.loads(
-    open("tests/models/tim_bit.json", "r", encoding="utf-8").read()
+    open("ingest_app_tests/models/tim_bit.json", "r", encoding="utf-8").read()
 )
 
 
@@ -139,7 +139,7 @@ def test_create_model_with_list_field(
     response = client.post(
         "/v1/model",
         json=json.loads(
-            open("tests/models/falcon_action.json", "r", encoding="utf-8").read()
+            open("ingest_app_tests/models/falcon_action.json", "r", encoding="utf-8").read()
         ),
     )
     assert response.status_code == 201, response.json()

@@ -2,7 +2,7 @@ data "aws_region" "current" {}
 
 data "archive_file" "telemetry" {
   type             = "zip"
-  source_dir      = "../../src"
+  source_dir      = "../../ingest_app_src"
   output_file_mode = "0666"
   output_path      = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
 }
@@ -167,7 +167,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   }
 
   depends_on = [
-    aws_cloudwatch_log_group.telemetry_lambda
+    aws_cloudwatch_log_group.glue_partition_manager_lambda
   ]
 
   vpc_config {

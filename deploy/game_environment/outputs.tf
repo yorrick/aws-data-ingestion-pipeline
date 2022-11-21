@@ -279,23 +279,6 @@ resource "aws_ssm_parameter" "api_domain_name" {
   }
 }
 
-output "apply_utc_timestamp" {
-  value = var.apply_utc_timestamp
-}
-
-output "apply_username" {
-  value = var.apply_username
-}
-
-
-output "apply_git_commit_hash" {
-  value = var.apply_git_commit_hash
-}
-
-output "apply_git_latest_tag" {
-  value = var.apply_git_latest_tag
-}
-
 output "vpc_id" {
   value = aws_vpc.main.id
 }
