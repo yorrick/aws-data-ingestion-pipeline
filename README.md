@@ -3,10 +3,14 @@
 [![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
 
 This repository contains
- - ingest API application
- - ingest platform provisioning
+ - Ingest API application
+ - Glue partition manager application
+ - Ops dashboard application
+ - Ingest platform provisioning
 
-We plan to split this repository into two separate repositories in the future.
+We plan to split this repository into multiple repositories in the future.
+
+`pyproject.toml` lists dependencies for Ingest API application only, while Glue partition manager and Ops dashboard applications do not have any dependencies.
 
 
 ### Setup
