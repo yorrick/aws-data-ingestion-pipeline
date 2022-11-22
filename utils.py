@@ -218,11 +218,15 @@ class ApplyInfo:
 
     def to_dict(self):
         return {
-            "utc_timestamp": self.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+            "utc_at": get_formatted_utc_timestamp(),
             "username": self.username,
-            "git_commit_hash": self.git_commit_hash,
-            "git_latest_tag": self.git_latest_tag,
+            "commit_hash": self.git_commit_hash,
+            "latest_tag": self.git_latest_tag,
         }
+
+
+def get_formatted_utc_timestamp():
+    return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def create_ops_bucket(bucket, region, print_fn=print):

@@ -11,7 +11,8 @@ deploy_dir = os.path.abspath(
 sys.path.insert(0, deploy_dir)
 
 
-from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag, get_git_branch
+from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag, get_git_branch, \
+    get_formatted_utc_timestamp
 
 
 def extract_first_match(file_name, regexp):
@@ -125,6 +126,7 @@ def deploy_telemetry_lambda(version, layer_name):
             "version": shorten_version(version),
             "latest_tag": get_git_latest_tag(),
             "branch": get_git_branch(),
+            "utc_at": get_formatted_utc_timestamp(),
         }
     }
 
