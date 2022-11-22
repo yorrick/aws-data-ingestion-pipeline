@@ -35,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v3
         with:
+          # this is needed so deploy script can fetch the most recent tag
           fetch-depth: 0
       - uses: actions/setup-python@v4
         with:
