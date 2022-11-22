@@ -27,6 +27,7 @@ env:
   ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_DEFAULT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  GITHUB_USERNAME: ${{ github.triggering_actor }}
 
 jobs:
   deploy:
