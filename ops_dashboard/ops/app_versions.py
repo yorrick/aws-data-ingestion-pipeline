@@ -79,8 +79,7 @@ def render_row(values: List[Any], header=False) -> str:
 
 def render_value(value: str) -> str:
     if isinstance(value, dict):
-        # return f"""<pre>{json.dumps(value, indent=4)}</pre>"""
-        rendered = "</br>".join([f"""{k}: {v}""" for k, v in value.items()])
+        rendered = "</br>".join([f"""{k}: {render_value(value[k])}""" for k in sorted(value.keys())])
         return f"<pre>{rendered}</pre>"
 
     if value is None:
