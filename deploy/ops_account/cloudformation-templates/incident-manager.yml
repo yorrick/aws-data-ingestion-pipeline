@@ -1,0 +1,37 @@
+Resources:
+  DefaultEscalationPlan:
+    Type: AWS::SSMContacts::Contact
+    Properties:
+      Alias: default-escalation-plan
+      DisplayName: default-escalation-plan
+      Plan:
+        - DurationInMinutes: 30
+#          Targets:
+#            - ChannelTargetInfo:
+#                ContactId: !Ref YorrickContact
+#                IsEssential: true
+#              ContactTargetInfo:
+#                ContactId: 123456789012
+#              NotificationTargetInfo:
+#                NotificationTargetArn: arn:aws:sns:us-east-1:123456789012:default-escalation-plan
+      Type: ESCALATION
+
+#  Level1SupportContactStage:
+#    Type: AWS::SSMContacts::Contact Stage
+#    Properties:
+#       DurationInMinutes: 30
+#      Targets: [!Ref YorrickContactTarget]
+
+#  YorrickContactTarget:
+#    Type: AWS::SSMContacts::Contact Target
+#    Properties:
+#      ContactId: !Ref YorrickContact
+##      ChannelTargetInfo:
+##        Address:
+#
+#  YorrickContact:
+#    Type: AWS::SSMContacts::Contact
+#    Properties:
+#      Alias: yorrick
+#      DisplayName: yorrick
+#      Type: PERSONAL
