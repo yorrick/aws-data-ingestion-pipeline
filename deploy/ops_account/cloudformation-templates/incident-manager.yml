@@ -18,8 +18,8 @@ Resources:
   YorrickContact:
     Type: AWS::SSMContacts::Contact
     Properties:
-      Alias: yorrick-contact-2
-      DisplayName: yorrick-contact-2
+      Alias: yorrick-contact
+      DisplayName: yorrick-contact
       Type: PERSONAL
       Plan:
         - DurationInMinutes: 30
