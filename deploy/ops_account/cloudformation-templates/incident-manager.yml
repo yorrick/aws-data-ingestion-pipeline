@@ -16,7 +16,8 @@ Resources:
       DisplayName: default-escalation-plan
       Type: ESCALATION
       Plan:
-        - DurationInMinutes: 30
+        - DurationInMinutes: 1
+        - DurationInMinutes: 10
 #          Targets:
 #            - ContactTargetInfo:
 #                ContactId: "arn:aws:ssm-contacts:us-east-1:899095441857:contact/yorrick-contact"
@@ -31,7 +32,7 @@ Resources:
       DisplayName: yorrick-contact
       Type: PERSONAL
       Plan:
-        - DurationInMinutes: 30
+        - DurationInMinutes: 1
 
   YorrickContactChannelEmail:
     Type: AWS::SSMContacts::ContactChannel
