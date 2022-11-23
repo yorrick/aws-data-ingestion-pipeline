@@ -1,3 +1,12 @@
+Parameters:
+  SMSNumber:
+    Description: Contact SMS Number
+    Type: String
+  EmailAddress:
+    Description: Contact Email Address
+    Type: String
+
+
 Resources:
 
   DefaultEscalationPlan:
@@ -24,14 +33,24 @@ Resources:
       Plan:
         - DurationInMinutes: 30
 
-#  YorrickContact:
-#    Type: AWS::SSMContacts::Contact
-#    Properties:
-#      Alias: yorrick-contact
-#      DisplayName: yorrick-contact
-#      Type: PERSONAL
-#      Plan:
-#        - DurationInMinutes: 0
+
+  YorrickContactChannelEmail:
+    Type: AWS::SSMContacts::ContactChannel
+    Properties:
+      ChannelAddress: !Ref EmailAddress
+      ChannelName: yorrick-email
+      ChannelType: EMAIL
+      ContactId: !Ref YorrickContact
+      DeferActivation: false
+
+  YorrickContactChannelSMS:
+    Type: AWS::SSMContacts::ContactChannel
+    Properties:
+      ChannelAddress: !Ref SMSNumber
+      ChannelName: yorrick-sms
+      ChannelType: SMS
+      ContactId: !Ref YorrickContact
+      DeferActivation: false
 
 
   DefaultEngagementPlan:
