@@ -19,9 +19,9 @@ Resources:
         - DurationInMinutes: 30
 #          Targets:
 #            - ContactTargetInfo:
-#                ContactId: !Ref YorrickContact
-##                ContactId: !GetAtt YorrickContact.Arn
+#                ContactId: "yorrick-contact"
 #                IsEssential: true
+##                ContactId: !GetAtt YorrickContact.Arn
 
 
   YorrickContact:
