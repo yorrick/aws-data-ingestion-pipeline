@@ -17,7 +17,16 @@ Resources:
       Type: ESCALATION
       Plan:
         - DurationInMinutes: 1
+          Targets:
+            - ContactTargetInfo:
+                ContactId: !Ref YorrickContact
+                IsEssential: true
         - DurationInMinutes: 10
+          Targets:
+            - ContactTargetInfo:
+                ContactId: !Ref YorrickContact
+                IsEssential: true
+        - DurationInMinutes: 30
 #          Targets:
 #            - ContactTargetInfo:
 #                ContactId: "arn:aws:ssm-contacts:us-east-1:899095441857:contact/yorrick-contact"
