@@ -19,7 +19,7 @@ Resources:
         - DurationInMinutes: 30
 #          Targets:
 #            - ContactTargetInfo:
-#                ContactId: "yorrick-contact"
+#                ContactId: "arn:aws:ssm-contacts:us-east-1:899095441857:contact/yorrick-contact"
 #                IsEssential: true
 ##                ContactId: !GetAtt YorrickContact.Arn
 
@@ -32,7 +32,6 @@ Resources:
       Type: PERSONAL
       Plan:
         - DurationInMinutes: 30
-
 
   YorrickContactChannelEmail:
     Type: AWS::SSMContacts::ContactChannel
@@ -53,17 +52,17 @@ Resources:
       DeferActivation: false
 
 
-  DefaultEngagementPlan:
+  DefaultResponsePlan:
     Type: AWS::SSMIncidents::ResponsePlan
     Properties:
-      Name: default-engagement-plan
+      Name: default-response-plan
 #      Actions:
 #        - Action
 #      ChatChannel:
 #        ChatChannel
-      DisplayName: default-engagement-plan
-#      Engagements:
-#        - String
+      DisplayName: default-response-plan
+      Engagements:
+        - !Ref DefaultEscalationPlan
       IncidentTemplate:
 #        DedupeString:
 #            String
