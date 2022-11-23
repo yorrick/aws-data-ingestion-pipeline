@@ -1,37 +1,55 @@
 Resources:
+
   DefaultEscalationPlan:
     Type: AWS::SSMContacts::Contact
     Properties:
       Alias: default-escalation-plan
       DisplayName: default-escalation-plan
+      Type: ESCALATION
       Plan:
         - DurationInMinutes: 30
 #          Targets:
-#            - ChannelTargetInfo:
+#            - ContactTargetInfo:
 #                ContactId: !Ref YorrickContact
+##                ContactId: !GetAtt YorrickContact.Arn
 #                IsEssential: true
-#              ContactTargetInfo:
-#                ContactId: 123456789012
-#              NotificationTargetInfo:
-#                NotificationTargetArn: arn:aws:sns:us-east-1:123456789012:default-escalation-plan
-      Type: ESCALATION
 
-#  Level1SupportContactStage:
-#    Type: AWS::SSMContacts::Contact Stage
-#    Properties:
-#       DurationInMinutes: 30
-#      Targets: [!Ref YorrickContactTarget]
 
-#  YorrickContactTarget:
-#    Type: AWS::SSMContacts::Contact Target
-#    Properties:
-#      ContactId: !Ref YorrickContact
-##      ChannelTargetInfo:
-##        Address:
-#
+  YorrickContact:
+    Type: AWS::SSMContacts::Contact
+    Properties:
+      Alias: yorrick-contact-2
+      DisplayName: yorrick-contact-2
+      Type: PERSONAL
+      Plan:
+        - DurationInMinutes: 30
+
 #  YorrickContact:
 #    Type: AWS::SSMContacts::Contact
 #    Properties:
-#      Alias: yorrick
-#      DisplayName: yorrick
+#      Alias: yorrick-contact
+#      DisplayName: yorrick-contact
 #      Type: PERSONAL
+#      Plan:
+#        - DurationInMinutes: 0
+
+
+  DefaultEngagementPlan:
+    Type: AWS::SSMIncidents::ResponsePlan
+    Properties:
+      Name: default-engagement-plan
+#      Actions:
+#        - Action
+#      ChatChannel:
+#        ChatChannel
+      DisplayName: default-engagement-plan
+#      Engagements:
+#        - String
+      IncidentTemplate:
+#        DedupeString:
+#            String
+        Impact: 1
+#        NotificationTargets:
+#          - NotificationTargetItem
+#        Summary: String
+        Title: default-incident-template
