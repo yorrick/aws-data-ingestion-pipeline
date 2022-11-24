@@ -31,5 +31,5 @@ variable "ops_account_id" {
 }
 
 locals {
-  ops_role_arn = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
+  ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 }

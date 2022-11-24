@@ -86,7 +86,7 @@ resource "aws_iam_policy" "secrets_manager" {
             "${var.product_accounts_terraform_info_secret_arn}-??????",
             "${var.product_accounts_ingest_app_info_secret_arn}-??????",
             "${var.product_accounts_processing_app_info_secret_arn}-??????",
-            "${var.master_account_secret_arn}-??????",
+            "${local.master_account_secret_arn}-??????",
             "${var.product_accounts_environments_secret_arn}-??????"
           ]
         },

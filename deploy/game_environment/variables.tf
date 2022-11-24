@@ -203,9 +203,7 @@ variable "ops_account_id" {
 }
 
 locals {
-  ops_role_arn = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
-}
-
-variable "toto" {
-  default = "arn:aws:ssm-incidents::899095441857:response-plan/data-loss-response-plan"
+  ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
+  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
+  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
 }
