@@ -1,10 +1,10 @@
-Parameters:
-  SMSNumber:
-    Description: Contact SMS Number
-    Type: String
-  EmailAddress:
-    Description: Contact Email Address
-    Type: String
+#Parameters:
+#  SMSNumber:
+#    Description: Contact SMS Number
+#    Type: String
+#  EmailAddress:
+#    Description: Contact Email Address
+#    Type: String
 
 
 Resources:
@@ -17,49 +17,56 @@ Resources:
       Type: ESCALATION
       Plan:
         - DurationInMinutes: 1
-          Targets:
-            - ContactTargetInfo:
-                ContactId: !Ref YorrickContact
-                IsEssential: true
-        - DurationInMinutes: 10
-          Targets:
-            - ContactTargetInfo:
-                ContactId: !Ref YorrickContact
-                IsEssential: true
-        - DurationInMinutes: 30
 #          Targets:
 #            - ContactTargetInfo:
-#                ContactId: "arn:aws:ssm-contacts:us-east-1:899095441857:contact/yorrick-contact"
+#                ContactId: !Ref YorrickContact
 #                IsEssential: true
-##                ContactId: !GetAtt YorrickContact.Arn
+        - DurationInMinutes: 10
+#          Targets:
+#            - ContactTargetInfo:
+#                ContactId: !Ref YorrickContact
+#                IsEssential: true
+        - DurationInMinutes: 30
 
 
-  YorrickContact:
-    Type: AWS::SSMContacts::Contact
-    Properties:
-      Alias: yorrick-contact
-      DisplayName: yorrick-contact
-      Type: PERSONAL
-      Plan:
-        - DurationInMinutes: 1
-
-  YorrickContactChannelEmail:
-    Type: AWS::SSMContacts::ContactChannel
-    Properties:
-      ChannelAddress: !Ref EmailAddress
-      ChannelName: yorrick-email
-      ChannelType: EMAIL
-      ContactId: !Ref YorrickContact
-      DeferActivation: false
-
-  YorrickContactChannelSMS:
-    Type: AWS::SSMContacts::ContactChannel
-    Properties:
-      ChannelAddress: !Ref SMSNumber
-      ChannelName: yorrick-sms
-      ChannelType: SMS
-      ContactId: !Ref YorrickContact
-      DeferActivation: false
+#  YorrickContact:
+#    Type: AWS::SSMContacts::Contact
+#    DeletionPolicy: Retain
+#    Properties:
+#      Alias: yorrick-contact
+#      DisplayName: yorrick-contact
+#      Type: PERSONAL
+#      Plan:
+#        - DurationInMinutes: 1
+##          Targets:
+##            - ChannelTargetInfo:
+##                ContactChannelId: !Ref YorrickContactChannelEmail
+##                RetryIntervalInMinutes: 1
+#        - DurationInMinutes: 2
+##          Targets:
+##            - ChannelTargetInfo:
+##                ContactChannelId: !Ref YorrickContactChannelSMS
+##                RetryIntervalInMinutes: 1
+#
+#  YorrickContactChannelEmail:
+#    Type: AWS::SSMContacts::ContactChannel
+#    DeletionPolicy: Retain
+#    Properties:
+#      ChannelAddress: !Ref EmailAddress
+#      ChannelName: yorrick-email
+#      ChannelType: EMAIL
+#      ContactId: !Ref YorrickContact
+#      DeferActivation: false
+#
+#  YorrickContactChannelSMS:
+#    Type: AWS::SSMContacts::ContactChannel
+#    DeletionPolicy: Retain
+#    Properties:
+#      ChannelAddress: !Ref SMSNumber
+#      ChannelName: yorrick-sms
+#      ChannelType: SMS
+#      ContactId: !Ref YorrickContact
+#      DeferActivation: false
 
 
   DefaultResponsePlan:
@@ -81,3 +88,9 @@ Resources:
 #          - NotificationTargetItem
 #        Summary: String
         Title: default-incident-template
+
+Outputs:
+  DefaultEscalationPlan:
+    Value: !Ref DefaultEscalationPlan
+  DefaultResponsePlan:
+    Value: !Ref DefaultResponsePlan
