@@ -47,7 +47,7 @@ variable "ops_account_id" {
 
 locals {
   incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${var.ops_account_id}:contact/default-escalation-plan"
-  dev_incident_manager_data-loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
-  prod_incident_manager_data-loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
-  incident_manager_dev-integration-broken_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-integration-broken-response-plan"
+
+  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
+  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
 }

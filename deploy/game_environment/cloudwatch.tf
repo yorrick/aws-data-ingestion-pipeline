@@ -1,8 +1,4 @@
 
-locals {
-  data_loss_response_plan_arn = var.account_type == "prod" ? local.prod_data_loss_response_plan_arn : local.dev_data_loss_response_plan_arn
-}
-
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate" {
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422_rate"
   alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
@@ -45,8 +41,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate" {
 
 
   insufficient_data_actions = []
-  alarm_actions = [data.terraform_remote_state.game_account.outputs.sns_topic_telemetry_api_alarms_arn]
-  ok_actions = [data.terraform_remote_state.game_account.outputs.sns_topic_telemetry_api_alarms_arn]
+  alarm_actions = var.account_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
 
   tags = {
     tf_workspace = terraform.workspace
@@ -70,7 +65,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_429" {
 
   insufficient_data_actions = []
   # TODO 429 is not necessarily data loss since retries will be attempted
-  alarm_actions = [local.data_loss_response_plan_arn]
+#  alarm_actions = [local.data_loss_response_plan_arn]
 
   tags = {
     tf_workspace = terraform.workspace
