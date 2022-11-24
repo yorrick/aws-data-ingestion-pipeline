@@ -197,6 +197,15 @@ variable "events_api_allowed_422_rate" {
   default = 10
 }
 
-variable "ops_role_arn" {
-  default = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
+variable "ops_account_id" {
+  description = "Account ID of ops account"
+  default = "899095441857"
+}
+
+locals {
+  ops_role_arn = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
+}
+
+variable "toto" {
+  default = "arn:aws:ssm-incidents::899095441857:response-plan/data-loss-response-plan"
 }

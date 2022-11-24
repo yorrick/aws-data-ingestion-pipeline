@@ -18,7 +18,7 @@ data "aws_iam_policy_document" "secret" {
   statement {
     effect = "Allow"
     principals {
-      identifiers = [var.ops_role_arn]
+      identifiers = [local.ops_role_arn]
       type        = "AWS"
     }
     actions = ["secretsmanager:GetSecretValue"]

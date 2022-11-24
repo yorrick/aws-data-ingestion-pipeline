@@ -29,7 +29,7 @@ resource "aws_secretsmanager_secret_policy" "environment_names" {
         {
           "Effect": "Allow",
           "Principal": {
-            "AWS": var.ops_role_arn
+            "AWS": local.ops_role_arn
           },
           "Action": [
             "secretsmanager:GetSecretValue",

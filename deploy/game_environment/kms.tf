@@ -82,7 +82,7 @@ resource "aws_kms_key" "secrets_manager" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": var.ops_role_arn
+        "AWS": local.ops_role_arn
       },
       "Action": [
         "kms:Decrypt"
@@ -100,7 +100,7 @@ resource "aws_kms_key" "secrets_manager" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": var.ops_role_arn
+        "AWS": local.ops_role_arn
       },
       "Action": [
         "kms:Decrypt"
@@ -118,7 +118,7 @@ resource "aws_kms_key" "secrets_manager" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": var.ops_role_arn
+        "AWS": local.ops_role_arn
       },
       "Action": [
         "kms:Decrypt"
