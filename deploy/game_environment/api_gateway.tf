@@ -260,6 +260,9 @@ resource "aws_api_gateway_stage" "telemetry" {
   rest_api_id   = aws_api_gateway_deployment.telemetry.rest_api_id
   deployment_id = aws_api_gateway_deployment.telemetry.id
 
+  cache_cluster_enabled = false
+  cache_cluster_size    = 0.5
+
   lifecycle {
     ignore_changes = [deployment_id]
   }
