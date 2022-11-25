@@ -1,4 +1,5 @@
 
+# TODO events_api_allowed_422_rate should be 10% in dev, 0-1% in prod
 module "telemetry_api_422_rate" {
   source = "../modules/api-gateway-status-code-rate-alarm"
 
@@ -20,30 +21,27 @@ module "telemetry_api_422_rate" {
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "telemetry_api_429" {
-  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_429"
-  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned 429 error codes (too many requests)"
+# TODO events_api_allowed_429_rate should be 0% in dev, 5% in prod
+module "telemetry_api_429_rate" {
+  source = "../modules/api-gateway-status-code-rate-alarm"
 
-  # no dimension for this alarm, since it is based on a custom metric
-  namespace                 = "LogMetrics"
-  metric_name               = aws_cloudwatch_log_metric_filter.telemetry_api_access_logs_429.metric_transformation[0].name
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_429_rate"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_429_rate}%) 429 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_prefix = terraform.workspace
 
-  comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 1
-  period                    = var.default_monitoring_period_in_seconds
-  statistic                 = "Sum"
-  threshold                 = 0
-  treat_missing_data        = "notBreaching"
+  http_status = 429
+  allowed_rate = var.events_api_allowed_429_rate
+  period = var.default_monitoring_period_in_seconds * 12
 
-  insufficient_data_actions = []
-  # TODO 429 is not necessarily data loss since retries will be attempted
-#  alarm_actions = [local.data_loss_response_plan_arn]
+  total_metric_name = local.total_metric_name
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  response_plan_arn = var.account_type == "prod" ? local.prod_service_degradation_response_plan_arn : local.dev_service_degradation_response_plan_arn
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
-
 
 locals {
   alarm_rule_with_newlines = <<-EOF

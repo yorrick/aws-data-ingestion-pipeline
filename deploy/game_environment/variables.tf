@@ -193,8 +193,13 @@ variable "master_account_hosted_zone_name" {
 #}
 
 variable "events_api_allowed_422_rate" {
-  description = "Allowed 422 rate for events API, should probably be 0 in prod"
+  description = "Allowed 422 rate for events API"
   default = 10
+}
+
+variable "events_api_allowed_429_rate" {
+  description = "Allowed 429 rate for events API"
+  default = 0
 }
 
 variable "ops_account_id" {
