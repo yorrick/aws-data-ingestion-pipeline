@@ -20,53 +20,6 @@ module "telemetry_api_422_rate" {
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate" {
-  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422_rate"
-  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
-
-  comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 1
-  threshold                 = var.events_api_allowed_422_rate
-  treat_missing_data        = "notBreaching"
-
-  metric_query {
-    id          = "telemetry_api_422_rate"
-    expression  = "(total_422 / total) * 100"
-    label       = "422 Rate"
-    return_data = "true"
-  }
-
-  # no dimension for this alarm, since it is based on a custom metric
-  metric_query {
-    id = "total_422"
-
-    metric {
-      metric_name = "${terraform.workspace}-telemetry_api_access_logs_422"
-      namespace   = "LogMetrics"
-      period      = var.default_monitoring_period_in_seconds * 12
-      stat        = "Sum"
-    }
-  }
-
-  # no dimension for this alarm, since it is based on a custom metric
-  metric_query {
-    id = "total"
-
-    metric {
-      metric_name = "${terraform.workspace}-telemetry_api_access_logs_all"
-      namespace   = "LogMetrics"
-      period      = var.default_monitoring_period_in_seconds * 12
-      stat        = "Sum"
-    }
-  }
-
-  alarm_actions = var.account_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_429" {
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_429"
   alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned 429 error codes (too many requests)"
