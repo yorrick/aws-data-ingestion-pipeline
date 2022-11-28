@@ -154,27 +154,27 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle_rate" {
 
 # In order to detect 5xx errors without catching Lambda throttles, we measure 5xx rate while we don't have any Lambda throttles
 locals {
-  telemetry_api_5xx_rate_no_lambda_throttle_rule = <<RULE
-    ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_5xx_rate.alarm_name}) AND
+  telemetry_api_5xx_rate_rule = <<RULE
+    ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_5xx_rate_internal.alarm_name}) AND
     NOT ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate.alarm_name})
 RULE
 }
 
-resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate_no_lambda_throttle" {
-  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate_no_lambda_throttle"
+resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
+  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate"
   alarm_description = "Telemetry API return 5xx errors"
 
   alarm_actions = var.account_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
 
-  alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_no_lambda_throttle_rule, "/\n+/", " "))
+  alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
 
-resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate" {
-  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate"
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate_internal"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
   comparison_operator       = "GreaterThanThreshold"
