@@ -1,0 +1,146 @@
+
+module "telemetry_api_429_rate" {
+  source = "../modules/api-gateway-status-code-rate-alarm"
+
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_429_rate"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_429_rate}%) 429 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_prefix = terraform.workspace
+
+  http_status = 429
+  allowed_rate = var.events_api_allowed_429_rate
+  period = var.default_monitoring_period_in_seconds * 12
+
+  total_metric_name = local.total_metric_name
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  response_plan_arns = var.account_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
+
+
+
+# When lambda is throttled, APIG returns 500, not 429
+# We detect backend throttling by checking for 500 at API level combined with 429 at lambda level
+# TODO do we really need to combine these two alarms? Would monitoring lambda throttle rate be enough?
+locals {
+  telemetry_api_backend_429_rate_rule = <<RULE
+    ALARM(${module.telemetry_api_500_rate.alarm_name}) AND
+    ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate.alarm_name})
+RULE
+}
+
+resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
+  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_backend_429_rate"
+  alarm_description = "Telemetry API backend (Lambda) was throttled"
+
+  alarm_actions = var.account_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  alarm_rule = trimspace(replace(local.telemetry_api_backend_429_rate_rule, "/\n+/", " "))
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+# we re-use events_api_allowed_429_rate since APIG returns 500 when lambda is throttled
+module "telemetry_api_500_rate" {
+  source = "../modules/api-gateway-status-code-rate-alarm"
+
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_500_rate"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_429_rate}%) 500 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_prefix = terraform.workspace
+
+  http_status = 500
+  allowed_rate = var.events_api_allowed_429_rate
+  period = var.default_monitoring_period_in_seconds * 12
+
+  total_metric_name = local.total_metric_name
+  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle_rate" {
+  alarm_name                = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_lambda_throttle_rate"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API lambda was throttled"
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  threshold                 = var.events_api_allowed_429_rate
+  treat_missing_data        = "notBreaching"
+
+  metric_query {
+    id          = "lambda_throttle_rate"
+    # invocations do not count throttles
+    expression  = "(total_throttle / (invocations + total_throttle)) * 100"
+    label       = "Lambda throttle rate"
+    return_data = "true"
+  }
+
+  metric_query {
+    id = "total_throttle"
+
+    metric {
+      namespace   = "AWS/Lambda"
+      metric_name = "Throttles"
+      dimensions  = {
+        FunctionName = aws_lambda_function.telemetry.function_name
+      }
+      period      = var.default_monitoring_period_in_seconds
+      stat        = "Sum"
+    }
+  }
+
+  # invocations do not count throttles
+  metric_query {
+    id = "invocations"
+
+    metric {
+      namespace   = "AWS/Lambda"
+      metric_name = "Invocations"
+      dimensions  = {
+        FunctionName = aws_lambda_function.telemetry.function_name
+      }
+      period      = var.default_monitoring_period_in_seconds
+      stat        = "Sum"
+    }
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
+
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
+  alarm_name                = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_latency"
+  alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API latency is too high"
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  threshold                 = var.events_api_latency_threshold
+  treat_missing_data        = "notBreaching"
+
+  namespace   = "AWS/ApiGateway"
+  metric_name = "Latency"
+  dimensions = {
+    ApiName = aws_api_gateway_rest_api.telemetry.name
+  }
+
+  period                    = var.default_monitoring_period_in_seconds
+  extended_statistic        = var.events_api_latency_percentile
+  evaluate_low_sample_count_percentiles = "ignore"
+  alarm_actions = var.account_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

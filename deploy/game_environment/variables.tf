@@ -207,6 +207,15 @@ variable "events_api_allowed_5xx_rate" {
   default = 0
 }
 
+variable "events_api_latency_percentile" {
+  description = "Latency percentile for events API, like p60 for dev or p95 for prod"
+}
+
+variable "events_api_latency_threshold" {
+  description = "Latency threshold for events API"
+  default = 300
+}
+
 variable "ops_account_id" {
   description = "Account ID of ops account"
   default = "899095441857"

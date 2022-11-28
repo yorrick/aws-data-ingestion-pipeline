@@ -12,5 +12,9 @@ airflow_log_level                     = "WARNING"
 events_api_allowed_422_rate = 0
 # can happen but will be retried in prod
 events_api_allowed_429_rate = 5
-# can happen but will be retried in prod
-events_api_allowed_5xx_rate = 5
+# should not happen in prod
+events_api_allowed_5xx_rate = 0
+
+events_api_latency_percentile = "p95"
+events_api_latency_p95_threshold = 300
+
