@@ -202,6 +202,11 @@ variable "events_api_allowed_429_rate" {
   default = 0
 }
 
+variable "events_api_allowed_5xx_rate" {
+  description = "Allowed 5xx rate for events API"
+  default = 0
+}
+
 variable "ops_account_id" {
   description = "Account ID of ops account"
   default = "899095441857"

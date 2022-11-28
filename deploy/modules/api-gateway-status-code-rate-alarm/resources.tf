@@ -43,7 +43,7 @@ resource "aws_cloudwatch_metric_alarm" "default" {
     }
   }
 
-  alarm_actions = [var.response_plan_arn]
+  alarm_actions = var.response_plan_arns
 
   tags = var.tags
 }

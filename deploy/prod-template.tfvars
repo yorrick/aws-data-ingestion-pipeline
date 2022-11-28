@@ -7,3 +7,10 @@ firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = false
 # TODO define API level throttling level (on API key)
 airflow_log_level                     = "WARNING"
+
+# in prod, bad formatted events should not happen
+events_api_allowed_422_rate = 0
+# can happen but will be retried in prod
+events_api_allowed_429_rate = 5
+# can happen but will be retried in prod
+events_api_allowed_5xx_rate = 5

@@ -44,9 +44,10 @@ variable "log_group_name" {
   type = string
 }
 
-variable "response_plan_arn" {
+variable "response_plan_arns" {
   description = "ARN of the response plan to associate with the alarm"
-  type = string
+  type = list(string)
+  default = []
 }
 
 variable "tags" {
