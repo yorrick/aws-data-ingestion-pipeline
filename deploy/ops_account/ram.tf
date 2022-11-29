@@ -28,6 +28,8 @@ resource "aws_ram_resource_association" "response_plans" {
     local.prod_data_loss_response_plan_arn,
     local.dev_service_degradation_response_plan_arn,
     local.prod_service_degradation_response_plan_arn,
+    local.dev_data_not_ready_for_processing_response_plan_arn,
+    local.prod_data_not_ready_for_processing_response_plan_arn,
   ])
 
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
