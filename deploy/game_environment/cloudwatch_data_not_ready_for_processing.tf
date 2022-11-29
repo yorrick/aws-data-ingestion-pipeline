@@ -5,8 +5,8 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_dlq" {
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = "1"
 
-  metric_name = "ApproximateNumberOfMessagesVisible"
   namespace   = "AWS/SQS"
+  metric_name = "ApproximateNumberOfMessagesVisible"
 
   dimensions = {
     QueueName = aws_sqs_queue.glue_partition_manager_dlq.name
