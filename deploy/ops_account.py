@@ -52,6 +52,8 @@ def tf():
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def apply(terraform_backend_region, var_file):
+    click.clear()
+
     click.echo(
         f"Setup account resources:\n"
         f'\tAccount {current_aws_account()} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'

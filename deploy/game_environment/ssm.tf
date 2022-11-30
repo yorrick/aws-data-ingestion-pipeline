@@ -182,6 +182,16 @@ resource "aws_ssm_parameter" "validate_acm_certificate" {
   }
 }
 
+resource "aws_ssm_parameter" "response_plan_type" {
+  name  = "/environment/${var.environment_name}/terraform_variables/response_plan_type"
+  type  = "String"
+  value = var.response_plan_type
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "events_api_allowed_422_rate" {
   name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_422_rate"
   type  = "String"

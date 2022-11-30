@@ -13,7 +13,7 @@ module "telemetry_api_422_rate" {
   total_metric_name = local.total_metric_name
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
 
-  response_plan_arns = var.account_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  response_plan_arns = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
 
   tags = {
     tf_workspace = terraform.workspace
@@ -45,7 +45,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate"
   alarm_description = "Telemetry API return 5xx errors"
 
-  alarm_actions = var.account_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
 
   alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 

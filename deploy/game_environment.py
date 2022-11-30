@@ -218,7 +218,7 @@ def get_account_type_and_product_name_from_aws_account_alias(alias):
     ):
         return match.group("account_type"), match.group("product")
     else:
-        raise ClickException(f"Unknown AWS account alias pattern {alias}")
+        raise ClickException(f"Unknown AWS account alias pattern {alias}, are you using a product account?")
 
 
 @tf.command()
