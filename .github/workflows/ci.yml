@@ -43,7 +43,7 @@ jobs:
     needs:
       - glue-partition-manager-unit-tests
       - ingest-app-unit-tests
-    if: github.ref_name == 'feature/incident-manager'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
@@ -53,7 +53,7 @@ jobs:
     needs:
       - glue-partition-manager-unit-tests
       - ingest-app-unit-tests
-    if: github.ref_name == 'feature/incident-manager'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
@@ -83,7 +83,7 @@ jobs:
     needs:
       - glue-partition-manager-unit-tests
       - ingest-app-unit-tests
-    if: github.ref_name == 'feature/incident-manager'
+    if: github.ref_name == 'prod'
     uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "803056304326"
