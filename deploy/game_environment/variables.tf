@@ -33,7 +33,21 @@ variable "product_name" {
 }
 
 variable "account_type" {
-  description = "Type of account, e.g. dev, test, prod"
+  description = "Type of account, e.g. dev, prod"
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.account_type)
+    error_message = "Account type must be one of dev or prod."
+  }
+}
+
+variable "response_plan_type" {
+  description = "dev or prod"
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.response_plan_type)
+    error_message = "response_plan_type must be either dev or prod"
+  }
 }
 
 # TODO rename this into TF state region

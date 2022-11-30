@@ -231,3 +231,13 @@ resource "aws_ssm_parameter" "events_api_latency_percentile" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "response_plan_type" {
+  name  = "/environment/${var.environment_name}/terraform_variables/response_plan_type"
+  type  = "String"
+  value = var.response_plan_type
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

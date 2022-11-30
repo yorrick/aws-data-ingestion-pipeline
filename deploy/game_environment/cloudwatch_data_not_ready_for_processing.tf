@@ -18,7 +18,7 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_dlq" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = var.account_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
 
   tags = {
     tf_workspace = terraform.workspace
@@ -45,7 +45,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_firehose_destination_error_log
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry Firehose had issues delivering data to S3. Data that could not be saved will be stored in S3 error prefix in the same bucket"
   treat_missing_data  = "notBreaching"
 
-  alarm_actions = var.account_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
 
   tags = {
     tf_workspace = terraform.workspace
