@@ -208,17 +208,14 @@ variable "master_account_hosted_zone_name" {
 
 variable "events_api_allowed_422_rate" {
   description = "Allowed 422 rate for events API"
-  default = 10
 }
 
 variable "events_api_allowed_429_rate" {
   description = "Allowed 429 rate for events API"
-  default = 0
 }
 
 variable "events_api_allowed_5xx_rate" {
   description = "Allowed 5xx rate for events API"
-  default = 0
 }
 
 variable "events_api_latency_percentile" {
@@ -227,7 +224,6 @@ variable "events_api_latency_percentile" {
 
 variable "events_api_latency_threshold" {
   description = "Latency threshold for events API"
-  default = 300
 }
 
 variable "ops_account_id" {
