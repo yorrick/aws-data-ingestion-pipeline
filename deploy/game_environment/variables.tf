@@ -197,6 +197,39 @@ variable "events_api_allowed_422_rate" {
   default = 10
 }
 
-variable "ops_role_arn" {
-  default = "arn:aws:iam::899095441857:role/app_versions_cloudwatch_widget"
+variable "events_api_allowed_429_rate" {
+  description = "Allowed 429 rate for events API"
+  default = 0
+}
+
+variable "events_api_allowed_5xx_rate" {
+  description = "Allowed 5xx rate for events API"
+  default = 0
+}
+
+variable "events_api_latency_percentile" {
+  description = "Latency percentile for events API, like p60 for dev or p95 for prod"
+}
+
+variable "events_api_latency_threshold" {
+  description = "Latency threshold for events API"
+  default = 300
+}
+
+variable "ops_account_id" {
+  description = "Account ID of ops account"
+  default = "899095441857"
+}
+
+locals {
+  ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
+
+  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
+  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
+
+  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-service-degradation-response-plan"
+  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-service-degradation-response-plan"
+
+  dev_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-not-ready-for-processing-response-plan"
+  prod_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-not-ready-for-processing-response-plan"
 }

@@ -191,3 +191,43 @@ resource "aws_ssm_parameter" "events_api_allowed_422_rate" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "events_api_allowed_429_rate" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_429_rate"
+  type  = "String"
+  value = var.events_api_allowed_429_rate
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "events_api_allowed_5xx_rate" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_5xx_rate"
+  type  = "String"
+  value = var.events_api_allowed_5xx_rate
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "events_api_latency_threshold" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_latency_threshold"
+  type  = "String"
+  value = var.events_api_latency_threshold
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "events_api_latency_percentile" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_latency_percentile"
+  type  = "String"
+  value = var.events_api_latency_percentile
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

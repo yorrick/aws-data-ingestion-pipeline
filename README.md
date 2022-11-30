@@ -156,20 +156,6 @@ http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 ```
 
 
-Setup monitoring with Slack:
- - In AWS ChatBot, configure new client for Slack workspace: Phoenix Labs
- - Create AWS ChatBot channel with "Configuration name" `telemetry`
- - "Publish logs to Amazon CloudWatch Logs" => "All events"
- - Private Slack channel `insights-production-alerts` id is `C03EH1ZTBAS` for production, `C03G4JFPHSQ` for `hydra-test-alerts` test channel
- - "Create an IAM role using a template", "AWSChatbot-role"
- - Policy templates: "Notification Permissions"
- - Channel guardrail policies: "ReadOnlyAccess"
- - SNS Topics: select region, then `$ACCOUNT_NAME-telemetry_api_alarms`
- - Go to newly created channel, "Send test message" and check message pops in Slack
-
-[Optional] subscribe `hydra-insights-ops@phxlabs.ca` to monitoring SNS topic .
-
-
 #### Conditional creation of resources for Airflow and Redshift
 
 Airflow and Redshift are not deployed by default, to minimize the cost of environments.

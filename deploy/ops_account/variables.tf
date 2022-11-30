@@ -28,7 +28,32 @@ variable "product_accounts_environments_secret_arn" {
   default = "arn:aws:secretsmanager:us-east-1:*:secret:/environments"
 }
 
-# master account resources are all located in us-east-1
-variable "master_account_secret_arn" {
-  default = "arn:aws:secretsmanager:us-east-1:529428812854:secret:product_accounts"
+
+
+variable "master_account_id" {
+  default = "529428812854"
+}
+
+locals {
+  # master account resources are all located in us-east-1
+  master_account_secret_arn = "arn:aws:secretsmanager:us-east-1:${var.master_account_id}:secret:product_accounts"
+  master_account_products_prod_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/o-e6gyh3whgr/ou-b7kz-l3c763xq"
+  master_account_products_dev_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/o-e6gyh3whgr/ou-b7kz-u49fzkxb"
+}
+
+variable "ops_account_id" {
+  default = "899095441857"
+}
+
+locals {
+  incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${var.ops_account_id}:contact/default-escalation-plan"
+
+  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
+  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
+
+  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-service-degradation-response-plan"
+  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-service-degradation-response-plan"
+
+  dev_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-not-ready-for-processing-response-plan"
+  prod_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-not-ready-for-processing-response-plan"
 }

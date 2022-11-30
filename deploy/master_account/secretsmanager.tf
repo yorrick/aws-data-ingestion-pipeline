@@ -34,7 +34,7 @@ resource "aws_secretsmanager_secret_policy" "product_accounts" {
         {
           "Effect": "Allow",
           "Principal": {
-            "AWS": var.ops_role_arn
+            "AWS": local.ops_role_arn
           },
           "Action": "secretsmanager:GetSecretValue",
           "Resource": aws_secretsmanager_secret.product_accounts.arn

@@ -300,37 +300,17 @@ resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
   }
 }
 
-resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_422" {
-  name           = "${terraform.workspace}-telemetry_api_access_logs_422"
-  pattern        = "{ ($.status = \"422\") && ($.path = \"*/events\") }"
-  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
-
-  metric_transformation {
-    name      = "${terraform.workspace}-telemetry_api_access_logs_422"
-    namespace = "LogMetrics"
-    value     = "1"
-  }
+locals {
+  total_metric_name = "${terraform.workspace}-telemetry_api_access_logs_all"
 }
 
 resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_all" {
-  name           = "${terraform.workspace}-telemetry_api_access_logs_all"
+  name           = local.total_metric_name
   pattern        = "{ ($.path = \"*/events\") }"
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
 
   metric_transformation {
-    name      = "${terraform.workspace}-telemetry_api_access_logs_all"
-    namespace = "LogMetrics"
-    value     = "1"
-  }
-}
-
-resource "aws_cloudwatch_log_metric_filter" "telemetry_api_access_logs_429" {
-  name           = "${terraform.workspace}-telemetry_api_access_logs_429"
-  pattern        = "{ $.status = \"429\" }"
-  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
-
-  metric_transformation {
-    name      = "${terraform.workspace}-telemetry_api_access_logs_429"
+    name      = local.total_metric_name
     namespace = "LogMetrics"
     value     = "1"
   }

@@ -7,3 +7,15 @@ firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = true
 # TODO define API level throttling level (on API key)
 airflow_log_level                     = "INFO"
+
+# in dev / integration phase, products often send bad data, so we need to have some tolerance
+events_api_allowed_422_rate = 10
+# should not happen in dev
+events_api_allowed_429_rate = 0
+# should not happen in dev
+events_api_allowed_5xx_rate = 0
+
+# we use p60 in dev so we ignore data when there's less than 25 data points during the evaluation period
+# (see "Percentile-based CloudWatch alarms and low data samples" in https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)
+events_api_latency_percentile = "p60"
+events_api_latency_p95_threshold = 300
