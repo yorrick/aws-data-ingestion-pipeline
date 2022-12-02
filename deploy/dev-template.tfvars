@@ -10,6 +10,7 @@ airflow_log_level                     = "INFO"
 
 # in dev / integration phase, products often send bad data, so we need to have some tolerance
 events_api_allowed_422_rate = 10
+events_api_allowed_422_rate_min_sample_size = 20
 # should not happen in dev
 events_api_allowed_429_rate = 0
 # should not happen in dev

@@ -10,6 +10,7 @@ airflow_log_level                     = "WARNING"
 
 # in prod, bad formatted events should not happen
 events_api_allowed_422_rate = 0
+events_api_allowed_422_rate_min_sample_size = 0
 # can happen but will be retried in prod
 events_api_allowed_429_rate = 5
 # should not happen in prod

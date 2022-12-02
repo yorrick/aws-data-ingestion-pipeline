@@ -9,6 +9,7 @@ module "telemetry_api_422_rate" {
   http_status = 422
   allowed_rate = var.events_api_allowed_422_rate
   period = var.default_monitoring_period_in_seconds * 12
+  min_sample_size = var.events_api_allowed_422_rate_min_sample_size
 
   total_metric_name = local.total_metric_name
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
