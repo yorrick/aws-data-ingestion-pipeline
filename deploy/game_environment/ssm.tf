@@ -192,6 +192,16 @@ resource "aws_ssm_parameter" "events_api_allowed_422_rate" {
   }
 }
 
+resource "aws_ssm_parameter" "events_api_allowed_422_rate_min_sample_size" {
+  name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_422_rate_min_sample_size"
+  type  = "String"
+  value = var.events_api_allowed_422_rate_min_sample_size
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "events_api_allowed_429_rate" {
   name  = "/environment/${var.environment_name}/terraform_variables/events_api_allowed_429_rate"
   type  = "String"

@@ -1,11 +1,46 @@
 
 locals {
   http_status_metric_name = "${var.alarm_prefix}-api_access_logs_${var.http_status}"
+  combined_alarm_definition = <<RULE
+    ALARM(${aws_cloudwatch_metric_alarm.rate.alarm_name}) AND
+    NOT ALARM(${aws_cloudwatch_metric_alarm.min_sample_size.alarm_name})
+RULE
 }
 
-resource "aws_cloudwatch_metric_alarm" "default" {
-  alarm_name = var.alarm_name
-  alarm_description         = var.alarm_description
+resource "aws_cloudwatch_composite_alarm" "default" {
+  alarm_name        = var.alarm_name
+  alarm_description = var.alarm_description
+
+  alarm_actions = var.response_plan_arns
+  alarm_rule = trimspace(replace(local.combined_alarm_definition, "/\n+/", " "))
+
+  tags = var.tags
+}
+
+resource "aws_cloudwatch_metric_alarm" "min_sample_size" {
+  alarm_name = "${var.alarm_name}-min_sample_size"
+
+  comparison_operator       = "LessThanThreshold"
+  evaluation_periods        = var.evaluation_periods
+  threshold                 = var.min_sample_size
+  treat_missing_data        = "notBreaching"
+
+  metric_query {
+    id = "total"
+
+    metric {
+      metric_name = var.total_metric_name
+      namespace   = "LogMetrics"
+      period      = var.period
+      stat        = "Sum"
+    }
+
+    return_data = "true"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "rate" {
+  alarm_name = "${var.alarm_name}-rate"
 
   comparison_operator       = "GreaterThanThreshold"
   evaluation_periods        = var.evaluation_periods
@@ -42,8 +77,6 @@ resource "aws_cloudwatch_metric_alarm" "default" {
       stat        = "Sum"
     }
   }
-
-  alarm_actions = var.response_plan_arns
 
   tags = var.tags
 }

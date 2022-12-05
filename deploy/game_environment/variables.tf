@@ -210,6 +210,10 @@ variable "events_api_allowed_422_rate" {
   description = "Allowed 422 rate for events API"
 }
 
+variable "events_api_allowed_422_rate_min_sample_size" {
+  description = "If sum of queries is below that value during the monitoring period, we do not consider 422 rate"
+}
+
 variable "events_api_allowed_429_rate" {
   description = "Allowed 429 rate for events API"
 }

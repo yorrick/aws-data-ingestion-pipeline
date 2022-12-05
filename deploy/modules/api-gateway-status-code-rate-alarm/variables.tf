@@ -23,6 +23,12 @@ variable "allowed_rate" {
   type = number
 }
 
+variable "min_sample_size" {
+  description = "If sum of queries is below that value during the monitoring period, we do not consider rate"
+  type = number
+  default = 0
+}
+
 variable "period" {
   description = "Period in seconds over which the number of errors is evaluated"
   type = number
