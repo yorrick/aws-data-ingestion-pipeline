@@ -24,6 +24,7 @@ jobs:
 
   ops-dashboard-deploy:
     needs: ops-dashboard-package-upload
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
       ROLE: arn:aws:iam::899095441857:role/github_actions
