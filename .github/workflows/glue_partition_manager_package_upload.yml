@@ -41,9 +41,8 @@ jobs:
 
       - name: Load environment variables
         run: |
-          ./deploy/credentials.py ops-account >> $GITHUB_ENV
-#          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
-#          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
+          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
