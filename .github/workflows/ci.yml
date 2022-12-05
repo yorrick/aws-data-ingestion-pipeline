@@ -10,6 +10,7 @@ permissions:
 env:
   AWS_REGION: 'ca-central-1'
   AWS_DEFAULT_REGION: 'ca-central-1'
+  OPS_ACCOUNT_ID: '899095441857'
 
 jobs:
   ops-dashboard-unit-tests:
@@ -25,7 +26,7 @@ jobs:
     needs: ops-dashboard-package-upload
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
-      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ROLE: arn:aws:iam::$OPS_ACCOUNT_ID:role/github_actions
 
 
 
@@ -34,8 +35,17 @@ jobs:
   glue-partition-manager-unit-tests:
     uses: ./.github/workflows/glue_partition_manager_unit_tests.yml
 
+  glue-partition-manager-package-upload:
+    needs: glue-partition-manager-unit-tests
+    uses: ./.github/workflows/glue_partition_manager_package_upload.yml
+    with:
+      ROLE: arn:aws:iam::$OPS_ACCOUNT_ID:role/github_actions
+      ENVIRONMENT_REGION: us-east-1
+
+
   ingest-app-unit-tests:
     uses: ./.github/workflows/ingest_app_unit_tests.yml
+
 
 
 
