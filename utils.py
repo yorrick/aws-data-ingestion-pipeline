@@ -26,11 +26,12 @@ def run_aws_cli(
     json_extract_fn: Callable[[Dict], Any] = lambda r: r,
     parse_output=True,
     print_fn: Callable = print,
+    env=None,
 ) -> Any:
     try:
-        stdout = subprocess_run(command, capture=True, print_fn=print_fn).stdout.decode(
-            "utf-8"
-        )
+        stdout = subprocess_run(
+            command, capture=True, print_fn=print_fn, env=env
+        ).stdout.decode("utf-8")
     except Exception as e:
         raise AWSCliError(e)
 
@@ -150,11 +151,15 @@ def get_git_hash(short=False) -> str:
         == ""
     )
 
-    git_hash = subprocess_run(
-        "git rev-parse --verify HEAD", print_fn=no_print_fn
-    ).stdout.decode("utf-8").rstrip("\n")
+    git_hash = (
+        subprocess_run("git rev-parse --verify HEAD", print_fn=no_print_fn)
+        .stdout.decode("utf-8")
+        .rstrip("\n")
+    )
 
-    return (git_hash if not short else git_hash[:7]) + ("-SNAPSHOT" if local_changes else "")
+    return (git_hash if not short else git_hash[:7]) + (
+        "-SNAPSHOT" if local_changes else ""
+    )
 
 
 def get_environment_ssm_vars(environment_name, environment_region):
@@ -172,6 +177,13 @@ def get_ssm_parameters(path, region):
     )["Parameters"]
 
 
+def get_ssm_parameter(name):
+    return run_aws_cli(
+        f"aws ssm get-parameter --name {name} --with-decryption",
+        print_fn=no_print_fn,
+    )["Parameter"]
+
+
 @dataclass
 class TerraformVariable:
     """Represents a Terraform variable, all variables are of type string"""
@@ -184,7 +196,7 @@ class TerraformVariable:
 
     @classmethod
     def from_command_line(cls, command_line):
-        name, value = command_line.split("=")
+        name, value = command_line
         return cls(name, value)
 
     @classmethod
@@ -280,7 +292,8 @@ IGNORED_ACCOUNT_NAMES = (
 )
 
 
-def get_account_info(remove_ignored_accounts=True) -> Dict[str, str]:
+def get_sso_account_list(remove_ignored_accounts=True) -> Dict[str, str]:
+    """List all accounts the current user has access to, and return a dict of account name to account id"""
     access_token = get_sso_token()
 
     accounts = run_aws_cli(
@@ -376,3 +389,10 @@ def _trigger_sso_login():
 
 def terraform_init_command(bucket):
     return f"terraform init --reconfigure -backend-config=bucket={bucket}"
+
+
+def define_session_aws_credentials(environ: Dict[str, str], account_credentials: Dict[str, str]):
+    """Define AWS credentials in the given environment"""
+    environ["AWS_ACCESS_KEY_ID"] = account_credentials["accessKeyId"]
+    environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
+    environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]

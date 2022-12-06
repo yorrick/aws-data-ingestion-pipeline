@@ -3,12 +3,12 @@
 ## Migration procedure
 
 - [ ] `./deploy/credentials.py environment <account-name> <environment> | source`
-- [ ] `./deploy/game_environment.py apply --var validate_acm_certificate=false` to create certificate
+- [ ] `./deploy/game_environment.py apply --var validate_acm_certificate false` to create certificate
 - [ ] `./deploy/credentials.py environment | source`
 - [ ] `./deploy/credentials.py master-account | source`
 - [ ] `./deploy/phx_master_account.py create-ns-records-for-game-environment`
 - [ ] `./deploy/credentials.py environment | source`
-- [ ] `./deploy/game_environment.py apply --var validate_acm_certificate=true` to create resources for domain name
+- [ ] `./deploy/game_environment.py apply --var validate_acm_certificate true` to create resources for domain name
 - [ ] `./deploy/credentials.py environment | source`
 - [ ] `echo $API_ENDPOINT | tr -d '\n' | pbcopy` Update Postman environment
 - [ ] Test sending Ping event with Postman (please not that it can take a couple of minutes for DNS A record to propagate)

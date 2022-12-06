@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+from game_acc import tf
+
+
+if __name__ == "__main__":
+    tf()

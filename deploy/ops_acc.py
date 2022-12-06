@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import os
 import click
 import json
@@ -7,9 +6,10 @@ import tempfile
 import sys
 from functools import partial
 
-if __name__ == "__main__":
-    deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-    sys.path.insert(0, deploy_dir)
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+sys.path.insert(0, ROOT_DIR)
+
 
 from utils import (
     run_aws_cli,
@@ -105,7 +105,3 @@ def destroy(account_name, terraform_backend_region, var_file):
     )
 
     click.echo(f"Please manually delete the bucket {bucket} in the AWS console")
-
-
-if __name__ == "__main__":
-    tf()

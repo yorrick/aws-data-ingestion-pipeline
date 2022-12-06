@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
 import os
+import time
 from functools import partial
 import click
 import sys
+
+import diskcache
 from click import ClickException
 
-deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-sys.path.insert(0, deploy_dir)
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+sys.path.insert(0, ROOT_DIR)
+
 
 from utils import (
     run_aws_cli,
     no_print_fn,
     get_sso_token,
-    get_account_info,
+    get_sso_account_list,
     SSO_ADMIN_ROLE_NAME,
     SSO_REGION,
     SSO_SQL_CLIENT_ROLE_NAME,
-    subprocess_run,
-    SSO_PROFILE_NAME,
 )
 
 run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
@@ -30,7 +33,7 @@ def group():
 
 @group.command()
 def get_all_sql_client_profiles():
-    for account_id in get_account_info().values():
+    for account_id in cached_get_sso_account_list(True).values():
         click.echo(
             generate_profile_config(
                 _get_account_credentials(account_id, SSO_SQL_CLIENT_ROLE_NAME),
@@ -45,12 +48,27 @@ def get_all_sql_client_profiles():
 def get_account_credentials(account_name, role_name):
     click.echo(
         generate_credential_exports(
-            _get_account_credentials(get_account_info()[account_name], role_name),
+            _get_account_credentials(
+                cached_get_sso_account_list(True)[account_name], role_name
+            ),
         )
     )
 
 
 def _get_account_credentials(account_id, role_name):
+    cache = get_cache()
+    key = f"account_credentials_{account_id}_{role_name}"
+
+    account_credentials = cache.get(key)
+    if account_credentials is None:
+        account_credentials = _get_account_credentials_not_cached(account_id, role_name)
+        ttl = int(account_credentials["expiration"] / 1000) - int(time.time())
+        cache.set(key, account_credentials, expire=ttl)
+
+    return account_credentials
+
+
+def _get_account_credentials_not_cached(account_id, role_name):
     access_token = get_sso_token()
 
     roles = run_aws_cli(
@@ -89,6 +107,24 @@ def generate_credential_exports(account_credentials):
         f"export AWS_SECRET_ACCESS_KEY='{account_credentials['secretAccessKey']}'\n"
         f"export AWS_SESSION_TOKEN='{account_credentials['sessionToken']}'\n"
     )
+
+
+def cached_get_sso_account_list(remove_ignored_accounts: bool):
+    cache = get_cache()
+    key = f"account_info-{remove_ignored_accounts}"
+
+    account_info = cache.get(key)
+    if account_info is None:
+        account_info = get_sso_account_list(
+            remove_ignored_accounts=remove_ignored_accounts
+        )
+        cache.set(key, account_info, expire=60 * 60)
+
+    return account_info
+
+
+def get_cache():
+    return diskcache.Cache(os.path.join(ROOT_DIR, "./.cache"))
 
 
 if __name__ == "__main__":

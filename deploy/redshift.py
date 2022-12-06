@@ -10,8 +10,8 @@ from click import ClickException
 
 
 if __name__ == "__main__":
-    deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-    sys.path.insert(0, deploy_dir)
+    ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+    sys.path.insert(0, ROOT_DIR)
 
 
 from utils import (

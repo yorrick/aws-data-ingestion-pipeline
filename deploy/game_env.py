@@ -1,18 +1,19 @@
-#!/usr/bin/env python3
 import json
 import os
+import sys
 from typing import Dict
 
 import click
-import sys
 import re
 from functools import partial
-from click import ClickException
+import hcl2
+from botocore.exceptions import ClientError
+from click import Tuple, ClickException
+from click.shell_completion import CompletionItem
 
 
-if __name__ == "__main__":
-    deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-    sys.path.insert(0, deploy_dir)
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+sys.path.insert(0, ROOT_DIR)
 
 
 from utils import (
@@ -28,6 +29,8 @@ from utils import (
     get_ssm_parameters,
     terraform_init_command,
     run_aws_cli,
+    get_ssm_parameter,
+    AWSCliError,
 )
 
 
@@ -36,9 +39,59 @@ def tf():
     pass
 
 
-subprocess_run = partial(
-    subprocess_run, print_fn=click.echo, cwd="deploy/game_environment", capture=False
-)
+WD = "deploy/game_environment"
+
+
+subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=False)
+
+
+class TerraformVarType(Tuple):
+    def __init__(self, tf_var_file_path):
+        super().__init__(types=(str, str))
+        self.tf_var_file_path = tf_var_file_path
+
+    def shell_complete(self, ctx, param, incomplete):
+        with open(self.tf_var_file_path) as f:
+            tfvars = dict(
+                list(var_block.items())[0] for var_block in hcl2.load(f)["variable"]
+            )
+
+        if len(ctx.parent.args) == 1:
+            return [
+                CompletionItem(name, help=get_var_info_help(var_info))
+                for name, var_info in tfvars.items()
+            ]
+        else:
+            tf_var_name = ctx.parent.args[1]
+            try:
+                tf_variable_value = get_ssm_parameter(
+                    f"/environment/{os.environ['ENVIRONMENT_NAME']}/terraform_variables/{tf_var_name}"
+                )["Value"]
+
+                return [
+                    CompletionItem(tf_variable_value, help="Current value"),
+                    CompletionItem(tfvars[tf_var_name].get("default"), help="Default value"),
+                ]
+            except AWSCliError as e:
+                return [
+                    CompletionItem(tfvars[tf_var_name].get("default"), help="Default value"),
+                ]
+
+
+def get_var_info_help(var_info):
+    type_info = var_info.get("type")
+    if type_info is not None:
+        type_info = f"({type_info})"
+    else:
+        type_info = ""
+
+    default_info = var_info.get("default")
+    if default_info is not None:
+        default_info = f"Default: {default_info}"
+    else:
+        default_info = ""
+
+    return f"{var_info.get('description') or ''} {type_info} {default_info}"
 
 
 @tf.command()
@@ -49,7 +102,13 @@ subprocess_run = partial(
     help="Region where the Terraform states will be stored",
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
-@click.option("--var", "-v", multiple=True)
+@click.option(
+    "--var",
+    multiple=True,
+    type=TerraformVarType(f"{WD}/variables.tf"),
+    nargs=2,
+    help="Terraform variable value",
+)
 def apply(environment_name, environment_region, var_file, var, env_variables={}):
     (
         account,
@@ -101,18 +160,21 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
     update_tf_ops_secret(ApplyInfo.current(), environment_name, all_vars)
 
 
-def update_tf_ops_secret(apply_info: ApplyInfo, environment_name: str, vars: Dict[str, str]):
+def update_tf_ops_secret(
+    apply_info: ApplyInfo, environment_name: str, vars: Dict[str, str]
+):
     secret = {
-        'Terraform apply': apply_info.to_dict(),
-        'Feature flags': {
+        "Terraform apply": apply_info.to_dict(),
+        "Feature flags": {
             "redshift_enabled": vars.get("create_redshift_resources"),
             "airflow_enabled": vars.get("create_airflow_resources"),
-        }
+        },
     }
 
     run_aws_cli(
         f"""aws secretsmanager put-secret-value --secret-id "/environment/{environment_name}/TERRAFORM_INFO" """
-        f"--secret-string '{json.dumps(secret)}'""",
+        f"--secret-string '{json.dumps(secret)}'"
+        "",
         print_fn=no_print_fn,
     )
 
@@ -247,7 +309,3 @@ def destroy(environment_name, environment_region):
     subprocess_run(
         f"terraform workspace delete {environment_name}", env=no_workspace_env
     )
-
-
-if __name__ == "__main__":
-    tf()

@@ -1,9 +1,13 @@
-abbr -a -g ma ./deploy/master_account.py apply
-abbr -a -g oa ./deploy/ops_account.py apply
-abbr -a -g ga ./deploy/game_account.py apply
-abbr -a -g ge ./deploy/game_environment.py apply
+# those abbreviations will work only if ./deploy/ directory is added to your path
+# "fish_add_path ./deploy/"
+# or "PATH_add deploy" with direnv
 
-abbr -a -g ce ./deploy/credentials.py environment
-abbr -a -g ca ./deploy/credentials.py account
-abbr -a -g cm ./deploy/credentials.py master-account
-abbr -a -g co ./deploy/credentials.py ops-account
+abbr -a -g ma master_acc
+abbr -a -g oa ops_acc
+abbr -a -g ga game_acc
+abbr -a -g ge game_env
+
+abbr -a -g ce credentials environment
+abbr -a -g ca credentials account
+abbr -a -g cm credentials master-account
+abbr -a -g co credentials ops-account

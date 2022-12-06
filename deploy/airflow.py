@@ -6,8 +6,8 @@ import click
 import sys
 import base64
 
-deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-sys.path.insert(0, deploy_dir)
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+sys.path.insert(0, ROOT_DIR)
 
 from utils import run_aws_cli, no_print_fn, subprocess_run
 from sso import SSO_REGION
