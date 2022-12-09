@@ -9,3 +9,9 @@ resource "aws_ssm_parameter" "aws_region" {
   type  = "String"
   value = var.terraform_backend_region
 }
+
+resource "aws_ssm_parameter" "ssm_instance_profile_arn" {
+  name  = "/account/outputs/SSM_INSTANCE_PROFILE_ARN"
+  type  = "String"
+  value = aws_iam_instance_profile.ssm.arn
+}
