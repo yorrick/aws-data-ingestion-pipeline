@@ -68,23 +68,13 @@ def apply(terraform_backend_region, var_file):
     )
 
 
-@tf.command()
-@click.option(
-    "--terraform-backend-region",
-    default="us-east-1",
-    help="Region where the Terraform states will be stored",
-)
 def exports(terraform_backend_region):
     params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
     exports_values = [
         f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params
     ]
 
-    if __name__ == "__main__":
-        click.echo("\n".join(exports_values))
-        return
-    else:
-        return exports_values
+    return exports_values
 
 
 @tf.command()

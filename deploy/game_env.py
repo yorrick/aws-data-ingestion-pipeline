@@ -200,14 +200,7 @@ def update_tf_ops_secret(
     )
 
 
-@tf.command()
-@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
-@click.option(
-    "--environment-region",
-    default="us-east-1",
-    help="Region where the Terraform states will be stored",
-)
-def exports(environment_name, environment_region, env_variables):
+def exports(environment_name, environment_region):
     params = get_ssm_parameters(
         f"/environment/{environment_name}/outputs", environment_region
     )
@@ -215,11 +208,7 @@ def exports(environment_name, environment_region, env_variables):
         f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params
     ]
 
-    if __name__ == "__main__":
-        click.echo("\n".join(exports_values))
-        return
-    else:
-        return exports_values
+    return exports_values
 
 
 def update_environment_list_secret(environment_name):
