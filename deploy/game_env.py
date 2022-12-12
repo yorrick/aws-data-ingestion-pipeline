@@ -93,7 +93,6 @@ def serialize_value_for_completion(value, tf_variable_info):
             # TODO this only gets the first value of array for some reason
             return json.dumps(value.split(","), separators=(",", ":"))
         else:
-            # print("YOU ARE A STRING", file=sys.stderr)
             return value
     else:
         result = json.dumps(value, separators=(",", ":"))
