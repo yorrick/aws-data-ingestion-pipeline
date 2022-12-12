@@ -18,7 +18,7 @@ jobs:
           # TODO manage those dev dependencies with poetry
           pip install moto==3.1.18 pytest==7.1.2 pytest-mock==3.8.2 flake8==5.0.4 boto3==1.20.54
           # Workaround for packaging-21.3 => packaging-22.0 that does not depend on pyparsing anymore, where moto actually needs it but does not list it as a dependency
-          pip install pyparsing-3.0.9
+          pip install pyparsing==3.0.9
 
       - name: Lint with flake8
         run: |
