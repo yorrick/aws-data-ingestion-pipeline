@@ -65,19 +65,39 @@ class TerraformVarType(Tuple):
         else:
             # fetch variable default and current values
             tf_var_name = ctx.parent.args[-1]
+
+            default_value = CompletionItem(
+                serialize_value_for_completion(tfvars[tf_var_name].get("default"), tfvars[tf_var_name]),
+                help="Default value"
+            )
+
             try:
                 tf_variable_value = get_ssm_parameter(
                     f"/environment/{os.environ['ENVIRONMENT_NAME']}/terraform_variables/{tf_var_name}"
                 )["Value"]
 
                 return [
-                    CompletionItem(tf_variable_value, help="Current value"),
-                    CompletionItem(tfvars[tf_var_name].get("default"), help="Default value"),
+                    CompletionItem(
+                        serialize_value_for_completion(tf_variable_value, tfvars[tf_var_name]),
+                        help="Current value"
+                    ),
+                    default_value,
                 ]
             except AWSCliError as e:
-                return [
-                    CompletionItem(tfvars[tf_var_name].get("default"), help="Default value"),
-                ]
+                return [default_value]
+
+
+def serialize_value_for_completion(value, tf_variable_info):
+    if isinstance(value, str):
+        if tf_variable_info.get("type", "string").startswith("${list"):
+            # TODO this only gets the first value of array for some reason
+            return json.dumps(value.split(","), separators=(",", ":"))
+        else:
+            # print("YOU ARE A STRING", file=sys.stderr)
+            return value
+    else:
+        result = json.dumps(value, separators=(",", ":"))
+        return result
 
 
 def get_var_info_help(var_info):
