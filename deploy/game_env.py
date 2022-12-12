@@ -56,13 +56,15 @@ class TerraformVarType(Tuple):
                 list(var_block.items())[0] for var_block in hcl2.load(f)["variable"]
             )
 
-        if len(ctx.parent.args) == 1:
+        if ctx.parent.args[-1] == "--var":
+            # fetch variable names
             return [
                 CompletionItem(name, help=get_var_info_help(var_info))
                 for name, var_info in tfvars.items()
             ]
         else:
-            tf_var_name = ctx.parent.args[1]
+            # fetch variable default and current values
+            tf_var_name = ctx.parent.args[-1]
             try:
                 tf_variable_value = get_ssm_parameter(
                     f"/environment/{os.environ['ENVIRONMENT_NAME']}/terraform_variables/{tf_var_name}"
