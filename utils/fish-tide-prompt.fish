@@ -7,11 +7,11 @@
 set PROMPT_COLOR bryellow
 set PROMPT_BG_COLOR normal
 
-function inside_teletry_poc_repo
+function inside_telemetry_poc_repo
     set INSIDE_GIT_REPO (git rev-parse --is-inside-work-tree 2> /dev/null)
     if [ "$INSIDE_GIT_REPO" = "true" ]
         set CURRENT_GIT_REPO (basename (git rev-parse --show-toplevel))
-        if not [ "$CURRENT_GIT_REPO" = "telemetry-poc" ]
+        if not [ "$CURRENT_GIT_REPO" = "telemetry-poc" -o  "$CURRENT_GIT_REPO" = "hydra-telemetry-poc" ]
             echo "no"
         else
             echo "yes"
@@ -23,7 +23,7 @@ end
 
 # https://github.com/IlanCosman/tide/wiki/Custom-items-%28prompt-segments%29
 function _tide_item_telemetry_poc_environment_name
-    set inside_repo_result (inside_teletry_poc_repo)
+    set inside_repo_result (inside_telemetry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -35,13 +35,13 @@ function _tide_item_telemetry_poc_environment_name
     end
 end
 
-funcsave _tide_item_telemetry_poc_environment_name
+funcsave -q _tide_item_telemetry_poc_environment_name
 set -U tide_telemetry_poc_environment_name_color $PROMPT_COLOR
 set -U tide_telemetry_poc_environment_name_bg_color $PROMPT_BG_COLOR
 
 
 function _tide_item_telemetry_poc_aws_region
-    set inside_repo_result (inside_teletry_poc_repo)
+    set inside_repo_result (inside_telemetry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -55,13 +55,13 @@ function _tide_item_telemetry_poc_aws_region
     end
 end
 
-funcsave _tide_item_telemetry_poc_aws_region
+funcsave -q _tide_item_telemetry_poc_aws_region
 set -U tide_telemetry_poc_aws_region_color $PROMPT_COLOR
 set -U tide_telemetry_poc_aws_region_bg_color $PROMPT_BG_COLOR
 
 
 function _tide_item_telemetry_poc_aws_account
-    set inside_repo_result (inside_teletry_poc_repo)
+    set inside_repo_result (inside_telemetry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
         return 0
     end
@@ -73,7 +73,7 @@ function _tide_item_telemetry_poc_aws_account
     end
 end
 
-funcsave _tide_item_telemetry_poc_aws_account
+funcsave -q _tide_item_telemetry_poc_aws_account
 set -U tide_telemetry_poc_aws_account_color $PROMPT_COLOR
 set -U tide_telemetry_poc_aws_account_bg_color $PROMPT_BG_COLOR
 
