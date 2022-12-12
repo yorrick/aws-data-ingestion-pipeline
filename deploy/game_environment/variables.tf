@@ -135,6 +135,11 @@ variable "default_monitoring_period_in_seconds" {
   default = 300
 }
 
+variable "telemetry_api_latency_monitoring_period_in_seconds" {
+  description = "API latency monitoring period for Cloudwatch alarms, in seconds"
+  default = 900
+}
+
 variable "airflow_log_level" {
   description = "Airflow logging level"
   default = "INFO"

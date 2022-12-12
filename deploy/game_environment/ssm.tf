@@ -251,3 +251,13 @@ resource "aws_ssm_parameter" "response_plan_type" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "telemetry_api_latency_monitoring_period_in_seconds" {
+  name  = "/environment/${var.environment_name}/terraform_variables/telemetry_api_latency_monitoring_period_in_seconds"
+  type  = "String"
+  value = var.telemetry_api_latency_monitoring_period_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

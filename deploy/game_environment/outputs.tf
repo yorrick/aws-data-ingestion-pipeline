@@ -419,6 +419,10 @@ resource "aws_ssm_parameter" "api_endpoint" {
   }
 }
 
+output "telemetry_api_latency_monitoring_period_in_seconds" {
+  value = var.telemetry_api_latency_monitoring_period_in_seconds
+}
+
 output "create_redshift_resources" {
   value = var.create_redshift_resources
 }

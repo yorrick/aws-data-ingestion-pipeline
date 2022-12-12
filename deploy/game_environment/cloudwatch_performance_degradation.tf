@@ -135,7 +135,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
     ApiName = aws_api_gateway_rest_api.telemetry.name
   }
 
-  period                    = var.default_monitoring_period_in_seconds
+  period                    = var.telemetry_api_latency_monitoring_period_in_seconds
   extended_statistic        = var.events_api_latency_percentile
   evaluate_low_sample_count_percentiles = "ignore"
   alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
