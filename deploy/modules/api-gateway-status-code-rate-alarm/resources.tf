@@ -3,7 +3,7 @@ locals {
   http_status_metric_name = "${var.alarm_prefix}-api_access_logs_${var.http_status}"
   combined_alarm_definition = <<RULE
     ALARM(${aws_cloudwatch_metric_alarm.rate.alarm_name}) AND
-    NOT ALARM(${aws_cloudwatch_metric_alarm.min_sample_size.alarm_name})
+    NOT ALARM(${aws_cloudwatch_metric_alarm.too_few_data_points.alarm_name})
 RULE
 }
 
@@ -15,10 +15,12 @@ resource "aws_cloudwatch_composite_alarm" "default" {
   alarm_rule = trimspace(replace(local.combined_alarm_definition, "/\n+/", " "))
 
   tags = var.tags
+
+  depends_on = [aws_cloudwatch_metric_alarm.rate, aws_cloudwatch_metric_alarm.too_few_data_points]
 }
 
-resource "aws_cloudwatch_metric_alarm" "min_sample_size" {
-  alarm_name = "${var.alarm_name}-min_sample_size"
+resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
+  alarm_name = "${var.alarm_name}-too_few_data_points"
 
   comparison_operator       = "LessThanThreshold"
   evaluation_periods        = var.evaluation_periods

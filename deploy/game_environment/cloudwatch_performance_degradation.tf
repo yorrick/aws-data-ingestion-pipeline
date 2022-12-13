@@ -45,6 +45,11 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
   tags = {
     tf_workspace = terraform.workspace
   }
+
+  depends_on = [
+    module.telemetry_api_500_rate,
+    aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate
+  ]
 }
 
 # we re-use events_api_allowed_429_rate since APIG returns 500 when lambda is throttled
@@ -125,7 +130,8 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
   alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API latency is too high"
 
   comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 1
+  evaluation_periods        = 3
+  # TODO use datapoints_to_alarm?
   threshold                 = var.events_api_latency_threshold
   treat_missing_data        = "notBreaching"
 

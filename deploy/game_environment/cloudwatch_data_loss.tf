@@ -38,12 +38,15 @@ module "telemetry_api_422_rate" {
 locals {
   telemetry_api_5xx_rate_rule = <<RULE
     ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_5xx_rate_internal.alarm_name}) AND
-    NOT ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate.alarm_name})
+    NOT ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate.alarm_name}) AND
+    NOT ALARM(${aws_cloudwatch_metric_alarm.too_few_data_points.alarm_name})
 RULE
+
+  alarm_name_5xx = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate"
 }
 
 resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
-  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate"
+  alarm_name        = local.alarm_name_5xx
   alarm_description = "Telemetry API return 5xx errors"
 
   alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
@@ -53,10 +56,16 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   tags = {
     tf_workspace = terraform.workspace
   }
+
+  depends_on = [
+    aws_cloudwatch_metric_alarm.telemetry_api_5xx_rate_internal,
+    aws_cloudwatch_metric_alarm.telemetry_api_lambda_throttle_rate,
+    aws_cloudwatch_metric_alarm.too_few_data_points,
+  ]
 }
 
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
-  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_5xx_rate_internal"
+  alarm_name = "${local.alarm_name_5xx}_internal"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
   comparison_operator       = "GreaterThanThreshold"
@@ -102,4 +111,21 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
   tags = {
     tf_workspace = terraform.workspace
   }
+}
+
+resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
+  alarm_name = "${local.alarm_name_5xx}-too_few_data_points"
+
+  comparison_operator       = "LessThanThreshold"
+  evaluation_periods        = 1
+  threshold                 = var.telemetry_api_5xx_rate_min_sample_size
+  treat_missing_data        = "notBreaching"
+
+  namespace   = "AWS/ApiGateway"
+  metric_name = "Count"
+  dimensions = {
+    ApiName = aws_api_gateway_rest_api.telemetry.name
+  }
+  period      = var.default_monitoring_period_in_seconds
+  statistic   = "Sum"
 }
