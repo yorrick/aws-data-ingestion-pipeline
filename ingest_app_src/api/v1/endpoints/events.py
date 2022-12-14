@@ -227,6 +227,11 @@ def send_events_to_kinesis(
         for event in map(partial(enrich_event, models_versions), events)
     ]
 
+    logger.info("Sending events to Kinesis", extra={
+        "count": len(serialized_events),
+        "size_in_bytes": sum(len(event["Data"]) for event in serialized_events),
+    })
+
     (
         failed_records,
         boto_retry_attempts,
