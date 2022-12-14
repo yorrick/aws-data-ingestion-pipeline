@@ -40,6 +40,7 @@ jobs:
   ingest_app_package_upload_us_east_1:
     uses: ./.github/workflows/ingest_app_package_upload.yml
     with:
+      ORG_ID: 'o-e6gyh3whgr'
       ROLE: arn:aws:iam::${{ inputs.ACCOUNT_NUMBER }}:role/github_actions
 
   # ember_dev = AWS account name + _main = environment name
