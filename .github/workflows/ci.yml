@@ -20,14 +20,14 @@ jobs:
     needs: ops-dashboard-unit-tests
     uses: ./.github/workflows/ops_dashboard_package_upload.yml
     with:
-      ROLE: arn:aws:iam::$OPS_ACCOUNT_ID:role/github_actions
+      ROLE: arn:aws:iam::${{ env.OPS_ACCOUNT_ID }}:role/github_actions
 
   ops-dashboard-deploy:
     needs: ops-dashboard-package-upload
     if: github.ref_name == 'main'
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
-      ROLE: arn:aws:iam::$OPS_ACCOUNT_ID:role/github_actions
+      ROLE: arn:aws:iam::${{ env.OPS_ACCOUNT_ID }}:role/github_actions
 
 
 
@@ -40,7 +40,7 @@ jobs:
     needs: glue-partition-manager-unit-tests
     uses: ./.github/workflows/glue_partition_manager_package_upload.yml
     with:
-      ROLE: arn:aws:iam::$OPS_ACCOUNT_ID:role/github_actions
+      ROLE: arn:aws:iam::${{ env.OPS_ACCOUNT_ID }}:role/github_actions
       ENVIRONMENT_REGION: us-east-1
 
 
@@ -59,7 +59,7 @@ jobs:
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: dev
-      
+
 
   package_deploy_test_insights_dev_da_1:
     needs:
