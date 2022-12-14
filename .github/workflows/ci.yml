@@ -54,6 +54,7 @@ jobs:
     uses: ./.github/workflows/ingest_app_package_upload.yml
     with:
       # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
+      ORG_ID: 'o-e6gyh3whgr'
       ROLE: arn:aws:iam::899095441857:role/github_actions
 
 

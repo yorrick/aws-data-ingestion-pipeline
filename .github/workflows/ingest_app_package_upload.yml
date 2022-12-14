@@ -18,11 +18,15 @@ on:
       ROLE:
         required: true
         type: string
+      ORG_ID:
+        required: true
+        type: string
 
 env:
   ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
   AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_environment_region }}
+  ORG_ID: ${{ inputs.ORG_ID }}
 
 jobs:
   package_upload:
