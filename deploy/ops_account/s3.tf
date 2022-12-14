@@ -10,6 +10,36 @@ module "us-east-1_telemetry_artifacts" {
   }
 }
 
+resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
+  bucket = module.us-east-1_telemetry_artifacts.bucket_name
+  policy = jsonencode(
+    {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Principal": "*",
+            "Action": [
+                "s3:GetObject",
+                "s3:ListBucket",
+            ],
+            "Resource": [
+                module.us-east-1_telemetry_artifacts.bucket_arn,
+                "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*",
+            ],
+            "Effect": "Allow",
+            "Condition": {
+                "StringEquals": {
+                    "aws:PrincipalOrgID": var.org_id
+                }
+            }
+        }
+    ]
+}
+  )
+}
+
+#https://aws.amazon.com/premiumsupport/knowledge-center/cross-account-access-s3/
+
 resource "aws_ssm_parameter" "account_name" {
   name  = "/account/outputs/ACCOUNT_NAME"
   type  = "String"
