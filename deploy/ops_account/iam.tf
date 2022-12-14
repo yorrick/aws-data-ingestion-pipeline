@@ -205,7 +205,7 @@ resource "aws_iam_policy" "github_actions_lambda" {
             "Effect": "Allow",
             "Action": [
                 "lambda:PublishLayerVersion",
-                "lambda:ListLayerVersions"
+                "lambda:ListLayerVersions",
             ],
             "Resource": [
                 "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*"
@@ -214,7 +214,8 @@ resource "aws_iam_policy" "github_actions_lambda" {
         {
             "Effect": "Allow",
             "Action": [
-                "lambda:GetLayerVersion"
+                "lambda:GetLayerVersion",
+                "lambda:AddLayerVersionPermission",
             ],
             "Resource": [
                 "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*:*"
