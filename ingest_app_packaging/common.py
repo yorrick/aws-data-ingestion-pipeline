@@ -5,14 +5,18 @@ import re
 import sys
 
 
-deploy_dir = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), os.pardir)
-)
+deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 
-from utils import subprocess_run, run_aws_cli, get_git_hash, get_git_latest_tag, get_git_branch, \
-    get_formatted_utc_timestamp
+from utils import (
+    subprocess_run,
+    run_aws_cli,
+    get_git_hash,
+    get_git_latest_tag,
+    get_git_branch,
+    get_formatted_utc_timestamp,
+)
 
 
 def extract_first_match(file_name, regexp):
@@ -27,10 +31,6 @@ def get_python_version(poetry_file_path):
     return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
 
 
-def get_poetry_content_hash(lock_file_path):
-    return extract_first_match(lock_file_path, '^content-hash\s+=\s+"(.+)"$')
-
-
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
@@ -41,8 +41,6 @@ FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
 INGEST_APP_INFO = f"/environment/{TF_WORKSPACE}/INGEST_APP_INFO"
 FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
-POETRY_CONTENT_HASH = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
-LAYER_NAME = f"{POETRY_CONTENT_HASH}-telemetry_libs"
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
 VENV_DIR = path.abspath(
@@ -56,7 +54,9 @@ GITHUB_USERNAME = os.getenv("GITHUB_USERNAME")
 
 
 def package_and_upload():
-    version, layer_name = parse_args(sys.argv)
+    version = parse_args(sys.argv)
+    poetry_content_hash = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
+    layer_name = f"{poetry_content_hash}-telemetry_libs"
 
     app_zip_file_name = f"{BUILD_DIR}/{version}.zip"
     publish_function_layer_if_necessary(layer_name)
@@ -64,20 +64,25 @@ def package_and_upload():
     # app zip file is always built
     print(f"Building and uploading app zip file {app_zip_file_name}")
     generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
-    subprocess_run(
-        f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src"
-    )
+    subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src")
+
+    lambda_zip_metadata = {"layer_name": layer_name}
     run_aws_cli(
-        f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
+        f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/ --metadata '{json.dumps(lambda_zip_metadata)}'",
         parse_output=False,
     )
+
     print(f"Built zip file {app_zip_file_name}, cleanup Git changes")
     subprocess_run(f"git restore --staged ingest_app_src/api/version.py")
     subprocess_run(f"git restore ingest_app_src/api/version.py")
 
 
 def deploy():
-    version, layer_name = parse_args(sys.argv)
+    version = parse_args(sys.argv)
+    layer_name = run_aws_cli(
+        f"aws s3api head-object --bucket {BUCKET_NAME} --key {BUCKET_PATH}/{version}.zip",
+        json_extract_fn=lambda r: r["Metadata"]["layer_name"],
+    )
     deploy_telemetry_lambda(version, layer_name)
 
 
@@ -149,24 +154,26 @@ def shorten_version(version):
 def parse_args(argv):
     if len(argv) == 1:
         version = GIT_HASH
-        layer_name = LAYER_NAME
-    elif len(argv) == 3:
+    elif len(argv) == 2:
         version = argv[1]
-        layer_name = argv[2]
     else:
         raise Exception()
 
-    return version, layer_name
+    return version
 
 
 def publish_function_layer_if_necessary(layer_name):
+    """
+    Publish a new function layer if the poetry.lock file has changed since the last layer was published.
+    Each layer has a single version, and the layer name is <poetry-hash>-telemetry_libs
+    """
     target_layer_arn = get_latest_layer_version_arn(layer_name)
 
-    if not target_layer_arn:
+    if target_layer_arn is None:
         # make sure current libraries match lock file
         subprocess_run("poetry install --remove-untracked --no-dev", capture=False)
 
-        layer_zip_file_name = f"{BUILD_DIR}/{POETRY_CONTENT_HASH}-libs.zip"
+        layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
         print(
             f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
         )
@@ -183,12 +190,14 @@ def publish_function_layer_if_necessary(layer_name):
         )
         run_aws_cli(
             f"aws lambda publish-layer-version --layer-name {layer_name} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} "
-            f"--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip"
+            f"--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{layer_name}.zip"
         )
     else:
         print(
-            f"Layer s3://{BUCKET_NAME}/{BUCKET_PATH}/{POETRY_CONTENT_HASH}-libs.zip already exists, skipping"
+            f"Layer {target_layer_arn} already exists, skipping"
         )
+
+    return target_layer_arn
 
 
 def update_function_layer_if_necessary(function_name, layer_name):
@@ -233,3 +242,7 @@ def get_latest_layer_version_arn(layer_name):
 def generate_version_file(version, path):
     with open(f'{path.rstrip("/")}/version.py', "w", encoding="utf-8") as f:
         f.write(f'__version__="{version}"')
+
+
+def get_poetry_content_hash(lock_file_path):
+    return extract_first_match(lock_file_path, '^content-hash\s+=\s+"(.+)"$')
