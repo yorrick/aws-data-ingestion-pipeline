@@ -35,6 +35,7 @@ ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
 AWS_REGION = os.environ["ENVIRONMENT_REGION"]
+ORG_ID = os.environ["ORG_ID"]
 BUCKET_NAME = f"{os.environ['ARTIFACTS_BUCKET_PREFIX']}.{AWS_REGION}"
 BUCKET_PATH = "artifacts/ingest_app"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
@@ -59,14 +60,14 @@ def package_and_upload():
     layer_name = f"{poetry_content_hash}-telemetry_libs"
 
     app_zip_file_name = f"{BUILD_DIR}/{version}.zip"
-    publish_function_layer_if_necessary(layer_name)
+    layer_version_arn = publish_function_layer_if_necessary(layer_name)
 
     # app zip file is always built
     print(f"Building and uploading app zip file {app_zip_file_name}")
     generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
     subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src")
 
-    lambda_zip_metadata = {"layer_name": layer_name}
+    lambda_zip_metadata = {"layer_name": layer_name, "layer_version_arn": layer_version_arn}
     run_aws_cli(
         f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/ --metadata '{json.dumps(lambda_zip_metadata)}'",
         parse_output=False,
@@ -167,9 +168,9 @@ def publish_function_layer_if_necessary(layer_name):
     Publish a new function layer if the poetry.lock file has changed since the last layer was published.
     Each layer has a single version, and the layer name is <poetry-hash>-telemetry_libs
     """
-    target_layer_arn = get_latest_layer_version_arn(layer_name)
+    layer_version_arn = get_latest_layer_version_arn(layer_name)
 
-    if target_layer_arn is None:
+    if layer_version_arn is None:
         # make sure current libraries match lock file
         subprocess_run("poetry install --remove-untracked --no-dev", capture=False)
 
@@ -188,16 +189,21 @@ def publish_function_layer_if_necessary(layer_name):
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
             parse_output=False,
         )
-        run_aws_cli(
+        publish_layer_result = run_aws_cli(
             f"aws lambda publish-layer-version --layer-name {layer_name} --region {AWS_REGION} --compatible-runtimes python{PYTHON_VERSION} "
             f"--content S3Bucket={BUCKET_NAME},S3Key={BUCKET_PATH}/{layer_name}.zip"
         )
-    else:
-        print(
-            f"Layer {target_layer_arn} already exists, skipping"
+
+        run_aws_cli(
+            f"aws lambda add-layer-version-permission --layer-name {layer_name} --version-number {publish_layer_result['Version']} --principal '*' --organization-id {ORG_ID} --action lambda:GetLayerVersion --statement-id organization-access"
         )
 
-    return target_layer_arn
+        return publish_layer_result["LayerVersionArn"]
+    else:
+        print(
+            f"Layer {layer_version_arn} already exists, skipping"
+        )
+        return layer_version_arn
 
 
 def update_function_layer_if_necessary(function_name, layer_name):

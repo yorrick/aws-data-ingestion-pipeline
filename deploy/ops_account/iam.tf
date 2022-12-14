@@ -201,6 +201,25 @@ resource "aws_iam_policy" "github_actions_lambda" {
                 "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:*"
             ]
         },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:PublishLayerVersion",
+                "lambda:ListLayerVersions"
+            ],
+            "Resource": [
+                "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:GetLayerVersion"
+            ],
+            "Resource": [
+                "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*:*"
+            ]
+        }
     ]
 })
 }

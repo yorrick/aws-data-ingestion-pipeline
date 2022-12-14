@@ -34,11 +34,15 @@ variable "master_account_id" {
   default = "529428812854"
 }
 
+variable "org_id" {
+  default = "o-e6gyh3whgr"
+}
+
 locals {
   # master account resources are all located in us-east-1
   master_account_secret_arn = "arn:aws:secretsmanager:us-east-1:${var.master_account_id}:secret:product_accounts"
-  master_account_products_prod_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/o-e6gyh3whgr/ou-b7kz-l3c763xq"
-  master_account_products_dev_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/o-e6gyh3whgr/ou-b7kz-u49fzkxb"
+  master_account_products_prod_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/${var.org_id}/ou-b7kz-l3c763xq"
+  master_account_products_dev_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/${var.org_id}/ou-b7kz-u49fzkxb"
 }
 
 variable "ops_account_id" {
