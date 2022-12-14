@@ -133,11 +133,13 @@ variable "extra_whitelisted_ips" {
 variable "default_monitoring_period_in_seconds" {
   description = "Default monitoring period for Cloudwatch alarms, in seconds"
   default = 300
+  type = number
 }
 
 variable "telemetry_api_latency_monitoring_period_in_seconds" {
   description = "API latency monitoring period for Cloudwatch alarms, in seconds"
   default = 900
+  type = number
 }
 
 variable "airflow_log_level" {
@@ -228,7 +230,7 @@ variable "events_api_allowed_429_rate" {
 }
 
 variable "events_api_allowed_5xx_rate" {
-  description = "Allowed 5xx rate for events API"
+  description = "Allowed 5xx rate for events API in percent (0-100)"
 }
 
 variable "events_api_latency_percentile" {
