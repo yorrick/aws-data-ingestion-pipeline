@@ -10,6 +10,18 @@ module "us-east-1_telemetry_artifacts" {
   }
 }
 
+TODO block public account was not set at account level but it should
+SAME FOR MASTER ACCOUNT!
+
+#        resource "aws_s3_account_public_access_block" "example" {
+#  block_public_acls   = true
+#  block_public_policy = true
+#  ignore_public_acls  = true
+#  restrict_public_buckets = true
+#}
+
+
+
 resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
   bucket = module.us-east-1_telemetry_artifacts.bucket_name
   policy = jsonencode(
