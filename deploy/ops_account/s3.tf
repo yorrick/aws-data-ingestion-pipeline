@@ -2,25 +2,65 @@ locals {
   artifacts_bucket_prefix = "phxlabs-${var.account_name}-telemetry-artifacts"
 }
 
+resource "aws_kms_alias" "s3_artifacts" {
+  target_key_id = aws_kms_key.s3_artifacts.id
+  name = "alias/s3-artifacts"
+}
+
+resource "aws_kms_key" "s3_artifacts" {
+  description             = "Key for S3 artifacts, to be able to encrypt data while allowing cross account access"
+  deletion_window_in_days = 10
+  enable_key_rotation     = true
+
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Principal" : {
+            "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+          },
+          "Action" : "kms:*",
+          "Resource" : "*"
+        },
+        {
+          "Effect": "Allow",
+          "Principal": { "Service": "logs.${var.terraform_backend_region}.amazonaws.com" },
+          "Action": [
+            "kms:Encrypt*",
+            "kms:Decrypt*",
+            "kms:ReEncrypt*",
+            "kms:GenerateDataKey*",
+            "kms:Describe*"
+          ],
+          "Resource": "*"
+          "Condition": {
+            "StringEquals": {
+              "aws:PrincipalOrgID": var.org_id
+            }
+          }
+        }
+      ]
+    }
+)
+}
+
 module "us-east-1_telemetry_artifacts" {
   source                 = "../modules/artifacts-s3-bucket"
   bucket_prefix          = local.artifacts_bucket_prefix
+  kms_key_arn             = aws_kms_key.s3_artifacts.arn
   providers = {
     aws = aws.us-east-1
   }
 }
 
-TODO block public account was not set at account level but it should
-SAME FOR MASTER ACCOUNT!
-
-#        resource "aws_s3_account_public_access_block" "example" {
-#  block_public_acls   = true
-#  block_public_policy = true
-#  ignore_public_acls  = true
-#  restrict_public_buckets = true
-#}
-
-
+resource "aws_s3_account_public_access_block" "default" {
+  block_public_acls   = true
+  block_public_policy = true
+  ignore_public_acls  = true
+  restrict_public_buckets = true
+}
 
 resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
   bucket = module.us-east-1_telemetry_artifacts.bucket_name

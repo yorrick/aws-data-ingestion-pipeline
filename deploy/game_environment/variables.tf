@@ -246,6 +246,11 @@ variable "ops_account_id" {
   default = "899095441857"
 }
 
+variable "artifacts_bucket_prefix" {
+  description = "Prefix for artifacts bucket in Ops account"
+  default = "phxlabs-ops-telemetry-artifacts"
+}
+
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 
