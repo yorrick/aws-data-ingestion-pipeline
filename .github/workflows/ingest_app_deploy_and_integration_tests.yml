@@ -25,7 +25,6 @@ on:
 jobs:
   # ember_dev = AWS account name + _main = environment name
   glue_partition_manager_deploy:
-    needs: glue_partition_manager_package_upload_us_east_1
     uses: ./.github/workflows/glue_partition_manager_deploy.yml
     with:
       ROLE: arn:aws:iam::${{ inputs.ACCOUNT_NUMBER }}:role/github_actions
@@ -33,7 +32,6 @@ jobs:
 
   # ember_dev = AWS account name + _main = environment name
   ingest_app_deploy:
-    needs: ingest_app_package_upload_us_east_1
     uses: ./.github/workflows/ingest_app_deploy.yml
     with:
       ROLE: arn:aws:iam::${{ inputs.ACCOUNT_NUMBER }}:role/github_actions
