@@ -130,7 +130,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
   alarm_description         = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API latency is too high"
 
   comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 3
+  evaluation_periods        = 4
   # TODO use datapoints_to_alarm?
   threshold                 = var.events_api_latency_threshold
   treat_missing_data        = "notBreaching"
