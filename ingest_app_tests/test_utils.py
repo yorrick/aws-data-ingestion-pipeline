@@ -3,7 +3,7 @@ from typing import Dict
 
 def event_response_assertions(
     response,
-    response_code: int = 200,
+    response_code: int = 201,
     event_error_code: int = None,
     event_error_message: Dict = None,
     response_payload: Dict[str, str] = None,

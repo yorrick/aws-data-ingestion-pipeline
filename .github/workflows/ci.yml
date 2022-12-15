@@ -43,7 +43,7 @@ jobs:
     needs:
       - glue-partition-manager-unit-tests
       - ingest-app-unit-tests
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'feature/update-api-http-status-codes'
     uses: ./.github/workflows/ingest_app_game_environment.yml
     with:
       ACCOUNT_NUMBER: "185932304500"

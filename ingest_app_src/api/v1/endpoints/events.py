@@ -102,12 +102,10 @@ def return_response(response: Response, results: List[APIResult]) -> List[dict]:
     event_error_codes = set(e.error_code for e in results if not e.is_success)
     dict_results = [result.to_dict() for result in results]
 
-    if HTTP_422_UNPROCESSABLE_ENTITY in event_error_codes:
-        response.status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
-    elif HTTP_429_TOO_MANY_REQUESTS in event_error_codes:
-        response.status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    if event_error_codes == set():
+        response.status_code = status.HTTP_201_CREATED
     else:
-        response.status_code = status.HTTP_200_OK
+        response.status_code = status.HTTP_207_MULTI_STATUS
 
     return dict_results
 
@@ -227,10 +225,13 @@ def send_events_to_kinesis(
         for event in map(partial(enrich_event, models_versions), events)
     ]
 
-    logger.info("Sending events to Kinesis", extra={
-        "count": len(serialized_events),
-        "size_in_bytes": sum(len(event["Data"]) for event in serialized_events),
-    })
+    logger.info(
+        "Sending events to Kinesis",
+        extra={
+            "count": len(serialized_events),
+            "size_in_bytes": sum(len(event["Data"]) for event in serialized_events),
+        },
+    )
 
     (
         failed_records,

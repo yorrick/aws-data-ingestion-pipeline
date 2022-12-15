@@ -36,7 +36,7 @@ def test_no_model_registered(kinesis_client, mocker):
         kinesis_client, "put_records", return_value={"FailedPutCount": 0}
     )
     event_response_assertions(
-        client.post("/v1/events", json=[{"event_name": "ping"}]), 422, 422
+        client.post("/v1/events", json=[{"event_name": "ping"}]), 207, 422
     )
     store.get_models.assert_not_called()
     store.get_models_cached.assert_called_once()
@@ -140,7 +140,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     )
     event_response_assertions(
         response,
-        422,
+        207,
         422,
         event_error_message=[
             {
@@ -154,7 +154,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     # event_name is mandatory
     response = client.post("/v1/events", json=[{"id": 1, "name": "a name"}])
     event_response_assertions(
-        response, 422, 422, event_error_message="event_name is mandatory"
+        response, 207, 422, event_error_message="event_name is mandatory"
     )
 
     event_response_assertions(
@@ -169,7 +169,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
                 }
             ],
         ),
-        422,
+        207,
         422,
         event_error_message="Unknown event_name 'unknown'",
     )
@@ -186,7 +186,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
                 }
             ],
         ),
-        422,
+        207,
         422,
         event_error_message=[
             {
@@ -216,7 +216,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
 
     event_response_assertions(
         response,
-        422,
+        207,
         response_payload=[
             {
                 "error_code": 422,
@@ -276,7 +276,7 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
                 },
             ],
         ),
-        422,
+        207,
         422,
         [
             {
@@ -333,7 +333,7 @@ def test_custom_field_timestamp_validation(
                 },
             ],
         ),
-        422,
+        207,
         422,
         [
             {
@@ -427,7 +427,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
                 },
             ],
         ),
-        422,
+        207,
         422,
         event_error_message=[
             {
@@ -460,7 +460,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
                 },
             ],
         ),
-        422,
+        207,
         422,
         event_error_message=[
             {
@@ -493,7 +493,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
                 },
             ],
         ),
-        422,
+        207,
         422,
         event_error_message=[
             {
@@ -641,7 +641,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
 
     event_response_assertions(
         client.post("/v1/events", json=[event, event, event]),
-        429,
+        207,
         response_payload=[
             {"event_id": any_value},
             {"error_code": 429, "error_message": "Could not push event to Kinesis"},
@@ -656,7 +656,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
 
     event_response_assertions(
         client.post("/v1/events", json=[event, event, {}]),
-        422,
+        207,
         response_payload=[
             {"event_id": any_value},
             {"error_code": 429, "error_message": "Could not push event to Kinesis"},
@@ -748,7 +748,7 @@ def test_override_event_id_can_be_disabled(model_store, kinesis_client, mocker):
 
     event_response_assertions(
         client.post("/v1/events", json=[event]),
-        422,
+        207,
         422,
         event_error_message="Overriding 'event_id' must be explicitly allowed in app config",
     )
