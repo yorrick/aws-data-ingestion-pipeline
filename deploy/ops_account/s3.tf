@@ -26,7 +26,7 @@ resource "aws_kms_key" "s3_artifacts" {
         },
         {
           "Effect": "Allow",
-          "Principal": { "Service": "logs.${var.terraform_backend_region}.amazonaws.com" },
+          "Principal": "*",
           "Action": [
             "kms:Encrypt*",
             "kms:Decrypt*",
