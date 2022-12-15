@@ -51,7 +51,7 @@ VENV_DIR = path.abspath(
 )
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
-GITHUB_USERNAME = os.getenv("GITHUB_USERNAME")
+USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
 
 
 def package_and_upload():
@@ -134,7 +134,7 @@ def deploy_telemetry_lambda(version, layer_name):
             "latest_tag": get_git_latest_tag(),
             "branch": get_git_branch(),
             "utc_at": get_formatted_utc_timestamp(),
-            "username": GITHUB_USERNAME,
+            "username": USERNAME,
         }
     }
 
