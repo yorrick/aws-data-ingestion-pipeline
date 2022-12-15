@@ -72,6 +72,7 @@ resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
             "Principal": "*",
             "Action": [
                 "s3:GetObject",
+                "s3:PutObject",
                 "s3:ListBucket",
             ],
             "Resource": [
