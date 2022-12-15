@@ -64,7 +64,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'feature/update-api-http-status-codes'
+    if: github.ref_name == 'feature/ci-cd-improvements'
     uses: ./.github/workflows/ingest_app_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
