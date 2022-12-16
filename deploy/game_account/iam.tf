@@ -158,7 +158,7 @@ resource "aws_iam_policy" "github_actions_lambda" {
                 "lambda:UpdateAlias"
             ],
             "Resource": [
-                "arn:aws:lambda:${each.value}:${data.aws_caller_identity.current.account_id}:function:*"
+                "arn:aws:lambda:${each.value}:${var.ops_account_id}:function:*"
             ]
         },
         {
@@ -168,7 +168,7 @@ resource "aws_iam_policy" "github_actions_lambda" {
                 "lambda:ListLayerVersions"
             ],
             "Resource": [
-                "arn:aws:lambda:${each.value}:${data.aws_caller_identity.current.account_id}:layer:*"
+                "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*"
             ]
         },
         {
@@ -177,7 +177,7 @@ resource "aws_iam_policy" "github_actions_lambda" {
                 "lambda:GetLayerVersion"
             ],
             "Resource": [
-                "arn:aws:lambda:${each.value}:${data.aws_caller_identity.current.account_id}:layer:*:*"
+                "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*:*"
             ]
         }
     ]
