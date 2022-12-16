@@ -9,7 +9,7 @@ data "archive_file" "telemetry" {
 
 ## resource to bootstrap lambda definition, real lambda def will be uploaded using our packaging script
 resource "aws_s3_object" "bootstrap_lambda" {
-  bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
+  bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   key    = "artifacts/${terraform.workspace}-lambda.zip"
   source = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
 
@@ -23,7 +23,7 @@ locals {
 }
 
 resource "aws_lambda_layer_version" "telemetry_libs" {
-  s3_bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
+  s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = aws_s3_object.bootstrap_lambda.key
 
   layer_name = "${terraform.workspace}-telemetry_libs"
@@ -46,7 +46,7 @@ resource "aws_lambda_function" "telemetry" {
   handler     = "api.main.handler"
   publish     = true
 
-  s3_bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
+  s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = aws_s3_object.bootstrap_lambda.key
 
   layers = [
@@ -137,7 +137,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   handler     = "glue.partition_manager_handler.handler"
   publish     = true
 
-  s3_bucket = data.terraform_remote_state.game_account.outputs.telemetry_artifacts_buckets[data.aws_region.current.name]
+  s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = aws_s3_object.bootstrap_lambda.key
 
   tracing_config {
