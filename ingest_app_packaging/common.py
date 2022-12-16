@@ -67,7 +67,10 @@ def package_and_upload():
     generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
     subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src")
 
-    lambda_zip_metadata = {"layer_name": layer_name, "layer_version_arn": layer_version_arn}
+    lambda_zip_metadata = {
+        "layer_name": layer_name,
+        "layer_version_arn": layer_version_arn,
+    }
     run_aws_cli(
         f"aws s3 cp {app_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/ --metadata '{json.dumps(lambda_zip_metadata)}'",
         parse_output=False,
@@ -80,15 +83,15 @@ def package_and_upload():
 
 def deploy():
     version = parse_args(sys.argv)
-    layer_version_arn = run_aws_cli(
+    target_layer_version_arn = run_aws_cli(
         f"aws s3api head-object --bucket {BUCKET_NAME} --key {BUCKET_PATH}/{version}.zip",
         json_extract_fn=lambda r: r["Metadata"]["layer_version_arn"],
     )
-    deploy_telemetry_lambda(version, layer_version_arn)
+    deploy_telemetry_lambda(version, target_layer_version_arn)
 
 
-def deploy_telemetry_lambda(version, layer_version_arn):
-    update_function_layer_if_necessary(FUNCTION_NAME, layer_version_arn)
+def deploy_telemetry_lambda(version, target_layer_version_arn):
+    update_function_layer_if_necessary(FUNCTION_NAME, target_layer_version_arn)
     run_aws_cli(
         f"aws lambda update-function-code --region {AWS_REGION} --function-name {FUNCTION_NAME} "
         f"--s3-bucket {BUCKET_NAME} --s3-key {BUCKET_PATH}/{version}.zip"
@@ -200,36 +203,30 @@ def publish_function_layer_if_necessary(layer_name):
 
         return publish_layer_result["LayerVersionArn"]
     else:
-        print(
-            f"Layer {layer_version_arn} already exists, skipping"
-        )
+        print(f"Layer {layer_name} ({layer_version_arn}) already exists, skipping")
         return layer_version_arn
 
 
-def update_function_layer_if_necessary(function_name, layer_version_arn):
+def update_function_layer_if_necessary(function_name, target_layer_version_arn):
     current_layer_version_arn = run_aws_cli(
         f"aws lambda get-function --region {AWS_REGION} --function-name {function_name}",
         lambda r: r["Configuration"]["Layers"][0]["Arn"],
     )
 
-    if not current_layer_version_arn == layer_version_arn:
+    if not current_layer_version_arn == target_layer_version_arn:
         print(
-            f"Updating lambda function {function_name} to use the latest layer {layer_version_arn}"
+            f"Updating lambda function {function_name} to use layer version {target_layer_version_arn} (current version is {current_layer_version_arn})"
         )
-        # update layer when necessary
-        target_layer_arn = get_latest_layer_version_arn(layer_version_arn)
-        if not target_layer_arn:
-            raise Exception(f"Could not find layer {layer_version_arn}")
         run_aws_cli(
             f"aws lambda update-function-configuration --region {AWS_REGION} --function-name {function_name} "
-            f"--layers {target_layer_arn}"
+            f"--layers {target_layer_version_arn}"
         )
         run_aws_cli(
             f"aws lambda wait function-updated --region {AWS_REGION} --function-name {function_name}"
         )
     else:
         print(
-            f"No layer update to perform for function {function_name} (layer {layer_version_arn} is already in use)"
+            f"No layer update to perform for function {function_name} (layer {target_layer_version_arn} is already in use)"
         )
 
 
