@@ -92,16 +92,34 @@ resource "aws_iam_policy" "github_actions_s3" {
                 "s3:GetObject",
                 "s3:ListBucket"
             ],
-            # FIXME use for_each once TF allows it (https://github.com/hashicorp/terraform/issues/24476)
-            "Resource": [
-              module.ca-central-1_telemetry_artifacts.bucket_arn,
-              "${module.ca-central-1_telemetry_artifacts.bucket_arn}/artifacts/*",
-              module.us-east-1_telemetry_artifacts.bucket_arn,
-              "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*"
-            ]
+            "Resource": flatten([
+              for region in var.supported_environment_regions : [
+                "arn:aws:s3:::${var.artifacts_bucket_prefix}.${region}",
+                "arn:aws:s3:::${var.artifacts_bucket_prefix}.${region}/artifacts/*",
+              ]
+            ])
         }
     ]
 })
+}
+
+resource "aws_iam_policy" "github_actions_kms" {
+  name = "github_actions_kms"
+
+  policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Action": [
+          "kms:Decrypt"
+        ],
+        "Effect": "Allow",
+        "Resource": [
+          for region in var.supported_environment_regions : "arn:aws:kms:${region}:${var.ops_account_id}:key/*"
+        ]
+      }
+    ]
+  })
 }
 
 resource "aws_iam_policy" "github_actions_api_gateway" {
@@ -273,6 +291,11 @@ resource "aws_iam_policy" "github_actions_ssm" {
 resource "aws_iam_role_policy_attachment" "github_actions_s3" {
   role = aws_iam_role.github_actions.name
   policy_arn = aws_iam_policy.github_actions_s3.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_kms" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_kms.arn
 }
 
 resource "aws_iam_role_policy_attachment" "github_actions_api_gateway" {

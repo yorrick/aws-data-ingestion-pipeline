@@ -1,4 +1,4 @@
-name: Package, deploy and test Ingest App and Glue partition manager
+name: Deploy and test Ingest App and Glue partition manager
 
 on:
   workflow_call:
