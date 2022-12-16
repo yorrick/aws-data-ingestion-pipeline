@@ -24,7 +24,7 @@ jobs:
 
   ops-dashboard-deploy:
     needs: ops-dashboard-package-upload
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'feature/ci-cd-improvements'
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
       # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
@@ -44,6 +44,17 @@ jobs:
       # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
       ROLE: arn:aws:iam::899095441857:role/github_actions
       ENVIRONMENT_REGION: us-east-1
+
+  glue-partition-manager-deploy:
+    needs: glue-partition-manager-package-upload
+    if: github.ref_name == 'feature/ci-cd-improvements'
+    uses: ./.github/workflows/glue_partition_manager_deploy.yml
+    with:
+      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
+      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ENVIRONMENT_REGION: us-east-1
+
+
 
 
   ingest-app-unit-tests:
