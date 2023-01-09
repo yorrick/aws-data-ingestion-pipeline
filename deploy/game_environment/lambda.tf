@@ -1,38 +1,7 @@
 data "aws_region" "current" {}
 
-data "archive_file" "telemetry" {
-  type             = "zip"
-  source_dir      = "../../ingest_app_src"
-  output_file_mode = "0666"
-  output_path      = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
-}
-
-## resource to bootstrap lambda definition, real lambda def will be uploaded using our packaging script
-resource "aws_s3_object" "bootstrap_lambda" {
-  bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
-  key    = "artifacts/${terraform.workspace}-lambda.zip"
-  source = "../tmp/${terraform.workspace}-bootstrap_lambda.zip"
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
 locals {
   function_name = "${terraform.workspace}-telemetry"
-}
-
-resource "aws_lambda_layer_version" "telemetry_libs" {
-  s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
-  s3_key     = aws_s3_object.bootstrap_lambda.key
-
-  layer_name = "${terraform.workspace}-telemetry_libs"
-
-  compatible_runtimes = ["python3.9"]
-
-  lifecycle {
-    ignore_changes = [s3_key]
-  }
 }
 
 resource "aws_lambda_function" "telemetry" {
@@ -47,10 +16,10 @@ resource "aws_lambda_function" "telemetry" {
   publish     = true
 
   s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
-  s3_key     = aws_s3_object.bootstrap_lambda.key
+  s3_key     = var.ingest_app_bootstrap_zip_file_name
 
   layers = [
-    aws_lambda_layer_version.telemetry_libs.arn
+    var.ingest_app_bootstrap_layer_arn
   ]
 
   tracing_config {
@@ -138,7 +107,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   publish     = true
 
   s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
-  s3_key     = aws_s3_object.bootstrap_lambda.key
+  s3_key     = var.partition_manager_app_bootstrap_zip_file_name
 
   tracing_config {
     mode = "Active"

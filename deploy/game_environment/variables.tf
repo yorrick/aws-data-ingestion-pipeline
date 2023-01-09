@@ -251,6 +251,22 @@ variable "artifacts_bucket_prefix" {
   default = "phxlabs-ops-telemetry-artifacts"
 }
 
+variable "ingest_app_bootstrap_zip_file_name" {
+  description = "Name of zip file containing bootstrap code for ingest app"
+  default = "artifacts/ingest_app/ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
+}
+
+variable "ingest_app_bootstrap_layer_arn" {
+  description = "ARN of Lambda layer containing bootstrap code for ingest app"
+  default = "arn:aws:lambda:us-east-1:185932304500:layer:006bf0f68a57a144d9235baac8e1a1f8f13de035db6b6c4fe03d8c36fa4691f0-telemetry_libs:2"
+}
+
+variable "partition_manager_app_bootstrap_zip_file_name" {
+  description = "Name of zip file containing bootstrap code for partition manager app"
+  default = "artifacts/glue_partition_manager/partition_manager-ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
+}
+
+
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 

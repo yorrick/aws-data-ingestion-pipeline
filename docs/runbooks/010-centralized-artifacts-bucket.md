@@ -15,3 +15,4 @@ Use [Deployed app versions dashboard](https://us-east-1.console.aws.amazon.com/c
 ## Cleanup tasks 
 
  - Delete artifacts bucket in each product account (delete the two `us-east-1_telemetry_artifacts` and `ca-central-1_telemetry_artifacts` resources in deploy/game_account/s3.tf), then `game_env apply`
+ - Delete legacy Lambda layer versions
