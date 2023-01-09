@@ -49,7 +49,7 @@ resource "aws_lambda_function" "telemetry" {
   reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
-    ignore_changes = [s3_key, layers, environment[0].variables["GIT_COMMIT_HASH"]]
+    ignore_changes = [s3_bucket, s3_key, layers, environment[0].variables["GIT_COMMIT_HASH"]]
   }
 
   tags = {
@@ -127,7 +127,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   reserved_concurrent_executions = 1
 
   lifecycle {
-    ignore_changes = [s3_key, layers]
+    ignore_changes = [s3_bucket, s3_key, layers]
   }
 
   tags = {

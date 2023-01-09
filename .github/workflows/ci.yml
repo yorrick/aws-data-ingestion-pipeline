@@ -140,7 +140,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: github.ref_name == 'feature/ci-cd-improvements'
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "454559228349"
