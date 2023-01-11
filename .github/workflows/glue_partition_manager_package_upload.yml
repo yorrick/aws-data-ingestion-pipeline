@@ -39,10 +39,10 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
-      - name: Get Artifacts bucket prefix
+      - name: Load environment variables
         run: |
           ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
-          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-$ACCOUNT_NAME-telemetry-artifacts" >> $GITHUB_ENV
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |

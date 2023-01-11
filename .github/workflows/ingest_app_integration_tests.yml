@@ -32,6 +32,7 @@ jobs:
   test:
     runs-on: ${{ inputs.OS }}
     steps:
+      - uses: actions/checkout@v3
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v1-node16
         with:
@@ -45,12 +46,16 @@ jobs:
           echo "API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
         shell: bash
 
+      - name: Install dependencies
+        run: |
+          pip install click requests
+
       - name: Ping newly deployed API using raw endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${RAW_API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from RAW API endpoint\"}]"
+          python deploy/ingest_app_integration_tests.py $API_KEY $RAW_API_ENDPOINT --source "Github CI/CD from RAW API endpoint"
         shell: bash
 
       - name: Ping newly deployed API using clean endpoint
         run: |
-          curl --fail -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST "${API_ENDPOINT}/v1/events" -d "[{\"timestamp\": \"`date "+%Y-%m-%d %H:%M:%S.000000"`\", \"event_name\": \"ping\", \"source\": \"Github CI/CD from clean DNS name\"}]"
+          python deploy/ingest_app_integration_tests.py $API_KEY $API_ENDPOINT --source "Github CI/CD from clean DNS name"
         shell: bash

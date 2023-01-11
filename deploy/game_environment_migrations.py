@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import fnmatch
 import json
 import os
 import glob
@@ -15,21 +16,15 @@ import tempfile
 from botocore.config import Config
 from click import ClickException
 
-from api.glue import create_or_update_glue_table
-from api.model_store import (
-    TelemetryModelDynamoDBModelStore,
-    to_dynamodb_dict,
-    Model,
-    to_data_dict,
-)
-from api.models import deserialize_store_model, serialize_api_model
 from google.cloud import bigquery
 
-from glue.partition_manager import (
-    get_partitions_to_create,
-    create_partitions_for_table,
-    disjoint_window,
+
+deploy_dir = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), os.pardir)
 )
+sys.path.insert(0, deploy_dir)
+
+
 from utils import subprocess_run
 
 
@@ -44,19 +39,6 @@ if __name__ == "__main__":
 @click.group()
 def tf():
     pass
-
-
-@tf.command()
-@click.argument("dynamodb-table-name")
-@click.argument("glue-database-name")
-def sync_models(dynamodb_table_name: str, glue_database_name: str):
-    """
-    ./deploy/game_environment_migrations.py sync-models $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
-    :param dynamodb_table_name:
-    :param glue_database_name:
-    :return:
-    """
-    _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
 
 
 @tf.command()
@@ -221,107 +203,6 @@ class CustomJSONEncoder(json.JSONEncoder):
         return json.JSONEncoder.default(self, obj)
 
 
-@tf.command()
-@click.argument("dynamodb-table-name")
-@click.argument("glue-database-name")
-def sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
-    """
-    ./deploy/game_environment_migrations.py sync-dynamodb-models-to-glue $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
-    :param dynamodb_table_name:
-    :param glue_database_name:
-    :param model_name:
-    :return:
-    """
-    return _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name)
-
-
-def _sync_dynamodb_models_to_glue(dynamodb_table_name, glue_database_name):
-    store = TelemetryModelDynamoDBModelStore(
-        dynamodb_table_name, region=os.environ["AWS_REGION"]
-    )
-    models = store.get_models()
-
-    for model in models:
-        click.echo(f"Syncing {model.name} glue table")
-        response = create_or_update_glue_table(
-            glue_database_name,
-            model.name,
-            model.s3_events_location,
-            serialize_api_model(
-                deserialize_store_model(model.json_schema),
-                delete_parent_properties=False,
-            ),
-        )
-
-        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            raise ClickException(
-                f"Error response while creating/updating table {model.name}: {response}"
-            )
-
-
-@tf.command()
-@click.argument("dynamodb-table-name")
-@click.argument("model-name")
-@click.argument("version")
-@click.argument("glue-database-name")
-def restore_model_version(dynamodb_table_name, model_name, version, glue_database_name):
-    """
-    ./deploy/game_environment_migrations.py restore-model-version $MODEL_STORE_LOCATION ping <version> $GLUE_DATABASE_NAME
-    :param dynamodb_table_name:
-    :param model_name:
-    :param version:
-    :param glue_database_name:
-    :return:
-    """
-    client = boto3.client(
-        "dynamodb", config=Config(region_name=os.environ["AWS_REGION"])
-    )
-
-    response = client.query(
-        TableName=dynamodb_table_name,
-        KeyConditionExpression="event_name = :event_name AND version = :version",
-        ExpressionAttributeValues=to_dynamodb_dict(
-            {":event_name": model_name, ":version": version}
-        )["M"],
-        ConsistentRead=True,
-    )
-
-    item = to_data_dict(response["Items"][0])
-
-    if len(response["Items"]) == 0:
-        raise ClickException(
-            f"Could not find model '{model_name}' with version '{version}'"
-        )
-
-    store = TelemetryModelDynamoDBModelStore(
-        dynamodb_table_name, region=os.environ["AWS_REGION"]
-    )
-    model = Model(
-        name=model_name,
-        version=item["version"],
-        json_schema=item["json_schema"],
-        s3_events_location=item["s3_events_location"],
-    )
-
-    click.echo(f"Setting alias to 'current' for model '{model.name} {model.version}")
-    store.save_model(model)
-
-    click.echo(f"Updating Glue table '{model.name}'")
-    response = create_or_update_glue_table(
-        glue_database_name,
-        model.name,
-        model.s3_events_location,
-        serialize_api_model(
-            deserialize_store_model(model.json_schema), delete_parent_properties=False
-        ),
-    )
-
-    if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-        raise ClickException(
-            f"Error response while creating/updating table {model_name}: {response}"
-        )
-
-
 def truncate_table(table_name):
     dynamo = boto3.resource("dynamodb", config=Config(region_name="us-east-1"))
     table = dynamo.Table(table_name)
@@ -351,69 +232,6 @@ def truncate_table(table_name):
                 )
             else:
                 break
-
-
-@tf.command()
-@click.argument("s3-path")
-@click.argument("dynamodb-table-name")
-@click.argument("glue-database-name")
-def migrate_s3_data_for_new_partition_schema(
-    s3_path, dynamodb_table_name, glue_database_name
-):
-    """
-    ./deploy/game_environment_migrations.py migrate-s3-data-for-new-partition-schema "$FIREHOSE_OUTPUT_PATH" $MODEL_STORE_LOCATION $GLUE_DATABASE_NAME
-    :param s3_path:
-    :param dynamodb_table_name:
-    :param glue_database_name:
-    :return:
-    """
-    resource = boto3.resource("s3")
-
-    url = urlparse(s3_path)
-    bucket = url.hostname
-    prefix = url.path[1:]
-
-    keys = list(get_all_keys(bucket, prefix))
-    keys_set = set(keys)
-    sources_targets = {k: get_new_key(k) for k in keys}
-
-    to_copy = {
-        key: new_key
-        for key, new_key in sources_targets.items()
-        if new_key is not None and new_key not in keys_set
-    }
-
-    copied = 0
-    click.echo(f"Migrating data stored in {s3_path} to Hive partitioning")
-    for key, new_key in to_copy.items():
-        resource.Object(bucket, new_key).copy_from(
-            CopySource={"Bucket": bucket, "Key": key}
-        )
-        copied += 1
-        print(f"{str(copied).rjust(4)} / {str(len(to_copy)).rjust(4)}", end="\r")
-
-    click.echo(f"Migrating Glue tables to Hive partitioning")
-    store = TelemetryModelDynamoDBModelStore(
-        dynamodb_table_name, region=os.environ["AWS_REGION"]
-    )
-    models = store.get_models()
-
-    for model in models:
-        click.echo(f"Syncing {model.name} glue table")
-        response = create_or_update_glue_table(
-            glue_database_name,
-            model.name,
-            model.s3_events_location,
-            serialize_api_model(
-                deserialize_store_model(model.json_schema),
-                delete_parent_properties=False,
-            ),
-        )
-
-        if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-            raise ClickException(
-                f"Error response while creating/updating table {model.name}: {response}"
-            )
 
 
 @tf.command()
@@ -472,117 +290,26 @@ def get_all_keys(bucket: str, prefix: str):
         for obj in page.get("Contents", [])
     )
 
-
 @tf.command()
-@click.argument("glue-database-name")
-@click.option("--table-name")
-def create_glue_table_partitions(glue_database_name: str, table_name: str):
+@click.argument("layer-name-pattern")
+@click.option("--dry-run", type=bool, default=False)
+def delete_all_lambda_layers(layer_name_pattern: str, dry_run: bool):
     """
-    ./deploy/game_environment_migrations.py create-glue-table-partitions $GLUE_DATABASE_NAME
+    ./deploy/game_environment_migrations.py delete-all-lambda-layers
+    :return:
     """
-    glue_client = boto3.client(
-        "glue", config=Config(region_name=os.environ["AWS_REGION"])
-    )
+    f"""aws lambda list-layers --query 'Layers[].LayerName'"""
+    client = boto3.client("lambda", region_name=os.environ["ENVIRONMENT_REGION"])
+    layers = [layer["LayerName"] for layer in client.list_layers()["Layers"]
+              if fnmatch.fnmatch(layer["LayerName"], layer_name_pattern)]
 
-    tables = (
-        glue_client.get_tables(DatabaseName=glue_database_name)["TableList"]
-        if table_name is None
-        else [
-            glue_client.get_table(DatabaseName=glue_database_name, Name=table_name)[
-                "Table"
-            ]
-        ]
-    )
-
-    for table_input in tables:
-        table_name = table_input["Name"]
-
-        potential_table_partitions = get_potential_table_partitions_from_s3(
-            table_input["StorageDescriptor"]["Location"]
-        )
-        all_partitions_to_create = get_partitions_to_create(
-            glue_client, glue_database_name, table_name, potential_table_partitions
-        )
-
-        if all_partitions_to_create:
-            click.echo(
-                f"Creating {len(all_partitions_to_create)} partitions for {table_name} at {table_input['StorageDescriptor']['Location']}"
-            )
-
-            for partitions_to_create in disjoint_window(all_partitions_to_create, 100):
-                create_partitions_for_table(
-                    glue_client, glue_database_name, table_name, partitions_to_create
+    for layer in layers:
+        for version in client.list_layer_versions(LayerName=layer)["LayerVersions"]:
+            click.echo(f"Deleting layer {layer} version {version['Version']}")
+            if not dry_run:
+                client.delete_layer_version(
+                    LayerName=layer, VersionNumber=version["Version"]
                 )
-
-            click.echo(
-                f"Created {len(all_partitions_to_create)} partitions for table {table_name}"
-            )
-
-        # Disable partition projection AFTER creating the partitions so data is always available
-        if table_input["Parameters"].get("projection.enabled") == "true":
-            toggle_partition_projection(
-                glue_client, glue_database_name, table_input, enable=False
-            )
-            click.echo(f"Disabled partition projection for {table_name} table")
-
-
-def toggle_partition_projection(
-    glue_client, glue_database_name, table_input, enable: bool
-):
-    table_input["Parameters"]["projection.enabled"] = json.dumps(enable)
-
-    new_table_input = {
-        k: v
-        for k, v in table_input.items()
-        if k
-        in [
-            "Name",
-            "Description",
-            "Owner",
-            "StorageDescriptor",
-            "TableType",
-            "Parameters",
-            "PartitionKeys",
-        ]
-    }
-
-    return glue_client.update_table(
-        DatabaseName=glue_database_name,
-        TableInput=new_table_input,
-    )
-
-
-def _partition_input(partition_path: str, schema) -> str:
-    pattern = f".+/day=(?P<day>\d{{4}}-\d{{2}}-\d{{2}})/hour=(?P<hour>\d{{2}})/"
-
-    m = re.match(pattern, partition_path)
-    return {
-        "Values": [
-            m.group("day"),
-            m.group("hour"),
-        ],
-        "StorageDescriptor": {
-            "Location": partition_path,
-            "InputFormat": schema["InputFormat"],
-            "OutputFormat": schema["OutputFormat"],
-            "SerdeInfo": schema["SerdeInfo"],
-        },
-    }
-
-
-def get_potential_table_partitions_from_s3(s3_url: str) -> List[str]:
-    url = urlparse(s3_url)
-    bucket = url.hostname
-    prefix = url.path[1:]
-
-    keys = list(get_all_keys(bucket, prefix))
-    pattern = f"(?P<partitionpath>{prefix.rstrip('/')}/day=\d{{4}}-\d{{2}}-\d{{2}}/hour=\d{{2}}/)(?P<filename>.+)"
-
-    return set(
-        f"s3://{bucket}/{m.group('partitionpath')}"
-        for k in keys
-        if (m := re.match(pattern, k))
-    )
 
 
 if __name__ == "__main__":

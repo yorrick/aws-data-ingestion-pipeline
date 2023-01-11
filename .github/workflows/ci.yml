@@ -19,12 +19,15 @@ jobs:
     needs: ops-dashboard-unit-tests
     uses: ./.github/workflows/ops_dashboard_package_upload.yml
     with:
+      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
       ROLE: arn:aws:iam::899095441857:role/github_actions
 
   ops-dashboard-deploy:
     needs: ops-dashboard-package-upload
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
+      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
       ROLE: arn:aws:iam::899095441857:role/github_actions
 
 
@@ -34,107 +37,131 @@ jobs:
   glue-partition-manager-unit-tests:
     uses: ./.github/workflows/glue_partition_manager_unit_tests.yml
 
+  glue-partition-manager-package-upload:
+    needs: glue-partition-manager-unit-tests
+    uses: ./.github/workflows/glue_partition_manager_package_upload.yml
+    with:
+      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
+      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ENVIRONMENT_REGION: us-east-1
+
+
+
+
+
   ingest-app-unit-tests:
     uses: ./.github/workflows/ingest_app_unit_tests.yml
 
+  ingest-app-package-upload-us-east-1:
+    needs: ingest-app-unit-tests
+    uses: ./.github/workflows/ingest_app_package_upload.yml
+    with:
+      ORG_ID: 'o-e6gyh3whgr'
+      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
+      ROLE: arn:aws:iam::899095441857:role/github_actions
 
 
-  package_deploy_test_insights_dev_dev:
+
+
+
+
+  deploy_test_insights_dev_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
-    if: github.ref_name == 'feature/update-api-http-status-codes'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
+    if: github.ref_name == 'main'
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: dev
 
-  package_deploy_test_insights_dev_da_1:
+
+  deploy_test_insights_dev_da_1:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'main'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: da_1
 
-  package_deploy_test_ember_dev:
+  deploy_test_ember_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "663016125506"
       TF_WORKSPACE: main
 
-  package_deploy_test_oni_dev:
+  deploy_test_oni_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "772608730512"
       TF_WORKSPACE: main
 
-  package_deploy_test_infrapackman_dev:
+  deploy_test_infrapackman_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "803056304326"
       TF_WORKSPACE: main
 
-  package_deploy_test_dragon_dev:
+  deploy_test_dragon_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "787838529362"
       TF_WORKSPACE: main
 
-  package_deploy_test_lax_dev:
+  deploy_test_lax_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "776031172245"
       TF_WORKSPACE: main
 
-  package_deploy_test_bismuth_dev:
+  deploy_test_bismuth_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "454559228349"
       TF_WORKSPACE: main
 
-  package_deploy_test_falcon_dev:
+  deploy_test_falcon_dev:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "789015163926"
       TF_WORKSPACE: main
 
-  package_deploy_test_hydraservices_prod:
+  deploy_test_hydraservices_prod:
     needs:
-      - glue-partition-manager-unit-tests
-      - ingest-app-unit-tests
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
     if: github.ref_name == 'prod'
-    uses: ./.github/workflows/ingest_app_game_environment.yml
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "092769585707"
       TF_WORKSPACE: main

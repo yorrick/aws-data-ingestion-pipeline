@@ -136,6 +136,22 @@ resource "aws_iam_role" "github_actions" {
                       "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
                   }
               }
+          },
+          {
+              "Effect": "Allow",
+              "Principal": {
+                  "Federated": aws_iam_openid_connect_provider.github.arn
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                  "StringLike": {
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-aws-processing:*"
+                  },
+                  "ForAllValues:StringEquals": {
+                      "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                      "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                  }
+              }
           }
       ]
   }
@@ -185,6 +201,26 @@ resource "aws_iam_policy" "github_actions_lambda" {
                 "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:*"
             ]
         },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:PublishLayerVersion",
+                "lambda:ListLayerVersions",
+            ],
+            "Resource": [
+                "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "lambda:GetLayerVersion",
+                "lambda:AddLayerVersionPermission",
+            ],
+            "Resource": [
+                "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:layer:*:*"
+            ]
+        }
     ]
 })
 }

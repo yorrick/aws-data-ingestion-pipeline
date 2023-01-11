@@ -596,3 +596,19 @@ resource "aws_ssm_parameter" "athena_workgroup" {
     tf_workspace = terraform.workspace
   }
 }
+
+
+output "artifacts_bucket_prefix" {
+  value = var.artifacts_bucket_prefix
+}
+
+resource "aws_ssm_parameter" "artifacts_bucket_prefix" {
+  name  = "/environment/${var.environment_name}/outputs/ARTIFACTS_BUCKET_PREFIX"
+  type  = "String"
+  value = var.artifacts_bucket_prefix
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+

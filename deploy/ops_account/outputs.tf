@@ -15,3 +15,9 @@ resource "aws_ssm_parameter" "ssm_instance_profile_arn" {
   type  = "String"
   value = aws_iam_instance_profile.ssm.arn
 }
+
+resource "aws_ssm_parameter" "org_id" {
+  name  = "/account/outputs/ORG_ID"
+  type  = "String"
+  value = var.org_id
+}
