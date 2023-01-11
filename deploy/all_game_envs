@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -e
+
 declare -a environments=(
   "insights-dev dev"
 #  "insights-dev da_1"
