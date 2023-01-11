@@ -13,6 +13,9 @@ from configparser import ConfigParser
 import json
 
 
+OPS_S3_ACCESS_POINT_NAME = "ops"
+
+
 def no_print_fn(value):
     pass
 
@@ -241,35 +244,35 @@ def get_formatted_utc_timestamp():
     return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def create_ops_bucket(bucket, region, print_fn=print):
-    try:
-        run_aws_cli(f"aws s3 ls {bucket}", parse_output=False)
-    except AWSCliError:
-        print_fn(f'Create ops bucket "{bucket}" to store Terraform states')
-        run_aws_cli(
-            f"aws s3api create-bucket --bucket {bucket} --region {region} --object-ownership BucketOwnerEnforced"
-        )
-    else:
-        print_fn(f"Bucket {bucket} already exists")
-    finally:
-        run_aws_cli(
-            f"aws s3api put-public-access-block --bucket {bucket} --region {region} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
-        )
-        run_aws_cli(
-            f"aws s3api put-bucket-versioning --bucket {bucket} --region {region} --versioning-configuration Status=Enabled"
-        )
-        # BucketKeyEnabled: Reduce encryption costs by decreasing calls to AWS KMS for new objects in this bucket.
-        encryption_config = {
-            "Rules": [
-                {
-                    "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"},
-                    "BucketKeyEnabled": True,
-                }
-            ]
-        }
-        run_aws_cli(
-            f"aws s3api put-bucket-encryption --bucket {bucket} --region {region} --server-side-encryption-configuration '{json.dumps(encryption_config, separators=(',', ':'))}'"
-        )
+# def create_ops_bucket(bucket, region, print_fn=print):
+#     try:
+#         run_aws_cli(f"aws s3 ls {bucket}", parse_output=False)
+#     except AWSCliError:
+#         print_fn(f'Create ops bucket "{bucket}" to store Terraform states')
+#         run_aws_cli(
+#             f"aws s3api create-bucket --bucket {bucket} --region {region} --object-ownership BucketOwnerEnforced"
+#         )
+#     else:
+#         print_fn(f"Bucket {bucket} already exists")
+#     finally:
+#         run_aws_cli(
+#             f"aws s3api put-public-access-block --bucket {bucket} --region {region} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
+#         )
+#         run_aws_cli(
+#             f"aws s3api put-bucket-versioning --bucket {bucket} --region {region} --versioning-configuration Status=Enabled"
+#         )
+#         # BucketKeyEnabled: Reduce encryption costs by decreasing calls to AWS KMS for new objects in this bucket.
+#         encryption_config = {
+#             "Rules": [
+#                 {
+#                     "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"},
+#                     "BucketKeyEnabled": True,
+#                 }
+#             ]
+#         }
+#         run_aws_cli(
+#             f"aws s3api put-bucket-encryption --bucket {bucket} --region {region} --server-side-encryption-configuration '{json.dumps(encryption_config, separators=(',', ':'))}'"
+#         )
 
 
 SSO_PROFILE_NAME = "sso-profile"
@@ -396,3 +399,13 @@ def define_session_aws_credentials(environ: Dict[str, str], account_credentials:
     environ["AWS_ACCESS_KEY_ID"] = account_credentials["accessKeyId"]
     environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
     environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
+
+
+# def s3_access_point_exists(access_point_name, aws_account_id=None):
+#     """Check if the given S3 access point exists for current account"""
+#     aws_account_id = aws_account_id or current_aws_account()
+#
+#     return len(run_aws_cli(
+#         f"""aws s3control list-access-points --account-id {aws_account_id} --query "AccessPointList[?Name == '{access_point_name}']" """,
+#         print_fn=no_print_fn,
+#     )) == 1

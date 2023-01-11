@@ -50,7 +50,10 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
       "Action": [
         "s3:*"
       ],
-      "Resource": ["arn:aws:s3:::phxlabs-*-ops"],
+      "Resource": [
+        "arn:aws:s3:::phxlabs-*-ops",
+        "arn:aws:s3:::phxlabs-ops-*-us-east-1",
+      ],
       "Effect": "Deny"
     }
   ]

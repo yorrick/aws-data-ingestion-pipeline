@@ -30,7 +30,7 @@ from utils import (
     terraform_init_command,
     run_aws_cli,
     get_ssm_parameter,
-    AWSCliError,
+    AWSCliError, OPS_S3_ACCESS_POINT_NAME,
 )
 
 
@@ -244,7 +244,8 @@ def initialize_terraform_workspace(environment_name, env_variables):
 
     if (
         not no_workspace_env["TERRAFORM_BACKEND_BUCKET"]
-        == f"phxlabs-{product_name}-{account_type}-ops"
+        == f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
+        # == f"phxlabs-{product_name}-{account_type}-ops"
     ):
         raise ClickException(
             f"Your current AWS credentials ({account} / {alias}) do not match the account "

@@ -106,8 +106,8 @@ Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in y
 
 ```
 export ACCOUNT_NAME=<game-name>-dev
-./deploy/game_account.py apply [--terraform-backend-region xxx]
-./deploy/credentials.py account | source
+game_acc apply [--terraform-backend-region xxx]
+credentials account | source
 ```
 
 
@@ -117,23 +117,23 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_environment.py apply --var validate_acm_certificate false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-./deploy/credentials.py environment | source
+game_env apply --var validate_acm_certificate false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+credentials environment | source
 ```
 
 Update NS records in master account so that Route53 zone for environment can be used:
 
 ```
-./deploy/credentials.py master-account | source
-./deploy/phx_master_account.py create-ns-records-for-game-environment
+credentials master-account | source
+master_acc create-ns-records-for-game-environment
 ```
 
 Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
-./deploy/credentials.py environment <account-name> main | source
-./deploy/game_environment.py apply --var validate_acm_certificate true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-./deploy/credentials.py environment | source
+credentials environment <account-name> main | source
+game_env apply --var validate_acm_certificate true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+credentials environment | source
 ```
 
 
@@ -162,7 +162,7 @@ Airflow and Redshift are not deployed by default, to minimize the cost of enviro
 We can create those resources if needed on a environment basis, with
 
 ```
-./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+game_env apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
 ```
 
 #### Update environment / account
@@ -170,8 +170,8 @@ We can create those resources if needed on a environment basis, with
 Once the environment is created, it can be updated with
 
 ```
-./deploy/game_account.py apply
-./deploy/game_environment.py apply
+game_acc apply
+game_env apply
 ```
 
 Optionally, you can specify variables to override their current values.
@@ -252,7 +252,7 @@ Terraform resources (for both account and environment levels) must be provisione
 ### Run in local
 
 ```
-./deploy/credentials.py environment <account-name> <environment-name> | source
+credentials environment <account-name> <environment-name> | source
 uvicorn api.main:app --reload --log-config ingest_app_tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @ingest_app_tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @ingest_app_tests/events/tim_bit.json

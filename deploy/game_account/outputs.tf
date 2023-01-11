@@ -33,13 +33,13 @@ resource "aws_ssm_parameter" "aws_region" {
 resource "aws_ssm_parameter" "terraform_backend_bucket" {
   name  = "/account/outputs/TERRAFORM_BACKEND_BUCKET"
   type  = "String"
-  value = "phxlabs-${var.account_name}-ops"
+  value = "arn:aws:s3:us-east-1:${data.aws_caller_identity.current.account_id}:accesspoint/ops"
 }
 
 resource "aws_ssm_parameter" "tf_var_game_account_remote_state_bucket" {
   name  = "/account/outputs/TF_VAR_game_account_remote_state_bucket"
   type  = "String"
-  value = "phxlabs-${var.account_name}-ops"
+  value = "arn:aws:s3:us-east-1:${data.aws_caller_identity.current.account_id}:accesspoint/ops"
 }
 
 resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {

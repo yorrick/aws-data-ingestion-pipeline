@@ -18,7 +18,6 @@ from utils import (
     current_aws_account,
     current_account_alias,
     get_ssm_parameters,
-    create_ops_bucket,
     MASTER_ACCOUNT_NAME,
     no_print_fn,
     terraform_init_command,
@@ -58,9 +57,6 @@ def apply(terraform_backend_region, var_file):
         f"\tRegion  {terraform_backend_region}\n"
         f"\tBucket  {OPS_BUCKET}"
     )
-    click.confirm("Confirm?")
-
-    create_ops_bucket(OPS_BUCKET, terraform_backend_region, print_fn=click.echo)
 
     click.echo(f"\n")
     subprocess_run(terraform_init_command(OPS_BUCKET))
@@ -149,12 +145,10 @@ def create_ns_records_for_game_environment(
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def destroy(account_name, terraform_backend_region, var_file):
-    bucket = f"phxlabs-{account_name}-ops"
-
-    subprocess_run(terraform_init_command(bucket))
+    subprocess_run(terraform_init_command(OPS_BUCKET))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
     )
 
-    click.echo(f"Please manually delete the bucket {bucket} in the AWS console")
+    click.echo(f"Please manually delete the bucket {OPS_BUCKET} in the AWS console")
