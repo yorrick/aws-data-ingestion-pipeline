@@ -409,3 +409,11 @@ def define_session_aws_credentials(environ: Dict[str, str], account_credentials:
 #         f"""aws s3control list-access-points --account-id {aws_account_id} --query "AccessPointList[?Name == '{access_point_name}']" """,
 #         print_fn=no_print_fn,
 #     )) == 1
+
+def get_account_type_and_product_name_from_aws_account_alias(alias):
+    if match := re.search(
+        r"phxlabs\-insights\-(?P<product>.+)\-(?P<account_type>.+)", alias
+    ):
+        return match.group("account_type"), match.group("product")
+    else:
+        raise Exception(f"Unknown AWS account alias pattern {alias}")

@@ -8,4 +8,5 @@ echo "eval (env _GAME_ENV_COMPLETE=fish_source game_env)" > ~/.config/fish/compl
 echo "eval (env _GAME_ACC_COMPLETE=fish_source game_acc)" > ~/.config/fish/completions/game_acc.fish
 echo "eval (env _OPS_ACC_COMPLETE=fish_source ops_acc)" > ~/.config/fish/completions/ops_acc.fish
 echo "eval (env _MASTER_ACC_COMPLETE=fish_source master_acc)" > ~/.config/fish/completions/master_acc.fish
+echo "eval (env _SSO_COMPLETE=fish_source sso)" > ~/.config/fish/completions/sso.fish
 ```

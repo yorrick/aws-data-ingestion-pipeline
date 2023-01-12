@@ -1,6 +1,8 @@
 locals {
   # if we are in prod, only game name is used for subdomain, which would prevent us from having multiple environments in the same prod account
   # but this is not a problem for us, as we have a separate account for each prod environment
+  # main-dev-ember.telemetry.phxservices.net
+  # ember.telemetry.phxservices.net
   subdomain_name = join("", [var.account_type != "prod" ? "${replace(var.environment_name, "_", "-")}-${var.account_type}-" : "", var.product_name])
 }
 

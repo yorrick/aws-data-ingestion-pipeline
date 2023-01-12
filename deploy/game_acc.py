@@ -16,7 +16,7 @@ from utils import (
     current_account_alias,
     get_ssm_parameters,
     terraform_init_command,
-    OPS_S3_ACCESS_POINT_NAME,
+    OPS_S3_ACCESS_POINT_NAME, get_account_type_and_product_name_from_aws_account_alias,
 )
 
 subprocess_run = partial(
@@ -53,11 +53,19 @@ def apply(account_name, terraform_backend_region, var_file):
         f"\tBucket  {bucket}"
     )
 
+    (
+        account_type,
+        product_name,
+    ) = get_account_type_and_product_name_from_aws_account_alias(alias)
+
     click.echo(f"\n")
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
-        f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
+        f"terraform apply -var terraform_backend_region={terraform_backend_region} "
+        f"-var account_name={account_name} "
+        f"-var account_type={account_type} "
+        f"--var product_name={product_name} {var_file_option}",
     )
 
 

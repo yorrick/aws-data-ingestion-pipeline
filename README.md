@@ -102,10 +102,9 @@ Terraform states are stored s3 in
 
 Note: Terraform version constraints is defined in `setup.tf` files.
 
-Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
-
 ```
 export ACCOUNT_NAME=<game-name>-dev
+sso get-account-credentials | source
 game_acc apply [--terraform-backend-region xxx]
 credentials account | source
 ```

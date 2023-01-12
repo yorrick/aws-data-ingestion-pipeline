@@ -37,3 +37,21 @@ variable "artifacts_bucket_prefix" {
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 }
+
+variable "product_name" {
+  description = "Name of product (can be a game, but also a service or other)"
+}
+
+variable "account_type" {
+  description = "Type of account, e.g. dev, prod"
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.account_type)
+    error_message = "Account type must be one of dev or prod."
+  }
+}
+
+variable "master_account_hosted_zone_name" {
+  description = "Hosted zone name of master account. We do not read that value from master account TF state because we do not want member/game accounts to have access to master account"
+  default = "telemetry.phxservices.net"
+}

@@ -30,7 +30,7 @@ from utils import (
     terraform_init_command,
     run_aws_cli,
     get_ssm_parameter,
-    AWSCliError, OPS_S3_ACCESS_POINT_NAME,
+    AWSCliError, OPS_S3_ACCESS_POINT_NAME, get_account_type_and_product_name_from_aws_account_alias,
 )
 
 
@@ -283,15 +283,6 @@ def initialize_terraform_workspace(environment_name, env_variables):
         account_type,
         product_name,
     )
-
-
-def get_account_type_and_product_name_from_aws_account_alias(alias):
-    if match := re.search(
-        r"phxlabs\-insights\-(?P<product>.+)\-(?P<account_type>.+)", alias
-    ):
-        return match.group("account_type"), match.group("product")
-    else:
-        raise ClickException(f"Unknown AWS account alias pattern {alias}")
 
 
 @tf.command()
