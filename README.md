@@ -119,8 +119,8 @@ To create account level resources with DNS switch support
 ```
 game_acc apply --var support_dns_switch_for_multiple_environments true
 credentials master-account | source
-master_acc create-ns-records-for-game-account
-credentials account | source
+master_acc create-ns-records
+credentials account <account-name> | source
 game_acc apply --var validate_acm_certificate true
 ```
 
@@ -139,7 +139,7 @@ Update NS records in master account so that Route53 zone for environment can be 
 
 ```
 credentials master-account | source
-master_acc create-ns-records-for-game-environment
+master_acc create-ns-records
 ```
 
 Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).

@@ -8,10 +8,6 @@ locals {
 resource "aws_route53_zone" "game_telemetry_phxservices_net" {
   count = var.support_dns_switch_for_multiple_environments ? 1 : 0
   name = "${local.subdomain_name}.${var.master_account_hosted_zone_name}"
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
 }
 
 resource "aws_acm_certificate" "game_telemetry_phxservices_net" {
@@ -23,10 +19,6 @@ resource "aws_acm_certificate" "game_telemetry_phxservices_net" {
 
   lifecycle {
     create_before_destroy = true
-  }
-
-  tags = {
-    tf_workspace = terraform.workspace
   }
 }
 
@@ -48,7 +40,7 @@ resource "aws_route53_record" "game_telemetry_phxservices_net_validation" {
 }
 
 
-# this cannot work until the NS record is created in master account and propagated (see create_ns_records_for_game_account command)
+# this cannot work until the NS record is created in master account and propagated (see create_ns_records command)
 resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
   count                   = var.validate_acm_certificate && var.support_dns_switch_for_multiple_environments ? 1 : 0
   certificate_arn         = aws_acm_certificate.game_telemetry_phxservices_net[0].arn
