@@ -401,15 +401,6 @@ def define_session_aws_credentials(environ: Dict[str, str], account_credentials:
     environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
 
 
-# def s3_access_point_exists(access_point_name, aws_account_id=None):
-#     """Check if the given S3 access point exists for current account"""
-#     aws_account_id = aws_account_id or current_aws_account()
-#
-#     return len(run_aws_cli(
-#         f"""aws s3control list-access-points --account-id {aws_account_id} --query "AccessPointList[?Name == '{access_point_name}']" """,
-#         print_fn=no_print_fn,
-#     )) == 1
-
 def get_account_type_and_product_name_from_aws_account_alias(alias):
     if match := re.search(
         r"phxlabs\-insights\-(?P<product>.+)\-(?P<account_type>.+)", alias

@@ -105,7 +105,19 @@ Note: Terraform version constraints is defined in `setup.tf` files.
 ```
 export ACCOUNT_NAME=<game-name>-dev
 sso get-account-credentials | source
+```
+
+To create account level resources without DNS switch support
+
+```
 game_acc apply [--terraform-backend-region xxx]
+credentials account | source
+```
+
+To create account level resources with DNS switch support
+
+```
+game_acc apply -var support_dns_switch_for_multiple_environments=true
 credentials account | source
 ```
 

@@ -1,6 +1,5 @@
 import os
 import click
-import json
 import sys
 from functools import partial
 
@@ -8,6 +7,8 @@ from functools import partial
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
 
+
+from click_utils import TerraformVarType
 from utils import (
     run_aws_cli,
     subprocess_run,
@@ -35,6 +36,9 @@ def tf():
     pass
 
 
+WD = "deploy/game_account"
+
+
 @tf.command()
 @click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.option(
@@ -43,7 +47,14 @@ def tf():
     help="Region where the Terraform states will be stored",
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
-def apply(account_name, terraform_backend_region, var_file):
+@click.option(
+    "--var",
+    multiple=True,
+    type=TerraformVarType(f"{WD}/variables.tf", "/account"),
+    nargs=2,
+    help="Terraform variable value",
+)
+def apply(account_name, terraform_backend_region, var, var_file):
     bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
 
     click.echo(

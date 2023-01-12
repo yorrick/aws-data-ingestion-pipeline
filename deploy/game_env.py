@@ -4,18 +4,15 @@ import sys
 from typing import Dict
 
 import click
-import re
 from functools import partial
-import hcl2
-from botocore.exceptions import ClientError
-from click import Tuple, ClickException
-from click.shell_completion import CompletionItem
+from click import ClickException
 
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
 
 
+from click_utils import TerraformVarType
 from utils import (
     subprocess_run,
     env_add,
@@ -29,8 +26,8 @@ from utils import (
     get_ssm_parameters,
     terraform_init_command,
     run_aws_cli,
-    get_ssm_parameter,
-    AWSCliError, OPS_S3_ACCESS_POINT_NAME, get_account_type_and_product_name_from_aws_account_alias,
+    OPS_S3_ACCESS_POINT_NAME,
+    get_account_type_and_product_name_from_aws_account_alias,
 )
 
 
@@ -45,76 +42,6 @@ WD = "deploy/game_environment"
 subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=False)
 
 
-class TerraformVarType(Tuple):
-    def __init__(self, tf_var_file_path):
-        super().__init__(types=(str, str))
-        self.tf_var_file_path = tf_var_file_path
-
-    def shell_complete(self, ctx, param, incomplete):
-        with open(self.tf_var_file_path) as f:
-            tfvars = dict(
-                list(var_block.items())[0] for var_block in hcl2.load(f)["variable"]
-            )
-
-        if ctx.parent.args[-1] == "--var":
-            # fetch variable names
-            return [
-                CompletionItem(name, help=get_var_info_help(var_info))
-                for name, var_info in tfvars.items()
-            ]
-        else:
-            # fetch variable default and current values
-            tf_var_name = ctx.parent.args[-1]
-
-            default_value = CompletionItem(
-                serialize_value_for_completion(tfvars[tf_var_name].get("default"), tfvars[tf_var_name]),
-                help="Default value"
-            )
-
-            try:
-                tf_variable_value = get_ssm_parameter(
-                    f"/environment/{os.environ['ENVIRONMENT_NAME']}/terraform_variables/{tf_var_name}"
-                )["Value"]
-
-                return [
-                    CompletionItem(
-                        serialize_value_for_completion(tf_variable_value, tfvars[tf_var_name]),
-                        help="Current value"
-                    ),
-                    default_value,
-                ]
-            except AWSCliError as e:
-                return [default_value]
-
-
-def serialize_value_for_completion(value, tf_variable_info):
-    if isinstance(value, str):
-        if tf_variable_info.get("type", "string").startswith("${list"):
-            # TODO this only gets the first value of array for some reason
-            return json.dumps(value.split(","), separators=(",", ":"))
-        else:
-            return value
-    else:
-        result = json.dumps(value, separators=(",", ":"))
-        return result
-
-
-def get_var_info_help(var_info):
-    type_info = var_info.get("type")
-    if type_info is not None:
-        type_info = f"({type_info})"
-    else:
-        type_info = ""
-
-    default_info = var_info.get("default")
-    if default_info is not None:
-        default_info = f"Default: {default_info}"
-    else:
-        default_info = ""
-
-    return f"{var_info.get('description') or ''} {type_info} {default_info}"
-
-
 @tf.command()
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 @click.option(
@@ -126,7 +53,7 @@ def get_var_info_help(var_info):
 @click.option(
     "--var",
     multiple=True,
-    type=TerraformVarType(f"{WD}/variables.tf"),
+    type=TerraformVarType(f"{WD}/variables.tf", f"/environment/{os.environ['ENVIRONMENT_NAME']}"),
     nargs=2,
     help="Terraform variable value",
 )
