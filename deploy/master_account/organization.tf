@@ -9,6 +9,7 @@ resource "aws_organizations_organization" "phoenix" {
     "sso.amazonaws.com",
     "member.org.stacksets.cloudformation.amazonaws.com",
     "ram.amazonaws.com",
+    "cloudtrail.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
@@ -43,8 +44,12 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
   "Statement": [
     {
       "Condition": {
-        "ArnNotLike": {
-          "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+        "ForAllValues:ArnNotLike": {
+          "aws:PrincipalARN": [
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*",
+            # this is the role used by CF StackSets to provision resources in member accounts
+            "arn:aws:iam::*:role/stacksets-exec-*",
+          ]
         }
       },
       "Action": [
