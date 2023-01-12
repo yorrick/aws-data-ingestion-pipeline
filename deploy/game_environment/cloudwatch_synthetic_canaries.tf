@@ -15,37 +15,31 @@ resource "aws_s3_bucket" "canary_bucket" {
 # iam role for our canary
 resource "aws_iam_role" "canary_perms" {
   count = var.create_canaries ? 1 : 0
-  name               = "${terraform.workspace}-canary-iam"
+  name  = "${terraform.workspace}-canary-iam"
 
-  # todo: get the correct perms here:
   assume_role_policy = jsonencode(
     {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Sid": "VisualEditor1",
-                "Effect": "Allow",
-                "Action": "s3:*",
-                "Resource": "arn:aws:s3:::test-bucket-policy-phxlabs"
-            },
-            {
-                "Sid": "VisualEditor2",
-                "Effect": "Allow",
-                "Action": "kms:*",
-                "Resource": [
-                "kms:Decrypt",
-                "kms:DescribeKey",
-                "kms:GenerateDataKey*",
-                "kms:Encrypt"
-              ]
-            },
-            {
-                "Sid": "VisualEditor12",
-                "Effect": "Allow",
-                "Action": "s3:*",
-                "Resource": "arn:aws:s3:::test-bucket-policy-phxlabs/*"
-            }
-        ]
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Action" : "s3:*",
+          "Resource" : [
+            aws_s3_bucket.canary_bucket[count.index].arn,
+            "${aws_s3_bucket.canary_bucket[count.index].arn}/*"
+          ]
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "kms:Decrypt",
+            "kms:DescribeKey",
+            "kms:GenerateDataKey*",
+            "kms:Encrypt"
+          ],
+          "Resource" : "*"
+        }
+      ]
     }
   )
 
@@ -61,8 +55,8 @@ data "archive_file" "canary_zip_inline" {
 
   source {
     content  = templatefile("${path.module}/templates/canary.tmpl", {
-      endpoint = var.endpoint
-      api-key = var.apikey
+      endpoint = aws_ssm_parameter.api_endpoint.value
+      api-key = aws_ssm_parameter.api_key.value
     })
     filename = "apiCanaryBlueprint.py"
   }
@@ -87,13 +81,13 @@ resource "aws_synthetics_canary" "api_uptime_check" {
   # }
 
     run_config {
-    active_tracing = true
-    timeout_in_seconds = 60
+      active_tracing = true
+      timeout_in_seconds = 60
   }
 
   schedule {
     # todo: different schedules based on prod vs dev?
-    expression = "rate(5 minutes)"
+    expression = "rate(30 minutes)"
   }
 
 }
