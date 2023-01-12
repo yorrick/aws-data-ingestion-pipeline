@@ -68,8 +68,13 @@ variable "validate_acm_certificate" {
   type        = bool
 }
 
-variable "dns_switch_info" {
-  description = "Information about DNS records that can be switched between environments"
+variable "ingest_api_id" {
+  description = "Ingest API id at environment level that we want to point to"
   default = ""
   type = string
+}
+
+variable "ingest_api_stage_name" {
+  description = "API Gateway stage name, must remain the same as api_stage_name at environment level"
+  default = "prod"
 }

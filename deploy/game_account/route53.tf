@@ -58,7 +58,7 @@ resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
 #3. A record would actually not change, it's the APIG mapping that would change
 
 
-resource "aws_api_gateway_domain_name" "dns_switch" {
+resource "aws_api_gateway_domain_name" "ingest_api_dns_switch" {
   count           = var.validate_acm_certificate && var.support_dns_switch_for_multiple_environments ? 1 : 0
   domain_name     = aws_route53_zone.game_telemetry_phxservices_net[0].name
   certificate_arn = aws_acm_certificate.game_telemetry_phxservices_net[0].arn
@@ -72,24 +72,24 @@ resource "aws_api_gateway_domain_name" "dns_switch" {
   depends_on = [aws_acm_certificate_validation.game_telemetry_phxservices_net[0]]
 }
 
-#resource "aws_api_gateway_base_path_mapping" "dns_switch" {
-#  count       = var.dns_switch_info == "" ? 1 : 0
-#  api_id      = aws_api_gateway_rest_api.telemetry.id
-#  stage_name  = aws_api_gateway_stage.telemetry.stage_name
-#  domain_name = aws_api_gateway_domain_name.telemetry[0].domain_name
-#}
-#
-#resource "aws_route53_record" "dns_switch" {
-#  count   = var.dns_switch_info == "" ? 1 : 0
-#  zone_id = aws_route53_zone.game_telemetry_phxservices_net.zone_id
-#  # A records on zone root
-#  name    = aws_route53_zone.game_telemetry_phxservices_net.name
-#  type    = "A"
-#
-#  # no ttl since we use Route53 alias
-#  alias {
-#    name                   = aws_api_gateway_domain_name.telemetry[0].cloudfront_domain_name
-#    zone_id                = aws_api_gateway_domain_name.telemetry[0].cloudfront_zone_id
-#    evaluate_target_health = true
-#  }
-#}
+resource "aws_api_gateway_base_path_mapping" "ingest_api_dns_switch" {
+  count       = var.ingest_api_id == "" ? 1 : 0
+  api_id      = var.ingest_api_id
+  stage_name  = var.ingest_api_stage_name
+  domain_name = aws_api_gateway_domain_name.ingest_api_dns_switch[0].domain_name
+}
+
+resource "aws_route53_record" "ingest_api_dns_switch" {
+  count   = var.ingest_api_id == "" ? 1 : 0
+  zone_id = aws_route53_zone.game_telemetry_phxservices_net.zone_id
+  # A records on zone root
+  name    = aws_route53_zone.game_telemetry_phxservices_net.name
+  type    = "A"
+
+  # no ttl since we use Route53 alias
+  alias {
+    name                   = aws_api_gateway_domain_name.ingest_api_dns_switch[0].cloudfront_domain_name
+    zone_id                = aws_api_gateway_domain_name.ingest_api_dns_switch[0].cloudfront_zone_id
+    evaluate_target_health = true
+  }
+}

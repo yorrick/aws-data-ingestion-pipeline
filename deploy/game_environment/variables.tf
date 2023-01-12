@@ -102,7 +102,7 @@ variable "data_compression_format" {
 }
 
 variable "api_stage_name" {
-  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/)"
+  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/). Must remain the same as ingest_api_stage_name at account level"
   default = "prod"
 }
 
