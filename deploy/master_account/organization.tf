@@ -35,7 +35,7 @@ resource "aws_organizations_organizational_unit" "operations" {
 
 resource "aws_organizations_policy" "deny_ops_bucket_access" {
   name = "deny_ops_bucket_access"
-  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin"
+  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet"
   type = "SERVICE_CONTROL_POLICY"
 
   content = jsonencode(
