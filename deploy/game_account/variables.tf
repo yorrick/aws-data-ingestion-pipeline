@@ -61,3 +61,9 @@ variable "support_dns_switch_for_multiple_environments" {
   default = false
   type = bool
 }
+
+variable "validate_acm_certificate" {
+  description = "Whether to ACM certificate validation (should not be set to true until NS records have been updated in master account)"
+  default     = false
+  type        = bool
+}

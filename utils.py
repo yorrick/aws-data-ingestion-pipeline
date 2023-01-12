@@ -165,6 +165,13 @@ def get_git_hash(short=False) -> str:
     )
 
 
+def get_account_ssm_vars(region):
+    ssm_vars = get_ssm_parameters(
+        f"/account/terraform_variables", region
+    )
+    return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
+
+
 def get_environment_ssm_vars(environment_name, environment_region):
     ssm_vars = get_ssm_parameters(
         f"/environment/{environment_name}/terraform_variables", environment_region

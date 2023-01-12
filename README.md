@@ -117,8 +117,11 @@ credentials account | source
 To create account level resources with DNS switch support
 
 ```
-game_acc apply -var support_dns_switch_for_multiple_environments=true
+game_acc apply --var support_dns_switch_for_multiple_environments true
+credentials master-account | source
+master_acc create-ns-records-for-game-account
 credentials account | source
+game_acc apply --var validate_acm_certificate true
 ```
 
 

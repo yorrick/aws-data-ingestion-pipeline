@@ -79,6 +79,16 @@ def exports(terraform_backend_region):
 @click.argument("master-account-hosted-zone-id", envvar="MASTER_ACCOUNT_HOSTED_ZONE_ID")
 @click.argument("hosted-zone-name-servers", envvar="HOSTED_ZONE_NAME_SERVERS")
 @click.argument("hosted-zone-name", envvar="HOSTED_ZONE_NAME")
+def create_ns_records_for_game_account(
+    master_account_hosted_zone_id, hosted_zone_name_servers, hosted_zone_name
+):
+    raise NotImplementedError()
+
+
+@tf.command()
+@click.argument("master-account-hosted-zone-id", envvar="MASTER_ACCOUNT_HOSTED_ZONE_ID")
+@click.argument("hosted-zone-name-servers", envvar="HOSTED_ZONE_NAME_SERVERS")
+@click.argument("hosted-zone-name", envvar="HOSTED_ZONE_NAME")
 def create_ns_records_for_game_environment(
     master_account_hosted_zone_id, hosted_zone_name_servers, hosted_zone_name
 ):
