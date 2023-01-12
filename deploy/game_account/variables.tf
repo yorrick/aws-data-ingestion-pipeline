@@ -67,3 +67,9 @@ variable "validate_acm_certificate" {
   default     = false
   type        = bool
 }
+
+variable "dns_switch_info" {
+  description = "Information about DNS records that can be switched between environments"
+  default = ""
+  type = string
+}

@@ -58,29 +58,29 @@ resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
 #3. A record would actually not change, it's the APIG mapping that would change
 
 
-#resource "aws_api_gateway_domain_name" "telemetry" {
-#  count           = var.validate_acm_certificate ? 1 : 0
-#  domain_name     = aws_route53_zone.game_telemetry_phxservices_net.name
-#  certificate_arn = aws_acm_certificate.game_telemetry_phxservices_net.arn
-#
-#  # An edge-optimized API endpoint is best for geographically distributed clients
-#  # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html
-#  endpoint_configuration {
-#    types = ["EDGE"]
-#  }
-#
-#  depends_on = [aws_acm_certificate_validation.game_telemetry_phxservices_net]
-#}
-#
-#resource "aws_api_gateway_base_path_mapping" "telemetry" {
-#  count       = var.validate_acm_certificate ? 1 : 0
+resource "aws_api_gateway_domain_name" "dns_switch" {
+  count           = var.validate_acm_certificate && var.support_dns_switch_for_multiple_environments ? 1 : 0
+  domain_name     = aws_route53_zone.game_telemetry_phxservices_net[0].name
+  certificate_arn = aws_acm_certificate.game_telemetry_phxservices_net[0].arn
+
+  # An edge-optimized API endpoint is best for geographically distributed clients
+  # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html
+  endpoint_configuration {
+    types = ["EDGE"]
+  }
+
+  depends_on = [aws_acm_certificate_validation.game_telemetry_phxservices_net[0]]
+}
+
+#resource "aws_api_gateway_base_path_mapping" "dns_switch" {
+#  count       = var.dns_switch_info == "" ? 1 : 0
 #  api_id      = aws_api_gateway_rest_api.telemetry.id
 #  stage_name  = aws_api_gateway_stage.telemetry.stage_name
 #  domain_name = aws_api_gateway_domain_name.telemetry[0].domain_name
 #}
 #
-#resource "aws_route53_record" "telemetry" {
-#  count   = var.validate_acm_certificate ? 1 : 0
+#resource "aws_route53_record" "dns_switch" {
+#  count   = var.dns_switch_info == "" ? 1 : 0
 #  zone_id = aws_route53_zone.game_telemetry_phxservices_net.zone_id
 #  # A records on zone root
 #  name    = aws_route53_zone.game_telemetry_phxservices_net.name
