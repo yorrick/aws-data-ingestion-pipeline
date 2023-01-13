@@ -251,37 +251,6 @@ def get_formatted_utc_timestamp():
     return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
 
 
-# def create_ops_bucket(bucket, region, print_fn=print):
-#     try:
-#         run_aws_cli(f"aws s3 ls {bucket}", parse_output=False)
-#     except AWSCliError:
-#         print_fn(f'Create ops bucket "{bucket}" to store Terraform states')
-#         run_aws_cli(
-#             f"aws s3api create-bucket --bucket {bucket} --region {region} --object-ownership BucketOwnerEnforced"
-#         )
-#     else:
-#         print_fn(f"Bucket {bucket} already exists")
-#     finally:
-#         run_aws_cli(
-#             f"aws s3api put-public-access-block --bucket {bucket} --region {region} --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
-#         )
-#         run_aws_cli(
-#             f"aws s3api put-bucket-versioning --bucket {bucket} --region {region} --versioning-configuration Status=Enabled"
-#         )
-#         # BucketKeyEnabled: Reduce encryption costs by decreasing calls to AWS KMS for new objects in this bucket.
-#         encryption_config = {
-#             "Rules": [
-#                 {
-#                     "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"},
-#                     "BucketKeyEnabled": True,
-#                 }
-#             ]
-#         }
-#         run_aws_cli(
-#             f"aws s3api put-bucket-encryption --bucket {bucket} --region {region} --server-side-encryption-configuration '{json.dumps(encryption_config, separators=(',', ':'))}'"
-#         )
-
-
 SSO_PROFILE_NAME = "sso-profile"
 SSO_START_URL = "https://phxlabs-insights.awsapps.com/start"
 SSO_REGION = "us-east-1"

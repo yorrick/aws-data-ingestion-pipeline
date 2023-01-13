@@ -142,7 +142,7 @@ credentials master-account | source
 master_acc create-ns-records
 ```
 
-Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
+Re-apply with `validate_acm_certificate true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
 credentials environment <account-name> main | source

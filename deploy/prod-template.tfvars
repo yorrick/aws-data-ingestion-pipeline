@@ -20,3 +20,4 @@ telemetry_api_5xx_rate_min_sample_size = 0
 events_api_latency_percentile = "p95"
 events_api_latency_p95_threshold = 300
 
+s3_backups_enabled = true
