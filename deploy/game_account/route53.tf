@@ -52,17 +52,6 @@ resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
   validation_record_fqdns = [for record in aws_route53_record.game_telemetry_phxservices_net_validation : record.fqdn]
 }
 
-
-
-
-#TODO
-#0. Create zone ember.telemetry.phxservices.net and custom domain name
-#1. Use the same mechanism for certification validation
-#2. Create records in the zone, and aws_api_gateway_base_path_mapping, using an 'enable' feature flag (we'll need to give api id and stage name to be
-# able to create the mapping)
-#3. A record would actually not change, it's the APIG mapping that would change
-
-
 resource "aws_api_gateway_domain_name" "ingest_api_dns_switch" {
   count           = var.validate_ingest_api_dns_switch_certificate && local.create_dns_record ? 1 : 0
   domain_name     = aws_route53_zone.game_telemetry_phxservices_net[0].name
