@@ -1,16 +1,17 @@
 # All parameters under "/account/terraform_variables/" are given to terraform
 # as variables during apply
-resource "aws_ssm_parameter" "support_dns_switch_for_multiple_environments" {
-  name  = "/account/terraform_variables/support_dns_switch_for_multiple_environments"
+resource "aws_ssm_parameter" "ingest_api_dns_switch_info" {
+  count = length(var.ingest_api_dns_switch_info) == 0 ? 0 : 1
+  name  = "/account/terraform_variables/ingest_api_dns_switch_info"
   type  = "String"
-  value = var.support_dns_switch_for_multiple_environments
+  value = var.ingest_api_dns_switch_info
 }
 
 
-resource "aws_ssm_parameter" "validate_acm_certificate" {
-  name  = "/account/terraform_variables/validate_acm_certificate"
+resource "aws_ssm_parameter" "validate_ingest_api_dns_switch_certificate" {
+  name  = "/account/terraform_variables/validate_ingest_api_dns_switch_certificate"
   type  = "String"
-  value = var.validate_acm_certificate
+  value = var.validate_ingest_api_dns_switch_certificate
 
   tags = {
     tf_workspace = terraform.workspace

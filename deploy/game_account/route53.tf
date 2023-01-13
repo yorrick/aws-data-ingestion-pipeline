@@ -1,17 +1,22 @@
 
 locals {
-  # ember.telemetry.phxservices.net for prod
-  # dev-ember.telemetry.phxservices.net for dev
-  subdomain_name = join("", [var.account_type != "prod" ? "${var.account_type}-" : "", var.product_name])
+  create_dns_record = length(var.ingest_api_dns_switch_info) > 0 ? true : false
+
+  ingest_api_dns_switch_info_map = length(var.ingest_api_dns_switch_info) > 0 ? regex("(?P<subdomain>[a-z\\d-]+):(?P<api_id>[a-z\\d]+)", var.ingest_api_dns_switch_info) : {
+    subdomain = ""
+    api_id    = ""
+  }
+  dns_switch_subdomain = local.ingest_api_dns_switch_info_map["subdomain"]
+  dns_switch_ingest_api_id = local.ingest_api_dns_switch_info_map["api_id"]
 }
 
 resource "aws_route53_zone" "game_telemetry_phxservices_net" {
-  count = var.support_dns_switch_for_multiple_environments ? 1 : 0
-  name = "${local.subdomain_name}.${var.master_account_hosted_zone_name}"
+  count = local.create_dns_record ? 1 : 0
+  name = "${local.dns_switch_subdomain}.${var.master_account_hosted_zone_name}"
 }
 
 resource "aws_acm_certificate" "game_telemetry_phxservices_net" {
-  count = var.support_dns_switch_for_multiple_environments ? 1 : 0
+  count = local.create_dns_record ? 1 : 0
   domain_name = aws_route53_zone.game_telemetry_phxservices_net[0].name
   # add wildcard subdomain so that if it's needed later on we won't need to go trough validation process again
   subject_alternative_names = ["*.${aws_route53_zone.game_telemetry_phxservices_net[0].name}"]
@@ -24,7 +29,7 @@ resource "aws_acm_certificate" "game_telemetry_phxservices_net" {
 
 resource "aws_route53_record" "game_telemetry_phxservices_net_validation" {
   for_each = {
-    for dvo in (var.support_dns_switch_for_multiple_environments ? aws_acm_certificate.game_telemetry_phxservices_net[0].domain_validation_options: []) : dvo.domain_name => {
+    for dvo in (local.create_dns_record ? aws_acm_certificate.game_telemetry_phxservices_net[0].domain_validation_options: []) : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
       type   = dvo.resource_record_type
@@ -42,7 +47,7 @@ resource "aws_route53_record" "game_telemetry_phxservices_net_validation" {
 
 # this cannot work until the NS record is created in master account and propagated (see create_ns_records command)
 resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
-  count                   = var.validate_acm_certificate && var.support_dns_switch_for_multiple_environments ? 1 : 0
+  count                   = var.validate_ingest_api_dns_switch_certificate && local.create_dns_record ? 1 : 0
   certificate_arn         = aws_acm_certificate.game_telemetry_phxservices_net[0].arn
   validation_record_fqdns = [for record in aws_route53_record.game_telemetry_phxservices_net_validation : record.fqdn]
 }
@@ -59,7 +64,7 @@ resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
 
 
 resource "aws_api_gateway_domain_name" "ingest_api_dns_switch" {
-  count           = var.validate_acm_certificate && var.support_dns_switch_for_multiple_environments ? 1 : 0
+  count           = var.validate_ingest_api_dns_switch_certificate && local.create_dns_record ? 1 : 0
   domain_name     = aws_route53_zone.game_telemetry_phxservices_net[0].name
   certificate_arn = aws_acm_certificate.game_telemetry_phxservices_net[0].arn
 
@@ -73,17 +78,17 @@ resource "aws_api_gateway_domain_name" "ingest_api_dns_switch" {
 }
 
 resource "aws_api_gateway_base_path_mapping" "ingest_api_dns_switch" {
-  count       = var.ingest_api_id == "" ? 1 : 0
-  api_id      = var.ingest_api_id
+  count       = var.validate_ingest_api_dns_switch_certificate && local.create_dns_record ? 1 : 0
+  api_id      = local.dns_switch_ingest_api_id
   stage_name  = var.ingest_api_stage_name
   domain_name = aws_api_gateway_domain_name.ingest_api_dns_switch[0].domain_name
 }
 
 resource "aws_route53_record" "ingest_api_dns_switch" {
-  count   = var.ingest_api_id == "" ? 1 : 0
-  zone_id = aws_route53_zone.game_telemetry_phxservices_net.zone_id
+  count   = var.validate_ingest_api_dns_switch_certificate && local.create_dns_record ? 1 : 0
+  zone_id = aws_route53_zone.game_telemetry_phxservices_net[0].zone_id
   # A records on zone root
-  name    = aws_route53_zone.game_telemetry_phxservices_net.name
+  name    = aws_route53_zone.game_telemetry_phxservices_net[0].name
   type    = "A"
 
   # no ttl since we use Route53 alias

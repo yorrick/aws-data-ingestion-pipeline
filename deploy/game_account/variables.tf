@@ -56,25 +56,26 @@ variable "master_account_hosted_zone_name" {
   default = "telemetry.phxservices.net"
 }
 
-variable "support_dns_switch_for_multiple_environments" {
-  description = "Whether to create a hosted zone at game account level to support DNS switch between multiple environments"
-  default = false
-  type = bool
+variable "ingest_api_stage_name" {
+  description = "API Gateway stage name, must remain the same as api_stage_name at environment level"
+  default = "prod"
 }
 
-variable "validate_acm_certificate" {
+variable "ingest_api_dns_switch_info" {
+  description = "Info for DNS switch of ingest API route53 record, like <subdomain-name>:<ingest-api-id>"
+  default = ""
+  type = string
+
+  validation {
+    condition     = length(var.ingest_api_dns_switch_info) == 0 || length(regexall("(?P<subdomain>[a-z\\d-]+):(?P<api_id>[a-z\\d]+)", var.ingest_api_dns_switch_info)) > 0
+    error_message = "Please give dns switch info in the format <subdomain-name>:<ingest-api-id>"
+  }
+}
+
+variable "validate_ingest_api_dns_switch_certificate" {
   description = "Whether to ACM certificate validation (should not be set to true until NS records have been updated in master account)"
   default     = false
   type        = bool
 }
 
-variable "ingest_api_id" {
-  description = "Ingest API id at environment level that we want to point to"
-  default = ""
-  type = string
-}
 
-variable "ingest_api_stage_name" {
-  description = "API Gateway stage name, must remain the same as api_stage_name at environment level"
-  default = "prod"
-}

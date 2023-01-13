@@ -49,11 +49,11 @@ resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {
 }
 
 output "hosted_zone_name" {
-  value = var.support_dns_switch_for_multiple_environments ? aws_route53_zone.game_telemetry_phxservices_net[0].name : ""
+  value = local.create_dns_record ? aws_route53_zone.game_telemetry_phxservices_net[0].name : ""
 }
 
 resource "aws_ssm_parameter" "hosted_zone_name" {
-  count = var.support_dns_switch_for_multiple_environments ? 1 : 0
+  count = local.create_dns_record ? 1 : 0
   name  = "/account/outputs/HOSTED_ZONE_NAME"
   type  = "String"
   value = aws_route53_zone.game_telemetry_phxservices_net[0].name
@@ -64,11 +64,11 @@ resource "aws_ssm_parameter" "hosted_zone_name" {
 }
 
 output "hosted_zone_name_servers" {
-  value = var.support_dns_switch_for_multiple_environments ? aws_route53_zone.game_telemetry_phxservices_net[0].name_servers : []
+  value = local.create_dns_record ? aws_route53_zone.game_telemetry_phxservices_net[0].name_servers : []
 }
 
 resource "aws_ssm_parameter" "hosted_zone_name_servers" {
-  count = var.support_dns_switch_for_multiple_environments ? 1 : 0
+  count = local.create_dns_record ? 1 : 0
   name  = "/account/outputs/HOSTED_ZONE_NAME_SERVERS"
   type  = "StringList"
   value = join(",", aws_route53_zone.game_telemetry_phxservices_net[0].name_servers)

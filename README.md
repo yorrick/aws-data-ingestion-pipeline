@@ -117,7 +117,7 @@ credentials account | source
 To create account level resources with DNS switch support
 
 ```
-game_acc apply --var support_dns_switch_for_multiple_environments true
+game_acc apply --var ingest_api_dns_switch_info <subdomain-name>:<ingest-api-id>
 credentials master-account | source
 master_acc create-ns-records
 credentials account <account-name> | source
