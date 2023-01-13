@@ -258,7 +258,7 @@ variable "ingest_app_bootstrap_zip_file_name" {
 
 variable "ingest_app_bootstrap_layer_arn" {
   description = "ARN of Lambda layer containing bootstrap code for ingest app"
-  default = "arn:aws:lambda:us-east-1:185932304500:layer:006bf0f68a57a144d9235baac8e1a1f8f13de035db6b6c4fe03d8c36fa4691f0-telemetry_libs:2"
+  default = "arn:aws:lambda:us-east-1:899095441857:layer:006bf0f68a57a144d9235baac8e1a1f8f13de035db6b6c4fe03d8c36fa4691f0-telemetry_libs:6"
 }
 
 variable "partition_manager_app_bootstrap_zip_file_name" {
