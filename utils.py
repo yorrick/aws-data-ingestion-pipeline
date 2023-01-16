@@ -179,6 +179,13 @@ def get_environment_ssm_vars(environment_name, environment_region):
     return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
 
 
+def get_environment_alias_ssm_vars(environment_name, environment_region):
+    ssm_vars = get_ssm_parameters(
+        f"/environment_alias/{environment_name}/terraform_variables", environment_region
+    )
+    return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
+
+
 def get_ssm_parameters(path, region):
     return run_aws_cli(
         f"aws ssm get-parameters-by-path --path {path} "

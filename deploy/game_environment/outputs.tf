@@ -1,3 +1,7 @@
+output "environment_name" {
+  value = var.environment_name
+}
+
 resource "aws_ssm_parameter" "output_environment_name" {
   name  = "/environment/${var.environment_name}/outputs/ENVIRONMENT_NAME"
   type  = "String"
@@ -106,6 +110,21 @@ resource "aws_ssm_parameter" "api_id" {
 }
 
 
+output "usage_plan_id" {
+  value = aws_api_gateway_usage_plan.telemetry.id
+}
+
+resource "aws_ssm_parameter" "usage_plan_id" {
+  name  = "/environment/${var.environment_name}/outputs/USAGE_PLAN_ID"
+  type  = "String"
+  value = aws_api_gateway_usage_plan.telemetry.id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "api_key" {
   value = aws_api_gateway_api_key.telemetry.value
   sensitive = true
@@ -120,24 +139,6 @@ resource "aws_ssm_parameter" "api_key" {
     tf_workspace = terraform.workspace
   }
 }
-
-
-output "explicit_api_key" {
-  value = var.explicit_api_key
-  sensitive = true
-}
-
-resource "aws_ssm_parameter" "explicit_api_key" {
-  count = length(var.explicit_api_key)
-  name  = "/environment/${var.environment_name}/outputs/EXPLICIT_API_KEY"
-  type  = "SecureString"
-  value = var.explicit_api_key
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
 
 output "bucket_name" {
   value = aws_s3_bucket.telemetry.bucket
@@ -379,34 +380,6 @@ resource "aws_ssm_parameter" "airflow_environment_name" {
 }
 
 
-output "hosted_zone_name" {
-  value = aws_route53_zone.game_telemetry_phxservices_net.name
-}
-
-resource "aws_ssm_parameter" "hosted_zone_name" {
-  name  = "/environment/${var.environment_name}/outputs/HOSTED_ZONE_NAME"
-  type  = "String"
-  value = aws_route53_zone.game_telemetry_phxservices_net.name
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-output "hosted_zone_name_servers" {
-  value = aws_route53_zone.game_telemetry_phxservices_net.name_servers
-}
-
-resource "aws_ssm_parameter" "hosted_zone_name_servers" {
-  name  = "/environment/${var.environment_name}/outputs/HOSTED_ZONE_NAME_SERVERS"
-  type  = "StringList"
-  value = join(",", aws_route53_zone.game_telemetry_phxservices_net.name_servers)
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
 output "raw_api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
@@ -415,21 +388,6 @@ resource "aws_ssm_parameter" "raw_api_endpoint" {
   name  = "/environment/${var.environment_name}/outputs/RAW_API_ENDPOINT"
   type  = "String"
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-output "api_endpoint" {
-  value = var.validate_acm_certificate ? "https://${aws_route53_record.telemetry[0].name}" : ""
-}
-
-resource "aws_ssm_parameter" "api_endpoint" {
-  count = var.validate_acm_certificate ? 1 : 0
-  name  = "/environment/${var.environment_name}/outputs/API_ENDPOINT"
-  type  = "String"
-  value = "https://${aws_route53_record.telemetry[0].name}"
 
   tags = {
     tf_workspace = terraform.workspace
