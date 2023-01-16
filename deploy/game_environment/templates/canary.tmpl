@@ -45,11 +45,9 @@ def main():
 
     # todo: instead of passing these values, can we get them from SSM?
 
-    # url1 = 'https://dev-dev-insights.telemetry.phxservices.net/v1/events'
     url1 = ${endpoint}
     method1 = 'POST'
     postData1 = "[\"event_name\": \"ping\", \"source\": \"foo\", \"timestamp\": \"2022-07-13 20:09:54.545454\" }]"
-    # headers1 = {"x-api-key": "DfRSnn5hZv7c3k5OHBLmJ4trlQ7j5gvK7KL18N8I"}
     headers1 = {"x-api-key": "${api-key}"}
     verify_request(method1, url1, postData1, headers1)
 
