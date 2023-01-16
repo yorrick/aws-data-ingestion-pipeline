@@ -1,6 +1,5 @@
 import os
 import click
-import json
 import sys
 from functools import partial
 
@@ -8,6 +7,8 @@ from functools import partial
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
 
+
+from click_utils import TerraformVarType
 from utils import (
     run_aws_cli,
     subprocess_run,
@@ -15,8 +16,9 @@ from utils import (
     current_aws_account,
     current_account_alias,
     get_ssm_parameters,
-    create_ops_bucket,
     terraform_init_command,
+    OPS_S3_ACCESS_POINT_NAME, get_account_type_and_product_name_from_aws_account_alias, TerraformVariable,
+    get_environment_ssm_vars, get_account_ssm_vars,
 )
 
 subprocess_run = partial(
@@ -35,6 +37,9 @@ def tf():
     pass
 
 
+WD = "deploy/game_account"
+
+
 @tf.command()
 @click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.option(
@@ -43,8 +48,15 @@ def tf():
     help="Region where the Terraform states will be stored",
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
-def apply(account_name, terraform_backend_region, var_file):
-    bucket = f"phxlabs-{account_name}-ops"
+@click.option(
+    "--var",
+    multiple=True,
+    type=TerraformVarType(f"{WD}/variables.tf", "/account"),
+    nargs=2,
+    help="Terraform variable value",
+)
+def apply(account_name, terraform_backend_region, var, var_file):
+    bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
 
     click.echo(
         f"Setup account resources:\n"
@@ -53,13 +65,34 @@ def apply(account_name, terraform_backend_region, var_file):
         f"\tBucket  {bucket}"
     )
 
-    create_ops_bucket(bucket, terraform_backend_region, print_fn=click.echo)
+    (
+        account_type,
+        product_name,
+    ) = get_account_type_and_product_name_from_aws_account_alias(alias)
 
     click.echo(f"\n")
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
+
+    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
+    ssm_vars = dict(
+        var.to_tuple()
+        for var in get_account_ssm_vars(terraform_backend_region)
+    )
+    command_line_vars = dict(
+        TerraformVariable.from_command_line(v).to_tuple() for v in var
+    )
+
+    all_vars = ssm_vars | command_line_vars
+    var_option = " ".join(
+        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    )
+
     subprocess_run(
-        f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
+        f"terraform apply -var terraform_backend_region={terraform_backend_region} "
+        f"-var account_name={account_name} "
+        f"-var account_type={account_type} "
+        f"--var product_name={product_name} {var_file_option} {var_option}",
     )
 
 
@@ -81,7 +114,7 @@ def exports(terraform_backend_region):
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def destroy(account_name, terraform_backend_region, var_file):
-    bucket = f"phxlabs-{account_name}-ops"
+    bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
 
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""

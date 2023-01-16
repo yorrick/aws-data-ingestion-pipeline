@@ -33,13 +33,13 @@ resource "aws_ssm_parameter" "aws_region" {
 resource "aws_ssm_parameter" "terraform_backend_bucket" {
   name  = "/account/outputs/TERRAFORM_BACKEND_BUCKET"
   type  = "String"
-  value = "phxlabs-${var.account_name}-ops"
+  value = "arn:aws:s3:us-east-1:${data.aws_caller_identity.current.account_id}:accesspoint/ops"
 }
 
 resource "aws_ssm_parameter" "tf_var_game_account_remote_state_bucket" {
   name  = "/account/outputs/TF_VAR_game_account_remote_state_bucket"
   type  = "String"
-  value = "phxlabs-${var.account_name}-ops"
+  value = "arn:aws:s3:us-east-1:${data.aws_caller_identity.current.account_id}:accesspoint/ops"
 }
 
 resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {
@@ -48,8 +48,32 @@ resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {
   value = var.terraform_backend_region
 }
 
-resource "aws_ssm_parameter" "artifacts_bucket_prefix" {
-  name  = "/account/outputs/ARTIFACTS_BUCKET_PREFIX"
+output "hosted_zone_name" {
+  value = local.create_dns_record ? aws_route53_zone.game_telemetry_phxservices_net[0].name : ""
+}
+
+resource "aws_ssm_parameter" "hosted_zone_name" {
+  count = local.create_dns_record ? 1 : 0
+  name  = "/account/outputs/HOSTED_ZONE_NAME"
   type  = "String"
-  value = "phxlabs-${var.account_name}-telemetry-artifacts"
+  value = aws_route53_zone.game_telemetry_phxservices_net[0].name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "hosted_zone_name_servers" {
+  value = local.create_dns_record ? aws_route53_zone.game_telemetry_phxservices_net[0].name_servers : []
+}
+
+resource "aws_ssm_parameter" "hosted_zone_name_servers" {
+  count = local.create_dns_record ? 1 : 0
+  name  = "/account/outputs/HOSTED_ZONE_NAME_SERVERS"
+  type  = "StringList"
+  value = join(",", aws_route53_zone.game_telemetry_phxservices_net[0].name_servers)
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
 }

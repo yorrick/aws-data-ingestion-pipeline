@@ -30,7 +30,7 @@ resource "aws_route53_record" "game_telemetry_phxservices_net_validation" {
   zone_id         = aws_route53_zone.game_telemetry_phxservices_net.zone_id
 }
 
-# this cannot work until the NS record is created in master account and propagated (see create_ns_records_for_game_environment command)
+# this cannot work until the NS record is created in master account and propagated (see create_ns_records command)
 resource "aws_acm_certificate_validation" "game_telemetry_phxservices_net" {
   count                   = var.validate_acm_certificate ? 1 : 0
   certificate_arn         = aws_acm_certificate.game_telemetry_phxservices_net.arn

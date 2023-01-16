@@ -18,10 +18,9 @@ from utils import (
     current_aws_account,
     current_account_alias,
     get_ssm_parameters,
-    create_ops_bucket,
     OPS_ACCOUNT_NAME,
     no_print_fn,
-    terraform_init_command,
+    terraform_init_command, OPS_S3_ACCESS_POINT_NAME,
 )
 
 
@@ -34,9 +33,6 @@ subprocess_run = partial(
 )
 
 run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
-
-
-OPS_BUCKET = f"phxlabs-{OPS_ACCOUNT_NAME}-ops"
 
 
 @click.group()
@@ -52,16 +48,17 @@ def tf():
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def apply(terraform_backend_region, var_file):
+    bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
+
     click.echo(
         f"Setup account resources:\n"
         f'\tAccount {current_aws_account()} ({alias if (alias := current_account_alias()) else "no alias defined for this account"})\n'
         f"\tRegion  {terraform_backend_region}\n"
-        f"\tBucket  {OPS_BUCKET}"
+        f"\tBucket  {bucket}"
     )
-    create_ops_bucket(OPS_BUCKET, terraform_backend_region, print_fn=click.echo)
 
     click.echo(f"\n")
-    subprocess_run(terraform_init_command(OPS_BUCKET))
+    subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
         f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={OPS_ACCOUNT_NAME} {var_file_option}"
@@ -86,7 +83,7 @@ def exports(terraform_backend_region):
 )
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def destroy(account_name, terraform_backend_region, var_file):
-    bucket = f"phxlabs-{account_name}-ops"
+    bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
 
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""

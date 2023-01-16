@@ -37,3 +37,45 @@ variable "artifacts_bucket_prefix" {
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 }
+
+variable "product_name" {
+  description = "Name of product (can be a game, but also a service or other)"
+}
+
+variable "account_type" {
+  description = "Type of account, e.g. dev, prod"
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.account_type)
+    error_message = "Account type must be one of dev or prod."
+  }
+}
+
+variable "master_account_hosted_zone_name" {
+  description = "Hosted zone name of master account. We do not read that value from master account TF state because we do not want member/game accounts to have access to master account"
+  default = "telemetry.phxservices.net"
+}
+
+variable "ingest_api_stage_name" {
+  description = "API Gateway stage name, must remain the same as api_stage_name at environment level"
+  default = "prod"
+}
+
+variable "ingest_api_dns_switch_info" {
+  description = "Info for DNS switch of ingest API route53 record, like <subdomain-name>:<ingest-api-id>"
+  default = ""
+  type = string
+
+  validation {
+    condition     = length(var.ingest_api_dns_switch_info) == 0 || length(regexall("(?P<subdomain>[a-z\\d-]+):(?P<api_id>[a-z\\d]+)", var.ingest_api_dns_switch_info)) > 0
+    error_message = "Please give dns switch info in the format <subdomain-name>:<ingest-api-id>"
+  }
+}
+
+variable "validate_ingest_api_dns_switch_certificate" {
+  description = "Whether to ACM certificate validation (should not be set to true until NS records have been updated in master account)"
+  default     = false
+  type        = bool
+}
+
+

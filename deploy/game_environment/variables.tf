@@ -102,7 +102,7 @@ variable "data_compression_format" {
 }
 
 variable "api_stage_name" {
-  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/)"
+  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/). Must remain the same as ingest_api_stage_name at account level"
   default = "prod"
 }
 
@@ -258,7 +258,7 @@ variable "ingest_app_bootstrap_zip_file_name" {
 
 variable "ingest_app_bootstrap_layer_arn" {
   description = "ARN of Lambda layer containing bootstrap code for ingest app"
-  default = "arn:aws:lambda:us-east-1:185932304500:layer:006bf0f68a57a144d9235baac8e1a1f8f13de035db6b6c4fe03d8c36fa4691f0-telemetry_libs:2"
+  default = "arn:aws:lambda:us-east-1:899095441857:layer:006bf0f68a57a144d9235baac8e1a1f8f13de035db6b6c4fe03d8c36fa4691f0-telemetry_libs:6"
 }
 
 variable "partition_manager_app_bootstrap_zip_file_name" {
@@ -266,12 +266,16 @@ variable "partition_manager_app_bootstrap_zip_file_name" {
   default = "artifacts/glue_partition_manager/partition_manager-ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
 }
 
+variable "explicit_api_key" {
+  description = "Explicit API key for API Gateway (API Gateway generates one if not provided)"
+  default = ""
+}
+
 variable "create_canaries" {
   description = "Whether to create canaries"
   default     = false
   type        = bool
 }
-
 
 
 locals {

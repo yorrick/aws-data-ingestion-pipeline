@@ -102,12 +102,26 @@ Terraform states are stored s3 in
 
 Note: Terraform version constraints is defined in `setup.tf` files.
 
-Go to AWS SSO and get `AWSAdministratorAccess` credentials, copy paste then in your shell.
-
 ```
 export ACCOUNT_NAME=<game-name>-dev
-./deploy/game_account.py apply [--terraform-backend-region xxx]
-./deploy/credentials.py account | source
+sso get-account-credentials | source
+```
+
+To create account level resources without DNS switch support
+
+```
+game_acc apply [--terraform-backend-region xxx]
+credentials account | source
+```
+
+To create account level resources with DNS switch support
+
+```
+game_acc apply --var ingest_api_dns_switch_info <subdomain-name>:<ingest-api-id>
+credentials master-account | source
+master_acc create-ns-records
+credentials account <account-name> | source
+game_acc apply --var validate_ingest_api_dns_switch_certificate true
 ```
 
 
@@ -117,23 +131,23 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-./deploy/game_environment.py apply --var validate_acm_certificate false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-./deploy/credentials.py environment | source
+game_env apply --var validate_acm_certificate false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+credentials environment | source
 ```
 
 Update NS records in master account so that Route53 zone for environment can be used:
 
 ```
-./deploy/credentials.py master-account | source
-./deploy/phx_master_account.py create-ns-records-for-game-environment
+credentials master-account | source
+master_acc create-ns-records
 ```
 
-Re-apply with `validate_acm_certificate=true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
+Re-apply with `validate_acm_certificate true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
-./deploy/credentials.py environment <account-name> main | source
-./deploy/game_environment.py apply --var validate_acm_certificate true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-./deploy/credentials.py environment | source
+credentials environment <account-name> main | source
+game_env apply --var validate_acm_certificate true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+credentials environment | source
 ```
 
 
@@ -143,16 +157,18 @@ Then, if changes were made to API, re-deploy API (terraform does not do it), usi
 aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REGION --stage-name $API_STAGE_NAME
 ```
 
-Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
-
-```
-python ingest_app_packaging/package_and_upload_and_deploy.py
-```
-
 Then, (on the VPN if you're not in the office), query the model API (it should return an empty list, as no models have been registered yet)
 
 ```
 http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
+```
+
+Update `ci.yml` to map new environment to a branch (a python function placeholder is used for first Terraform deployment)
+
+Register ping model so CI/CD works
+
+```
+http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/models/ping.json
 ```
 
 
@@ -162,7 +178,7 @@ Airflow and Redshift are not deployed by default, to minimize the cost of enviro
 We can create those resources if needed on a environment basis, with
 
 ```
-./deploy/game_environment.py apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+game_env apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
 ```
 
 #### Update environment / account
@@ -170,8 +186,8 @@ We can create those resources if needed on a environment basis, with
 Once the environment is created, it can be updated with
 
 ```
-./deploy/game_account.py apply
-./deploy/game_environment.py apply
+game_acc apply
+game_env apply
 ```
 
 Optionally, you can specify variables to override their current values.
@@ -252,7 +268,7 @@ Terraform resources (for both account and environment levels) must be provisione
 ### Run in local
 
 ```
-./deploy/credentials.py environment <account-name> <environment-name> | source
+credentials environment <account-name> <environment-name> | source
 uvicorn api.main:app --reload --log-config ingest_app_tests/logging_config.json
 http POST http://127.0.0.1:8000/v1/events @ingest_app_tests/events/tim_bit.json
 curl -H "Content-Type: application/json" -X POST http://127.0.0.1:8000/v1/events -d @ingest_app_tests/events/tim_bit.json

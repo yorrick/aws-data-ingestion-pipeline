@@ -9,6 +9,7 @@ resource "aws_organizations_organization" "phoenix" {
     "sso.amazonaws.com",
     "member.org.stacksets.cloudformation.amazonaws.com",
     "ram.amazonaws.com",
+    "cloudtrail.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
@@ -34,7 +35,7 @@ resource "aws_organizations_organizational_unit" "operations" {
 
 resource "aws_organizations_policy" "deny_ops_bucket_access" {
   name = "deny_ops_bucket_access"
-  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin"
+  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet"
   type = "SERVICE_CONTROL_POLICY"
 
   content = jsonencode(
@@ -43,14 +44,21 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
   "Statement": [
     {
       "Condition": {
-        "ArnNotLike": {
-          "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+        "ForAllValues:ArnNotLike": {
+          "aws:PrincipalARN": [
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*",
+            # this is the role used by CF StackSets to provision resources in member accounts
+            "arn:aws:iam::*:role/stacksets-exec-*",
+          ]
         }
       },
       "Action": [
         "s3:*"
       ],
-      "Resource": ["arn:aws:s3:::phxlabs-*-ops"],
+      "Resource": [
+        "arn:aws:s3:::phxlabs-*-ops",
+        "arn:aws:s3:::phxlabs-ops-*-us-east-1",
+      ],
       "Effect": "Deny"
     }
   ]
