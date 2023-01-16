@@ -157,16 +157,18 @@ Then, if changes were made to API, re-deploy API (terraform does not do it), usi
 aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REGION --stage-name $API_STAGE_NAME
 ```
 
-Initiate the first deployment of lambda (a python function placeholder is used for first Terraform deployment)
-
-```
-python ingest_app_packaging/package_and_upload_and_deploy.py
-```
-
 Then, (on the VPN if you're not in the office), query the model API (it should return an empty list, as no models have been registered yet)
 
 ```
 http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
+```
+
+Update `ci.yml` to map new environment to a branch (a python function placeholder is used for first Terraform deployment)
+
+Register ping model so CI/CD works
+
+```
+http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/models/ping.json
 ```
 
 

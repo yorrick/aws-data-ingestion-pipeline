@@ -30,8 +30,7 @@ Steps:
  - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "<Game Team>" group "SQLClient" permissions
  - Setup CI/CD (update `ci.yml` file, you'll only need the AWS account number, name and environment name)
  - Add new environment in Postman
- - Register at Ping model for monitoring
- - Register other common models
+ - Register common models (for client performance and so on)
  - Configure Datagrip or other SQL client following the instructions above
 
 
