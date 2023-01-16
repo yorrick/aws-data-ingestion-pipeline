@@ -102,7 +102,7 @@ variable "data_compression_format" {
 }
 
 variable "api_stage_name" {
-  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/)"
+  description = "API Gateway stage name. Also used to configure FastAPI (https://fastapi.tiangolo.com/advanced/behind-a-proxy/). Must remain the same as ingest_api_stage_name at account level"
   default = "prod"
 }
 
@@ -264,6 +264,11 @@ variable "ingest_app_bootstrap_layer_arn" {
 variable "partition_manager_app_bootstrap_zip_file_name" {
   description = "Name of zip file containing bootstrap code for partition manager app"
   default = "artifacts/glue_partition_manager/partition_manager-ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
+}
+
+variable "explicit_api_key" {
+  description = "Explicit API key for API Gateway (API Gateway generates one if not provided)"
+  default = ""
 }
 
 

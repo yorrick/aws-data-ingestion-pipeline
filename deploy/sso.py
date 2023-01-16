@@ -43,7 +43,7 @@ def get_all_sql_client_profiles():
 
 
 @group.command()
-@click.argument("account_name")
+@click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.option("--role-name", default=SSO_ADMIN_ROLE_NAME)
 def get_account_credentials(account_name, role_name):
     click.echo(

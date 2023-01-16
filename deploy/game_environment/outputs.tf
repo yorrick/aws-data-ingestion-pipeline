@@ -122,6 +122,23 @@ resource "aws_ssm_parameter" "api_key" {
 }
 
 
+output "explicit_api_key" {
+  value = var.explicit_api_key
+  sensitive = true
+}
+
+resource "aws_ssm_parameter" "explicit_api_key" {
+  count = length(var.explicit_api_key)
+  name  = "/environment/${var.environment_name}/outputs/EXPLICIT_API_KEY"
+  type  = "SecureString"
+  value = var.explicit_api_key
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 output "bucket_name" {
   value = aws_s3_bucket.telemetry.bucket
 }
