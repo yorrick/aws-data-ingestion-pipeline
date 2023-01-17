@@ -12,12 +12,12 @@ resource "aws_s3_bucket" "canary_bucket" {
   }
 }
 
-# iam role for our canary
-resource "aws_iam_role" "canary_perms" {
+# iam policy for our canary
+resource "aws_iam_policy" "canary_perms" {
   count = var.create_canaries ? 1 : 0
-  name  = "${terraform.workspace}-canary-iam"
+  name  = "${terraform.workspace}-canary-iam-policy"
 
-  assume_role_policy = jsonencode(
+  policy  = jsonencode(
     {
       "Version" : "2012-10-17",
       "Statement" : [
@@ -48,15 +48,52 @@ resource "aws_iam_role" "canary_perms" {
   }
 }
 
+# iam role for our canary
+resource "aws_iam_role" "canary_iam" {
+  count = var.create_canaries ? 1 : 0
+  name        = "${terraform.workspace}-canary-iam-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+        {
+          Action    = "sts:AssumeRole"
+          Effect    = "Allow"
+          Principal = {
+            Service = "events.amazonaws.com"
+          }
+        },
+
+        {
+          Action = "sts:AssumeRole"
+          Effect = "Allow"
+          Principal = {
+            Service = "lambda.amazonaws.com"
+          }
+        }
+    ]
+  })
+}
+
+
+resource "aws_iam_role_policy_attachment" "canary_role_policy" {
+  count      = var.create_canaries ? 1 : 0
+  role       = aws_iam_role.canary_iam[count.index].id
+  policy_arn = aws_iam_policy.canary_perms[count.index].arn
+}
+
+
 # the actual source of our canary
 data "archive_file" "canary_zip_inline" {
+  count = var.create_canaries ? 1 : 0
+
   type        = "zip"
   output_path = "/tmp/canary_zip_inline.zip"
 
   source {
     content  = templatefile("${path.module}/templates/canary.tmpl", {
-      endpoint = aws_ssm_parameter.api_endpoint.value
-      api-key = aws_ssm_parameter.api_key.value
+      endpoint = aws_ssm_parameter.api_endpoint[count.index].value
+      api-key = aws_api_gateway_api_key.telemetry.value
     })
     filename = "apiCanaryBlueprint.py"
   }
@@ -68,7 +105,7 @@ resource "aws_synthetics_canary" "api_uptime_check" {
 
   name                 = local.canary_name
   artifact_s3_location = "s3://${aws_s3_bucket.canary_bucket[count.index].bucket}/canary/${local.canary_name}"
-  execution_role_arn   = aws_iam_role.canary_perms[count.index].arn
+  execution_role_arn   = aws_iam_role.canary_iam[count.index].arn
   handler              = "apiCanaryBlueprint.handler"
   start_canary         = true
   zip_file             = "/tmp/canary_zip_inline.zip"
@@ -81,7 +118,6 @@ resource "aws_synthetics_canary" "api_uptime_check" {
   # }
 
     run_config {
-      active_tracing = true
       timeout_in_seconds = 60
   }
 
