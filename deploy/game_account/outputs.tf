@@ -14,6 +14,34 @@ output "account_name" {
   value = var.account_name
 }
 
+output "account_type" {
+  value = var.account_type
+}
+
+resource "aws_ssm_parameter" "account_type" {
+  name  = "/account/outputs/ACCOUNT_TYPE"
+  type  = "String"
+  value = var.account_type
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "product_name" {
+  value = var.product_name
+}
+
+resource "aws_ssm_parameter" "product_name" {
+  name  = "/account/outputs/PRODUCT_NAME"
+  type  = "String"
+  value = var.product_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 output "github_actions_role_arn" {
   value = aws_iam_role.github_actions.arn
 }

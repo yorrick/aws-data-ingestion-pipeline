@@ -1,3 +1,7 @@
+output "environment_name" {
+  value = var.environment_name
+}
+
 resource "aws_ssm_parameter" "output_environment_name" {
   name  = "/environment/${var.environment_name}/outputs/ENVIRONMENT_NAME"
   type  = "String"
@@ -629,3 +633,16 @@ resource "aws_ssm_parameter" "artifacts_bucket_prefix" {
   }
 }
 
+output "usage_plan_id" {
+  value = aws_api_gateway_usage_plan.telemetry.id
+}
+
+resource "aws_ssm_parameter" "usage_plan_id" {
+  name  = "/environment/${var.environment_name}/outputs/USAGE_PLAN_ID"
+  type  = "String"
+  value = aws_api_gateway_usage_plan.telemetry.id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
