@@ -130,7 +130,7 @@ data "archive_file" "canary_zip_inline" {
       endpoint = aws_ssm_parameter.api_endpoint[count.index].name
       api-key = aws_ssm_parameter.api_key.name
     })
-    filename = "python/apiCanaryBlueprint.py"
+    filename = "python/apiCanaryBlueprint.py"  # needs to be in "python" for canaries to find it.
   }
 }
 
@@ -139,7 +139,7 @@ resource "aws_synthetics_canary" "api_uptime_check" {
   count = var.create_canaries ? 1 : 0
 
   name                 = local.canary_name
-#  name  = "foo_check"
+
   artifact_s3_location = "s3://${aws_s3_bucket.canary_bucket[count.index].bucket}/canary/${local.canary_name}"
   execution_role_arn   = aws_iam_role.canary_iam[count.index].arn
   handler              = "apiCanaryBlueprint.handler"
