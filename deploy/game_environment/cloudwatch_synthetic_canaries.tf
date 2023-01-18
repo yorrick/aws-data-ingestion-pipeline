@@ -61,7 +61,13 @@ resource "aws_iam_policy" "canary_perms" {
 
         {
             "Effect": "Allow",
-            "Action": ["secretsmanager:GetSecretValue"],
+            "Action": [
+              "ssm:DescribeParameters",
+              "ssm:GetParameter",
+              "ssm:GetParameters",
+              "ssm:GetParametersByPath"
+            ],
+
             "Resource": [
               aws_ssm_parameter.api_endpoint[count.index].arn,
               aws_ssm_parameter.api_key.arn
@@ -121,8 +127,8 @@ data "archive_file" "canary_zip_inline" {
 
   source {
     content  = templatefile("${path.module}/templates/canary.tmpl", {
-      endpoint = aws_ssm_parameter.api_endpoint[count.index].value
-      api-key = aws_ssm_parameter.api_key.value
+      endpoint = aws_ssm_parameter.api_endpoint[count.index].name
+      api-key = aws_ssm_parameter.api_key.name
     })
     filename = "python/apiCanaryBlueprint.py"
   }

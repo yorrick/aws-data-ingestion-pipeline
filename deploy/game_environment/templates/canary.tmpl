@@ -1,8 +1,13 @@
+from datetime import datetime as dt
 import json
 import http.client
 import urllib.parse
 from aws_synthetics.selenium import synthetics_webdriver as syn_webdriver
 from aws_synthetics.common import synthetics_logger as logger
+
+import boto3
+SESS = boto3.session.Session()
+SSM_CLIENT = SESS.client(service_name="ssm")
 
 
 def verify_request(method, url, post_data=None, headers={}):
@@ -41,17 +46,45 @@ def verify_request(method, url, post_data=None, headers={}):
     conn.close()
 
 
+def get_ssm_vals():
+
+    api_key_sec_name = "${api-key}"
+    api_endpoint_sec_name = "${endpoint}"
+
+    api_key = SSM_CLIENT.get_parameter(Name=api_key_sec_name, WithDecryption=True)['Parameter']['Value']
+    endpoint = SSM_CLIENT.get_parameter(Name=api_endpoint_sec_name, WithDecryption=True)['Parameter']['Value']
+
+    return {
+        'api_key': api_key,
+        'endpoint': endpoint
+    }
+
+
 def main():
 
-    # todo: instead of passing these values, can we get them from SSM?
+    api_vals = get_ssm_vals()
 
-    url1 = "${endpoint}/v1/events"
+    url1 = f"{api_vals['endpoint']}/v1/events"
     method1 = 'POST'
 
-    # todo: make current timestamp.
-    postData1 = "[ {\"event_name\": \"ping\", \"source\": \"foo\", \"timestamp\": \"2022-07-13 20:09:54.545454\" } ]"
-    headers1 = {"x-api-key": "${api-key}"}
-    verify_request(method1, url1, postData1, headers1)
+    curr_time = dt.now().strftime('%Y-%m-%d %H:%M:%S.%f')
+
+    postData1 = [
+        {
+            'event_name': 'ping',
+            'source': 'canary_test',
+            'timestamp': curr_time
+        }
+    ]
+
+    headers1 = {"x-api-key": f"{api_vals['api_key']}"}
+
+    verify_request(
+        method1,
+        url1,
+        json.dumps(postData1),
+        headers1
+    )
 
     logger.info("Canary successfully executed.")
 
