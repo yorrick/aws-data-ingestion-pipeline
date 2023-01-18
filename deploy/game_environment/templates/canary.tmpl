@@ -45,9 +45,11 @@ def main():
 
     # todo: instead of passing these values, can we get them from SSM?
 
-    url1 = ${endpoint}
+    url1 = "${endpoint}/v1/events"
     method1 = 'POST'
-    postData1 = "[\"event_name\": \"ping\", \"source\": \"foo\", \"timestamp\": \"2022-07-13 20:09:54.545454\" }]"
+
+    # todo: make current timestamp.
+    postData1 = "[ {\"event_name\": \"ping\", \"source\": \"foo\", \"timestamp\": \"2022-07-13 20:09:54.545454\" } ]"
     headers1 = {"x-api-key": "${api-key}"}
     verify_request(method1, url1, postData1, headers1)
 

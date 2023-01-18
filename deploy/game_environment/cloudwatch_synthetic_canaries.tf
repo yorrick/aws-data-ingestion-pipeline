@@ -30,15 +30,44 @@ resource "aws_iam_policy" "canary_perms" {
           ]
         },
         {
+            "Effect": "Allow",
+            "Action": [
+                "s3:ListAllMyBuckets",
+                "xray:PutTraceSegments"
+            ],
+            "Resource": [
+                "*"
+            ]
+        },
+
+        {
           "Effect" : "Allow",
           "Action" : [
-            "kms:Decrypt",
-            "kms:DescribeKey",
-            "kms:GenerateDataKey*",
-            "kms:Encrypt"
+            "kms:*"
           ],
           "Resource" : "*"
+        },
+
+        {
+            "Effect": "Allow",
+            "Resource": "*",
+            "Action": "cloudwatch:PutMetricData",
+            "Condition": {
+                "StringEquals": {
+                    "cloudwatch:namespace": "CloudWatchSynthetics"
+                }
+            }
+        },
+
+        {
+            "Effect": "Allow",
+            "Action": ["secretsmanager:GetSecretValue"],
+            "Resource": [
+              aws_ssm_parameter.api_endpoint[count.index].arn,
+              aws_ssm_parameter.api_key.arn
+            ]
         }
+
       ]
     }
   )
@@ -93,9 +122,9 @@ data "archive_file" "canary_zip_inline" {
   source {
     content  = templatefile("${path.module}/templates/canary.tmpl", {
       endpoint = aws_ssm_parameter.api_endpoint[count.index].value
-      api-key = aws_api_gateway_api_key.telemetry.value
+      api-key = aws_ssm_parameter.api_key.value
     })
-    filename = "apiCanaryBlueprint.py"
+    filename = "python/apiCanaryBlueprint.py"
   }
 }
 
@@ -104,6 +133,7 @@ resource "aws_synthetics_canary" "api_uptime_check" {
   count = var.create_canaries ? 1 : 0
 
   name                 = local.canary_name
+#  name  = "foo_check"
   artifact_s3_location = "s3://${aws_s3_bucket.canary_bucket[count.index].bucket}/canary/${local.canary_name}"
   execution_role_arn   = aws_iam_role.canary_iam[count.index].arn
   handler              = "apiCanaryBlueprint.handler"
