@@ -369,3 +369,16 @@ resource "aws_api_gateway_api_key" "github_actions" {
 }
 
 
+resource "aws_api_gateway_gateway_response" "missing_authentication_token" {
+  rest_api_id   = aws_api_gateway_rest_api.telemetry.id
+  status_code   = "403"
+  response_type = "MISSING_AUTHENTICATION_TOKEN"
+
+  response_templates = {
+    "application/json" = "{\"message\":$context.error.messageString, \"hint\":\"The HTTP method or resources may not be supported; If you are trying to send data to events API, please use /${aws_api_gateway_resource.telemetry_v1.path_part}/events\"}"
+  }
+
+  response_parameters = {
+    "gatewayresponse.header.Authorization" = "'Basic'"
+  }
+}
