@@ -242,6 +242,29 @@ resource "aws_api_gateway_integration_response" "telemetry_root" {
 }
 
 
+module "root_post_405" {
+  source = "../modules/api-gateway-mock-response"
+
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_rest_api.telemetry.root_resource_id
+
+  http_method = "POST"
+  error_code  = 405
+  error_message = "Method Not Allowed"
+}
+
+module "any_post_405" {
+  source = "../modules/api-gateway-mock-response"
+
+  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_resource.telemetry_docs.id
+
+  http_method = "POST"
+  error_code  = 405
+  error_message = "Method Not Allowed"
+}
+
+
 
 
 
@@ -369,3 +392,16 @@ resource "aws_api_gateway_api_key" "github_actions" {
 }
 
 
+resource "aws_api_gateway_gateway_response" "missing_authentication_token" {
+  rest_api_id   = aws_api_gateway_rest_api.telemetry.id
+  status_code   = "403"
+  response_type = "MISSING_AUTHENTICATION_TOKEN"
+
+  response_templates = {
+    "application/json" = "{\"message\":$context.error.messageString, \"hint\":\"The HTTP method or resources may not be supported.\"}"
+  }
+
+  response_parameters = {
+    "gatewayresponse.header.Authorization" = "'Basic'"
+  }
+}
