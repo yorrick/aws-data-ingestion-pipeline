@@ -134,6 +134,15 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
         },
     )
 
+    # list of string (not a list of dicts)
+    response = client.post("/v1/events", data='["a string"]')
+    event_response_assertions(
+        response,
+        422,
+        422,
+        event_error_message="Event should be a dict, not <class 'str'>"
+    )
+
     # timestamp is mandatory
     response = client.post(
         "/v1/events", json=[{"id": 1, "event_name": "animal", "name": "a name"}]
