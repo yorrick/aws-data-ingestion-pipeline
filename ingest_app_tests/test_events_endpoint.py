@@ -641,7 +641,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
 
     event_response_assertions(
         client.post("/v1/events", json=[event, event, event]),
-        429,
+        207,
         response_payload=[
             {"event_id": any_value},
             {"error_code": 429, "error_message": "Could not push event to Kinesis"},
