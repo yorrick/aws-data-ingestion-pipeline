@@ -32,11 +32,12 @@ def group():
 
 
 @group.command()
-def get_all_sql_client_profiles():
+@click.option("--role-name", default=SSO_SQL_CLIENT_ROLE_NAME)
+def get_all_sql_client_profiles(role_name):
     for account_id in cached_get_sso_account_list(True).values():
         click.echo(
             generate_profile_config(
-                _get_account_credentials(account_id, SSO_SQL_CLIENT_ROLE_NAME),
+                _get_account_credentials(account_id, role_name),
                 f"{account_id}_{SSO_SQL_CLIENT_ROLE_NAME}",
             )
         )
