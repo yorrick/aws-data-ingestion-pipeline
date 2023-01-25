@@ -104,6 +104,8 @@ def return_response(response: Response, results: List[APIResult]) -> List[dict]:
 
     if event_error_codes == set():
         response.status_code = status.HTTP_201_CREATED
+    elif len(event_error_codes) == 1:
+        response.status_code = event_error_codes.pop()
     else:
         response.status_code = status.HTTP_207_MULTI_STATUS
 

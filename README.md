@@ -31,6 +31,7 @@ Activate virtual environment
 
 ```
 poetry shell
+export PYTHONPATH="$PWD/ingest_app_src:$PWD/glue_partition_manager:$PWD/ops_dashboard"
 ```
 
 
@@ -54,7 +55,6 @@ To add contextual information about the current AWS environment that looks like 
 #### Unit tests
 
 ```
-export PYTHONPATH=$PWD/src
 pytest -v -s
 ```
 

@@ -36,7 +36,7 @@ def test_create_model(
 ):
     # we cannot send tim bit before defining tim bit model
     event_response_assertions(
-        client.post("/v1/events", json=tim_bit_instance), 207, 422
+        client.post("/v1/events", json=tim_bit_instance), 422, 422
     )
 
     model_store.get_models.assert_not_called()
@@ -84,7 +84,7 @@ def test_create_model(
                 }
             ],
         ),
-        207,
+        422,
         event_error_code=422,
         event_error_message=[
             {
@@ -214,7 +214,7 @@ def test_create_model_with_nullable_fields(
                 {"timestamp": current_timestamp, "event_name": "tim_bit", "name": None}
             ],
         ),
-        207,
+        422,
         422,
     )
 
@@ -234,6 +234,6 @@ def test_create_model_with_nullable_fields(
                 {"timestamp": current_timestamp, "event_name": "tim_bit", "name": None}
             ],
         ),
-        207,
+        422,
         422,
     )
