@@ -125,6 +125,12 @@ game_env apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 credentials environment | source
 ```
 
+Deploy the chosen version of ingest API if needed:
+
+```
+python ingest_app_packaging/deploy.py <long-commit-hash>
+```
+
 
 Create one or multiple DNS records for the environment (optional):
 
