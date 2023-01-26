@@ -19,16 +19,14 @@ jobs:
     needs: ops-dashboard-unit-tests
     uses: ./.github/workflows/ops_dashboard_package_upload.yml
     with:
-      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
-      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
 
   ops-dashboard-deploy:
     needs: ops-dashboard-package-upload
-    if: github.ref_name == 'main'
+    if: ${{ github.ref_name == vars.OPS_DASHBOARD_BRANCH_NAME }}
     uses: ./.github/workflows/ops_dashboard_deploy.yml
     with:
-      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
-      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
 
 
 
@@ -41,8 +39,7 @@ jobs:
     needs: glue-partition-manager-unit-tests
     uses: ./.github/workflows/glue_partition_manager_package_upload.yml
     with:
-      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
-      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
       ENVIRONMENT_REGION: us-east-1
 
 
@@ -57,10 +54,29 @@ jobs:
     uses: ./.github/workflows/ingest_app_package_upload.yml
     with:
       ORG_ID: 'o-e6gyh3whgr'
-      # there is no way to declare global variables yet, so role is duplicated https://github.com/orgs/community/discussions/25295
-      ROLE: arn:aws:iam::899095441857:role/github_actions
+      ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
 
 
+
+
+#  debug:
+#    runs-on: ubuntu-20.04
+#    steps:
+#      - name: Debug
+#        run: |
+#          echo ${{ vars.INSIGHTS_DEV_DA1_BRANCH_NAME }}
+#          echo ${{ vars.EMBER_DEV_BRANCH_NAME }}
+#
+#  debug_if:
+#    runs-on: ubuntu-20.04
+#    needs:
+#      - debug
+#    if: ${{ github.ref_name == vars.EMBER_DEV_BRANCH_NAME }}
+#    steps:
+#      - name: Debug
+#        run: |
+#          echo ${{ vars.INSIGHTS_DEV_DA1_BRANCH_NAME }}
+#          echo ${{ vars.EMBER_DEV_BRANCH_NAME }}
 
 
 
@@ -69,18 +85,17 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'main'
+    if: ${{ github.ref_name == vars.INSIGHTS_DEV_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
       TF_WORKSPACE: dev
 
-
   deploy_test_insights_dev_da_1:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'main'
+    if: ${{ github.ref_name == vars.INSIGHTS_DEV_DA1_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
@@ -90,7 +105,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.EMBER_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "663016125506"
@@ -100,7 +115,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.EMBER_PROD_CERT_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "944396068684"
@@ -110,7 +125,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.EMBER_PROD_PROD_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "944396068684"
@@ -121,7 +136,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.ONI_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "772608730512"
@@ -131,7 +146,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.INFRAPACKMAN_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "803056304326"
@@ -141,7 +156,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.DRAGON_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "787838529362"
@@ -151,7 +166,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.LAX_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "776031172245"
@@ -161,7 +176,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.BISMUTH_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "454559228349"
@@ -171,7 +186,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.FALCON_DEV_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "789015163926"
@@ -181,7 +196,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'prod'
+    if: ${{ github.ref_name == vars.HYDRASERVICES_PROD_BRANCH_NAME }}
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "092769585707"
