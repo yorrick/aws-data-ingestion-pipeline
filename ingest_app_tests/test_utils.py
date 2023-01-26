@@ -8,7 +8,7 @@ def event_response_assertions(
     event_error_message: Dict = None,
     response_payload: Dict[str, str] = None,
 ):
-    assert response.status_code == response_code, response.json()
+    assert response.status_code == response_code, f"{response.status_code} != {response_code}, {response.json()}"
 
     if response_payload is not None:
         assert response.json() == response_payload

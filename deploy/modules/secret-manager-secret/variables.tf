@@ -8,15 +8,16 @@ variable "kms_key_id" {
   type = string
 }
 
-variable "ops_role_arn" {
-  description = "ARN of role used by operation account"
-  type = string
+variable "read_roles" {
+  description = "ARN of roles that are allowed reads"
+  default = []
+  type = list(string)
 }
 
-variable "github_actions_role_arn" {
-  description = "ARN of role used by Github actions"
-  default = ""
-  type = string
+variable "write_roles" {
+  description = "ARN of roles that are allowed writes"
+  default = []
+  type = list(string)
 }
 
 variable "tags" {

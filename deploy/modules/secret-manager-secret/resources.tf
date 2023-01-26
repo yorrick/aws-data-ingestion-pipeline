@@ -15,23 +15,27 @@ resource "aws_secretsmanager_secret_version" "secret" {
 }
 
 data "aws_iam_policy_document" "secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = [var.ops_role_arn]
-      type        = "AWS"
-    }
-    actions = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.secret.arn]
-  }
-
   dynamic "statement" {
-    for_each = length(var.github_actions_role_arn) == 0 ? [] : [var.github_actions_role_arn]
+    for_each = length(var.read_roles) == 0 ? [] : [var.read_roles]
 
     content {
       effect = "Allow"
       principals {
-        identifiers = [var.github_actions_role_arn]
+        identifiers = var.read_roles
+        type        = "AWS"
+      }
+      actions = ["secretsmanager:GetSecretValue"]
+      resources = [aws_secretsmanager_secret.secret.arn]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = length(var.write_roles) == 0 ? [] : [var.write_roles]
+
+    content {
+      effect = "Allow"
+      principals {
+        identifiers = var.write_roles
         type        = "AWS"
       }
       actions = ["secretsmanager:PutSecretValue"]

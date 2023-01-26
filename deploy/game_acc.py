@@ -17,8 +17,11 @@ from utils import (
     current_account_alias,
     get_ssm_parameters,
     terraform_init_command,
-    OPS_S3_ACCESS_POINT_NAME, get_account_type_and_product_name_from_aws_account_alias, TerraformVariable,
-    get_environment_ssm_vars, get_account_ssm_vars,
+    OPS_S3_ACCESS_POINT_NAME,
+    get_account_type_and_product_name_from_aws_account_alias,
+    TerraformVariable,
+    get_environment_ssm_vars,
+    get_account_ssm_vars,
 )
 
 subprocess_run = partial(
@@ -76,8 +79,7 @@ def apply(account_name, terraform_backend_region, var, var_file):
 
     # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
     ssm_vars = dict(
-        var.to_tuple()
-        for var in get_account_ssm_vars(terraform_backend_region)
+        var.to_tuple() for var in get_account_ssm_vars(terraform_backend_region)
     )
     command_line_vars = dict(
         TerraformVariable.from_command_line(v).to_tuple() for v in var
@@ -89,9 +91,9 @@ def apply(account_name, terraform_backend_region, var, var_file):
     )
 
     subprocess_run(
-        f"terraform apply -var terraform_backend_region={terraform_backend_region} "
-        f"-var account_name={account_name} "
-        f"-var account_type={account_type} "
+        f"terraform apply --var terraform_backend_region={terraform_backend_region} "
+        f"--var account_name={account_name} "
+        f"--var account_type={account_type} "
         f"--var product_name={product_name} {var_file_option} {var_option}",
     )
 
@@ -119,7 +121,7 @@ def destroy(account_name, terraform_backend_region, var_file):
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
-        f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
+        f"terraform destroy --var terraform_backend_region={terraform_backend_region} --var account_name={account_name} {var_file_option}"
     )
 
     click.echo(f"Please manually delete the bucket {bucket} in the AWS console")

@@ -105,7 +105,14 @@ def return_response(response: Response, results: List[APIResult]) -> List[dict]:
     if event_error_codes == set():
         response.status_code = status.HTTP_201_CREATED
     else:
-        response.status_code = status.HTTP_207_MULTI_STATUS
+        success_in_results = any(r.is_success for r in results)
+
+        if success_in_results:
+            response.status_code = status.HTTP_207_MULTI_STATUS
+        elif len(event_error_codes) == 1:
+            response.status_code = event_error_codes.pop()
+        else:
+            response.status_code = status.HTTP_207_MULTI_STATUS
 
     return dict_results
 
@@ -161,53 +168,62 @@ def validate_events(
         )
 
     for event in body:
-        event_name = event.get("event_name")
-        if event_name is None:
-            logger.warning("event_name is mandatory: '%s'", body)
+        if not isinstance(event, dict):
+            logger.warning("Event should be a dict, not %s (%s)", type(event), event)
             events.append(
                 FailureApiResult(
                     error_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    error_message="event_name is mandatory",
-                )
-            )
-        elif not allow_event_id_override and "event_id" in event:
-            logger.warning(
-                "event_id override is not allowed, received event_id value '%s'",
-                event.get("event_id"),
-            )
-            events.append(
-                FailureApiResult(
-                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    error_message=f"Overriding 'event_id' must be explicitly allowed in app config",
-                )
-            )
-        elif event_name not in models:
-            logger.warning("Unknown event_name '%s': '%s'", event_name, body)
-            events.append(
-                FailureApiResult(
-                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                    error_message=f"Unknown event_name '{event_name}'",
+                    error_message=f"Event should be a dict, not {type(event)}",
                 )
             )
         else:
-            try:
-                event_obj = parse_obj_as(models[event_name][0], event)
-                events.append(
-                    SuccessApiResult(event_id=event_obj.event_id, event_obj=event_obj)
-                )
-            except ValidationError as e:
-                xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
-                extra = {"data": event} if xray_context.get("Sampled", False) else {}
-                logger.warning("Invalid data: %s", e, extra=extra)
+            event_name = event.get("event_name")
+            if event_name is None:
+                logger.warning("event_name is mandatory: '%s'", event)
                 events.append(
                     FailureApiResult(
                         error_code=HTTP_422_UNPROCESSABLE_ENTITY,
-                        # here we could transform Pydantics validation errors
-                        error_message=[
-                            pydantic_error_to_api_error(e) for e in e.errors()
-                        ],
+                        error_message="event_name is mandatory",
                     )
                 )
+            elif not allow_event_id_override and "event_id" in event:
+                logger.warning(
+                    "event_id override is not allowed, received event_id value '%s'",
+                    event.get("event_id"),
+                )
+                events.append(
+                    FailureApiResult(
+                        error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                        error_message=f"Overriding 'event_id' must be explicitly allowed in app config",
+                    )
+                )
+            elif event_name not in models:
+                logger.warning("Unknown event_name '%s': '%s'", event_name, body)
+                events.append(
+                    FailureApiResult(
+                        error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                        error_message=f"Unknown event_name '{event_name}'",
+                    )
+                )
+            else:
+                try:
+                    event_obj = parse_obj_as(models[event_name][0], event)
+                    events.append(
+                        SuccessApiResult(event_id=event_obj.event_id, event_obj=event_obj)
+                    )
+                except ValidationError as e:
+                    xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
+                    extra = {"data": event} if xray_context.get("Sampled", False) else {}
+                    logger.warning("Invalid data: %s", e, extra=extra)
+                    events.append(
+                        FailureApiResult(
+                            error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                            # here we could transform Pydantics validation errors
+                            error_message=[
+                                pydantic_error_to_api_error(e) for e in e.errors()
+                            ],
+                        )
+                    )
 
     return events
 

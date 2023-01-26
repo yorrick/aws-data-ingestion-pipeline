@@ -165,4 +165,7 @@ deploy/game_account/.state/
 deploy/game_environment/.terraform/
 deploy/game_environment/.state/
 
+deploy/game_environment_alias/.terraform/
+deploy/game_environment_alias/.state/
+
 tmp/**

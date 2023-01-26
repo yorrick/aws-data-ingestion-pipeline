@@ -19,14 +19,11 @@ from click import ClickException
 from google.cloud import bigquery
 
 
-deploy_dir = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), os.pardir)
-)
+deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 
-from utils import subprocess_run
-
+from utils import subprocess_run, current_aws_account
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
@@ -39,6 +36,123 @@ if __name__ == "__main__":
 @click.group()
 def tf():
     pass
+
+
+RESOURCES_TO_MIGRATE = {
+    ("aws_acm_certificate", "game_telemetry_phxservices_net"): "ingest_api",
+    ("aws_acm_certificate_validation", "game_telemetry_phxservices_net"): "ingest_api",
+    ("aws_api_gateway_base_path_mapping", "telemetry"): "ingest_api",
+    ("aws_api_gateway_domain_name", "telemetry"): "ingest_api",
+    (
+        "aws_route53_record",
+        "game_telemetry_phxservices_net_validation",
+    ): "ingest_api_validation",
+    ("aws_route53_record", "telemetry"): "ingest_api",
+    ("aws_route53_zone", "game_telemetry_phxservices_net"): "ingest_api",
+    ("aws_api_gateway_usage_plan_key", "telemetry"): "ingest_api",
+    ("aws_api_gateway_api_key", "telemetry"): "ingest_api",
+}
+
+
+@tf.command()
+@click.argument("environment-alias-name", envvar="ENVIRONMENT_ALIAS_NAME")
+@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
+def migrate_dns_resources(environment_alias_name, environment_name):
+    """Migrate DNS related resources from environment TF state to environment alias TF state"""
+    subprocess_run(
+        f"aws s3 cp s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment_alias tmp/"
+    )
+    subprocess_run(
+        f"aws s3 cp s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_name}/environment tmp/"
+    )
+
+    with open("tmp/environment_alias", "r", encoding="utf-8") as f:
+        environment_alias = json.load(f)
+    with open("tmp/environment", "r", encoding="utf-8") as f:
+        environment = json.load(f)
+
+    from copy import deepcopy
+
+    add_resources_to_environment_alias(environment_alias, deepcopy(environment))
+    remove_resources_from_environment(environment)
+
+    with open("tmp/environment_alias", "w", encoding="utf-8") as f:
+        json.dump(environment_alias, f, indent=2)
+    with open("tmp/environment", "w", encoding="utf-8") as f:
+        json.dump(environment, f, indent=2)
+
+    subprocess_run(
+        f"aws s3 cp tmp/environment_alias s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment_alias"
+    )
+    subprocess_run(
+        f"aws s3 cp tmp/environment s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment_test"
+    )
+
+
+def remove_resources_from_environment(environment):
+    resources = []
+    for resource in environment["resources"]:
+        click.echo(f'{resource["type"]}, {resource["name"]}')
+
+        for instance in resource["instances"]:
+            if "dependencies" not in instance:
+                continue
+
+            # delete migrated resources from dependencies
+            dependencies = []
+            for dependency in instance["dependencies"]:
+                if tuple(dependency.split(".")) not in RESOURCES_TO_MIGRATE.keys():
+                    dependencies.append(dependency)
+            instance["dependencies"] = dependencies
+
+        if (resource["type"], resource["name"]) not in RESOURCES_TO_MIGRATE.keys():
+            resources.append(resource)
+
+    environment["resources"] = resources
+
+
+def add_resources_to_environment_alias(environment_alias, environment):
+    environment_alias["resources"] = []
+
+    for (
+        resource_type,
+        resource_name,
+    ), new_resource_name in RESOURCES_TO_MIGRATE.items():
+        resource = find_resource(resource_type, resource_name, environment)
+        if resource is None:
+            raise ClickException(f"Resource {resource_type}.{resource_name} not found")
+
+        resource["name"] = new_resource_name
+
+        for instance in resource["instances"]:
+            if resource_type in (
+                "aws_api_gateway_api_key",
+                "aws_api_gateway_usage_plan_key",
+            ):
+                instance["attributes"]["name"] = instance["attributes"]["name"].replace(
+                    resource_name, new_resource_name
+                )
+
+            if "dependencies" in instance:
+                instance["dependencies"] = update_instance_dependencies(instance)
+
+        environment_alias["resources"].append(resource)
+
+
+def update_instance_dependencies(instance):
+    dependencies = []
+    for dependency_name in instance["dependencies"]:
+        if (r := tuple(dependency_name.split("."))) in RESOURCES_TO_MIGRATE:
+            new_dependency_name = f"{r[0]}.{RESOURCES_TO_MIGRATE[r]}"
+            dependencies.append(new_dependency_name)
+    return dependencies
+
+
+def find_resource(resource_type, resource_name, tf_state):
+    for resource in tf_state["resources"]:
+        if resource["type"] == resource_type and resource["name"] == resource_name:
+            return resource
+    return None
 
 
 @tf.command()
@@ -290,6 +404,7 @@ def get_all_keys(bucket: str, prefix: str):
         for obj in page.get("Contents", [])
     )
 
+
 @tf.command()
 @click.argument("layer-name-pattern")
 @click.option("--dry-run", type=bool, default=False)
@@ -300,8 +415,11 @@ def delete_all_lambda_layers(layer_name_pattern: str, dry_run: bool):
     """
     f"""aws lambda list-layers --query 'Layers[].LayerName'"""
     client = boto3.client("lambda", region_name=os.environ["ENVIRONMENT_REGION"])
-    layers = [layer["LayerName"] for layer in client.list_layers()["Layers"]
-              if fnmatch.fnmatch(layer["LayerName"], layer_name_pattern)]
+    layers = [
+        layer["LayerName"]
+        for layer in client.list_layers()["Layers"]
+        if fnmatch.fnmatch(layer["LayerName"], layer_name_pattern)
+    ]
 
     for layer in layers:
         for version in client.list_layer_versions(LayerName=layer)["LayerVersions"]:

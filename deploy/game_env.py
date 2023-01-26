@@ -53,7 +53,9 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=Fa
 @click.option(
     "--var",
     multiple=True,
-    type=TerraformVarType(f"{WD}/variables.tf", f"/environment/{os.environ['ENVIRONMENT_NAME']}"),
+    type=TerraformVarType(
+        f"{WD}/variables.tf", f"/environment/{os.environ['ENVIRONMENT_NAME']}"
+    ),
     nargs=2,
     help="Terraform variable value",
 )
@@ -230,7 +232,7 @@ def destroy(environment_name, environment_region):
     no_workspace_env = env_drop(workspace_env, "TF_WORKSPACE")
 
     subprocess_run(
-        f"terraform destroy -var environment_region={environment_region}",
+        f"terraform destroy --var environment_region={environment_region}",
         env=workspace_env,
     )
 

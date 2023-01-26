@@ -17,6 +17,11 @@ updates:
       interval: "weekly"
 
   - package-ecosystem: "terraform"
+    directory: "deploy/game_environment_alias"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "terraform"
     directory: "deploy/master_account"
     schedule:
       interval: "weekly"

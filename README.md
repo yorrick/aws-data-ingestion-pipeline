@@ -31,6 +31,7 @@ Activate virtual environment
 
 ```
 poetry shell
+export PYTHONPATH="$PWD/ingest_app_src:$PWD/glue_partition_manager:$PWD/ops_dashboard"
 ```
 
 
@@ -54,7 +55,6 @@ To add contextual information about the current AWS environment that looks like 
 #### Unit tests
 
 ```
-export PYTHONPATH=$PWD/src
 pytest -v -s
 ```
 
@@ -107,21 +107,11 @@ export ACCOUNT_NAME=<game-name>-dev
 sso get-account-credentials | source
 ```
 
-To create account level resources without DNS switch support
+Create account level resources:
 
 ```
 game_acc apply [--terraform-backend-region xxx]
 credentials account | source
-```
-
-To create account level resources with DNS switch support
-
-```
-game_acc apply --var ingest_api_dns_switch_info <subdomain-name>:<ingest-api-id>
-credentials master-account | source
-master_acc create-ns-records
-credentials account <account-name> | source
-game_acc apply --var validate_ingest_api_dns_switch_certificate true
 ```
 
 
@@ -131,8 +121,17 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-game_env apply --var validate_acm_certificate false [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+game_env apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
 credentials environment | source
+```
+
+
+Create one or multiple DNS records for the environment (optional):
+
+```
+export ENVIRONMENT_ALIAS_NAME=<xxx>
+game_env_alias apply --var environment_name=$ENVIRONMENT_NAME [--var subdomain_name <explicit-subdomain-name>]
+credentials environment-alias | source
 ```
 
 Update NS records in master account so that Route53 zone for environment can be used:
@@ -145,9 +144,9 @@ master_acc create-ns-records
 Re-apply with `validate_acm_certificate true` now that NS records have been created (certificate validation uses DNS and will fail otherwise).
 
 ```
-credentials environment <account-name> main | source
-game_env apply --var validate_acm_certificate true [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
-credentials environment | source
+credentials environment-alias <account-name> $ENVIRONMENT_ALIAS_NAME | source
+game_env_alias apply --var validate_acm_certificate true
+credentials environment-alias <account-name> $ENVIRONMENT_ALIAS_NAME | source
 ```
 
 
@@ -160,7 +159,7 @@ aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REG
 Then, (on the VPN if you're not in the office), query the model API (it should return an empty list, as no models have been registered yet)
 
 ```
-http GET "$API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
+http GET "$RAW_API_ENDPOINT/v1/model" "x-api-key:$API_KEY"
 ```
 
 Update `ci.yml` to map new environment to a branch (a python function placeholder is used for first Terraform deployment)
@@ -168,7 +167,7 @@ Update `ci.yml` to map new environment to a branch (a python function placeholde
 Register ping model so CI/CD works
 
 ```
-http POST $API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/models/ping.json
+http POST $RAW_API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/models/ping.json
 ```
 
 

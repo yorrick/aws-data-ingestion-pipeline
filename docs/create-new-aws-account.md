@@ -24,10 +24,10 @@ Steps:
  - Add an alias to newly created account by login into the account, by going to the main page of IAM. Alias should match `phxlabs-insights-<account-name>`
  - Using a private browser window, add MFA for root user by following instructions in https://aws.amazon.com/premiumsupport/knowledge-center/control-tower-account-root-user-access/, using 1Password virtual MFA. At the same time, add credentials in 1Password, under "Hydra Shared" vault
  - Provision new environment by following instructions in README
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Admin" group "SQLClient" permissions
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Analysts" group "SQLClient" permissions
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "Developers" group "SQLClient" permissions
- - in AWS SSO => AWS accounts => <account-name> => "Assign users and groups", assign "<Game Team>" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Change Permission Sets", assign "Admin" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Change Permission Sets", assign "Analysts" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Change Permission Sets", assign "Developers" group "SQLClient" permissions
+ - in AWS SSO => AWS accounts => <account-name> => "Change Permission Sets", assign "<Game Team>" group "SQLClient" permissions
  - Setup CI/CD (update `ci.yml` file, you'll only need the AWS account number, name and environment name)
  - Add new environment in Postman
  - Register common models (for client performance and so on)
