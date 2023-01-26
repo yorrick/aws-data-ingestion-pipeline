@@ -71,6 +71,16 @@ resource "aws_ssm_parameter" "create_airflow_resources" {
   }
 }
 
+resource "aws_ssm_parameter" "create_canaries" {
+  name  = "/environment/${var.environment_name}/terraform_variables/create_canaries"
+  type  = "String"
+  value = var.create_canaries
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/log_level"
   type  = "String"
