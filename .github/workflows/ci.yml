@@ -69,7 +69,7 @@ jobs:
     needs:
       - glue-partition-manager-package-upload
       - ingest-app-package-upload-us-east-1
-    if: github.ref_name == 'canary-time-fun-time'
+    if: github.ref_name == 'main'
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "185932304500"
