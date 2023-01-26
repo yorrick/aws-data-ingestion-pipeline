@@ -369,7 +369,6 @@ resource "aws_api_gateway_usage_plan_key" "telemetry" {
 resource "aws_api_gateway_api_key" "telemetry" {
   name = "${terraform.workspace}-telemetry"
   description = "Default key to access Telemetry API"
-  value = length(var.explicit_api_key) == 0 ? null : var.explicit_api_key
 
   tags = {
     tf_workspace = terraform.workspace

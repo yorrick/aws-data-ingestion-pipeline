@@ -20,7 +20,8 @@ from utils import (
     get_ssm_parameters,
     OPS_ACCOUNT_NAME,
     no_print_fn,
-    terraform_init_command, OPS_S3_ACCESS_POINT_NAME,
+    terraform_init_command,
+    OPS_S3_ACCESS_POINT_NAME,
 )
 
 
@@ -61,7 +62,7 @@ def apply(terraform_backend_region, var_file):
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
-        f"terraform apply -var terraform_backend_region={terraform_backend_region} -var account_name={OPS_ACCOUNT_NAME} {var_file_option}"
+        f"terraform apply --var terraform_backend_region={terraform_backend_region} --var account_name={OPS_ACCOUNT_NAME} {var_file_option}"
     )
 
 
@@ -88,7 +89,7 @@ def destroy(account_name, terraform_backend_region, var_file):
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
-        f"terraform destroy -var terraform_backend_region={terraform_backend_region} -var account_name={account_name} {var_file_option}"
+        f"terraform destroy --var terraform_backend_region={terraform_backend_region} --var account_name={account_name} {var_file_option}"
     )
 
     click.echo(f"Please manually delete the bucket {bucket} in the AWS console")

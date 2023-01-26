@@ -42,4 +42,6 @@ jobs:
     uses: ./.github/workflows/ingest_app_integration_tests.yml
     with:
       ROLE: arn:aws:iam::${{ inputs.ACCOUNT_NUMBER }}:role/github_actions
-      TF_WORKSPACE: ${{ inputs.TF_WORKSPACE }}
+      ENVIRONMENT_NAME: ${{ inputs.TF_WORKSPACE }}
+      # assume environment has a corresponding alias with the same name
+      ENVIRONMENT_ALIAS_NAME: ${{ inputs.TF_WORKSPACE }}

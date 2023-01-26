@@ -3,7 +3,10 @@ name: Test Ingest API
 on:
   workflow_call:
     inputs:
-      TF_WORKSPACE:
+      ENVIRONMENT_NAME:
+        required: true
+        type: string
+      ENVIRONMENT_ALIAS_NAME:
         required: true
         type: string
       OS:
@@ -39,11 +42,12 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
-      - name: Fetch API_KEY and API_ID
+      - name: Fetch api keys and api endpoints
         run: |
-          echo "RAW_API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/RAW_API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-          echo "API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-          echo "API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.TF_WORKSPACE }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "RAW_API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/RAW_API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "RAW_API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "ALIAS_API_ENDPOINT=$(aws ssm get-parameter --name /environment_alias/${{ inputs.ENVIRONMENT_ALIAS_NAME }}/outputs/API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "ALIAS_API_KEY=$(aws ssm get-parameter --name /environment_alias/${{ inputs.ENVIRONMENT_ALIAS_NAME }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
         shell: bash
 
       - name: Install dependencies
@@ -52,10 +56,10 @@ jobs:
 
       - name: Ping newly deployed API using raw endpoint
         run: |
-          python deploy/ingest_app_integration_tests.py $API_KEY $RAW_API_ENDPOINT --source "Github CI/CD from RAW API endpoint"
+          python deploy/ingest_app_integration_tests.py $RAW_API_KEY $RAW_API_ENDPOINT --source "Github CI/CD from RAW API endpoint"
         shell: bash
 
-      - name: Ping newly deployed API using clean endpoint
+      - name: Ping newly deployed API using environment alias endpoint
         run: |
-          python deploy/ingest_app_integration_tests.py $API_KEY $API_ENDPOINT --source "Github CI/CD from clean DNS name"
+          python deploy/ingest_app_integration_tests.py $ALIAS_API_KEY $ALIAS_API_ENDPOINT --source "Github CI/CD from alias endpoint"
         shell: bash

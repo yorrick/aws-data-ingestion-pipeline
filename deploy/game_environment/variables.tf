@@ -61,6 +61,7 @@ variable "backup_region" {
 }
 
 variable "game_account_remote_state_bucket" {
+  description = "S3 bucket where game account remote state is stored"
 }
 
 variable "log_level" {
@@ -265,12 +266,6 @@ variable "partition_manager_app_bootstrap_zip_file_name" {
   description = "Name of zip file containing bootstrap code for partition manager app"
   default = "artifacts/glue_partition_manager/partition_manager-ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
 }
-
-variable "explicit_api_key" {
-  description = "Explicit API key for API Gateway (API Gateway generates one if not provided)"
-  default = ""
-}
-
 
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
