@@ -375,15 +375,6 @@ def terraform_init_command(bucket):
     return f"terraform init --reconfigure -backend-config=bucket={bucket}"
 
 
-def define_session_aws_credentials(
-    environ: Dict[str, str], account_credentials: Dict[str, str]
-):
-    """Define AWS credentials in the given environment"""
-    environ["AWS_ACCESS_KEY_ID"] = account_credentials["accessKeyId"]
-    environ["AWS_SECRET_ACCESS_KEY"] = account_credentials["secretAccessKey"]
-    environ["AWS_SESSION_TOKEN"] = account_credentials["sessionToken"]
-
-
 def get_account_type_and_product_name_from_aws_account_alias(alias):
     if match := re.search(
         r"phxlabs\-insights\-(?P<product>.+)\-(?P<account_type>.+)", alias
