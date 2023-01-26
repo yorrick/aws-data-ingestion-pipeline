@@ -69,7 +69,7 @@ resource "aws_iam_policy" "canary_perms" {
             ],
 
             "Resource": [
-              aws_ssm_parameter.api_endpoint[count.index].arn,
+              aws_ssm_parameter.raw_api_endpoint[count.index].arn,
               aws_ssm_parameter.api_key.arn
             ]
         }
@@ -127,7 +127,7 @@ data "archive_file" "canary_zip_inline" {
 
   source {
     content  = templatefile("${path.module}/templates/canary.tmpl", {
-      endpoint = aws_ssm_parameter.api_endpoint[count.index].name
+      endpoint = aws_ssm_parameter.raw_api_endpoint[count.index].name
       api-key = aws_ssm_parameter.api_key.name
     })
     filename = "python/apiCanaryBlueprint.py"  # needs to be in "python" for canaries to find it.
