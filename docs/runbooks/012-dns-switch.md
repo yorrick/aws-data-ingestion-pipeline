@@ -8,6 +8,7 @@ This is a no downtime deployment (we are not changing the DNS records, just movi
 - [ ] `game_env_alias apply $ENVIRONMENT_ALIAS_NAME --var environment_name $ENVIRONMENT_NAME --var validate_acm_certificate true` Command will fail but TF state will be created and that's what we need
 - [ ] `./deploy/game_environment_migrations.py migrate-dns-resources` to migrate TF DNS related resources from environment to alias
 - [ ] `game_env apply` to apply the rest of the changes for environment
+- [ ] `credentials environment-alias $ACCOUNT_NAME $ENVIRONMENT_ALIAS_NAME | source`
 - [ ] `game_env_alias apply $ENVIRONMENT_ALIAS_NAME --var environment_name $ENVIRONMENT_NAME --var validate_acm_certificate true` to apply the rest of the changes for alias
  
 

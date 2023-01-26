@@ -100,3 +100,31 @@ resource "aws_ssm_parameter" "api_key" {
     tf_workspace = terraform.workspace
   }
 }
+
+output "tf_workspace" {
+  value = terraform.workspace
+}
+
+resource "aws_ssm_parameter" "tf_workspace" {
+  name  = "/environment_alias/${var.environment_alias_name}/outputs/TF_WORKSPACE"
+  type  = "String"
+  value = terraform.workspace
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+output "environment_alias_name" {
+  value = var.environment_alias_name
+}
+
+resource "aws_ssm_parameter" "environment_alias_name" {
+  name  = "/environment_alias/${var.environment_alias_name}/outputs/ENVIRONMENT_ALIAS_NAME"
+  type  = "String"
+  value = var.environment_alias_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

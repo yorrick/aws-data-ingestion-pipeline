@@ -146,8 +146,12 @@ def initialize_terraform_workspace(environment_alias_name, env_variables):
         )
 
     subprocess_run(
-        f"rm -f .terraform/environment_alias", capture=True, print_fn=no_print_fn
+        f"rm -rf .terraform/environment", capture=True, print_fn=no_print_fn
     )
+    subprocess_run(
+        f"rm -rf .terraform/environment_alias", capture=True, print_fn=no_print_fn
+    )
+
     subprocess_run(
         terraform_init_command(no_workspace_env["TERRAFORM_BACKEND_BUCKET"]),
         env=no_workspace_env,

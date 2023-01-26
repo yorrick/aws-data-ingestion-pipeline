@@ -40,6 +40,26 @@ set -U tide_telemetry_poc_environment_name_color $PROMPT_COLOR
 set -U tide_telemetry_poc_environment_name_bg_color $PROMPT_BG_COLOR
 
 
+
+function _tide_item_telemetry_poc_environment_alias_name
+    set inside_repo_result (inside_telemetry_poc_repo)
+    if not [ "$inside_repo_result" = "yes" ]
+        return 0
+    end
+
+    if not string length -q -- "$ENVIRONMENT_ALIAS_NAME"
+        _tide_print_item telemetry_poc_environment_alias_name ""
+    else
+        _tide_print_item telemetry_poc_environment_alias_name "$ENVIRONMENT_ALIAS_NAME ->"
+    end
+end
+
+funcsave -q _tide_item_telemetry_poc_environment_alias_name
+set -U tide_telemetry_poc_environment_alias_name_color $PROMPT_COLOR
+set -U tide_telemetry_poc_environment_alias_name_bg_color $PROMPT_BG_COLOR
+
+
+
 function _tide_item_telemetry_poc_aws_region
     set inside_repo_result (inside_telemetry_poc_repo)
     if not [ "$inside_repo_result" = "yes" ]
@@ -78,4 +98,4 @@ set -U tide_telemetry_poc_aws_account_color $PROMPT_COLOR
 set -U tide_telemetry_poc_aws_account_bg_color $PROMPT_BG_COLOR
 
 
-set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_environment_name telemetry_poc_aws_account telemetry_poc_aws_region
+set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_environment_alias_name telemetry_poc_environment_name telemetry_poc_aws_account telemetry_poc_aws_region
