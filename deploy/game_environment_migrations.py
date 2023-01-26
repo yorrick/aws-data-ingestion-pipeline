@@ -85,14 +85,14 @@ def migrate_dns_resources(environment_alias_name, environment_name):
         f"aws s3 cp tmp/environment_alias s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment_alias"
     )
     subprocess_run(
-        f"aws s3 cp tmp/environment s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment_test"
+        f"aws s3 cp tmp/environment s3://phxlabs-ops-{current_aws_account()}-us-east-1/{environment_alias_name}/environment"
     )
 
 
 def remove_resources_from_environment(environment):
     resources = []
     for resource in environment["resources"]:
-        click.echo(f'{resource["type"]}, {resource["name"]}')
+        # click.echo(f'{resource["type"]}, {resource["name"]}')
 
         for instance in resource["instances"]:
             if "dependencies" not in instance:
