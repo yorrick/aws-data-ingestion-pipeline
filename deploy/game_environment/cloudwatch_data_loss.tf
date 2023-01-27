@@ -129,3 +129,24 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
   period      = var.default_monitoring_period_in_seconds
   statistic   = "Sum"
 }
+
+
+resource "aws_cloudwatch_metric_alarm" "kinesis_iterator_age" {
+  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-kinesis_iterator_age"
+  alarm_description   = "Kinesis is going to drop messages as soon as iterator age reaches retention period"
+
+  comparison_operator       = "GreaterThanOrEqualToThreshold"
+  evaluation_periods        = 1
+  period                    = var.default_monitoring_period_in_seconds
+  threshold                 = (aws_kinesis_stream.telemetry.retention_period * 60 * 60 * 1000) * 0.9
+  treat_missing_data        = "notBreaching"
+  statistic                 = "Maximum"
+
+  namespace   = "AWS/Kinesis"
+  metric_name = "GetRecords.IteratorAgeMilliseconds"
+  dimensions = {
+    StreamName = aws_kinesis_stream.telemetry.name
+  }
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+}
