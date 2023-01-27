@@ -36,4 +36,6 @@ if __name__ == "__main__":
     else:
         message = "Unexpected return code"
 
-    print(f"{message} (response code {response.status_code})\n{json.dumps(response.json(), indent=4)}")
+    print(
+        f"{message} (response code {response.status_code})\n{json.dumps(response.json(), indent=4)}"
+    )

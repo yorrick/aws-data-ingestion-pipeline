@@ -25,7 +25,9 @@ def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str
             logger.info(f"Got secret value for {secret_arn}: {result}")
             return result
         except JSONDecodeError as e:
-            logger.warning(f"Failed to parse secret value {raw_secret} for {secret_arn}: {e}")
+            logger.warning(
+                f"Failed to parse secret value {raw_secret} for {secret_arn}: {e}"
+            )
             raise e
 
 
@@ -79,7 +81,9 @@ def render_row(values: List[Any], header=False) -> str:
 
 def render_value(value: str) -> str:
     if isinstance(value, dict):
-        rendered = "</br>".join([f"""{k}: {render_value(value[k])}""" for k in sorted(value.keys())])
+        rendered = "</br>".join(
+            [f"""{k}: {render_value(value[k])}""" for k in sorted(value.keys())]
+        )
         return f"<pre>{rendered}</pre>"
 
     if value is None:

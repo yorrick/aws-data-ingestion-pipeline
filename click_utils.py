@@ -32,14 +32,18 @@ class TerraformVarType(Tuple):
 
             default_value = CompletionItem(
                 serialize_value_for_completion(tf_var.get("default"), tf_var),
-                help="Default value"
+                help="Default value",
             )
 
             completions = {default_value.value: default_value}
 
             if get_tf_var_type(tf_var) == bool:
-                true_value = CompletionItem(serialize_value_for_completion(True, tf_var), help="True")
-                false_value = CompletionItem(serialize_value_for_completion(False, tf_var), help="False")
+                true_value = CompletionItem(
+                    serialize_value_for_completion(True, tf_var), help="True"
+                )
+                false_value = CompletionItem(
+                    serialize_value_for_completion(False, tf_var), help="False"
+                )
                 completions[true_value.value] = true_value
                 completions[false_value.value] = false_value
 
@@ -50,7 +54,7 @@ class TerraformVarType(Tuple):
 
                 current_value = CompletionItem(
                     serialize_value_for_completion(tf_variable_value, tf_var),
-                    help="Current value"
+                    help="Current value",
                 )
 
                 # import sys
