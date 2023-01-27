@@ -11,3 +11,4 @@ jobs:
       - uses: datadog/action-py-black-formatter@v2.1
         with:
           check_mode: "true"
+          only_changed_files: "true"
