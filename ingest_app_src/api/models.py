@@ -295,7 +295,9 @@ def _timestamp_validator_function(string):
         return datetime.strptime(string, TIMESTAMP_FORMAT)
     except ValueError as e:
         try:
-            return datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(pytz.utc)
+            return datetime.strptime(string, ALTERNATE_TIMESTAMP_FORMAT).astimezone(
+                pytz.utc
+            )
         except ValueError as e2:
             raise e
 

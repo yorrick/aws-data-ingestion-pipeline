@@ -139,7 +139,9 @@ def test_create_model_with_list_field(
     response = client.post(
         "/v1/model",
         json=json.loads(
-            open("ingest_app_tests/models/falcon_action.json", "r", encoding="utf-8").read()
+            open(
+                "ingest_app_tests/models/falcon_action.json", "r", encoding="utf-8"
+            ).read()
         ),
     )
     assert response.status_code == 201, response.json()

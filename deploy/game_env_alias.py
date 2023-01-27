@@ -145,9 +145,7 @@ def initialize_terraform_workspace(environment_alias_name, env_variables):
             f"Please update your credentials using AWS SSO, or load other environment's credentials."
         )
 
-    subprocess_run(
-        f"rm -rf .terraform/environment", capture=True, print_fn=no_print_fn
-    )
+    subprocess_run(f"rm -rf .terraform/environment", capture=True, print_fn=no_print_fn)
     subprocess_run(
         f"rm -rf .terraform/environment_alias", capture=True, print_fn=no_print_fn
     )

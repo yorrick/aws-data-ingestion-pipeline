@@ -140,7 +140,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
         response,
         422,
         422,
-        event_error_message="Event should be a dict, not <class 'str'>"
+        event_error_message="Event should be a dict, not <class 'str'>",
     )
 
     # timestamp is mandatory
@@ -300,7 +300,6 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
 def test_custom_field_timestamp_validation(
     kinesis_client, model_store, current_timestamp, mocker
 ):
-
     class Ping(TelemetryModel):
         event_name = "ping"
         value: datetime
@@ -361,16 +360,16 @@ def test_custom_field_timestamp_validation(
     )
 
     response = client.post(
-            "/v1/events",
-            json=[
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "ping",
-                    # for backward compatibility, we allow that timestamp format
-                    "value": "2022-11-10T08:45:08-05:00",
-                },
-            ],
-        )
+        "/v1/events",
+        json=[
+            {
+                "timestamp": current_timestamp,
+                "event_name": "ping",
+                # for backward compatibility, we allow that timestamp format
+                "value": "2022-11-10T08:45:08-05:00",
+            },
+        ],
+    )
 
     event_response_assertions(response)
 
@@ -387,7 +386,6 @@ def test_custom_field_timestamp_validation(
         "version": "vvv",
         "value": "2022-11-10 13:45:08.000000",
     }
-
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(

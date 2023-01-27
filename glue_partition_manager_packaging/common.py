@@ -4,9 +4,7 @@ from os import path, pardir
 import re
 import sys
 
-deploy_dir = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), os.pardir)
-)
+deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 

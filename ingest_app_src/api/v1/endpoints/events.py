@@ -209,11 +209,15 @@ def validate_events(
                 try:
                     event_obj = parse_obj_as(models[event_name][0], event)
                     events.append(
-                        SuccessApiResult(event_id=event_obj.event_id, event_obj=event_obj)
+                        SuccessApiResult(
+                            event_id=event_obj.event_id, event_obj=event_obj
+                        )
                     )
                 except ValidationError as e:
                     xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
-                    extra = {"data": event} if xray_context.get("Sampled", False) else {}
+                    extra = (
+                        {"data": event} if xray_context.get("Sampled", False) else {}
+                    )
                     logger.warning("Invalid data: %s", e, extra=extra)
                     events.append(
                         FailureApiResult(
