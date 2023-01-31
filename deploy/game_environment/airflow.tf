@@ -17,7 +17,8 @@ resource "aws_s3_object" "telemetry_airflow_requirements" {
 }
 
 locals {
-  airflow_subnets = [for az in slice(var.availability_zones, 0, 2): aws_subnet.airflow_private_with_internet_access[az]]
+  az_number = var.create_airflow_resources ? 3 : 1
+  airflow_subnets = [for az in slice(var.availability_zones, 0, local.az_number - 1): aws_subnet.airflow_private_with_internet_access[az]]
 }
 
 resource "aws_mwaa_environment" "telemetry_airflow" {
