@@ -22,18 +22,6 @@ module "telemetry_api_422_rate" {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 # In order to detect 5xx errors without catching Lambda throttles, we measure 5xx rate while we don't have any Lambda throttles
 locals {
   telemetry_api_5xx_rate_rule = <<RULE
@@ -147,6 +135,27 @@ resource "aws_cloudwatch_metric_alarm" "kinesis_iterator_age" {
   dimensions = {
     StreamName = aws_kinesis_stream.telemetry.name
   }
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+}
+
+# This metric covers all canaries created in the env:
+resource "aws_cloudwatch_metric_alarm" "canary_fail" {
+
+  count = var.create_canaries ? 1 : 0
+
+  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-canary-fail"
+  alarm_description   = "A canary is reporting as failed"
+
+  comparison_operator       = "LessThanThreshold"
+  evaluation_periods        = 1
+  period                    = var.default_monitoring_period_in_seconds
+  threshold                 = 100
+  treat_missing_data        = "notBreaching"
+  statistic                 = "Average"
+
+  namespace   = "CloudWatchSynthetics"
+  metric_name = "SuccessPercent"
 
   alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
 }

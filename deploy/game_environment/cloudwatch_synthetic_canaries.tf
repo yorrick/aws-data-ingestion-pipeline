@@ -68,10 +68,7 @@ resource "aws_iam_policy" "canary_perms" {
               "ssm:GetParametersByPath"
             ],
 
-            "Resource": [
-              aws_ssm_parameter.raw_api_endpoint.arn,
-              aws_ssm_parameter.api_key.arn
-            ]
+            "Resource": ["*"]
         }
 
       ]
