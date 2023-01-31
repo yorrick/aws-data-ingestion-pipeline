@@ -86,6 +86,12 @@ variable "gb_scanned_cutoff_per_query" {
   default = 1
 }
 
+variable "enable_kinesis_shard_level_metrics" {
+  description = "Whether to enable Kinesis shard level metrics. This is useful for debugging, but can be expensive when lots of shards are used"
+  default = false
+  type = bool
+}
+
 variable "firehose_buffer_size_in_mb" {
   default = 64
 }
