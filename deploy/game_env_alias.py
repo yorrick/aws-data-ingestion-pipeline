@@ -55,7 +55,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=Fa
     multiple=True,
     type=TerraformVarType(
         f"{WD}/variables.tf",
-        f"/environment_alias/{os.environ['ENVIRONMENT_ALIAS_NAME']}",
+        lambda: "/environment_alias/{}".format(os.environ['ENVIRONMENT_ALIAS_NAME']),
     )
     if "ENVIRONMENT_ALIAS_NAME" in os.environ
     else None,

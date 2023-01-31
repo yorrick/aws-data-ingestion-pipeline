@@ -54,7 +54,7 @@ WD = "deploy/game_account"
 @click.option(
     "--var",
     multiple=True,
-    type=TerraformVarType(f"{WD}/variables.tf", "/account"),
+    type=TerraformVarType(f"{WD}/variables.tf", lambda: "/account"),
     nargs=2,
     help="Terraform variable value",
 )

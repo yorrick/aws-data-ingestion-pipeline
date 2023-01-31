@@ -54,7 +54,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=Fa
     "--var",
     multiple=True,
     type=TerraformVarType(
-        f"{WD}/variables.tf", f"/environment/{os.environ['ENVIRONMENT_NAME']}"
+        f"{WD}/variables.tf", lambda: f"/environment/{os.environ['ENVIRONMENT_NAME']}"
     ),
     nargs=2,
     help="Terraform variable value",

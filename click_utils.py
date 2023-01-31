@@ -8,10 +8,10 @@ from utils import get_ssm_parameter, AWSCliError
 
 
 class TerraformVarType(Tuple):
-    def __init__(self, tf_var_file_path, ssm_parameters_prefix):
+    def __init__(self, tf_var_file_path, ssm_parameters_prefix_callback):
         super().__init__(types=(str, str))
         self.tf_var_file_path = tf_var_file_path
-        self.ssm_parameters_prefix = ssm_parameters_prefix
+        self.ssm_parameters_prefix_callback = ssm_parameters_prefix_callback
 
     def shell_complete(self, ctx, param, incomplete):
         with open(self.tf_var_file_path) as f:
@@ -49,7 +49,7 @@ class TerraformVarType(Tuple):
 
             try:
                 tf_variable_value = get_ssm_parameter(
-                    f"{self.ssm_parameters_prefix}/terraform_variables/{tf_var_name}"
+                    f"{self.ssm_parameters_prefix_callback()}/terraform_variables/{tf_var_name}"
                 )["Value"]
 
                 current_value = CompletionItem(
