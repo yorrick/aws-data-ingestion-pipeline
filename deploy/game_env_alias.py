@@ -12,7 +12,7 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
 
 
-from click_utils import TerraformVarType
+from click_utils import TerraformVarType, read_tf_var_file
 from utils import (
     subprocess_run,
     env_add,
@@ -37,7 +37,7 @@ def tf():
 
 
 WD = "deploy/game_environment_alias"
-
+TF_VAR_FILE = f"{WD}/variables.tf"
 
 subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=False)
 
@@ -54,7 +54,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=Fa
     "--var",
     multiple=True,
     type=TerraformVarType(
-        f"{WD}/variables.tf",
+        TF_VAR_FILE,
         lambda: "/environment_alias/{}".format(os.environ['ENVIRONMENT_ALIAS_NAME']),
     )
     if "ENVIRONMENT_ALIAS_NAME" in os.environ
@@ -88,6 +88,7 @@ def apply(
         )
 
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
+    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
 
     # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
     ssm_vars = dict(
@@ -95,6 +96,7 @@ def apply(
         for var in get_environment_alias_ssm_vars(
             environment_alias_name, environment_alias_region
         )
+        if var.name in declared_vars
     )
     command_line_vars = dict(
         TerraformVariable.from_command_line(v).to_tuple() for v in var

@@ -7,6 +7,15 @@ from click.shell_completion import CompletionItem
 from utils import get_ssm_parameter, AWSCliError
 
 
+def read_tf_var_file(tf_var_file_path):
+    with open(tf_var_file_path) as f:
+        tfvars = dict(
+            list(var_block.items())[0] for var_block in hcl2.load(f)["variable"]
+        )
+
+    return tfvars
+
+
 class TerraformVarType(Tuple):
     def __init__(self, tf_var_file_path, ssm_parameters_prefix_callback):
         super().__init__(types=(str, str))
@@ -14,10 +23,7 @@ class TerraformVarType(Tuple):
         self.ssm_parameters_prefix_callback = ssm_parameters_prefix_callback
 
     def shell_complete(self, ctx, param, incomplete):
-        with open(self.tf_var_file_path) as f:
-            tfvars = dict(
-                list(var_block.items())[0] for var_block in hcl2.load(f)["variable"]
-            )
+        tfvars = read_tf_var_file(self.tf_var_file_path)
 
         if ctx.parent.args[-1] == "--var":
             # fetch variable names

@@ -8,7 +8,7 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
 
 
-from click_utils import TerraformVarType
+from click_utils import TerraformVarType, read_tf_var_file
 from utils import (
     run_aws_cli,
     subprocess_run,
@@ -41,6 +41,7 @@ def tf():
 
 
 WD = "deploy/game_account"
+TF_VAR_FILE = f"{WD}/variables.tf"
 
 
 @tf.command()
@@ -54,7 +55,7 @@ WD = "deploy/game_account"
 @click.option(
     "--var",
     multiple=True,
-    type=TerraformVarType(f"{WD}/variables.tf", lambda: "/account"),
+    type=TerraformVarType(TF_VAR_FILE, lambda: "/account"),
     nargs=2,
     help="Terraform variable value",
 )
@@ -76,10 +77,13 @@ def apply(account_name, terraform_backend_region, var, var_file):
     click.echo(f"\n")
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
+    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
 
     # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
     ssm_vars = dict(
-        var.to_tuple() for var in get_account_ssm_vars(terraform_backend_region)
+        var.to_tuple()
+        for var in get_account_ssm_vars(terraform_backend_region)
+        if var.name in declared_vars
     )
     command_line_vars = dict(
         TerraformVariable.from_command_line(v).to_tuple() for v in var
