@@ -138,6 +138,16 @@ resource "aws_ssm_parameter" "bucket_name" {
   }
 }
 
+resource "aws_ssm_parameter" "org_id" {
+  name  = "/environment/${var.environment_name}/outputs/ORG_ID"
+  type  = "String"
+  value = data.aws_organizations_organization.current.id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 output "backup_bucket_name" {
   value = var.s3_backups_enabled ? aws_s3_bucket.telemetry_backup[0].bucket : ""
