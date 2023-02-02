@@ -1,6 +1,4 @@
-import logging
-from logging.config import dictConfig
-import os
+import logging.config
 
 
 def configure_logging(root_handler_logging_level):

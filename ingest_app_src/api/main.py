@@ -1,4 +1,7 @@
+from api.logging_config import configure_logging
 import os
+configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
+
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -10,10 +13,6 @@ from api.pydantic import pydantic_error_to_api_error
 from api.v1.routers import router
 from mangum import Mangum
 from api.version import __version__
-from api.logging_config import configure_logging
-
-
-configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
 
 FASTAPI_DEBUG = os.environ.get("FASTAPI_DEBUG", "false").lower() in ["1", "true", "yes"]
