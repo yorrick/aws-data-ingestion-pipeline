@@ -10,10 +10,13 @@ from api.pydantic import pydantic_error_to_api_error
 from api.v1.routers import router
 from mangum import Mangum
 from api.version import __version__
+from api.logging_config import configure_logging
+
+
+configure_logging()
 
 
 FASTAPI_DEBUG = os.environ.get("FASTAPI_DEBUG", "false").lower() in ["1", "true", "yes"]
-
 ROOT_PATH = os.environ.get("ROOT_PATH", "")
 
 
