@@ -3,6 +3,7 @@ from typing import List
 from fastapi.testclient import TestClient
 from pydantic import Field
 
+from api.logging_config import configure_logging
 from api.main import app
 from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
 from api.v1.endpoints.events import remove_successful_records

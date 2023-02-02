@@ -1,5 +1,6 @@
 from unittest import mock
 
+from api.logging_config import configure_logging
 from api.model_store import InMemoryModelStore
 import pytest
 from datetime import datetime
@@ -13,7 +14,7 @@ GLUE_TESTING_DATABASE = "testing-database"
 KINESIS_TESTING_STREAM = "testing-stream"
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="function", autouse=True)
 def aws_credentials():
     """Mocked AWS Credentials for moto."""
     with mock.patch.dict(os.environ, {
@@ -25,6 +26,11 @@ def aws_credentials():
         "REGION": "us-east-1",
     }):
         yield
+
+
+@pytest.fixture(scope="session", autouse=True)
+def configure_logging_fixture():
+    configure_logging("DEBUG")
 
 
 @pytest.fixture(scope="function")

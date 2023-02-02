@@ -3,14 +3,13 @@ from logging.config import dictConfig
 import os
 
 
-def configure_logging():
-    logging_level = os.environ.get("LOGGING_LEVEL", "WARNING")
+def configure_logging(root_handler_logging_level):
     logging.config.dictConfig(
         {
             "version": 1,
             "root": {
                 "handlers": ["console"],
-                "level": logging_level,
+                "level": root_handler_logging_level,
             },
             "loggers": {
                 "boto3": {

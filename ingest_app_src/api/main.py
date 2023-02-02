@@ -13,7 +13,7 @@ from api.version import __version__
 from api.logging_config import configure_logging
 
 
-configure_logging()
+configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
 
 FASTAPI_DEBUG = os.environ.get("FASTAPI_DEBUG", "false").lower() in ["1", "true", "yes"]
