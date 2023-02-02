@@ -1,2 +1,2 @@
 [run]
-source=src
+source=ingest_app_src,glue_partition_manager,ops_dashboard
