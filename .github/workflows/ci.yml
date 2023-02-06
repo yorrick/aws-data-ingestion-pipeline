@@ -17,6 +17,7 @@ jobs:
 
   ops-dashboard-package-upload:
     needs: ops-dashboard-unit-tests
+    if: ${{ github.actor != 'dependabot[bot]' }}
     uses: ./.github/workflows/ops_dashboard_package_upload.yml
     with:
       ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
@@ -37,6 +38,7 @@ jobs:
 
   glue-partition-manager-package-upload:
     needs: glue-partition-manager-unit-tests
+    if: ${{ github.actor != 'dependabot[bot]' }}
     uses: ./.github/workflows/glue_partition_manager_package_upload.yml
     with:
       ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
@@ -51,32 +53,13 @@ jobs:
 
   ingest-app-package-upload-us-east-1:
     needs: ingest-app-unit-tests
+    if: ${{ github.actor != 'dependabot[bot]' }}
     uses: ./.github/workflows/ingest_app_package_upload.yml
     with:
       ORG_ID: 'o-e6gyh3whgr'
       ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
 
 
-
-
-#  debug:
-#    runs-on: ubuntu-20.04
-#    steps:
-#      - name: Debug
-#        run: |
-#          echo ${{ vars.INSIGHTS_DEV_DA1_BRANCH_NAME }}
-#          echo ${{ vars.EMBER_DEV_BRANCH_NAME }}
-#
-#  debug_if:
-#    runs-on: ubuntu-20.04
-#    needs:
-#      - debug
-#    if: ${{ github.ref_name == vars.EMBER_DEV_BRANCH_NAME }}
-#    steps:
-#      - name: Debug
-#        run: |
-#          echo ${{ vars.INSIGHTS_DEV_DA1_BRANCH_NAME }}
-#          echo ${{ vars.EMBER_DEV_BRANCH_NAME }}
 
 
 
