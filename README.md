@@ -348,13 +348,13 @@ end
 Fetch API logs with
 
 ```
-awslogs get API-Gateway-Execution-Logs_$API_ID/prod ALL --aws-region $ENVIRONMENT_REGION --timestamp --start=1m --watch
+aws logs tail API-Gateway-Execution-Logs_$API_ID/prod --aws-region $ENVIRONMENT_REGION --since=1m --follow
 ```
 
 Fetch Lambda logs with 
 
 ```
-awslogs get /aws/lambda/$TF_WORKSPACE-telemetry ALL --aws-region $ENVIRONMENT_REGION --timestamp --start=1m --watch
+aws logs tail /aws/lambda/$TF_WORKSPACE-telemetry --aws-region $ENVIRONMENT_REGION --timestamp --since=1m --follow
 ```
 
 ### Update the dependencies
@@ -395,5 +395,5 @@ This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
 You can fetch Airflow's logs with
 
 ```
-awslogs get airflow-$ENVIRONMENT_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker] ALL --timestamp --start=5m --watch
+aws logs tail airflow-$ENVIRONMENT_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker]--since=5m --follow
 ```
