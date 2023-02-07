@@ -132,6 +132,20 @@ resource "aws_ssm_parameter" "models_client_caching_ttl_in_seconds" {
   }
 }
 
+module "enable_kinesis_shard_level_metrics_exports" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/enable_kinesis_shard_level_metrics",
+    "/environment/${var.environment_name}/outputs/ENABLE_KINESIS_SHARD_LEVEL_METRICS",
+  ]
+
+  value = var.enable_kinesis_shard_level_metrics
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
   type  = "String"
