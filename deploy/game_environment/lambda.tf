@@ -18,9 +18,10 @@ resource "aws_lambda_function" "telemetry" {
   s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = var.ingest_app_bootstrap_zip_file_name
 
-  layers = [
-    var.ingest_app_bootstrap_layer_arn
-  ]
+  layers = concat(
+    [var.ingest_app_bootstrap_layer_arn],
+    var.enable_lambda_insights ? [data.terraform_remote_state.game_account.outputs.lambda_insights_layer_arn] : [],
+  )
 
   tracing_config {
     mode = "Active"
@@ -38,6 +39,7 @@ resource "aws_lambda_function" "telemetry" {
       ROOT_PATH             = ""
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
+      AGGREGATED_RECORD_MAX_SIZE_IN_BYTES = var.aggregated_record_max_size_in_bytes
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       ENVIRONMENT_NAME      = var.environment_name
@@ -49,7 +51,7 @@ resource "aws_lambda_function" "telemetry" {
   reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
-    ignore_changes = [s3_bucket, s3_key, layers, environment[0].variables["GIT_COMMIT_HASH"]]
+    ignore_changes = [s3_bucket, s3_key, layers[0], environment[0].variables["GIT_COMMIT_HASH"]]
   }
 
   tags = {

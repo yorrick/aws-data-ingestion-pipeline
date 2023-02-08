@@ -169,7 +169,12 @@ def parse_args(argv):
 def publish_function_layer_if_necessary(layer_name):
     """
     Publish a new function layer if the poetry.lock file has changed since the last layer was published.
-    Each layer has a single version, and the layer name is <poetry-hash>-telemetry_libs
+    Each layer has a single version, and the layer name is <poetry-hash>-telemetry_libs.
+
+    WARNING: Lambda layer is going to be published in the current AWS account; which means in CI/CD ops account will be used, while game account
+    will be used if you run this in the context of a game account.
+    Cross account layer publishing might be possible, but we have not found a way to associate resource permissions to a layer, only to layer versions
+    (which means we cannot use PublishLayerVersion and ListLayerVersions actions).
     """
     layer_version_arn = get_latest_layer_version_arn(layer_name)
 
@@ -208,18 +213,27 @@ def publish_function_layer_if_necessary(layer_name):
 
 
 def update_function_layer_if_necessary(function_name, target_layer_version_arn):
-    current_layer_version_arn = run_aws_cli(
+    current_layers = run_aws_cli(
         f"aws lambda get-function --region {AWS_REGION} --function-name {function_name}",
-        lambda r: r["Configuration"]["Layers"][0]["Arn"],
+        lambda r: [layer["Arn"] for layer in r["Configuration"]["Layers"]],
     )
+
+    is_telemetry_libs_layer = lambda layer: "-telemetry_libs:" in layer
+    telemetry_libs_layer = [layer for layer in current_layers if is_telemetry_libs_layer(layer)]
+    other_layers = [layer for layer in current_layers if not is_telemetry_libs_layer(layer)]
+
+    if not len(telemetry_libs_layer) == 1:
+        raise Exception(f"Unexpected number of telemetry_libs layers {telemetry_libs_layer}")
+    current_layer_version_arn = telemetry_libs_layer[0]
 
     if not current_layer_version_arn == target_layer_version_arn:
         print(
             f"Updating lambda function {function_name} to use layer version {target_layer_version_arn} (current version is {current_layer_version_arn})"
         )
+        new_layers = ' '.join([target_layer_version_arn] + other_layers)
         run_aws_cli(
             f"aws lambda update-function-configuration --region {AWS_REGION} --function-name {function_name} "
-            f"--layers {target_layer_version_arn}"
+            f"--layers {new_layers}"
         )
         run_aws_cli(
             f"aws lambda wait function-updated --region {AWS_REGION} --function-name {function_name}"

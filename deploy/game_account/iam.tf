@@ -178,7 +178,8 @@ resource "aws_iam_policy" "github_actions_lambda" {
             ],
             "Resource": [
                 # Lambda layers are stored in ops account artifacts bucket
-                "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*:*"
+                "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*:*",
+              var.lambda_insights_layer_arn
             ]
         }
     ]

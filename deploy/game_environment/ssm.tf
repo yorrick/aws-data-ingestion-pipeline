@@ -132,6 +132,16 @@ resource "aws_ssm_parameter" "models_client_caching_ttl_in_seconds" {
   }
 }
 
+module "enable_lambda_insights" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/enable_lambda_insights"]
+  value = var.enable_lambda_insights
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"
   names = [
@@ -160,6 +170,16 @@ resource "aws_ssm_parameter" "firehose_buffer_size_in_seconds" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_seconds"
   type  = "String"
   value = var.firehose_buffer_size_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "aggregated_record_max_size_in_bytes" {
+  name  = "/environment/${var.environment_name}/terraform_variables/aggregated_record_max_size_in_bytes"
+  type  = "String"
+  value = var.aggregated_record_max_size_in_bytes
 
   tags = {
     tf_workspace = terraform.workspace

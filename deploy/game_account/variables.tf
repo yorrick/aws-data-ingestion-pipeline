@@ -78,4 +78,7 @@ variable "validate_ingest_api_dns_switch_certificate" {
   type        = bool
 }
 
-
+variable "lambda_insights_layer_arn" {
+    description = "ARN of Lambda Insights layer"
+    default = "arn:aws:lambda:us-east-1:580247275435:layer:LambdaInsightsExtension:21"
+}

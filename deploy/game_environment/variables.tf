@@ -72,10 +72,21 @@ variable "models_client_caching_ttl_in_seconds" {
   default = 60
 }
 
+variable "enable_lambda_insights" {
+  description = "Whether to enable Lambda Insights (gives information about CPU/Memory/Network usage); creates 8 metrics per function ($2.40 / month / function), and logs 1KB per invocation (~$0.52 / million invocations)"
+  default = false
+  type = bool
+}
+
 variable "allow_event_id_override" {
   description = "Whether we allow clients to force values for event_id"
   default     = false
   type        = bool
+}
+
+variable "aggregated_record_max_size_in_bytes" {
+  description = "Maximum size of a Kinesis aggregated record in bytes, 0 to disable record aggregation. See https://docs.aws.amazon.com/streams/latest/dev/kpl-with-firehose.html"
+  default     = 0
 }
 
 variable "lambda_reserved_concurrent_executions" {

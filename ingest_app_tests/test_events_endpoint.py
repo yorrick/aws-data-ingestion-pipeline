@@ -1,4 +1,6 @@
+import os
 from typing import List
+from unittest import mock
 
 from fastapi.testclient import TestClient
 from pydantic import Field
@@ -72,6 +74,129 @@ def test_send_events(kinesis_client, model_store, current_timestamp):
             ],
         )
     )
+
+
+def test_send_events_with_kinesis_message_aggregation(
+    kinesis_client, model_store, current_timestamp
+):
+    class User(TelemetryModel):
+        event_name = "user"
+        id: int
+        name = "Jane Doe"
+
+    model_store.save_model(
+        Model(
+            name="user",
+            version="vvv",
+            json_schema=serialize_store_model(User),
+            s3_events_location="path",
+        )
+    )
+
+    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(300)}):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name a name a name a name a name a namea namea namea namea namea namea namea namea namea namea name",
+                    },
+                ],
+            ),
+            422,
+            response_payload= [
+                {
+                    "error_code": 422,
+                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))"
+                }
+            ]
+        )
+
+    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(300)}):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name a name a name a name a name a namea namea namea namea namea namea namea namea namea namea name",
+                    },
+                ],
+            ),
+            207,
+            response_payload= [
+                {"event_id": any_value},
+                {
+                    "error_code": 422,
+                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))"
+                }
+            ]
+        )
+
+    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(1000)}):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name a name a name a name a name a namea namea namea namea namea namea namea namea namea namea name",
+                    },
+                ],
+            ),
+        )
+
+    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(750)}):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name a name a name a name a name a namea namea namea namea namea namea namea namea namea namea name",
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                ],
+            ),
+            201,
+            response_payload= [
+                {"event_id": any_value},
+                {"event_id": any_value},
+                {"event_id": any_value},
+            ]
+        )
 
 
 def test_send_events_validation_error(kinesis_client, model_store, current_timestamp):
@@ -376,7 +501,7 @@ def test_custom_field_timestamp_validation(
 
     retry_put_records_spy.assert_called_once
     event_pushed_to_kinesis = json.loads(
-        retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
+        retry_put_records_spy.call_args_list[0].args[1][0].data.decode("utf-8")
     )
 
     assert event_pushed_to_kinesis == {
@@ -672,6 +797,38 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
         ],
     )
 
+    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(300)}):
+
+        kinesis_response = {
+            "FailedRecordCount": 1,
+            "Records": [
+                {
+                    "ErrorCode": "ProvisionedThroughputExceededException",
+                    "ErrorMessage": "ProvisionedThroughputExceededException message",
+                },
+            ],
+            "EncryptionType": "NONE",
+            # this payload is not complete
+            "ResponseMetadata": {"RetryAttempts": 0},
+        }
+
+        kinesis_client_mock = KinesisClientMock(kinesis_response)
+        mocker.spy(kinesis_client_mock, "put_records")
+
+        mocker.patch(
+            "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+        )
+
+        event_response_assertions(
+            client.post("/v1/events", json=[event, event, event]),
+            429,
+            response_payload=[
+                {"error_code": 429, "error_message": "Could not push event to Kinesis"},
+                {"error_code": 429, "error_message": "Could not push event to Kinesis"},
+                {"error_code": 429, "error_message": "Could not push event to Kinesis"},
+            ],
+        )
+
 
 def test_override_event_id(model_store, kinesis_client, mocker):
     class User(TelemetryModel):
@@ -711,7 +868,7 @@ def test_override_event_id(model_store, kinesis_client, mocker):
     retry_put_records_spy.assert_called_once
 
     event_pushed_to_kinesis = json.loads(
-        retry_put_records_spy.call_args_list[0].args[1][0]["Data"].decode("utf-8")
+        retry_put_records_spy.call_args_list[0].args[1][0].data.decode("utf-8")
     )
 
     assert event_pushed_to_kinesis == {

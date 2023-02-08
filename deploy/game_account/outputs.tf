@@ -18,10 +18,24 @@ output "account_type" {
   value = var.account_type
 }
 
+output "lambda_insights_layer_arn" {
+  value = var.lambda_insights_layer_arn
+}
+
 resource "aws_ssm_parameter" "account_type" {
   name  = "/account/outputs/ACCOUNT_TYPE"
   type  = "String"
   value = var.account_type
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_ssm_parameter" "ops_account_id" {
+  name  = "/account/outputs/OPS_ACCOUNT_ID"
+  type  = "String"
+  value = var.ops_account_id
 
   tags = {
     tf_workspace = terraform.workspace

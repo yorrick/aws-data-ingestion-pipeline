@@ -21,9 +21,12 @@ resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   }
 }
 
-resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
+resource "aws_vpc_endpoint" "vpc_cloudwatch_endpoint" {
+  # this is needed for Lambda Insights only, because Lambda Insight extension makes calls to CW API through the network
+  # (which is not the way logs are collected for regular logs that go through AWS internal data pane)
+  count             = var.enable_lambda_insights ? 1 : 0
   vpc_id            = aws_vpc.main.id
-  service_name      = "com.amazonaws.${var.environment_region}.kinesis-firehose"
+  service_name      = "com.amazonaws.${var.environment_region}.logs"
 
   # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
   # So we only associate private_without_internet_access_x network to endpoints
@@ -37,7 +40,7 @@ resource "aws_vpc_endpoint" "vpc_firehose_endpoint" {
 
   tags = {
     tf_workspace = terraform.workspace
-    Name = "${terraform.workspace} endpoint for Firehose"
+    Name = "${terraform.workspace} endpoint for Cloudwatch"
   }
 }
 

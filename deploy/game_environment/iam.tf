@@ -21,6 +21,13 @@ resource "aws_iam_role" "telemetry_lambda" {
   }
 }
 
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_insights_telemetry_lambda" {
+  count      = var.enable_lambda_insights ? 1 : 0
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchLambdaInsightsExecutionRolePolicy"
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
 # TODO restrict those permissions
 resource "aws_iam_role_policy_attachment" "kinesis_telemetry_lambda" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonKinesisFullAccess"

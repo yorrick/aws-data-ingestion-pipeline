@@ -29,6 +29,8 @@ def event_response_assertions(
                     event_response["error_message"] == event_error_message
                 ), event_response
 
+    return response
+
 
 class KinesisClientMock(object):
     def __init__(self, put_records_payload):

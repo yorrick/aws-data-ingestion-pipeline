@@ -91,11 +91,12 @@ open htmlcov/index.html
 #### Create resources 
 
 Telemetry API can be deployed multiple times in the same AWS account to be able to work on multiple features without creating multiple AWS accounts, 
-hence we have 2 groups of terraform resources: 
+hence we have 3 groups of terraform resources: 
  - resources that are global to AWS account (in deploy/game_account)
- - resource that are specific to a environment (in deploy/game_environment); those use terraform workspaces to handle multiple states (one per environment)
+ - resources that are specific to a environment (in deploy/game_environment); those use terraform workspaces to handle multiple states (one per environment)
+ - resources that can be linked to an environment or another (in deploy/game_environment_alias); those also use terraform workspaces to handle multiple states (one per environment) 
  
-Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), configure your AWS credentials (`./deploy/sso.py get-account-credentials <account-name> | source`), then run
+Install Terraform >=1.1.7 (using [tfenv](https://github.com/tfutils/tfenv)), install AWS cli > 2.5.1 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), Poetry dev dependencies, and configure your AWS credentials (`./deploy/sso.py get-account-credentials <account-name> | source`), then run
 Terraform states are stored s3 in 
  - `s3://phxlabs-<$ENVIRONMENT_NAME>-ops/<workspace>/environment`
  - `s3://phxlabs-test-ops/account`

@@ -1,7 +1,8 @@
 import json
 import os
+from collections import defaultdict
 from functools import partial
-from typing import List, Dict, Sequence, Tuple, Optional, Any, Union
+from typing import List, Dict, Tuple, Any, Union, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -10,7 +11,6 @@ from starlette.requests import Request
 
 from api.datetime import get_utc_now
 from api.model_store import store
-from api.models import deserialize_store_model, TelemetryModel
 from api.pydantic import pydantic_error_to_api_error
 from api.v1.endpoints.events_api_result import *
 from pydantic import parse_obj_as
@@ -21,6 +21,7 @@ from api.models import TIMESTAMP_FORMAT
 from botocore.config import Config
 from api.logging_config import *
 import logging
+from aws_kinesis_agg.aggregator import RecordAggregator
 from timeit import default_timer
 from tenacity import (
     retry,
@@ -31,6 +32,8 @@ from tenacity import (
 )
 from copy import copy
 from cachetools import cached, TTLCache
+
+from api.metrics import MetricsSender
 from api.xray import xray_subsegment
 from log_with_context import add_logging_context, Logger
 
@@ -60,16 +63,13 @@ async def post_events(
     :return:
     """
     # adding these to log context helps retrieve logs associated to X-Ray trace
-    aws_request_id = (
-        request.scope["aws.context"].aws_request_id
-        if "aws.context" in request.scope
-        else None
+    context = get_context_from_request(request)
+    metrics_sender = MetricsSender.from_environment(
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"),
+        **context
     )
-    xray_trace_id = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get("Root")
 
-    with add_logging_context(
-        aws_request_id=aws_request_id, xray_trace_id=xray_trace_id
-    ):
+    with add_logging_context(**context):
         logger.debug("Receiving events payload %s", body)
 
         with xray_subsegment("models_loading"):
@@ -89,32 +89,49 @@ async def post_events(
                 kinesis_results = send_events_to_kinesis(
                     kinesis_events,
                     models_versions,
+                    int(os.environ.get("AGGREGATED_RECORD_MAX_SIZE_IN_BYTES", "0")),
+                    metrics_sender,
                 )
             else:
                 kinesis_results = []
 
             results: List[APIResult] = join_results(validation_results, kinesis_results)
 
-        return return_response(response, results)
+        return return_response(response, results, metrics_sender)
 
 
-def return_response(response: Response, results: List[APIResult]) -> List[dict]:
-    event_error_codes = set(e.error_code for e in results if not e.is_success)
-    dict_results = [result.to_dict() for result in results]
+def get_context_from_request(request: Request) -> Dict[str, Any]:
+    return {
+        "aws_request_id": (
+            request.scope["aws.context"].aws_request_id
+            if "aws.context" in request.scope
+            else None
+        ),
+        "xray_trace_id": get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get(
+            "Root"
+        ),
+    }
 
-    if event_error_codes == set():
-        response.status_code = status.HTTP_201_CREATED
-    else:
-        success_in_results = any(r.is_success for r in results)
 
-        if success_in_results:
-            response.status_code = status.HTTP_207_MULTI_STATUS
-        elif len(event_error_codes) == 1:
-            response.status_code = event_error_codes.pop()
+def return_response(response: Response, results: List[APIResult], metrics_sender: MetricsSender) -> List[dict]:
+    aggregated_events_return_codes = defaultdict(int)
+
+    for result in results:
+        if result.is_success:
+            aggregated_events_return_codes[status.HTTP_201_CREATED] += 1
         else:
-            response.status_code = status.HTTP_207_MULTI_STATUS
+            aggregated_events_return_codes[result.error_code] += 1
 
-    return dict_results
+    metrics = {str(code): (value, "Count") for code, value in aggregated_events_return_codes.items()}
+    metrics['total'] = (sum(aggregated_events_return_codes.values()), "Count")
+    metrics_sender.send_metric(metrics)
+
+    if len(aggregated_events_return_codes) == 1:
+        response.status_code = next(iter(aggregated_events_return_codes))
+    else:
+        response.status_code = status.HTTP_207_MULTI_STATUS
+
+    return [result.to_dict() for result in results]
 
 
 def join_results(
@@ -232,16 +249,56 @@ def validate_events(
     return events
 
 
+@dataclass
+class SerializedRecord:
+    event_id: str
+    data: bytes
+    partition_key: str
+
+
+@dataclass
+class AggregatedRecord:
+    partition_key: str
+    data: bytes
+    matching_records: List[SerializedRecord]
+
+    @classmethod
+    def from_kinesis_aggregated_record(
+        cls, kinesis_aggregated_record, matching_records: List[SerializedRecord]
+    ):
+        (
+            partition_key,
+            explicit_hash_key,
+            data,
+        ) = kinesis_aggregated_record.get_contents()
+        return cls(
+            partition_key=partition_key,
+            data=data,
+            matching_records=matching_records,
+        )
+
+
+@dataclass
+class PutRecordsResult:
+    failed_records_results: List[FailureApiResult]
+    boto_retry_attempts: int
+    retry_attempts: int
+    total_aggregation_time_in_seconds: float
+    total_put_time_in_seconds: float
+    non_aggregated_records_number: int
+    aggregated_records_number: int
+
+
 def send_events_to_kinesis(
-    events: List[Dict], models_versions: Dict[str, str]
+    events: List[Dict], models_versions: Dict[str, str], aggregated_record_max_size: int, metrics_sender: MetricsSender
 ) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
-        {
-            "event_id": event.get("event_id"),
-            "Data": f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
-            "PartitionKey": str(event["event_id"]),
-        }
+        SerializedRecord(
+            event_id=event.get("event_id"),
+            data=f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
+            partition_key=str(event["event_id"]),
+        )
         for event in map(partial(enrich_event, models_versions), events)
     ]
 
@@ -249,41 +306,49 @@ def send_events_to_kinesis(
         "Sending events to Kinesis",
         extra={
             "count": len(serialized_events),
-            "size_in_bytes": sum(len(event["Data"]) for event in serialized_events),
+            "size_in_bytes": sum(len(event.data) for event in serialized_events),
         },
     )
 
-    (
-        failed_records,
-        boto_retry_attempts,
-        retry_attempts,
-        total_put_time_in_seconds,
-    ) = retry_put_records(get_kinesis_client(), serialized_events)
+    put_records_result = retry_put_records(
+        get_kinesis_client(), serialized_events, aggregated_record_max_size
+    )
 
     logging_extra = {
-        "events_saved": len(events) - len(failed_records),
-        "failures": len(failed_records),
+        "events_saved": len(events) - len(put_records_result.failed_records_results),
+        "failures": len(put_records_result.failed_records_results),
         "total": len(events),
-        "boto_retry_attempts": boto_retry_attempts,
-        "retry_attempts": retry_attempts,
-        "total_put_time_in_seconds": total_put_time_in_seconds,
+        "boto_retry_attempts": put_records_result.boto_retry_attempts,
+        "retry_attempts": put_records_result.retry_attempts,
+        "total_put_time_in_seconds": put_records_result.total_put_time_in_seconds,
+        "total_aggregation_time_in_seconds": put_records_result.total_aggregation_time_in_seconds,
     }
 
-    if len(failed_records) > 0:
+    metrics_sender.send_metric({
+        "non_aggregated_records_number": (put_records_result.non_aggregated_records_number, "Count"),
+        "aggregated_records_number": (put_records_result.aggregated_records_number, "Count"),
+        "boto_retry_attempts": (put_records_result.boto_retry_attempts, "Count"),
+        "retry_attempts": (put_records_result.retry_attempts, "Count"),
+        "total_put_time_in_milliseconds": (put_records_result.total_put_time_in_seconds * 1000, "Milliseconds"),
+        "total_aggregation_time_in_milliseconds": (put_records_result.total_aggregation_time_in_seconds * 1000, "Milliseconds"),
+    })
+
+    if len(put_records_result.failed_records_results) > 0:
         logger.warning("Could not push events to Kinesis", extra=logging_extra)
     else:
         logger.info("Pushed events to Kinesis", extra=logging_extra)
 
-    failed_records_event_ids = [record["event_id"] for record in failed_records]
+    failed_records_results = {
+        result.event_id: result for result in put_records_result.failed_records_results
+    }
+
     return [
         (
-            SuccessApiResult(event_id=serialized_event["event_id"])
-            if serialized_event["event_id"] not in failed_records_event_ids
-            else FailureApiResult(
-                error_code=HTTP_429_TOO_MANY_REQUESTS,
-                error_message=f"Could not push event to Kinesis",
-            )
+            SuccessApiResult(event_id=serialized_event.event_id)
+            if serialized_event.event_id not in failed_records_results
+            else failed_records_results[serialized_event.event_id]
         )
+        # guaranties the order of the events (that must remain the same as in the http request)
         for serialized_event in serialized_events
     ]
 
@@ -311,9 +376,42 @@ def enrich_event(
 
 
 # this is mocked
-def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]):
+def retry_put_records(
+    client, records_to_send: List[SerializedRecord], aggregated_record_max_size: int
+) -> PutRecordsResult:
     current_records = copy(records_to_send)
-    retries = {"boto_retry_attempts": 0, "retry_attempts": 0}
+    aggregate_kinesis_records = aggregated_record_max_size > 0
+
+    if aggregate_kinesis_records:
+        non_aggregated_records_number = len(current_records)
+
+        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+            unaggregated_records_size = sum(
+                len(record.data) for record in current_records
+            )
+
+        aggregation_start = default_timer()
+        current_records, aggregation_failed_records = aggregate_records(
+            current_records, aggregated_record_max_size
+        )
+        aggregation_duration = default_timer() - aggregation_start
+        aggregated_records_number = len(current_records)
+
+        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+            logger.debug(
+                "Aggregated %d records (%d bytes) into %d records (%d bytes)",
+                non_aggregated_records_number,
+                unaggregated_records_size,
+                len(current_records),
+                sum(len(record.data) for record in current_records),
+            )
+    else:
+        non_aggregated_records_number = len(current_records)
+        aggregated_records_number = non_aggregated_records_number
+        aggregation_duration = 0
+
+    # start at -1 so when no retry is needed, retry_attempts will be 0
+    retries = {"boto_retry_attempts": 0, "retry_attempts": -1}
 
     @retry(
         wait=wait_random_exponential(multiplier=1),
@@ -324,7 +422,7 @@ def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]
         kinesis_response = client.put_records(
             StreamName=kinesis_stream_name(),
             Records=[
-                {"Data": record["Data"], "PartitionKey": record["PartitionKey"]}
+                {"Data": record.data, "PartitionKey": record.partition_key}
                 for record in current_records
             ],
         )
@@ -340,7 +438,7 @@ def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]
         return current_records
 
     try:
-        start = default_timer()
+        put_records_start = default_timer()
         _put_records()
     except RetryError as e:
         logger.info("_put_records retry error %s", e)
@@ -348,13 +446,89 @@ def retry_put_records(client, records_to_send: List[Dict[str, Sequence[object]]]
         logger.error(e)
         raise e
     finally:
-        end = default_timer()
-        return (
-            current_records,
-            retries["boto_retry_attempts"],
-            retries["retry_attempts"],
-            (end - start),
+        put_records_end = default_timer()
+
+        # at this point, current records contains only the failed records
+        if aggregate_kinesis_records:
+            current_records = unaggregate_records(current_records)
+
+        current_records = [
+            FailureApiResult(
+                error_code=HTTP_429_TOO_MANY_REQUESTS,
+                error_message=f"Could not push event to Kinesis",
+                event_id=record.event_id,
+            ) for record in current_records
+        ]
+
+        if aggregate_kinesis_records:
+            current_records += [
+                FailureApiResult(
+                    error_code=HTTP_422_UNPROCESSABLE_ENTITY,
+                    error_message=f"Event too large to be sent to Kinesis ({len(record.data)} encoded chars > {aggregated_record_max_size} bytes))",
+                    event_id=record.event_id,
+                )
+                for record in aggregation_failed_records
+            ]
+
+        return PutRecordsResult(
+            failed_records_results=current_records,
+            boto_retry_attempts=retries["boto_retry_attempts"],
+            retry_attempts=retries["retry_attempts"],
+            total_aggregation_time_in_seconds=aggregation_duration,
+            total_put_time_in_seconds=put_records_end - put_records_start,
+            non_aggregated_records_number=non_aggregated_records_number,
+            aggregated_records_number=aggregated_records_number,
         )
+
+
+def aggregate_records(
+    serialized_records: List[SerializedRecord], aggregated_record_max_size: int
+) -> Tuple[List[AggregatedRecord], List[SerializedRecord]]:
+    kinesis_aggregator = RecordAggregator(max_size=aggregated_record_max_size)
+    matching_records = []
+    aggregated_records = []
+    failed_records = []
+
+    for event in serialized_records:
+        try:
+            kinesis_aggregated_record = kinesis_aggregator.add_user_record(
+                event.partition_key,
+                event.data,
+                # we do not pass explicit hash key, so it will be calculated by Kinesis
+            )
+        except ValueError as e:
+            if "too big to fit inside a single agg record" in e.args[0]:
+                failed_records.append(event)
+            else:
+                raise e
+        else:
+            matching_records.append(event)
+
+            if kinesis_aggregated_record:
+                aggregated_event = AggregatedRecord.from_kinesis_aggregated_record(
+                    kinesis_aggregated_record, matching_records
+                )
+                matching_records = []
+                aggregated_records.append(aggregated_event)
+
+    if (kinesis_aggregated_record := kinesis_aggregator.clear_and_get()) is not None:
+        aggregated_records.append(
+            AggregatedRecord.from_kinesis_aggregated_record(
+                kinesis_aggregated_record, matching_records
+            )
+        )
+
+    return aggregated_records, failed_records
+
+
+def unaggregate_records(
+    aggregated_records: List[AggregatedRecord],
+) -> List[SerializedRecord]:
+    return [
+        record
+        for aggregated_record in aggregated_records
+        for record in aggregated_record.matching_records
+    ]
 
 
 def is_successful_response(response: dict[str, ...]) -> bool:
@@ -381,7 +555,7 @@ class CustomJSONEncoder(json.JSONEncoder):
 
 
 def kinesis_stream_name() -> str:
-    return os.environ.get("KINESIS_STREAM_NAME")
+    return os.environ["KINESIS_STREAM_NAME"]
 
 
 kinesis_client = None
