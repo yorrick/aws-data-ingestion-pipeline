@@ -269,14 +269,14 @@ OPS_ACCOUNT_NAME = "ops"
 IGNORED_ACCOUNT_NAMES = (
     "Audit",
     "Log Archive",
-    "ops",
-    MASTER_ACCOUNT_NAME,
     "dev-zephyr",  # deleted
     "prod-insights",  # deleted
 )
+    # "ops",
+    # MASTER_ACCOUNT_NAME,
 
 
-def get_sso_account_list(remove_ignored_accounts=True) -> Dict[str, str]:
+def get_sso_account_list(include_ops_account=False, include_master_account=False) -> Dict[str, str]:
     """List all accounts the current user has access to, and return a dict of account name to account id"""
     access_token = get_sso_token()
 
@@ -286,16 +286,16 @@ def get_sso_account_list(remove_ignored_accounts=True) -> Dict[str, str]:
         print_fn=no_print_fn,
     )
 
-    account_filter = (
-        (lambda account: account["accountName"] not in IGNORED_ACCOUNT_NAMES)
-        if remove_ignored_accounts
-        else (lambda _: True)
+    ignored_account_names = IGNORED_ACCOUNT_NAMES + (
+        (OPS_ACCOUNT_NAME,) if not include_ops_account else ()
+    ) + (
+        (MASTER_ACCOUNT_NAME,) if not include_master_account else ()
     )
 
     return {
         account["accountName"]: account["accountId"]
         for account in accounts
-        if account_filter(account)
+        if account["accountName"] not in ignored_account_names
     }
 
 

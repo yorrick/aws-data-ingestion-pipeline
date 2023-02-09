@@ -33,11 +33,17 @@ def group():
 
 @group.command()
 @click.option("--role-name", default=SSO_SQL_CLIENT_ROLE_NAME)
-def get_all_sql_client_profiles(role_name):
-    for account_id in cached_get_sso_account_list(True).values():
+@click.option("--include-ops-account", is_flag=True, show_default=True, default=False, help="Generates a profile for the ops account")
+@click.option("--include-master-account", is_flag=True, show_default=True, default=False, help="Generates a profile for the master account")
+def get_all_sql_client_profiles(role_name, include_ops_account, include_master_account):
+    for account_id in cached_get_sso_account_list(
+        include_ops_account, include_master_account
+    ).values():
         click.echo(
             generate_profile_config(
                 _get_account_credentials(account_id, role_name),
+                # we always use the same profile name <account-id>_SQLClient no matter what the role is, so that
+                # SQL clients do not have to update their connection strings when we change the role name
                 f"{account_id}_{SSO_SQL_CLIENT_ROLE_NAME}",
             )
         )
@@ -50,7 +56,7 @@ def get_account_credentials(account_name, role_name):
     click.echo(
         generate_credential_exports(
             _get_account_credentials(
-                cached_get_sso_account_list(True)[account_name], role_name
+                cached_get_sso_account_list()[account_name], role_name
             ),
         )
     )
@@ -110,14 +116,15 @@ def generate_credential_exports(account_credentials):
     )
 
 
-def cached_get_sso_account_list(remove_ignored_accounts: bool):
+def cached_get_sso_account_list(include_ops_account=False, include_master_account=False):
     cache = get_cache()
-    key = f"account_info-{remove_ignored_accounts}"
+    key = f"account_info-{include_ops_account}-{include_master_account}"
 
     account_info = cache.get(key)
     if account_info is None:
         account_info = get_sso_account_list(
-            remove_ignored_accounts=remove_ignored_accounts
+            include_ops_account=include_ops_account,
+            include_master_account=include_master_account,
         )
         cache.set(key, account_info, expire=60 * 60)
 
