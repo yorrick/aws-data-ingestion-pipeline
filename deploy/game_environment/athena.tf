@@ -38,7 +38,12 @@ resource "aws_athena_workgroup" "telemetry" {
         s3_acl_option = "BUCKET_OWNER_FULL_CONTROL"
       }
     }
+
+    engine_version {
+      selected_engine_version = var.use_athena_v3 ? "Athena engine version 3" : "AUTO"
+    }
   }
+
 
   tags = {
     tf_workspace = terraform.workspace

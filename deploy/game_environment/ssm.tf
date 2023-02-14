@@ -142,6 +142,7 @@ module "enable_lambda_insights" {
   }
 }
 
+
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"
   names = [
@@ -150,6 +151,20 @@ module "enable_kinesis_shard_level_metrics_exports" {
   ]
 
   value = var.enable_kinesis_shard_level_metrics
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+module "use_athena_v3_exports" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/use_athena_v3",
+    "/environment/${var.environment_name}/outputs/USE_ATHENA_V3",
+  ]
+
+  value = var.use_athena_v3
 
   tags = {
     tf_workspace = terraform.workspace

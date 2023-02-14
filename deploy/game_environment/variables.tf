@@ -171,6 +171,12 @@ variable "create_redshift_resources" {
   type        = bool
 }
 
+variable "use_athena_v3" {
+  description = "Whether to use Athena v3. If false, Athena v2 will be used"
+  default     = false
+  type        = bool
+}
+
 variable "force_data_studio_user_recreation" {
   description = "Whether to force destroy/create of Data Studio user in Redshift"
   default     = false
