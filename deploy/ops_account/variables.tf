@@ -45,6 +45,16 @@ locals {
   master_account_products_dev_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/${var.org_id}/ou-b7kz-u49fzkxb"
 }
 
+variable "athena_policy_name" {
+  # do not change this value without updating the matching variable in game_account resources
+  default = "athena"
+}
+
+variable "sqlworkbench_policy_name" {
+  # do not change this value without updating the matching variable in game_account resources
+  default = "sqlworkbench"
+}
+
 variable "ops_account_id" {
   default = "899095441857"
 }

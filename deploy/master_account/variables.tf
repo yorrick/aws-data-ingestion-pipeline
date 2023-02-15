@@ -30,3 +30,8 @@ variable "ops_account_id" {
 locals {
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
 }
+
+variable "cost_and_usage_reports_bucket" {
+    description = "S3 bucket where cost and usage reports are stored"
+    default = "phxlabs-cost-usage-reports-us-east-1"
+}
