@@ -22,7 +22,61 @@ module "telemetry_api_429_rate" {
 }
 
 
-# TODO add 429 for event level with HydraSkynet/TelemetryIngest / 429/total count
+locals {
+  telemetry_api_429_period = var.default_monitoring_period_in_seconds * 12
+  telemetry_api_429_namespace = "HydraSkynet/TelemetryIngest"
+  telemetry_api_429_dimensions = {
+    FunctionName = aws_lambda_function.telemetry.function_name
+  }
+}
+
+
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_events_429_rate" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_events_429_rate"
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = 1
+  threshold                 = var.events_api_allowed_429_rate
+  treat_missing_data        = "notBreaching"
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  metric_query {
+    id          = "errors_429_rate"
+    expression  = "(errors_429_count / count) * 100"
+    label       = "429 rate"
+    return_data = "true"
+  }
+
+  metric_query {
+    id = "errors_429_count"
+
+    metric {
+      namespace   = local.telemetry_api_429_namespace
+      metric_name = "429"
+      dimensions = local.telemetry_api_429_dimensions
+      period      = local.telemetry_api_429_period
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "count"
+
+    metric {
+      namespace   = local.telemetry_api_429_namespace
+      metric_name = "total"
+      dimensions = local.telemetry_api_429_dimensions
+      period      = local.telemetry_api_429_period
+      stat        = "Sum"
+    }
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 
 
