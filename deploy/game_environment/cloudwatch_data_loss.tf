@@ -1,25 +1,104 @@
 
-module "telemetry_api_422_rate" {
-  source = "../modules/api-gateway-status-code-rate-alarm"
+locals {
+  telemetry_api_422_evaluation_periods = 1
+  telemetry_api_422_period = var.default_monitoring_period_in_seconds * 12
+  telemetry_api_422_namespace = "HydraSkynet/TelemetryIngest"
+  telemetry_api_422_dimensions = {
+    FunctionName = aws_lambda_function.telemetry.function_name
+  }
 
-  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422_rate"
+  alarm_name_422 = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422_rate"
+
+  telemetry_api_422_rate_rule = <<RULE
+    ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_422_rate_internal.alarm_name}) AND
+    NOT ALARM(${aws_cloudwatch_metric_alarm.too_few_data_points_422.alarm_name})
+  RULE
+}
+
+resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
+  alarm_name        = local.alarm_name_422
   alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
-  alarm_prefix = terraform.workspace
 
-  http_status = 422
-  allowed_rate = var.events_api_allowed_422_rate
-  period = var.default_monitoring_period_in_seconds * 12
-  min_sample_size = var.events_api_allowed_422_rate_min_sample_size
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
 
-  total_metric_name = local.total_metric_name
-  log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
+  alarm_rule = trimspace(replace(local.telemetry_api_422_rate_rule, "/\n+/", " "))
 
-  response_plan_arns = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+
+  depends_on = [
+    aws_cloudwatch_metric_alarm.telemetry_api_422_rate_internal,
+    aws_cloudwatch_metric_alarm.too_few_data_points_422,
+  ]
+}
+
+
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
+  alarm_name = "${local.alarm_name_422}_internal"
+
+  comparison_operator       = "GreaterThanThreshold"
+  evaluation_periods        = local.telemetry_api_422_evaluation_periods
+  threshold                 = var.events_api_allowed_422_rate
+  treat_missing_data        = "notBreaching"
+
+  metric_query {
+    id          = "errors_422_rate"
+    expression  = "(errors_422_count / count) * 100"
+    label       = "422 rate"
+    return_data = "true"
+  }
+
+  metric_query {
+    id = "errors_422_count"
+
+    metric {
+      namespace   = local.telemetry_api_422_namespace
+      metric_name = "422"
+      dimensions = local.telemetry_api_422_dimensions
+      period      = local.telemetry_api_422_period
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "count"
+
+    metric {
+      namespace   = local.telemetry_api_422_namespace
+      metric_name = "total"
+      dimensions = local.telemetry_api_422_dimensions
+      period      = local.telemetry_api_422_period
+      stat        = "Sum"
+    }
+  }
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_cloudwatch_metric_alarm" "too_few_data_points_422" {
+  alarm_name = "${local.alarm_name_422}-too_few_data_points"
+
+  comparison_operator       = "LessThanThreshold"
+  evaluation_periods        = local.telemetry_api_422_evaluation_periods
+  threshold                 = var.events_api_allowed_422_rate_min_sample_size
+  treat_missing_data        = "notBreaching"
+
+  namespace   = local.telemetry_api_422_namespace
+  metric_name = "total"
+  dimensions = local.telemetry_api_422_dimensions
+  period      = local.telemetry_api_422_period
+  statistic   = "Sum"
+}
+
+
+
+
+
+
+
 
 
 # In order to detect 5xx errors without catching Lambda throttles, we measure 5xx rate while we don't have any Lambda throttles

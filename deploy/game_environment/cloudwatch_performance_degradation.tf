@@ -1,4 +1,5 @@
 
+# http 429 status code monitoring for API Gateway throttling
 module "telemetry_api_429_rate" {
   source = "../modules/api-gateway-status-code-rate-alarm"
 
@@ -21,6 +22,7 @@ module "telemetry_api_429_rate" {
 }
 
 
+# TODO add 429 for event level with HydraSkynet/TelemetryIngest / 429/total count
 
 
 
@@ -34,6 +36,7 @@ locals {
 RULE
 }
 
+# Lambda throttling monitoring
 resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_backend_429_rate"
   alarm_description = "Telemetry API backend (Lambda) was throttled"
