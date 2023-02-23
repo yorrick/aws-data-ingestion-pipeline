@@ -56,6 +56,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
       namespace   = local.telemetry_api_422_namespace
       metric_name = "422"
       dimensions = local.telemetry_api_422_dimensions
+      # defaults to 1h
       period      = local.telemetry_api_422_period
       stat        = "Sum"
     }
@@ -68,6 +69,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
       namespace   = local.telemetry_api_422_namespace
       metric_name = "total"
       dimensions = local.telemetry_api_422_dimensions
+      # defaults to 1h
       period      = local.telemetry_api_422_period
       stat        = "Sum"
     }
