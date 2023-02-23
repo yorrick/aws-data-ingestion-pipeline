@@ -292,7 +292,7 @@ resource "aws_api_gateway_stage" "telemetry" {
 
   access_log_settings {
     # access log format must be single line
-    format          = replace(file("${path.module}/log_format.json"), "\n", "")
+    format          = replace(replace(file("${path.module}/log_format.json"), "\r\n", "\n"), "\n", "")
     destination_arn = aws_cloudwatch_log_group.telemetry_api_access_logs.arn
   }
 
