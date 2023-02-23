@@ -11,6 +11,13 @@ resource "aws_s3_bucket" "telemetry" {
   }
 }
 
+resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
+  bucket = aws_s3_bucket.telemetry.id
+  name   = "EntireBucket"
+
+  
+}
+
 # only setup this bucket policy if we also backup the data
 resource "aws_s3_bucket_policy" "telemetry" {
   count    = var.s3_backups_enabled ? 1 : 0
