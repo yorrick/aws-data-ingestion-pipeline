@@ -1,5 +1,7 @@
 # dependencies should be manually installed in ingest_app_integration_tests.yml before running this script
+import json
 import re
+import subprocess
 
 import click
 import requests
@@ -10,11 +12,41 @@ from click import ClickException
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
-@click.command()
+@click.group()
+def group():
+    pass
+
+
+@group.command()
+@click.argument("environment-name")
+def get_all_environment_aliases(environment_name):
+    try:
+        raw_ssm_params = subprocess.run(
+            "aws ssm get-parameters-by-path --path /environment_alias/ --recursive",
+            shell=True,
+            capture_output=True,
+        ).stdout.decode("utf-8")
+        ssm_params = json.loads(raw_ssm_params)["Parameters"]
+    except Exception as e:
+        raise ClickException(f"Failed to get SSM parameters: {raw_ssm_params}, {e}")
+
+    result = []
+
+    for param in ssm_params:
+        if re.match(
+            r"/environment_alias/[^/]+/outputs/ENVIRONMENT_NAME", param["Name"]
+        ):
+            if param["Value"] == environment_name:
+                result.append(param["Name"].split("/")[2])
+
+    click.echo(" ".join(result))
+
+
+@group.command()
 @click.argument("api-key")
 @click.argument("api-endpoint")
 @click.option("--source", default="Ingest app integration tests")
-def integration_tests(api_key, api_endpoint, source):
+def run_tests(api_key, api_endpoint, source):
     api_endpoint = f"{api_endpoint.rstrip('/')}/v1/events"
 
     ping_events = [
@@ -68,4 +100,4 @@ def integration_tests(api_key, api_endpoint, source):
 
 
 if __name__ == "__main__":
-    integration_tests()
+    group()

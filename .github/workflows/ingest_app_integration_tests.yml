@@ -6,9 +6,6 @@ on:
       ENVIRONMENT_NAME:
         required: true
         type: string
-      ENVIRONMENT_ALIAS_NAME:
-        required: true
-        type: string
       OS:
         required: false
         type: string
@@ -42,24 +39,27 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
-      - name: Fetch api keys and api endpoints
-        run: |
-          echo "RAW_API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/RAW_API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-          echo "RAW_API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-          echo "ALIAS_API_ENDPOINT=$(aws ssm get-parameter --name /environment_alias/${{ inputs.ENVIRONMENT_ALIAS_NAME }}/outputs/API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-          echo "ALIAS_API_KEY=$(aws ssm get-parameter --name /environment_alias/${{ inputs.ENVIRONMENT_ALIAS_NAME }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
-        shell: bash
-
       - name: Install dependencies
         run: |
           pip install click requests
 
+      - name: Fetch api keys and api endpoints
+        run: |
+          echo "RAW_API_ENDPOINT=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/RAW_API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "RAW_API_KEY=$(aws ssm get-parameter --name /environment/${{ inputs.ENVIRONMENT_NAME }}/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
+          echo "ENVIRONMENT_ALIAS_NAMES=$(python deploy/ingest_app_integration_tests.py get-all-environment-aliases ${{ inputs.ENVIRONMENT_NAME }})" >> $GITHUB_ENV
+        shell: bash
+
       - name: Ping newly deployed API using raw endpoint
         run: |
-          python deploy/ingest_app_integration_tests.py $RAW_API_KEY $RAW_API_ENDPOINT --source "Github CI/CD from RAW API endpoint"
+          python deploy/ingest_app_integration_tests.py run-tests $RAW_API_KEY $RAW_API_ENDPOINT --source "Github CI/CD from RAW API endpoint"
         shell: bash
 
       - name: Ping newly deployed API using environment alias endpoint
         run: |
-          python deploy/ingest_app_integration_tests.py $ALIAS_API_KEY $ALIAS_API_ENDPOINT --source "Github CI/CD from alias endpoint"
+          for ALIAS_NAME in $ENVIRONMENT_ALIAS_NAMES; do
+            ALIAS_API_ENDPOINT=$(aws ssm get-parameter --name /environment_alias/$ALIAS_NAME/outputs/API_ENDPOINT --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+            ALIAS_API_KEY=$(aws ssm get-parameter --name /environment_alias/$ALIAS_NAME/outputs/API_KEY --query 'Parameter.Value' --with-decryption --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+            python deploy/ingest_app_integration_tests.py run-tests $ALIAS_API_KEY $ALIAS_API_ENDPOINT --source "Github CI/CD from alias endpoint"
+          done
         shell: bash

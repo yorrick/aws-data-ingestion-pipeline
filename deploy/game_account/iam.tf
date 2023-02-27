@@ -280,7 +280,7 @@ resource "aws_iam_policy" "github_actions_ssm" {
         },
         {
             "Action": [
-              "ssm:GetParameter",
+              "ssm:GetParameter*",
             ],
             "Effect": "Allow",
             "Resource": ["*"]

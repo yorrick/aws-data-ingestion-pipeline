@@ -43,5 +43,3 @@ jobs:
     with:
       ROLE: arn:aws:iam::${{ inputs.ACCOUNT_NUMBER }}:role/github_actions
       ENVIRONMENT_NAME: ${{ inputs.TF_WORKSPACE }}
-      # assume environment has a corresponding alias with the same name
-      ENVIRONMENT_ALIAS_NAME: ${{ inputs.TF_WORKSPACE }}
