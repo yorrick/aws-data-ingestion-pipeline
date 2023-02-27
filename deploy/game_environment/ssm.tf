@@ -81,6 +81,16 @@ resource "aws_ssm_parameter" "create_canaries" {
   }
 }
 
+resource "aws_ssm_parameter" "allow_analytics_qs_access" {
+  name  = "/environment/${var.environment_name}/terraform_variables/allow_analytics_qs_access"
+  type  = "String"
+  value = var.allow_analytics_qs_access
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/log_level"
   type  = "String"

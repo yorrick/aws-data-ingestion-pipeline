@@ -270,6 +270,11 @@ variable "ops_account_id" {
   default = "899095441857"
 }
 
+variable "analytics_account_id" {
+  description = "Account ID of analytics account"
+  default = "699244842232"
+}
+
 variable "artifacts_bucket_prefix" {
   description = "Prefix for artifacts bucket in Ops account"
   default = "phxlabs-ops-telemetry-artifacts"
@@ -296,8 +301,17 @@ variable "create_canaries" {
   type        = bool
 }
 
+variable "allow_analytics_qs_access" {
+  description = "Whether to allow access to glue catalog and s3 bucket to our analytics account"
+  default     = false
+  type        = bool
+}
+
 locals {
+
   ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
+
+  analytics_qs_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/service-role/aws-quicksight-service-role-v0"
 
   dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
   prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"

@@ -8,6 +8,19 @@ module "terraform_info_secret" {
   }
 }
 
+module "analytics_info_secret" {
+  source = "../modules/secret-manager-secret"
+  secret_name = "/environment/${var.environment_name}/ANALYTICS_INFO"
+  secret_string_init = jsonencode(var.allow_analytics_qs_access)
+  kms_key_id = aws_kms_alias.secrets_manager.arn
+  read_roles = ["arn:aws:iam::${var.analytics_account_id}:root"]
+  update_when_secret_changes = true
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 module "ingest_api_app_secret" {
   source = "../modules/secret-manager-secret"
   secret_name = "/environment/${var.environment_name}/INGEST_APP_INFO"

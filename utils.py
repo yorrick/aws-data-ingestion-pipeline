@@ -264,6 +264,7 @@ SSO_ADMIN_ROLE_NAME = "AWSAdministratorAccess"
 
 MASTER_ACCOUNT_NAME = "phxlabs"
 OPS_ACCOUNT_NAME = "ops"
+ANALYTICS_ACCOUNT_NAME = "analytics"
 
 
 IGNORED_ACCOUNT_NAMES = (
@@ -276,8 +277,17 @@ IGNORED_ACCOUNT_NAMES = (
     # MASTER_ACCOUNT_NAME,
 
 
-def get_sso_account_list(include_ops_account=False, include_master_account=False) -> Dict[str, str]:
-    """List all accounts the current user has access to, and return a dict of account name to account id"""
+def get_sso_account_list(
+        include_ops_account=False,
+        include_master_account=False,
+        include_analytics_account=False
+) -> Dict[str, str]:
+
+    """
+    List all accounts the current user has access to,
+    and return a dict of account name to account id
+    """
+
     access_token = get_sso_token()
 
     accounts = run_aws_cli(
@@ -290,6 +300,8 @@ def get_sso_account_list(include_ops_account=False, include_master_account=False
         (OPS_ACCOUNT_NAME,) if not include_ops_account else ()
     ) + (
         (MASTER_ACCOUNT_NAME,) if not include_master_account else ()
+    ) + (
+        (ANALYTICS_ACCOUNT_NAME,) if not include_analytics_account else ()
     )
 
     return {

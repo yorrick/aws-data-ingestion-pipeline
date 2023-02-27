@@ -116,7 +116,12 @@ def generate_credential_exports(account_credentials):
     )
 
 
-def cached_get_sso_account_list(include_ops_account=False, include_master_account=False):
+def cached_get_sso_account_list(
+        include_ops_account=False,
+        include_master_account=False,
+        include_analytics_account=False
+):
+
     cache = get_cache()
     key = f"account_info-{include_ops_account}-{include_master_account}"
 
@@ -125,6 +130,7 @@ def cached_get_sso_account_list(include_ops_account=False, include_master_accoun
         account_info = get_sso_account_list(
             include_ops_account=include_ops_account,
             include_master_account=include_master_account,
+            include_analytics_account=include_analytics_account
         )
         cache.set(key, account_info, expire=60 * 60)
 

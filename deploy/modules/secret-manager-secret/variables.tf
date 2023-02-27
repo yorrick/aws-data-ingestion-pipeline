@@ -24,3 +24,15 @@ variable "tags" {
   description = "Tags to apply to resources"
   type = map(string)
 }
+
+variable "secret_string_init" {
+  description = "string to init our secret with"
+  default = "{}"
+  type = string
+}
+
+variable "update_when_secret_changes" {
+  description = "should changing the secret impact the lifecycle of the resource"
+  default = false
+  type = bool
+}

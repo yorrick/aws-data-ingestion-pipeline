@@ -15,41 +15,67 @@ resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   bucket = aws_s3_bucket.telemetry.id
   name   = "EntireBucket"
 
-  
+
 }
 
 # only setup this bucket policy if we also backup the data
-resource "aws_s3_bucket_policy" "telemetry" {
-  count    = var.s3_backups_enabled ? 1 : 0
-  bucket = aws_s3_bucket.telemetry.id
-
-  policy = jsonencode(
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Deny",
-      "Principal": "*",
-      "Action": [
+data "aws_iam_policy_document" "telemetry_backup" {
+  statement {
+    sid = "TelemetryBackups"
+    effect = "Deny"
+    principals {
+      identifiers = ["*"]
+      type        = "*"
+    }
+    actions = [
         "s3:DeleteBucket",
         "s3:DeleteBucketPolicy",
         "s3:DeleteBucketWebsite",
         "s3:DeleteObject",
         "s3:DeleteObjectVersion"
-      ],
-      "Resource": [
+    ]
+    resources = [
         aws_s3_bucket.telemetry.arn,
         "${aws_s3_bucket.telemetry.arn}/*"
-      ],
-      "Condition": {
-        "ArnNotLike": {
-          "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns: arn]
-        }
-      }
+    ]
+    condition {
+      test     = "ArnNotLike"
+      values   = [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+      variable = "aws:PrincipalArn"
     }
+  }
+}
+
+data "aws_iam_policy_document" "analytics_account_bucket_access" {
+  statement {
+    sid = "AnalyticsAccountBucketAccess"
+    effect = "Allow"
+    principals {
+      identifiers = [local.analytics_qs_role_arn]
+      type        = "AWS"
+    }
+    actions = [
+      "s3:ListBucket",
+      "s3:GetObject",
+      "s3:GetObjectVersion"
+    ]
+    resources = [
+        aws_s3_bucket.telemetry.arn,
+        "${aws_s3_bucket.telemetry.arn}/*"
+    ]
+  }
+}
+
+data "aws_iam_policy_document" "combined" {
+  source_policy_documents = [
+    var.s3_backups_enabled ? data.aws_iam_policy_document.telemetry_backup.json : "",
+    var.allow_analytics_qs_access ? data.aws_iam_policy_document.analytics_account_bucket_access.json : ""
   ]
 }
-)
+
+resource "aws_s3_bucket_policy" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
+  policy = data.aws_iam_policy_document.combined.json
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry" {

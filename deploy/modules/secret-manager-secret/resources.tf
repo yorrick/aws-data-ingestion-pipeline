@@ -6,12 +6,28 @@ resource "aws_secretsmanager_secret" "secret" {
 
 # maybe this should just be done through python scripts and not through TF
 resource "aws_secretsmanager_secret_version" "secret" {
+  count = var.update_when_secret_changes ? 0 : 1
   secret_id     = aws_secretsmanager_secret.secret.id
   # this is managed dynamically by provisioning scripts
-  secret_string = jsonencode({})
+  secret_string = var.secret_string_init
   lifecycle {
     ignore_changes = [secret_string]
   }
+}
+
+resource "aws_secretsmanager_secret_version" "secret_that_does_not_ignore_updates" {
+  count = var.update_when_secret_changes ? 1 : 0
+  secret_id     = aws_secretsmanager_secret.secret.id
+  # this is managed dynamically by provisioning scripts
+  secret_string = var.secret_string_init
+}
+
+locals {
+  secret_arn = (
+    var.update_when_secret_changes ?
+      aws_secretsmanager_secret_version.secret_that_does_not_ignore_updates[0].arn :
+      aws_secretsmanager_secret_version.secret[0].arn
+  )
 }
 
 data "aws_iam_policy_document" "secret" {
@@ -25,7 +41,7 @@ data "aws_iam_policy_document" "secret" {
         type        = "AWS"
       }
       actions = ["secretsmanager:GetSecretValue"]
-      resources = [aws_secretsmanager_secret.secret.arn]
+      resources = [local.secret_arn]
     }
   }
 
@@ -39,7 +55,7 @@ data "aws_iam_policy_document" "secret" {
         type        = "AWS"
       }
       actions = ["secretsmanager:PutSecretValue"]
-      resources = [aws_secretsmanager_secret.secret.arn]
+      resources = [local.secret_arn]
     }
   }
 }
