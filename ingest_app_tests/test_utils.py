@@ -1,5 +1,8 @@
 from typing import Dict
 
+from api.model_store import ModelStore, Model
+from api.models import TelemetryModel, serialize_store_model
+
 
 def event_response_assertions(
     response,
@@ -46,3 +49,15 @@ class AnyValue(object):
 
 
 any_value = AnyValue()
+
+
+def save_telemetry_model(model_store: ModelStore, *models: TelemetryModel):
+    for model in models:
+        model_store.save_model(
+            Model(
+                name=model.schema()["properties"]["event_name"]["default"],
+                version="vvv",
+                json_schema=serialize_store_model(model),
+                s3_events_location="path",
+            )
+        )

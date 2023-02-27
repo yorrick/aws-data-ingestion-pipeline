@@ -43,9 +43,6 @@ router = APIRouter()
 
 
 MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
-KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = int(
-    os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", "0")
-)
 ALLOW_EVENT_ID_OVERRIDE = os.environ.get(
     "ALLOW_EVENT_ID_OVERRIDE", "false"
 ).lower() in ["1", "true", "yes"]
@@ -65,8 +62,7 @@ async def post_events(
     # adding these to log context helps retrieve logs associated to X-Ray trace
     context = get_context_from_request(request)
     metrics_sender = MetricsSender.from_environment(
-        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"),
-        **context
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **context
     )
 
     with add_logging_context(**context):
@@ -89,7 +85,7 @@ async def post_events(
                 kinesis_results = send_events_to_kinesis(
                     kinesis_events,
                     models_versions,
-                    int(os.environ.get("AGGREGATED_RECORD_MAX_SIZE_IN_BYTES", "0")),
+                    get_aggregated_record_max_size_in_bytes(),
                     metrics_sender,
                 )
             else:
@@ -113,7 +109,9 @@ def get_context_from_request(request: Request) -> Dict[str, Any]:
     }
 
 
-def return_response(response: Response, results: List[APIResult], metrics_sender: MetricsSender) -> List[dict]:
+def return_response(
+    response: Response, results: List[APIResult], metrics_sender: MetricsSender
+) -> List[dict]:
     aggregated_events_return_codes = defaultdict(int)
 
     for result in results:
@@ -122,8 +120,11 @@ def return_response(response: Response, results: List[APIResult], metrics_sender
         else:
             aggregated_events_return_codes[result.error_code] += 1
 
-    metrics = {str(code): (value, "Count") for code, value in aggregated_events_return_codes.items()}
-    metrics['total'] = (sum(aggregated_events_return_codes.values()), "Count")
+    metrics = {
+        str(code): (value, "Count")
+        for code, value in aggregated_events_return_codes.items()
+    }
+    metrics["total"] = (sum(aggregated_events_return_codes.values()), "Count")
     metrics_sender.send_metric(metrics)
 
     if len(aggregated_events_return_codes) == 1:
@@ -282,7 +283,7 @@ class AggregatedRecord:
 class PutRecordsResult:
     failed_records_results: List[FailureApiResult]
     boto_retry_attempts: int
-    retry_attempts: int
+    put_records_calls: int
     total_aggregation_time_in_seconds: float
     total_put_time_in_seconds: float
     non_aggregated_records_number: int
@@ -290,7 +291,10 @@ class PutRecordsResult:
 
 
 def send_events_to_kinesis(
-    events: List[Dict], models_versions: Dict[str, str], aggregated_record_max_size: int, metrics_sender: MetricsSender
+    events: List[Dict],
+    models_versions: Dict[str, str],
+    aggregated_record_max_size: int,
+    metrics_sender: MetricsSender,
 ) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
     serialized_events = [
@@ -319,19 +323,33 @@ def send_events_to_kinesis(
         "failures": len(put_records_result.failed_records_results),
         "total": len(events),
         "boto_retry_attempts": put_records_result.boto_retry_attempts,
-        "retry_attempts": put_records_result.retry_attempts,
+        "put_records_calls": put_records_result.put_records_calls,
         "total_put_time_in_seconds": put_records_result.total_put_time_in_seconds,
         "total_aggregation_time_in_seconds": put_records_result.total_aggregation_time_in_seconds,
     }
 
-    metrics_sender.send_metric({
-        "non_aggregated_records_number": (put_records_result.non_aggregated_records_number, "Count"),
-        "aggregated_records_number": (put_records_result.aggregated_records_number, "Count"),
-        "boto_retry_attempts": (put_records_result.boto_retry_attempts, "Count"),
-        "retry_attempts": (put_records_result.retry_attempts, "Count"),
-        "total_put_time_in_milliseconds": (put_records_result.total_put_time_in_seconds * 1000, "Milliseconds"),
-        "total_aggregation_time_in_milliseconds": (put_records_result.total_aggregation_time_in_seconds * 1000, "Milliseconds"),
-    })
+    metrics_sender.send_metric(
+        {
+            "non_aggregated_records_number": (
+                put_records_result.non_aggregated_records_number,
+                "Count",
+            ),
+            "aggregated_records_number": (
+                put_records_result.aggregated_records_number,
+                "Count",
+            ),
+            "boto_retry_attempts": (put_records_result.boto_retry_attempts, "Count"),
+            "put_records_calls": (put_records_result.put_records_calls, "Count"),
+            "total_put_time_in_milliseconds": (
+                put_records_result.total_put_time_in_seconds * 1000,
+                "Milliseconds",
+            ),
+            "total_aggregation_time_in_milliseconds": (
+                put_records_result.total_aggregation_time_in_seconds * 1000,
+                "Milliseconds",
+            ),
+        }
+    )
 
     if len(put_records_result.failed_records_results) > 0:
         logger.warning("Could not push events to Kinesis", extra=logging_extra)
@@ -410,20 +428,19 @@ def retry_put_records(
         aggregated_records_number = non_aggregated_records_number
         aggregation_duration = 0
 
-    # start at -1 so when no retry is needed, retry_attempts will be 0
-    retries = {"boto_retry_attempts": 0, "retry_attempts": -1}
+    retries = {"boto_retry_attempts": 0, "put_records_calls": 0}
 
     @retry(
         wait=wait_random_exponential(multiplier=1),
         retry=retry_if_result(lambda records: len(records) > 0),
-        stop=stop_after_delay(KINESIS_RETRIES_STOP_AFTER_IN_SECONDS),
+        stop=stop_after_delay(get_kinesis_retries_stop_after_in_seconds()),
     )
     def _put_records():
         kinesis_response = client.put_records(
             StreamName=kinesis_stream_name(),
             Records=[
                 {"Data": record.data, "PartitionKey": record.partition_key}
-                for record in current_records
+                for record in current_records[: get_kinesis_max_records_per_put()]
             ],
         )
 
@@ -432,7 +449,7 @@ def retry_put_records(
         retries["boto_retry_attempts"] += kinesis_response["ResponseMetadata"][
             "RetryAttempts"
         ]
-        retries["retry_attempts"] += 1
+        retries["put_records_calls"] += 1
 
         remove_successful_records(current_records, kinesis_response["Records"])
         return current_records
@@ -457,7 +474,8 @@ def retry_put_records(
                 error_code=HTTP_429_TOO_MANY_REQUESTS,
                 error_message=f"Could not push event to Kinesis",
                 event_id=record.event_id,
-            ) for record in current_records
+            )
+            for record in current_records
         ]
 
         if aggregate_kinesis_records:
@@ -473,7 +491,7 @@ def retry_put_records(
         return PutRecordsResult(
             failed_records_results=current_records,
             boto_retry_attempts=retries["boto_retry_attempts"],
-            retry_attempts=retries["retry_attempts"],
+            put_records_calls=retries["put_records_calls"],
             total_aggregation_time_in_seconds=aggregation_duration,
             total_put_time_in_seconds=put_records_end - put_records_start,
             non_aggregated_records_number=non_aggregated_records_number,
@@ -502,14 +520,14 @@ def aggregate_records(
             else:
                 raise e
         else:
-            matching_records.append(event)
-
             if kinesis_aggregated_record:
                 aggregated_event = AggregatedRecord.from_kinesis_aggregated_record(
                     kinesis_aggregated_record, matching_records
                 )
                 matching_records = []
                 aggregated_records.append(aggregated_event)
+
+            matching_records.append(event)
 
     if (kinesis_aggregated_record := kinesis_aggregator.clear_and_get()) is not None:
         aggregated_records.append(
@@ -572,3 +590,15 @@ def get_kinesis_client() -> boto3.client:
         kinesis_client = boto3.client("kinesis", config=config)
 
     return kinesis_client
+
+
+def get_kinesis_retries_stop_after_in_seconds():
+    return int(os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", 0))
+
+
+def get_kinesis_max_records_per_put():
+    return int(os.environ.get("KINESIS_MAX_RECORDS_PER_PUT", 500))
+
+
+def get_aggregated_record_max_size_in_bytes():
+    return int(os.environ.get("AGGREGATED_RECORD_MAX_SIZE_IN_BYTES", 0))

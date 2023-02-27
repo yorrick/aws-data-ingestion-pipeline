@@ -1,6 +1,7 @@
 from unittest import mock
 
 from api.logging_config import configure_logging
+from api.metrics import MetricsSender, NoOpMetricsSender
 from api.model_store import InMemoryModelStore
 import pytest
 from datetime import datetime
@@ -9,7 +10,6 @@ import boto3
 import os
 from api.models import TIMESTAMP_FORMAT
 
-
 GLUE_TESTING_DATABASE = "testing-database"
 KINESIS_TESTING_STREAM = "testing-stream"
 
@@ -17,14 +17,17 @@ KINESIS_TESTING_STREAM = "testing-stream"
 @pytest.fixture(scope="function", autouse=True)
 def aws_credentials():
     """Mocked AWS Credentials for moto."""
-    with mock.patch.dict(os.environ, {
-        "AWS_ACCESS_KEY_ID": "testing",
-        "AWS_SECRET_ACCESS_KEY": "testing",
-        "AWS_SECURITY_TOKEN": "testing",
-        "AWS_SESSION_TOKEN": "testing",
-        "AWS_DEFAULT_REGION": "us-east-1",
-        "REGION": "us-east-1",
-    }):
+    with mock.patch.dict(
+        os.environ,
+        {
+            "AWS_ACCESS_KEY_ID": "testing",
+            "AWS_SECRET_ACCESS_KEY": "testing",
+            "AWS_SECURITY_TOKEN": "testing",
+            "AWS_SESSION_TOKEN": "testing",
+            "AWS_DEFAULT_REGION": "us-east-1",
+            "REGION": "us-east-1",
+        },
+    ):
         yield
 
 
@@ -46,7 +49,9 @@ def glue_client():
 def kinesis_client():
     with mock.patch.dict(os.environ, {"KINESIS_STREAM_NAME": KINESIS_TESTING_STREAM}):
         with mock_kinesis():
-            client = boto3.client("kinesis", region_name=os.environ["AWS_DEFAULT_REGION"])
+            client = boto3.client(
+                "kinesis", region_name=os.environ["AWS_DEFAULT_REGION"]
+            )
             client.create_stream(StreamName=KINESIS_TESTING_STREAM, ShardCount=1)
             yield client
 

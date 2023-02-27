@@ -1,22 +1,26 @@
 import os
 from typing import List
 from unittest import mock
+import pytest
 
 from fastapi.testclient import TestClient
 from pydantic import Field
 
 from api.logging_config import configure_logging
 from api.main import app
+from api.metrics import MetricsSender, NoOpMetricsSender
 from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
 from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
 import json
 from datetime import datetime
+
 from ingest_app_tests.test_utils import (
     event_response_assertions,
     KinesisClientMock,
     any_value,
+    save_telemetry_model,
 )
 
 client = TestClient(app)
@@ -52,14 +56,7 @@ def test_send_events(kinesis_client, model_store, current_timestamp):
         id: int
         name = "Jane Doe"
 
-    model_store.save_model(
-        Model(
-            name="user",
-            version="vvv",
-            json_schema=serialize_store_model(User),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, User)
 
     event_response_assertions(
         client.post(
@@ -84,14 +81,7 @@ def test_send_events_with_kinesis_message_aggregation(
         id: int
         name = "Jane Doe"
 
-    model_store.save_model(
-        Model(
-            name="user",
-            version="vvv",
-            json_schema=serialize_store_model(User),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, User)
 
     with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(300)}):
         event_response_assertions(
@@ -107,12 +97,12 @@ def test_send_events_with_kinesis_message_aggregation(
                 ],
             ),
             422,
-            response_payload= [
+            response_payload=[
                 {
                     "error_code": 422,
-                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))"
+                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))",
                 }
-            ]
+            ],
         )
 
     with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(300)}):
@@ -135,16 +125,18 @@ def test_send_events_with_kinesis_message_aggregation(
                 ],
             ),
             207,
-            response_payload= [
+            response_payload=[
                 {"event_id": any_value},
                 {
                     "error_code": 422,
-                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))"
-                }
-            ]
+                    "error_message": "Event too large to be sent to Kinesis (308 encoded chars > 300 bytes))",
+                },
+            ],
         )
 
-    with mock.patch.dict(os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(1000)}):
+    with mock.patch.dict(
+        os.environ, {"AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(1000)}
+    ):
         event_response_assertions(
             client.post(
                 "/v1/events",
@@ -191,12 +183,212 @@ def test_send_events_with_kinesis_message_aggregation(
                 ],
             ),
             201,
-            response_payload= [
+            response_payload=[
                 {"event_id": any_value},
                 {"event_id": any_value},
                 {"event_id": any_value},
-            ]
+            ],
         )
+
+
+def test_send_put_records_max_events(kinesis_client, model_store, current_timestamp):
+    """
+    put_records can only handle 500 events at a time
+    """
+
+    class User(TelemetryModel):
+        event_name = "user"
+        id: int
+        name: str
+
+    save_telemetry_model(model_store, User)
+
+    event_429_response = {
+        "error_code": 429,
+        "error_message": "Could not push event to Kinesis",
+    }
+
+    with mock.patch.dict(
+        os.environ,
+        {
+            "KINESIS_RETRIES_STOP_AFTER_IN_SECONDS": str(0),
+            "KINESIS_MAX_RECORDS_PER_PUT": str(2),
+        },
+    ):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    }
+                ]
+                * 3,
+            ),
+            207,
+            response_payload=[
+                {"event_id": any_value},
+                {"event_id": any_value},
+                event_429_response,
+            ],
+        )
+
+    with mock.patch.dict(
+        os.environ,
+        {
+            "KINESIS_RETRIES_STOP_AFTER_IN_SECONDS": str(1),
+            "KINESIS_MAX_RECORDS_PER_PUT": str(2),
+        },
+    ):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    }
+                ]
+                * 3,
+            ),
+        )
+
+    with mock.patch.dict(
+        os.environ,
+        {
+            "KINESIS_RETRIES_STOP_AFTER_IN_SECONDS": str(0),
+            "KINESIS_MAX_RECORDS_PER_PUT": str(2),
+            "AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(1000),
+        },
+    ):
+
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    }
+                ]
+                * 10,
+            ),
+            207,
+            response_payload=[
+                {"event_id": any_value},
+                {"event_id": any_value},
+                {"event_id": any_value},
+                {"event_id": any_value},
+                {"event_id": any_value},
+                {"event_id": any_value},
+                event_429_response,
+                event_429_response,
+                event_429_response,
+                event_429_response,
+            ],
+        )
+
+    metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
+    with mock.patch.dict(
+        os.environ,
+        {
+            "KINESIS_RETRIES_STOP_AFTER_IN_SECONDS": str(100),
+            "KINESIS_MAX_RECORDS_PER_PUT": str(2),
+            "AGGREGATED_RECORD_MAX_SIZE_IN_BYTES": str(1000),
+        },
+    ), mock.patch.object(
+        MetricsSender, "from_environment", return_value=metrics_sender
+    ):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    }
+                ]
+                * 20,
+            ),
+        )
+
+        assert metrics_sender.send_metric.call_count == 2
+        put_records_metrics = metrics_sender.send_metric.call_args_list[0].args[0]
+        assert put_records_metrics["non_aggregated_records_number"][0] == 20
+        assert put_records_metrics["aggregated_records_number"][0] == 7
+        assert put_records_metrics["boto_retry_attempts"][0] == 0
+        # 4 calls because we have 7 aggregated records to send in batches of 2
+        assert put_records_metrics["put_records_calls"][0] == 4
+
+
+def test_metrics(kinesis_client, model_store, current_timestamp):
+    class User(TelemetryModel):
+        event_name = "user"
+        id: int
+        name: str
+
+    save_telemetry_model(model_store, User)
+
+    metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
+    with mock.patch.dict(
+        os.environ,
+        {
+            "KINESIS_RETRIES_STOP_AFTER_IN_SECONDS": str(0),
+            # 1 record per put since second event will not even reach kinesis because of validation
+            "KINESIS_MAX_RECORDS_PER_PUT": str(1),
+        },
+    ), mock.patch.object(
+        MetricsSender, "from_environment", return_value=metrics_sender
+    ):
+        event_response_assertions(
+            client.post(
+                "/v1/events",
+                json=[
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": 0,
+                    },
+                    {
+                        "timestamp": current_timestamp,
+                        "event_name": "user",
+                        "id": 1,
+                        "name": "a name",
+                    },
+                ],
+            ),
+            207,
+            response_payload=[
+                {"event_id": any_value},
+                {"error_code": 422, "error_message": any_value},
+                {"error_code": 429, "error_message": any_value},
+            ],
+        )
+
+        assert metrics_sender.send_metric.call_count == 2
+        api_response_metrics = metrics_sender.send_metric.call_args_list[1].args[0]
+        assert api_response_metrics == {
+            "201": (1, "Count"),
+            "429": (1, "Count"),
+            "422": (1, "Count"),
+            "total": (3, "Count"),
+        }
 
 
 def test_send_events_validation_error(kinesis_client, model_store, current_timestamp):
@@ -210,22 +402,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
         id: int
         name: str
 
-    model_store.save_model(
-        Model(
-            name="person",
-            version="vvv",
-            json_schema=serialize_store_model(Person),
-            s3_events_location="path",
-        )
-    )
-    model_store.save_model(
-        Model(
-            name="animal",
-            version="vvv",
-            json_schema=serialize_store_model(Animal),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, Person, Animal)
 
     # invalid json
     response = client.post("/v1/events", data="{not json")
@@ -387,14 +564,7 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
         event_name = "ping"
         source: str
 
-    model_store.save_model(
-        Model(
-            name="ping",
-            version="vvv",
-            json_schema=serialize_store_model(Ping),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, Ping)
 
     ill_formed_timestamp = datetime.strptime(
         current_timestamp, TIMESTAMP_FORMAT
@@ -430,14 +600,7 @@ def test_custom_field_timestamp_validation(
         event_name = "ping"
         value: datetime
 
-    model_store.save_model(
-        Model(
-            name="ping",
-            version="vvv",
-            json_schema=serialize_store_model(Ping),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, Ping)
 
     ill_formed_timestamp = datetime.strptime(
         current_timestamp, TIMESTAMP_FORMAT
@@ -524,14 +687,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
         items_2: List[str] = []
         float_field: float = None
 
-    model_store.save_model(
-        Model(
-            name="person",
-            version="vvv",
-            json_schema=serialize_store_model(Person),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, Person)
 
     event_response_assertions(
         client.post(
@@ -728,14 +884,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
         id: int
         name = "Jane Doe"
 
-    model_store.save_model(
-        Model(
-            name="user",
-            version="vvv",
-            json_schema=serialize_store_model(User),
-            s3_events_location="path",
-        )
-    )
+    save_telemetry_model(model_store, User)
 
     event = {
         "timestamp": current_timestamp,
@@ -816,7 +965,8 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
         mocker.spy(kinesis_client_mock, "put_records")
 
         mocker.patch(
-            "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+            "api.v1.endpoints.events.get_kinesis_client",
+            return_value=kinesis_client_mock,
         )
 
         event_response_assertions(
@@ -836,14 +986,7 @@ def test_override_event_id(model_store, kinesis_client, mocker):
         id: int
         name = "Jane Doe"
 
-    model_store.save_model(
-        Model(
-            name="user",
-            version="vvv",
-            json_schema=serialize_store_model(User),
-            s3_events_location="some_path",
-        )
-    )
+    save_telemetry_model(model_store, User)
 
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
     mocker.patch("api.v1.endpoints.events.ALLOW_EVENT_ID_OVERRIDE", True)
@@ -888,14 +1031,7 @@ def test_override_event_id_can_be_disabled(model_store, kinesis_client, mocker):
         id: int
         name = "Jane Doe"
 
-    model_store.save_model(
-        Model(
-            name="user",
-            version="vvv",
-            json_schema=serialize_store_model(User),
-            s3_events_location="some_path",
-        )
-    )
+    save_telemetry_model(model_store, User)
 
     retry_put_records_spy = mocker.spy(api.v1.endpoints.events, "retry_put_records")
     mocker.patch("api.v1.endpoints.events.ALLOW_EVENT_ID_OVERRIDE", False)

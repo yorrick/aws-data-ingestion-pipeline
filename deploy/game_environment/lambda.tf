@@ -41,6 +41,7 @@ resource "aws_lambda_function" "telemetry" {
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
       AGGREGATED_RECORD_MAX_SIZE_IN_BYTES = var.aggregated_record_max_size_in_bytes
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
+      KINESIS_MAX_RECORDS_PER_PUT = 500
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       ENVIRONMENT_NAME      = var.environment_name
 
