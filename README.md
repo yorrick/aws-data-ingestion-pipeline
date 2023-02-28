@@ -256,6 +256,19 @@ First, load account's credentials if needed:
 ```
 
 
+### Pushing a new Docker container to Ops account
+
+Using Ops account credentials, you can push a new Docker container to the Ops account's ECR repository
+
+```
+credentials ops-account | source
+PYTHON_VERSION=3.10.10-slim-bullseye
+docker pull python:$PYTHON_VERSION --platform linux/amd64
+docker tag python:$PYTHON_VERSION $ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/python:$PYTHON_VERSION
+docker push $ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/python:$PYTHON_VERSION
+```
+
+
 ### CI/CD
 
 Github actions are used for testing and deploying the code.

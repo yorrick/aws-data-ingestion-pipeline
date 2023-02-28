@@ -21,3 +21,13 @@ resource "aws_ssm_parameter" "org_id" {
   type  = "String"
   value = var.org_id
 }
+
+resource "aws_ssm_parameter" "ops_account_id" {
+  name  = "/account/outputs/ACCOUNT_ID"
+  type  = "String"
+  value = data.aws_caller_identity.current.account_id
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

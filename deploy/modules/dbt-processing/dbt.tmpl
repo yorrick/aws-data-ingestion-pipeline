@@ -1,0 +1,69 @@
+ [
+        {
+            "name": "python",
+            "image": "python:3.10.10-slim-bullseye",
+            "image": "${IMAGE}",
+            "cpu": 0,
+            "portMappings": [],
+            "essential": true,
+            "entryPoint": [
+                "sh",
+                "-c"
+            ],
+            "environment": [
+                {
+                    "name": "AWS_DEFAULT_REGION",
+                    "value": "${REGION}"
+                },
+                {
+                    "name": "AIRFLOW__CORE__DBT_TARGET_PATH",
+                    "value": "target"
+                },
+                {
+                    "name": "DBT_PROFILES_DIR",
+                    "value": "/app/dags/config/profiles/"
+                }
+            ],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "secrets": [
+                {
+                    "name": "PROCESSING_APP_INFO",
+                    "valueFrom": "arn:aws:secretsmanager:${REGION}:${ACCOUNT_ID}:secret:/environment/main/PROCESSING_APP_INFO"
+                },
+                {
+                    "name": "AIRFLOW__CORE__BUCKET_NAME",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/main/outputs/BUCKET_NAME"
+                },
+                {
+                    "name": "AIRFLOW__CORE__PRODUCT_NAME",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/account/outputs/PRODUCT_NAME"
+                },
+                {
+                    "name": "AIRFLOW__CORE__WHITELABEL",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/main/outputs/DBT_WHITELABEL"
+                },
+                {
+                    "name": "AIRFLOW__CORE__ATHENA_SCHEMA",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/main/outputs/ATHENA_SCHEMA"
+                },
+                {
+                    "name": "ARTIFACTS_BUCKET_PREFIX",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/main/outputs/ARTIFACTS_BUCKET_PREFIX"
+                },
+                {
+                    "name": "AIRFLOW__CORE__ATHENA_WORKGROUP",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/main/outputs/ATHENA_WORKGROUP"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-create-group": "true",
+                    "awslogs-group": "${LOG_GROUP}",
+                    "awslogs-region": "${REGION}",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            }
+        }
+    ]

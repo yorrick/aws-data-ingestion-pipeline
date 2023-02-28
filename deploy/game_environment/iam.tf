@@ -1,3 +1,4 @@
+
 resource "aws_iam_role" "telemetry_lambda" {
   name               = "${terraform.workspace}-telemetry_lambda"
   assume_role_policy = jsonencode(
