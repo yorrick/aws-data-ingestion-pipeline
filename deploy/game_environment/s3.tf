@@ -67,13 +67,14 @@ data "aws_iam_policy_document" "analytics_account_bucket_access" {
 }
 
 data "aws_iam_policy_document" "combined" {
-  source_policy_documents = [
-    var.s3_backups_enabled ? data.aws_iam_policy_document.telemetry_backup.json : "",
-    var.allow_analytics_qs_access ? data.aws_iam_policy_document.analytics_account_bucket_access.json : ""
-  ]
+  source_policy_documents = concat(
+    var.s3_backups_enabled ? [data.aws_iam_policy_document.telemetry_backup.json] : [],
+    var.allow_analytics_qs_access ? [data.aws_iam_policy_document.analytics_account_bucket_access.json] : [],
+  )
 }
 
 resource "aws_s3_bucket_policy" "telemetry" {
+  count = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
   bucket = aws_s3_bucket.telemetry.id
   policy = data.aws_iam_policy_document.combined.json
 }
