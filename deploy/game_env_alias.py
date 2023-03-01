@@ -28,6 +28,7 @@ from utils import (
     run_aws_cli,
     OPS_S3_ACCESS_POINT_NAME,
     get_account_type_and_product_name_from_aws_account_alias,
+    ShellEnvironmentVariable,
 )
 
 
@@ -55,7 +56,7 @@ subprocess_run = partial(subprocess_run, print_fn=click.echo, cwd=WD, capture=Fa
     multiple=True,
     type=TerraformVarType(
         TF_VAR_FILE,
-        lambda: "/environment_alias/{}".format(os.environ['ENVIRONMENT_ALIAS_NAME']),
+        lambda: "/environment_alias/{}".format(os.environ["ENVIRONMENT_ALIAS_NAME"]),
     )
     if "ENVIRONMENT_ALIAS_NAME" in os.environ
     else None,
@@ -120,13 +121,14 @@ def exports(environment_alias_name, environment_alias_region):
         f"/environment_alias/{environment_alias_name}/outputs", environment_alias_region
     )
 
-    values = {param['Name'].split('/')[-1]: param['Value'] for param in params}
+    values = {
+        ShellEnvironmentVariable.from_ssm_parameter(
+            param
+        ).name: ShellEnvironmentVariable.from_ssm_parameter(param)
+        for param in params
+    }
 
-    exports_values = [
-        f"export {name}='{value}'" for name, value in values.items()
-    ]
-
-    return exports_values, values
+    return [v.to_shell_export_string() for v in values.values()], values
 
 
 def initialize_terraform_workspace(environment_alias_name, env_variables):

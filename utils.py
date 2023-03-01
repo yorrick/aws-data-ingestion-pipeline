@@ -228,6 +228,26 @@ class TerraformVariable:
 
 
 @dataclass
+class ShellEnvironmentVariable:
+    name: str
+    value: Any
+
+    @classmethod
+    def from_ssm_parameter(cls, parameter):
+        return cls(parameter["Name"].split("/")[-1], parameter["Value"])
+
+    @staticmethod
+    def ssm_parameters_to_shell_export_strings(parameters):
+        return [
+            ShellEnvironmentVariable.from_ssm_parameter(p).to_shell_export_string()
+            for p in parameters
+        ]
+
+    def to_shell_export_string(self):
+        return f"export {self.name}='{self.value}'"
+
+
+@dataclass
 class ApplyInfo:
     timestamp: datetime
     username: str
@@ -273,14 +293,14 @@ IGNORED_ACCOUNT_NAMES = (
     "dev-zephyr",  # deleted
     "prod-insights",  # deleted
 )
-    # "ops",
-    # MASTER_ACCOUNT_NAME,
+# "ops",
+# MASTER_ACCOUNT_NAME,
 
 
 def get_sso_account_list(
-        include_ops_account=False,
-        include_master_account=False,
-        include_analytics_account=False
+    include_ops_account=False,
+    include_master_account=False,
+    include_analytics_account=False,
 ) -> Dict[str, str]:
 
     """
@@ -296,12 +316,11 @@ def get_sso_account_list(
         print_fn=no_print_fn,
     )
 
-    ignored_account_names = IGNORED_ACCOUNT_NAMES + (
-        (OPS_ACCOUNT_NAME,) if not include_ops_account else ()
-    ) + (
-        (MASTER_ACCOUNT_NAME,) if not include_master_account else ()
-    ) + (
-        (ANALYTICS_ACCOUNT_NAME,) if not include_analytics_account else ()
+    ignored_account_names = (
+        IGNORED_ACCOUNT_NAMES
+        + ((OPS_ACCOUNT_NAME,) if not include_ops_account else ())
+        + ((MASTER_ACCOUNT_NAME,) if not include_master_account else ())
+        + ((ANALYTICS_ACCOUNT_NAME,) if not include_analytics_account else ())
     )
 
     return {

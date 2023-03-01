@@ -28,6 +28,7 @@ from utils import (
     run_aws_cli,
     OPS_S3_ACCESS_POINT_NAME,
     get_account_type_and_product_name_from_aws_account_alias,
+    ShellEnvironmentVariable,
 )
 
 
@@ -137,11 +138,7 @@ def exports(environment_name, environment_region):
     params = get_ssm_parameters(
         f"/environment/{environment_name}/outputs", environment_region
     )
-    exports_values = [
-        f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params
-    ]
-
-    return exports_values
+    return ShellEnvironmentVariable.ssm_parameters_to_shell_export_strings(params)
 
 
 def update_environment_list_secret(environment_name):

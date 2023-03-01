@@ -10,9 +10,7 @@ sys.path.insert(0, ROOT_DIR)
 
 from sso import cached_get_sso_account_list
 
-from utils import (
-    get_ssm_parameters
-)
+from utils import get_ssm_parameters, ShellEnvironmentVariable
 
 
 @click.group()
@@ -23,26 +21,23 @@ def tf():
 def create_catalog_if_not_exists(athena_client, catalog_name, external_acct_id):
 
     try:
-        response = athena_client.get_data_catalog(
-            Name=catalog_name
-        )
+        response = athena_client.get_data_catalog(Name=catalog_name)
 
     except athena_client.exceptions.InvalidRequestException as err:
-        if err.response['Error']['Message'] != f"DataCatalog {catalog_name} was not found.":
+        if (
+            err.response["Error"]["Message"]
+            != f"DataCatalog {catalog_name} was not found."
+        ):
             raise
         # else pass.
 
     else:
-        print('Catalog already exists')
+        print("Catalog already exists")
         return
 
-    print(f'creating catalog {catalog_name}')
+    print(f"creating catalog {catalog_name}")
     response = athena_client.create_data_catalog(
-        Name=catalog_name,
-        Type='GLUE',
-        Parameters={
-            'catalog-id': external_acct_id
-        }
+        Name=catalog_name, Type="GLUE", Parameters={"catalog-id": external_acct_id}
     )
     print(f"response: {response}")
     print("Catalog created.")
@@ -53,17 +48,13 @@ def register_all_external_catalogs(account_list):
     Get a list of all accounts that analytics has access to
     Ensure that analytics athena has that catalog registered
     """
-    athena_client = boto3.client('athena', region_name='us-east-1')
+    athena_client = boto3.client("athena", region_name="us-east-1")
 
     for each_account, account_id in account_list.items():
         print(f"attempting to register catalog on {each_account}")
 
         catalog_name = f"{each_account}-catalog"
-        create_catalog_if_not_exists(
-            athena_client,
-            catalog_name,
-            account_id
-        )
+        create_catalog_if_not_exists(athena_client, catalog_name, account_id)
 
 
 def register_all_external_buckets():
@@ -81,7 +72,7 @@ def accounts_accessible_by_analytics(account_list):
     Secrets we can't access are assumed as false.
     """
 
-    secrets_client = boto3.client('secretsmanager')
+    secrets_client = boto3.client("secretsmanager")
 
     allowed_accounts = {}
 
@@ -90,16 +81,14 @@ def accounts_accessible_by_analytics(account_list):
         # print(f"retrieving info on {each_account} for {secret_id}")
 
         try:
-            resp = secrets_client.get_secret_value(
-                SecretId=secret_id
-            )
+            resp = secrets_client.get_secret_value(SecretId=secret_id)
 
         # analytics might not have the cross-account access it needs
         # to check if it has cross-account access:
         except secrets_client.exceptions.ClientError as err:
             continue
 
-        allowed = json.loads(resp['SecretString'])
+        allowed = json.loads(resp["SecretString"])
         if allowed:
             allowed_accounts[each_account] = account_id
 
@@ -127,8 +116,4 @@ def sync_analytics_sources():
 
 def exports(terraform_backend_region):
     params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
-    exports_values = [
-        f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params
-    ]
-
-    return exports_values
+    return ShellEnvironmentVariable.ssm_parameters_to_shell_export_strings(params)

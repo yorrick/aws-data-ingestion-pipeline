@@ -22,6 +22,7 @@ from utils import (
     no_print_fn,
     terraform_init_command,
     OPS_S3_ACCESS_POINT_NAME,
+    ShellEnvironmentVariable,
 )
 
 
@@ -68,11 +69,7 @@ def apply(terraform_backend_region, var_file):
 
 def exports(terraform_backend_region):
     params = get_ssm_parameters(f"/account/outputs/", terraform_backend_region)
-    exports_values = [
-        f"export {param['Name'].split('/')[-1]}={param['Value']}" for param in params
-    ]
-
-    return exports_values
+    return ShellEnvironmentVariable.ssm_parameters_to_shell_export_strings(params)
 
 
 @tf.command()
