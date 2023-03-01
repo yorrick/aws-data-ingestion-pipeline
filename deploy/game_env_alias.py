@@ -119,11 +119,14 @@ def exports(environment_alias_name, environment_alias_region):
     params = get_ssm_parameters(
         f"/environment_alias/{environment_alias_name}/outputs", environment_alias_region
     )
+
+    values = {param['Name'].split('/')[-1]: param['Value'] for param in params}
+
     exports_values = [
-        f"export {param['Name'].split('/')[-1]}='{param['Value']}'" for param in params
+        f"export {name}='{value}'" for name, value in values.items()
     ]
 
-    return exports_values
+    return exports_values, values
 
 
 def initialize_terraform_workspace(environment_alias_name, env_variables):
