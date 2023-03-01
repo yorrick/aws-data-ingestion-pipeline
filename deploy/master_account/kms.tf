@@ -38,7 +38,7 @@ resource "aws_kms_key" "secrets_manager" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": local.ops_role_arn
+        "AWS": "*"
       },
       "Action": [
         "kms:Decrypt"
@@ -49,7 +49,10 @@ resource "aws_kms_key" "secrets_manager" {
           "kms:ViaService": "secretsmanager.${var.terraform_backend_region}.amazonaws.com"
         },
         "StringLike": {
-          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:secret:${local.product_accounts_secret_name}-??????"
+          "kms:EncryptionContext:SecretARN" : "arn:aws:secretsmanager:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:secret:${local.product_accounts_secret_name}-??????"
+        },
+        "ForAnyValue:StringLike":{
+          "aws:PrincipalOrgPaths":[local.operationOUPath]
         }
       }
     }

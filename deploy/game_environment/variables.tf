@@ -307,9 +307,13 @@ variable "allow_analytics_qs_access" {
   type        = bool
 }
 
-locals {
+variable "operation_ou_id" {
+  description = "ID of Operations OU"
+  default = "ou-b7kz-0x1eogq0"
+}
 
-  ops_role_arn = "arn:aws:iam::${var.ops_account_id}:role/app_versions_cloudwatch_widget"
+locals {
+  operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 
   analytics_qs_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/service-role/aws-quicksight-service-role-v0"
 

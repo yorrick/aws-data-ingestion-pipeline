@@ -82,7 +82,7 @@ resource "aws_kms_key" "secrets_manager" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": local.ops_role_arn
+        "AWS": "*"
       },
       "Action": [
         "kms:Decrypt"
@@ -94,13 +94,16 @@ resource "aws_kms_key" "secrets_manager" {
         },
         "StringLike": {
           "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????",
+        },
+        "ForAnyValue:StringLike": {
+          "aws:PrincipalOrgPaths":[local.operations_ou_path]
         }
       }
     },
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": local.ops_role_arn
+        "AWS": "*"
       },
       "Action": [
         "kms:Decrypt"
@@ -112,13 +115,16 @@ resource "aws_kms_key" "secrets_manager" {
         },
         "StringLike": {
           "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????",
+        },
+        "ForAnyValue:StringLike": {
+          "aws:PrincipalOrgPaths":[local.operations_ou_path]
         }
       }
     },
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": local.ops_role_arn
+        "AWS": "*"
       },
       "Action": [
         "kms:Decrypt"
@@ -130,6 +136,9 @@ resource "aws_kms_key" "secrets_manager" {
         },
         "StringLike": {
           "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????",
+        },
+        "ForAnyValue:StringLike": {
+          "aws:PrincipalOrgPaths":[local.operations_ou_path]
         }
       }
     },
