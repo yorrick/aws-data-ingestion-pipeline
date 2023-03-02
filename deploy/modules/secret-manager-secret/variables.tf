@@ -14,6 +14,12 @@ variable "read_roles" {
   type = list(string)
 }
 
+variable "read_ou_paths" {
+  description = "OU paths that are allowed reads"
+  default = []
+  type = list(string)
+}
+
 variable "write_roles" {
   description = "ARN of roles that are allowed writes"
   default = []

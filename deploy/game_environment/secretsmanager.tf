@@ -2,7 +2,7 @@ module "terraform_info_secret" {
   source = "../modules/secret-manager-secret"
   secret_name = "/environment/${var.environment_name}/TERRAFORM_INFO"
   kms_key_id = aws_kms_alias.secrets_manager.arn
-  read_roles = [local.ops_role_arn]
+  read_ou_paths = [local.operations_ou_path]
   tags = {
     tf_workspace = terraform.workspace
   }
@@ -25,7 +25,7 @@ module "ingest_api_app_secret" {
   source = "../modules/secret-manager-secret"
   secret_name = "/environment/${var.environment_name}/INGEST_APP_INFO"
   kms_key_id = aws_kms_alias.secrets_manager.arn
-  read_roles = [local.ops_role_arn]
+  read_ou_paths = [local.operations_ou_path]
   write_roles = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 
   tags = {
@@ -37,7 +37,8 @@ module "processing_app_secret" {
   source = "../modules/secret-manager-secret"
   secret_name = "/environment/${var.environment_name}/PROCESSING_APP_INFO"
   kms_key_id = aws_kms_alias.secrets_manager.arn
-  read_roles = [local.ops_role_arn, module.dbt_processing.dbt_execution_role_arn]
+  read_roles = [module.dbt_processing.dbt_execution_role_arn]
+  read_ou_paths = [local.operations_ou_path]
   write_roles = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 
   tags = {

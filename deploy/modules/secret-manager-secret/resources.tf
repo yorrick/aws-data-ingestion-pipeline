@@ -32,7 +32,8 @@ locals {
 
 data "aws_iam_policy_document" "secret" {
   dynamic "statement" {
-    for_each = length(var.read_roles) == 0 ? [] : [var.read_roles]
+    # use dynamic block to avoid creating empty statement
+    for_each = length(var.read_roles) == 0 ? [] : [1]
 
     content {
       effect = "Allow"
@@ -40,13 +41,34 @@ data "aws_iam_policy_document" "secret" {
         identifiers = var.read_roles
         type        = "AWS"
       }
-      actions = ["secretsmanager:GetSecretValue"]
+      actions   = ["secretsmanager:GetSecretValue"]
       resources = [local.secret_arn]
     }
   }
 
   dynamic "statement" {
-    for_each = length(var.write_roles) == 0 ? [] : [var.write_roles]
+    # use dynamic block to avoid creating empty statement
+    for_each = length(var.read_ou_paths) == 0 ? [] : [1]
+
+    content {
+      effect = "Allow"
+      principals {
+        identifiers = ["*"]
+        type        = "AWS"
+      }
+      actions = ["secretsmanager:GetSecretValue"]
+      resources = [local.secret_arn]
+      condition {
+        test     = "ForAnyValue:StringLike"
+        variable = "aws:PrincipalOrgPaths"
+        values   = var.read_ou_paths
+      }
+    }
+  }
+
+  dynamic "statement" {
+    # use dynamic block to avoid creating empty statement
+    for_each = length(var.write_roles) == 0 ? [] : [1]
 
     content {
       effect = "Allow"

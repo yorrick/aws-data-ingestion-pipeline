@@ -26,6 +26,14 @@ resource "aws_secretsmanager_secret_version" "product_accounts" {
   ]))
 }
 
+locals {
+  # OU ids are not globally unique, so we need to include the org id
+  # see https://aws.amazon.com/blogs/security/iam-share-aws-resources-groups-aws-accounts-aws-organizations/
+  # org-id/root-id/ou-id/....
+  # This path also include children OUs
+  operationOUPath = "${data.aws_organizations_organization.org.id}/*/${aws_organizations_organizational_unit.operations.id}/*"
+}
+
 resource "aws_secretsmanager_secret_policy" "product_accounts" {
   policy     = jsonencode(
     {
@@ -34,13 +42,20 @@ resource "aws_secretsmanager_secret_policy" "product_accounts" {
         {
           "Effect": "Allow",
           "Principal": {
-            "AWS": local.ops_role_arn
+            "AWS": "*"
           },
           "Action": "secretsmanager:GetSecretValue",
           "Resource": aws_secretsmanager_secret.product_accounts.arn
+          "Condition":{
+            "ForAnyValue:StringLike": {
+              "aws:PrincipalOrgPaths":[local.operationOUPath]
+            }
+          }
         }
       ]
     }
   )
   secret_arn = aws_secretsmanager_secret.product_accounts.arn
 }
+
+data "aws_organizations_organization" "org" {}
