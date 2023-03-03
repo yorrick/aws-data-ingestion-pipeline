@@ -306,6 +306,10 @@ resource "aws_ssm_parameter" "vpc_id" {
 }
 
 
+output "create_ecs_resources" {
+  value = var.create_ecs_resources
+}
+
 output "create_airflow_resources" {
   value = var.create_airflow_resources
 }

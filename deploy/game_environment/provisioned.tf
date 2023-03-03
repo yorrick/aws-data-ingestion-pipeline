@@ -19,3 +19,13 @@ resource "aws_ssm_parameter" "create_airflow_resources_output" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "create_ecs_resources_output" {
+  name  = "/environment/${var.environment_name}/provisioned/CREATE_ECS_RESOURCES"
+  type  = "String"
+  value = var.create_ecs_resources
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

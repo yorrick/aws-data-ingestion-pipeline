@@ -1,9 +1,10 @@
 module "dbt_processing" {
+  count = var.create_ecs_resources ? 1 : 0
   source = "../modules/dbt-processing"
 
   region = var.environment_region
   ecs_task_iam_policies = [
-    aws_iam_policy.read_phxlabs_ops_telemetry_artifacts.arn,
+    aws_iam_policy.read_phxlabs_ops_telemetry_artifacts[0].arn,
     aws_iam_policy.athena_glue_access.arn,
   ]
   kms_key_arn = aws_kms_alias.cloudwatch_log_group.arn
@@ -42,6 +43,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
 }
 
 resource "aws_iam_policy" "read_phxlabs_ops_telemetry_artifacts" {
+  count = var.create_ecs_resources ? 1 : 0
   name = "${terraform.workspace}-read_phxlabs_ops_telemetry_artifacts"
 
   policy = jsonencode(

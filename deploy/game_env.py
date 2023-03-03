@@ -123,6 +123,7 @@ def update_tf_ops_secret(
         "Feature flags": {
             "redshift_enabled": vars.get("create_redshift_resources"),
             "airflow_enabled": vars.get("create_airflow_resources"),
+            "ecs_enabled": vars.get("create_ecs_resources"),
         },
     }
 
