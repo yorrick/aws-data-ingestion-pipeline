@@ -131,7 +131,7 @@ module "github_action_access_to_ingest_api_app_secret" {
   source = "../modules/kms-policy-for-secrets-manager"
 
   actions = ["kms:*"]
-  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.analytics_info_secret.secret_name}-??????"
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????"
   principals_identifiers = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 }
 
