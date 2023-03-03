@@ -3,7 +3,6 @@ resource "aws_kms_alias" "secrets_manager" {
   name = "alias/secrets-manager"
 }
 
-
 data "aws_iam_policy_document" "secrets_manager" {
   source_policy_documents = [
       data.aws_iam_policy_document.allow_current_account.json,
@@ -11,7 +10,6 @@ data "aws_iam_policy_document" "secrets_manager" {
       module.org_access_to_environment_names.policy_document,
   ]
 }
-
 
 data "aws_iam_policy_document" "allow_current_account" {
   statement {

@@ -1,9 +1,3 @@
-variable "principals_identifiers" {
-  type        = list(string)
-  description = "Principal identifiers"
-  default     = ["*"]
-}
-
 data "aws_iam_policy_document" "document" {
   statement {
     effect = "Allow"

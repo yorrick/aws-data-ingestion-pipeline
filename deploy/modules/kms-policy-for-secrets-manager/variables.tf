@@ -15,6 +15,13 @@ variable "ou_path" {
   default     = ""
 }
 
+variable "principals_identifiers" {
+  type        = list(string)
+  description = "Principal identifiers"
+  default     = ["*"]
+}
+
 locals {
   region = split(":", var.secret_arn)[3]
 }
+
