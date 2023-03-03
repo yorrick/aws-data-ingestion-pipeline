@@ -17,6 +17,7 @@ module "dbt_processing" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
+  count = var.create_ecs_resources ? 1 : 0
   alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_failed_task"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} DBT task failure"
   comparison_operator = "GreaterThanThreshold"
@@ -26,7 +27,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   metric_name = "ApproximateNumberOfMessagesVisible"
 
   dimensions = {
-    QueueName = module.dbt_processing.dbt_failure_sqs_queue_name
+    QueueName = module.dbt_processing[0].dbt_failure_sqs_queue_name
   }
 
   period                    = var.default_monitoring_period_in_seconds

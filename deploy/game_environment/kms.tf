@@ -58,7 +58,7 @@ data "aws_iam_policy_document" "secrets_manager" {
       module.github_action_access_to_ingest_api_app_secret.policy_document,
       module.github_action_access_to_processing_app_secret.policy_document,
     ],
-    var.create_ecs_resources ? [module.dbt_access_to_processing_app_secret.policy_document] : []
+    var.create_ecs_resources ? [module.dbt_access_to_processing_app_secret[0].policy_document] : []
   )
 }
 

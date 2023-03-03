@@ -600,10 +600,11 @@ resource "aws_ssm_parameter" "usage_plan_id" {
 }
 
 locals {
-  dbt_ecs_python_version_parts = split(":", module.dbt_processing.image)
+  dbt_ecs_python_version_parts = var.create_ecs_resources ? split(":", module.dbt_processing[0].image) : []
 }
 
 resource "aws_ssm_parameter" "dbt_ecs_python_version" {
+  count = var.create_ecs_resources ? 1 : 0
   name  = "/environment/${var.environment_name}/outputs/DBT_ECS_PYTHON_VERSION"
   type  = "String"
   value = local.dbt_ecs_python_version_parts[length(local.dbt_ecs_python_version_parts) - 1]
