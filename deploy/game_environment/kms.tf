@@ -48,15 +48,18 @@ resource "aws_kms_alias" "secrets_manager" {
 }
 
 data "aws_iam_policy_document" "secrets_manager" {
-  source_policy_documents = [
-    data.aws_iam_policy_document.allow_current_account.json,
-    data.aws_iam_policy_document.allow_secretmanager.json,
-    data.aws_iam_policy_document.terraform_info_secret.json,
-    data.aws_iam_policy_document.ingest_api_app_secret.json,
-    data.aws_iam_policy_document.processing_app_secret.json,
-    data.aws_iam_policy_document.analytics_info_secret.json,
-    data.aws_iam_policy_document.dbt_processing_app_secret.json,
-  ]
+  source_policy_documents = concat([
+      data.aws_iam_policy_document.allow_current_account.json,
+      data.aws_iam_policy_document.allow_secretmanager.json,
+      module.org_access_to_terraform_info_secret.policy_document,
+      module.org_access_to_ingest_api_app_secret.policy_document,
+      module.org_access_to_processing_app_secret.policy_document,
+      module.org_access_to_analytics_info_secret.policy_document,
+      module.github_action_access_to_ingest_api_app_secret.policy_document,
+      module.github_action_access_to_processing_app_secret.policy_document,
+    ],
+    var.create_ecs_resources ? [module.dbt_access_to_processing_app_secret.policy_document] : []
+  )
 }
 
 data "aws_iam_policy_document" "allow_current_account" {
@@ -91,205 +94,63 @@ data "aws_iam_policy_document" "allow_secretmanager" {
   }
 }
 
-# TODO make this a module
-data "aws_iam_policy_document" "terraform_info_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = ["*"]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:Decrypt",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = [
-        "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????"
-      ]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-    condition {
-      test     = "ForAnyValue:StringLike"
-      variable = "aws:PrincipalOrgPaths"
-      values   = [local.operations_ou_path]
-    }
-  }
+
+module "org_access_to_terraform_info_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:Decrypt"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????"
+  ou_path = local.operations_ou_path
 }
 
-data "aws_iam_policy_document" "ingest_api_app_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = ["*"]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:Decrypt",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = ["arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????"]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-    condition {
-      test     = "ForAnyValue:StringLike"
-      values   = [local.operations_ou_path]
-      variable = "aws:PrincipalOrgPaths"
-    }
-  }
+module "org_access_to_ingest_api_app_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:Decrypt"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????"
+  ou_path = local.operations_ou_path
 }
 
-data "aws_iam_policy_document" "processing_app_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = ["*"]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:Decrypt",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = ["arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-    condition {
-      test     = "ForAnyValue:StringLike"
-      values   = [local.operations_ou_path]
-      variable = "aws:PrincipalOrgPaths"
-    }
-  }
+module "org_access_to_processing_app_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:Decrypt"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"
+  ou_path = local.operations_ou_path
 }
 
-data "aws_iam_policy_document" "analytics_info_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = ["*"]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:Decrypt",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = ["arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.analytics_info_secret.secret_name}-??????"]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-    condition {
-      test     = "ForAnyValue:StringLike"
-      values   = [local.operations_ou_path]
-      variable = "aws:PrincipalOrgPaths"
-    }
-  }
+module "org_access_to_analytics_info_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:Decrypt"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.analytics_info_secret.secret_name}-??????"
+  ou_path = local.operations_ou_path
 }
 
-data "aws_iam_policy_document" "github_action_ingest_api_app_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:*",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = [
-        "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????"
-      ]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-  }
+module "github_action_access_to_ingest_api_app_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:*"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.analytics_info_secret.secret_name}-??????"
+  principals_identifiers = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 }
 
-data "aws_iam_policy_document" "github_action_processing_app_secret" {
-  statement {
-    effect = "Allow"
-    principals {
-      identifiers = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
-      type        = "AWS"
-    }
-    actions = [
-      "kms:*",
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      values   = [
-        "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"
-      ]
-      variable = "kms:EncryptionContext:SecretARN"
-    }
-  }
+module "github_action_access_to_processing_app_secret" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = ["kms:*"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"
+  principals_identifiers = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 }
 
-data "aws_iam_policy_document" "dbt_processing_app_secret" {
-  dynamic "statement" {
-    for_each = var.create_ecs_resources ? [[module.dbt_processing.dbt_execution_role_arn]] : []
+module "dbt_access_to_processing_app_secret" {
+  count = var.create_ecs_resources ? 1 : 0
+  source = "../modules/kms-policy-for-secrets-manager"
 
-    content {
-      effect = "Allow"
-      principals {
-          identifiers = statement.value
-          type        = "AWS"
-      }
-      actions = [
-          "kms:Decrypt",
-      ]
-      resources = ["*"]
-      condition {
-        test     = "StringEquals"
-        values   = ["secretsmanager.${var.environment_region}.amazonaws.com"]
-        variable = "kms:ViaService"
-      }
-      condition {
-        test     = "StringLike"
-        values   = ["arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"]
-        variable = "kms:EncryptionContext:SecretARN"
-      }
-    }
-  }
+  actions = ["kms:Decrypt"]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"
+  principals_identifiers = [module.dbt_processing[0].dbt_execution_role_arn]
 }
-
 
 resource "aws_kms_key" "secrets_manager" {
   description             = "Secrets Manager key (${terraform.workspace})"
@@ -301,167 +162,4 @@ resource "aws_kms_key" "secrets_manager" {
   }
 
   policy = data.aws_iam_policy_document.secrets_manager.json
-
-#  policy = jsonencode(
-#{
-#  "Version" : "2012-10-17",
-#  "Statement" : [
-#    {
-#      "Effect" : "Allow",
-#      "Principal" : {
-#        "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
-#      },
-#      "Action" : "kms:*",
-#      "Resource" : "*"
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": { "Service": "secretsmanager.${var.environment_region}.amazonaws.com" },
-#      "Action": [
-#        "kms:Encrypt*",
-#        "kms:Decrypt*",
-#        "kms:ReEncrypt*",
-#        "kms:GenerateDataKey*",
-#        "kms:Describe*"
-#      ],
-#      "Resource": "*"
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": "*"
-#      },
-#      "Action": [
-#        "kms:Decrypt"
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.terraform_info_secret.secret_name}-??????",
-#        },
-#        "ForAnyValue:StringLike": {
-#          "aws:PrincipalOrgPaths":[local.operations_ou_path]
-#        }
-#      }
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": "*"
-#      },
-#      "Action": [
-#        "kms:Decrypt"
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????",
-#        },
-#        "ForAnyValue:StringLike": {
-#          "aws:PrincipalOrgPaths":[local.operations_ou_path]
-#        }
-#      }
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": "*"
-#      },
-#      "Action": [
-#        "kms:Decrypt"
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????",
-#        },
-#        "ForAnyValue:StringLike": {
-#          "aws:PrincipalOrgPaths":[local.operations_ou_path]
-#        }
-#      }
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": data.terraform_remote_state.game_account.outputs.github_actions_role_arn
-#      },
-#      "Action": [
-#        "kms:*"
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.ingest_api_app_secret.secret_name}-??????",
-#        }
-#      }
-#    },
-
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": data.terraform_remote_state.game_account.outputs.github_actions_role_arn
-#      },
-#      "Action": [
-#        "kms:*",
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????",
-#        }
-#      }
-#    },
-#    {
-#        "Effect": "Allow",
-#        "Principal": {
-##          TODO conditional block
-#            "AWS": module.dbt_processing.dbt_execution_role_arn
-#        },
-#        "Action": "kms:Decrypt",
-#        "Resource": "*",
-#        "Condition": {
-#            "StringEquals": {
-#                "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#            },
-#            "StringLike": {
-#                "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.processing_app_secret.secret_name}-??????"
-#            }
-#        }
-#    },
-#    {
-#      "Effect": "Allow",
-#      "Principal": {
-#        "AWS": "arn:aws:iam::${var.analytics_account_id}:root"
-#      },
-#      "Action": [
-#        "kms:Decrypt"
-#      ],
-#      "Resource": "*",
-#      "Condition": {
-#        "StringEquals": {
-#          "kms:ViaService": "secretsmanager.${var.environment_region}.amazonaws.com"
-#        },
-#        "StringLike": {
-#          "kms:EncryptionContext:SecretARN": "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.analytics_info_secret.secret_name}-??????",
-#        }
-#      }
-#    },
-#  ]
-#}
-#)
 }
