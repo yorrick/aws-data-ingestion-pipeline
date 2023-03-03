@@ -78,6 +78,11 @@ resource "aws_iam_role" "github_actions" {
   )
 }
 
+resource "aws_iam_role_policy_attachment" "github_actions_ecr" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+}
+
 resource "aws_iam_policy" "github_actions_s3" {
   name = "github_actions_s3"
 
@@ -96,6 +101,19 @@ resource "aws_iam_policy" "github_actions_s3" {
               for region in var.supported_environment_regions : [
                 "arn:aws:s3:::${var.artifacts_bucket_prefix}.${region}",
                 "arn:aws:s3:::${var.artifacts_bucket_prefix}.${region}/artifacts/*",
+              ]
+            ])
+        },
+        {
+          "Effect": "Allow",
+          "Action": [
+            "kms:Encrypt*",
+            "kms:ReEncrypt*",
+            "kms:GenerateDataKey*",
+          ],
+          "Resource": flatten([
+              for region in var.supported_environment_regions : [
+                "arn:aws:kms:${region}:${var.ops_account_id}:key/*",
               ]
             ])
         }

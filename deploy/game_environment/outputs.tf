@@ -594,3 +594,17 @@ resource "aws_ssm_parameter" "usage_plan_id" {
     tf_workspace = terraform.workspace
   }
 }
+
+locals {
+  dbt_ecs_python_version_parts = split(":", module.dbt_processing.image)
+}
+
+resource "aws_ssm_parameter" "dbt_ecs_python_version" {
+  name  = "/environment/${var.environment_name}/outputs/DBT_ECS_PYTHON_VERSION"
+  type  = "String"
+  value = local.dbt_ecs_python_version_parts[length(local.dbt_ecs_python_version_parts) - 1]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
