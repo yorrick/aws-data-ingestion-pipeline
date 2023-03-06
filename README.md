@@ -184,7 +184,7 @@ Airflow and Redshift are not deployed by default, to minimize the cost of enviro
 We can create those resources if needed on a environment basis, with
 
 ```
-game_env apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_airflow_resources=true --var create_redshift_resources=true
+game_env apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_ecs_resources=true
 ```
 
 #### Update environment / account

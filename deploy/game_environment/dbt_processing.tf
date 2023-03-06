@@ -1,9 +1,10 @@
 module "dbt_processing" {
+  count = var.create_ecs_resources ? 1 : 0
   source = "../modules/dbt-processing"
 
   region = var.environment_region
   ecs_task_iam_policies = [
-    aws_iam_policy.read_phxlabs_ops_telemetry_artifacts.arn,
+    aws_iam_policy.read_phxlabs_ops_telemetry_artifacts[0].arn,
     aws_iam_policy.athena_glue_access.arn,
   ]
   kms_key_arn = aws_kms_alias.cloudwatch_log_group.arn
@@ -16,6 +17,7 @@ module "dbt_processing" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
+  count = var.create_ecs_resources ? 1 : 0
   alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_failed_task"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} DBT task failure"
   comparison_operator = "GreaterThanThreshold"
@@ -25,7 +27,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   metric_name = "ApproximateNumberOfMessagesVisible"
 
   dimensions = {
-    QueueName = module.dbt_processing.dbt_failure_sqs_queue_name
+    QueueName = module.dbt_processing[0].dbt_failure_sqs_queue_name
   }
 
   period                    = var.default_monitoring_period_in_seconds
@@ -42,6 +44,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
 }
 
 resource "aws_iam_policy" "read_phxlabs_ops_telemetry_artifacts" {
+  count = var.create_ecs_resources ? 1 : 0
   name = "${terraform.workspace}-read_phxlabs_ops_telemetry_artifacts"
 
   policy = jsonencode(

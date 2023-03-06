@@ -209,6 +209,12 @@ variable "create_airflow_resources" {
   type        = bool
 }
 
+variable "create_ecs_resources" {
+  description = "Whether to create ECS resources"
+  default     = false
+  type        = bool
+}
+
 variable "create_ssm_ressources_for_private_subnets_without_internet_access" {
   description = "For SSM sessions manager to work in private subnets without internet access, we need VPC endpoints to access SSM services"
   default     = false

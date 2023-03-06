@@ -10,6 +10,7 @@ resource "aws_organizations_organization" "phoenix" {
     "member.org.stacksets.cloudformation.amazonaws.com",
     "ram.amazonaws.com",
     "cloudtrail.amazonaws.com",
+    "reachabilityanalyzer.networkinsights.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
