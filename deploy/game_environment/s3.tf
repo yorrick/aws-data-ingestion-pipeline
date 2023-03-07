@@ -11,6 +11,14 @@ resource "aws_s3_bucket" "telemetry" {
   }
 }
 
+resource "aws_s3_bucket_ownership_controls" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
 resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   bucket = aws_s3_bucket.telemetry.id
   name   = "EntireBucket"
@@ -136,6 +144,16 @@ resource "aws_s3_bucket" "telemetry_backup" {
 
   tags = {
     tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "telemetry_backup" {
+  count = var.s3_backups_enabled ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_backup[0].id
+  provider = aws.backup
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
   }
 }
 

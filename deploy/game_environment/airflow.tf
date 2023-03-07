@@ -172,6 +172,15 @@ resource "aws_s3_bucket" "telemetry_airflow" {
   }
 }
 
+resource "aws_s3_bucket_ownership_controls" "telemetry_airflow" {
+  count = var.create_airflow_resources ? 1 : 0
+  bucket = aws_s3_bucket.telemetry_airflow[0].id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
 resource "aws_s3_bucket_versioning" "telemetry_airflow" {
   count = var.create_airflow_resources ? 1 : 0
   bucket = aws_s3_bucket.telemetry_airflow[count.index].id

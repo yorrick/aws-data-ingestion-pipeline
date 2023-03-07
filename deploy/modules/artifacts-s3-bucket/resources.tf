@@ -5,6 +5,14 @@ resource "aws_s3_bucket" "telemetry_artifacts" {
   bucket = "${var.bucket_prefix}.${data.aws_region.current.name}"
 }
 
+resource "aws_s3_bucket_ownership_controls" "telemetry_artifacts" {
+  bucket = aws_s3_bucket.telemetry_artifacts.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_artifacts" {
   bucket = aws_s3_bucket.telemetry_artifacts.bucket
 

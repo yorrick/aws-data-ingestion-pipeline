@@ -12,6 +12,15 @@ resource "aws_s3_bucket" "canary_bucket" {
   }
 }
 
+resource "aws_s3_bucket_ownership_controls" "canary_bucket" {
+  count = var.create_canaries ? 1 : 0
+  bucket = aws_s3_bucket.canary_bucket[0].id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
 # iam policy for our canary
 resource "aws_iam_policy" "canary_perms" {
   count = var.create_canaries ? 1 : 0
