@@ -122,7 +122,7 @@ Then, environment resources can be created:
 <choose your environment name, must be lowercase letters, numbers, or underscore ('_'). It must be unique per account, and will be used as is for Terraform workspace name. If you plan to create a single environment for the account, "main" is usually the name chosen>
 export ENVIRONMENT_NAME=<xxx>
 
-game_env apply [--environment-region xxx, --var-file [dev|prod]-template.tfvars]
+game_env apply [--environment-region xxx, --var-file deploy/[dev|prod]-template.tfvars]
 credentials environment | source
 ```
 
@@ -137,7 +137,7 @@ Create one or multiple DNS records for the environment (optional):
 
 ```
 export ENVIRONMENT_ALIAS_NAME=<xxx>
-game_env_alias apply --var environment_name=$ENVIRONMENT_NAME [--var subdomain_name <explicit-subdomain-name>]
+game_env_alias apply --var environment_name $ENVIRONMENT_NAME [--var subdomain_name <explicit-subdomain-name>]
 credentials environment-alias | source
 ```
 
