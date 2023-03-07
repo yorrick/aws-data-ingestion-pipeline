@@ -35,9 +35,10 @@ def group():
 @click.option("--role-name", default=SSO_SQL_CLIENT_ROLE_NAME)
 @click.option("--include-ops-account", is_flag=True, show_default=True, default=False, help="Generates a profile for the ops account")
 @click.option("--include-master-account", is_flag=True, show_default=True, default=False, help="Generates a profile for the master account")
-def get_all_sql_client_profiles(role_name, include_ops_account, include_master_account):
+@click.option("--include-analytics-account", is_flag=True, show_default=True, default=False, help="Generates a profile for the analytics account")
+def get_all_sql_client_profiles(role_name, include_ops_account, include_master_account, include_analytics_account):
     for account_id in cached_get_sso_account_list(
-        include_ops_account, include_master_account
+        include_ops_account, include_master_account, include_analytics_account
     ).values():
         click.echo(
             generate_profile_config(
@@ -123,7 +124,7 @@ def cached_get_sso_account_list(
 ):
 
     cache = get_cache()
-    key = f"account_info-{include_ops_account}-{include_master_account}"
+    key = f"account_info-{include_ops_account}-{include_master_account}-{include_analytics_account}"
 
     account_info = cache.get(key)
     if account_info is None:
