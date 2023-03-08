@@ -1,15 +1,13 @@
 # TODO add security group to Interface type endpoints
 # TODO add policies to all endpoints?
 
+locals {
+  subnet_ids = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+}
+
 resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.kinesis-streams"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
-
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
 
@@ -21,17 +19,22 @@ resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_kinesis_endpoint" {
+  count = length(local.subnet_ids)
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_kinesis_endpoint.id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 resource "aws_vpc_endpoint" "vpc_cloudwatch_endpoint" {
   # this is needed for Lambda Insights only, because Lambda Insight extension makes calls to CW API through the network
   # (which is not the way logs are collected for regular logs that go through AWS internal data pane)
   count             = var.enable_lambda_insights ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.logs"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -44,14 +47,19 @@ resource "aws_vpc_endpoint" "vpc_cloudwatch_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_cloudwatch_endpoint" {
+  count             = var.enable_lambda_insights ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_cloudwatch_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.glue"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -62,6 +70,16 @@ resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
     tf_workspace = terraform.workspace
     Name = "${terraform.workspace} endpoint for Glue"
   }
+}
+
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_glue_endpoint" {
+  count = length(local.subnet_ids)
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_glue_endpoint.id
+  subnet_id       = local.subnet_ids[count.index]
 }
 
 resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
@@ -105,11 +123,6 @@ resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ssm"
 
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
-
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
 
@@ -121,17 +134,22 @@ resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_ssm_endpoint" {
+  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_ssm_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
   count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ssmmessages"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -144,17 +162,22 @@ resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_session_manager_endpoint" {
+  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_session_manager_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
   count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.ec2messages"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -167,17 +190,22 @@ resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_ec2messages_endpoint" {
+  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_ec2messages_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
   count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.kms"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -190,17 +218,22 @@ resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
   }
 }
 
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_kms_endpoint" {
+  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_kms_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 # this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
 # SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
   count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.logs"
-
-  # VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
-  # So we only associate private_without_internet_access_x network to endpoints
-  # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
-  subnet_ids        = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
 
   private_dns_enabled = true
   vpc_endpoint_type = "Interface"
@@ -211,4 +244,14 @@ resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
     tf_workspace = terraform.workspace
     Name = "${terraform.workspace} endpoint for Cloudwatch logs"
   }
+}
+
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_cloudwatch_logs_endpoint" {
+  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_cloudwatch_logs_endpoint[0].id
+  subnet_id       = local.subnet_ids[count.index]
 }
