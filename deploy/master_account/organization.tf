@@ -11,6 +11,7 @@ resource "aws_organizations_organization" "phoenix" {
     "ram.amazonaws.com",
     "cloudtrail.amazonaws.com",
     "reachabilityanalyzer.networkinsights.amazonaws.com",
+    "access-analyzer.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
