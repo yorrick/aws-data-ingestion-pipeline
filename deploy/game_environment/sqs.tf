@@ -67,7 +67,9 @@ resource "aws_sqs_queue_policy" "glue_partition_manager" {
  "Statement": [
     {
       "Effect": "Allow",
-      "Principal": "*",
+      "Principal": {
+        "Service": "s3.amazonaws.com"
+      },
       "Action": "SQS:SendMessage",
       "Resource": "${aws_sqs_queue.glue_partition_manager.arn}",
       "Condition": {
