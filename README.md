@@ -13,6 +13,11 @@ We plan to split this repository into multiple repositories in the future.
 `pyproject.toml` lists dependencies for Ingest API application only, while Glue partition manager and Ops dashboard applications do not have any dependencies.
 
 
+## Architecture
+
+See the [Miro board](https://miro.com/app/board/uXjVORVd80c=/?moveToWidget=3458764548499797131&cot=14)
+
+
 ### Setup
 
 Note: The setup of the project has been tested on Windows WSL v1 and MacOS.
