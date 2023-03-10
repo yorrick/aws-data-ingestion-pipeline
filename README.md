@@ -15,7 +15,7 @@ We plan to split this repository into multiple repositories in the future.
 
 ## Architecture
 
-See the [Miro board](https://miro.com/app/board/uXjVORVd80c=/?moveToWidget=3458764548499797131&cot=14)
+See the [Miro board](https://miro.com/app/board/uXjVORVd80c=/?moveToWidget=3458764548511060933&cot=10)
 
 
 ### Setup
