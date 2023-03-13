@@ -13,7 +13,7 @@ locals {
         "environment": [
           {"name": "ACCOUNT_NAME", "value": var.account_name},
           {"name": "ENVIRONMENT_NAME", "value": var.environment_name},
-          {"name": "DBT_SELECT", "value": "tag:whitelabel tag:${var.product_name}"},
+          {"name": "DBT_SELECT", "value": var.dbt_select},
           {"name": "DBT_TARGET", "value": "prod"}
         ],
         "command": [
@@ -109,7 +109,7 @@ resource "aws_scheduler_schedule" "dbt_one_time" {
       schedule_expression,
       schedule_expression_timezone,
       # NOTE if overrides are updated, it's necessary to comment that line out for a single apply so changes are applied
-      target[0].input,
+#      target[0].input,
     ]
   }
 }

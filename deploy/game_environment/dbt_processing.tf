@@ -10,7 +10,7 @@ module "dbt_processing" {
   kms_key_arn = aws_kms_alias.cloudwatch_log_group.arn
   account_name = data.terraform_remote_state.game_account.outputs.account_name
   environment_name = var.environment_name
-  product_name = var.product_name
+  dbt_select = local.dbt_select
 
   vpc_id = aws_vpc.main.id
   subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]

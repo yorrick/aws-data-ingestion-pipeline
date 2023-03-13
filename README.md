@@ -1,6 +1,8 @@
+[![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
+
+
 ## Easy Ingest Telemetry
 
-[![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
 
 This repository contains
  - Ingest API application

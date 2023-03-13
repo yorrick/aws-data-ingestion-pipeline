@@ -21,8 +21,8 @@ variable "vpc_id" {
   type = string
 }
 
-variable "product_name" {
-  description = "Name of product, used for default DBT select value"
+variable "dbt_select" {
+  description = "Selected models that DBT will run"
 }
 
 variable "image" {
