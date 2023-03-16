@@ -21,13 +21,14 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_failed_task"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} DBT task failure"
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = "1"
+  evaluation_periods  = 1
 
-  namespace   = "AWS/SQS"
-  metric_name = "ApproximateNumberOfMessagesVisible"
+  namespace   = "HydraSkynet/TelemetryIngest"
+  metric_name = "ECSTaskFailed"
 
   dimensions = {
-    QueueName = module.dbt_processing[0].dbt_failure_sqs_queue_name
+    ClusterArn = module.dbt_processing[0].dbt_cluster_arn
+    TaskDefinitionArn = module.dbt_processing[0].task_definition_arn
   }
 
   period                    = var.default_monitoring_period_in_seconds

@@ -51,3 +51,29 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_firehose_destination_error_log
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_cloudwatch_metric_alarm" "athena_data_error" {
+  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-athena_data_error"
+  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Athena was not able to parse the data on S3 given the schema. Please check the data and the schema"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = "1"
+
+  namespace   = "HydraSkynet/TelemetryIngest"
+  metric_name = "AthenaDataError"
+
+  dimensions = {
+    Environment = aws_athena_workgroup.telemetry.name
+  }
+
+  period                    = var.default_monitoring_period_in_seconds
+  statistic                 = "Sum"
+  threshold                 = 0
+  insufficient_data_actions = []
+  treat_missing_data        = "notBreaching"
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

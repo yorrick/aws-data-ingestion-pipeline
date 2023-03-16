@@ -49,3 +49,24 @@ resource "aws_athena_workgroup" "telemetry" {
     tf_workspace = terraform.workspace
   }
 }
+
+module "log_athena_events" {
+  source = "../modules/eventbridge-to-cloudwatch-logs"
+
+  event_pattern = jsonencode({
+    "source": ["aws.athena"]
+  })
+
+  resources_name = "${terraform.workspace}-all_athena_events"
+  kms_key_arn = aws_kms_alias.cloudwatch_log_group.arn
+
+  # 1001 or 1002 => Data error
+  # https://docs.aws.amazon.com/athena/latest/ug/error-reference.html
+  failure_log_filter_pattern = "{ ($.detail.currentState = \"FAILED\") && (($.detail.athenaError.errorType = 1001) || ($.detail.athenaError.errorType = 1002)) }"
+  metric_namespace = "HydraSkynet/TelemetryIngest"
+  metric_name = "AthenaDataError"
+  dimensions = {
+    Environment = "$.detail.workgroupName"
+  }
+}
+
