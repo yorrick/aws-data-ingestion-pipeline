@@ -2,8 +2,8 @@
 -- parameterizable are table name, min day, and min file size
 with file_info as (
     select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
-    from "dev_telemetry"."ping"
-    where day >= '2023-03-15'
+    from "da_1_telemetry"."client_performance"
+    where day = '2022-12-05'
     group by day, hour, "$path", "$file_size", "$file_modified_time"
 ), file_partition_info as (
     select
@@ -12,14 +12,14 @@ with file_info as (
         count(*) as file_count,
         sum(file_size) as total_file_size_in_bytes,
         -- less than 128MB is usually too small
-        ceiling(cast(sum(file_size) as real) / cast(128 * 1024 * 1024 as real)) as ideal_file_count
+        cast(ceiling(cast(sum(file_size) as real) / cast(256 * 1024 * 1024 as real)) as integer) as ideal_file_count
     from file_info
     group by day, hour
 )
 select
     day,
     hour,
-    cast(total_file_size_in_bytes as real) / cast(1024 as real) as total_file_size_in_kb,
+    cast(total_file_size_in_bytes as real) / cast(1024 * 1024 as real) as total_file_size_in_mb,
     file_count,
     ideal_file_count
 from file_partition_info
@@ -28,33 +28,20 @@ order by (day, hour) desc;
 
 
 
-
-drop table IF EXISTS `dev_test_compaction.ping_2023_03_15__17`;
-CREATE TABLE "dev_test_compaction"."ping_2023_03_15__17"
+-- running this on 1067 files (3.9 GiB) took 2 m 45 s and resulted in 16 files (2.7 GiB) of ~175MB each (between 161.6MB and 182.7MB)
+drop table IF EXISTS `da_1_test_compaction.client_performance_2021_12_05__07`;
+CREATE TABLE "da_1_test_compaction"."client_performance_2021_12_05__07"
 WITH (
-     format = 'JSON',
-     write_compression = 'GZIP',
---      format = 'PARQUET',
---      write_compression = 'SNAPPY',
-     external_location = 's3://insights-dev-dev-phxlabs-telemetry/compaction-tests/ping_2023_03_15__17/'
---      partitioned_by = ARRAY['day', 'hour']
+    format = 'JSON',
+    write_compression = 'GZIP',
+    external_location = 's3://insights-dev-da-1-phxlabs-telemetry/compaction-tests/client_performance_2021_12_05__07/',
+    -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
+    bucketed_by = ARRAY['event_id'],
+    bucket_count = 16
 )
 AS SELECT *
-FROM "dev_telemetry"."ping"
-where day = '2023-03-15' and hour = 17;
-
-
-select
-    element_at(split("$path", '/'), -1),
-    "$path",
-    *
-from "dev_test_compaction"."ping_2023_03_15__17";
-
-
-
-ALTER TABLE `dev_telemetry.ping` DROP PARTITION (day = '2023-03-15', hour = 17);
-ALTER TABLE `dev_telemetry.ping` ADD --IF NOT EXISTS
-PARTITION (day = '2023-03-15', hour = 17) LOCATION 's3://insights-dev-dev-phxlabs-telemetry/compaction-tests/ping_2023_03_15__17/';
+FROM "da_1_telemetry"."client_performance"
+where day = '2022-12-05' and hour = 07;
 
 
 
@@ -62,21 +49,37 @@ select
     element_at(split("$path", '/'), -1),
     "$path",
     *
-from "dev_telemetry"."ping"
-where day = '2023-03-15' and (hour = 17 or hour = 16);
+from "da_1_test_compaction"."client_performance_2021_12_05__07";
+
+
+
+ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-05', hour = 07);
+-- link newly generated data to existing table (buckets will be ignored, it's just the data we use)
+ALTER TABLE `da_1_telemetry.client_performance` ADD
+PARTITION (day = '2022-12-05', hour = 07) LOCATION 's3://insights-dev-da-1-phxlabs-telemetry/compaction-tests/client_performance_2023_03_15__07/';
+-- drop the table (does not affect the data)
+DROP TABLE `da_1_test_compaction.client_performance_2021_12_05__07`;
+
+
+select
+    element_at(split("$path", '/'), -1),
+    "$path",
+    *
+from "da_1_telemetry"."client_performance"
+where day = '2022-12-05' and (hour = 07 or hour = 08);
 
 
 -- reset partition
-ALTER TABLE `dev_telemetry.ping` DROP PARTITION (day = '2023-03-15', hour = 17);
-ALTER TABLE `dev_telemetry.ping` ADD --IF NOT EXISTS
-PARTITION (day = '2023-03-15', hour = 17) LOCATION 's3://insights-dev-dev-phxlabs-telemetry/events-partitioned/ping/v2022-06-06_18-41-20.517877/day=2023-03-15/hour=17/';
+ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-05', hour = 07);
+ALTER TABLE `da_1_telemetry.client_performance` ADD --IF NOT EXISTS
+PARTITION (day = '2022-12-05', hour = 07) LOCATION 's3://insights-dev-da-1-phxlabs-telemetry/events-partitioned/client_performance/v2022-12-07_19-05-47.458685/day=2022-12-05/hour=07/';
 
 -- check data
 select
     element_at(split("$path", '/'), -1),
     "$path",
     *
-from "dev_telemetry"."ping"
-where day = '2023-03-15' and hour = 17;
+from "da_1_telemetry"."client_performance"
+where day = '2022-12-05' and hour = 07;
 
 
