@@ -1,4 +1,5 @@
 -- identify which partitions needs to be compacted
+-- parameterizable are table name, min day, and min file size
 with file_info as (
     select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
     from "dev_telemetry"."ping"
