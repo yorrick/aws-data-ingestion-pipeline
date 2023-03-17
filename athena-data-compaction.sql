@@ -1,3 +1,5 @@
+-- noinspection SqlCurrentSchemaInspectionForFile
+
 -- identify which partitions needs to be compacted
 -- parameterizable are table name, min day, and min file size
 with file_info as (
@@ -28,45 +30,12 @@ order by (day, hour) desc;
 
 
 
--- running this on 1067 files (3.9 GiB) took 2 m 45 s and resulted in 16 files (2.7 GiB) of ~175MB each (between 161.6MB and 182.7MB)
-drop table IF EXISTS `da_1_test_compaction.client_performance_2021_12_05__07`;
-CREATE TABLE "da_1_test_compaction"."client_performance_2021_12_05__07"
-WITH (
-    format = 'JSON',
-    write_compression = 'GZIP',
-    external_location = 's3://insights-dev-da-1-phxlabs-telemetry/compaction-tests/client_performance_2021_12_05__07/',
-    -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
-    bucketed_by = ARRAY['event_id'],
-    bucket_count = 16
-)
-AS SELECT *
-FROM "da_1_telemetry"."client_performance"
-where day = '2022-12-05' and hour = 07;
 
 
 
-select
-    element_at(split("$path", '/'), -1),
-    "$path",
-    *
-from "da_1_test_compaction"."client_performance_2021_12_05__07";
 
 
 
-ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-05', hour = 07);
--- link newly generated data to existing table (buckets will be ignored, it's just the data we use)
-ALTER TABLE `da_1_telemetry.client_performance` ADD
-PARTITION (day = '2022-12-05', hour = 07) LOCATION 's3://insights-dev-da-1-phxlabs-telemetry/compaction-tests/client_performance_2023_03_15__07/';
--- drop the table (does not affect the data)
-DROP TABLE `da_1_test_compaction.client_performance_2021_12_05__07`;
-
-
-select
-    element_at(split("$path", '/'), -1),
-    "$path",
-    *
-from "da_1_telemetry"."client_performance"
-where day = '2022-12-05' and (hour = 07 or hour = 08);
 
 
 -- reset partition
@@ -74,12 +43,62 @@ ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-0
 ALTER TABLE `da_1_telemetry.client_performance` ADD --IF NOT EXISTS
 PARTITION (day = '2022-12-05', hour = 07) LOCATION 's3://insights-dev-da-1-phxlabs-telemetry/events-partitioned/client_performance/v2022-12-07_19-05-47.458685/day=2022-12-05/hour=07/';
 
--- check data
-select
-    element_at(split("$path", '/'), -1),
-    "$path",
-    *
-from "da_1_telemetry"."client_performance"
+
+-- running this on 1067 files (3.9 GiB) took 5 m 29 s and resulted in 11 files (2.7 GiB) of ~250MB each
+-- running this on 1067 files (3.9 GiB) took 2 m 45 s and resulted in 16 files (2.7 GiB) of ~175MB each (between 161.6MB and 182.7MB)
+-- running this on 1067 files (3.9 GiB) took 1 m 23 s and resulted in 100 files
+-- running this on 1067 files (3.9 GiB) took 1 m 23 s and resulted in 200 files
+-- running this on 1067 files (3.9 GiB) took 1 m 23 s and resulted in 500 files
+drop table IF EXISTS `da_1_test_compaction.client_performance_2022_12_05__07`;
+CREATE TABLE "da_1_test_compaction"."client_performance_2022_12_05__07"
+WITH (
+    format = 'JSON',
+    write_compression = 'GZIP',
+    external_location = 's3://insights-dev-da-1-phxlabs-telemetry/events-compacted/client_performance/v2022-12-07_19-05-47.458685/day=2022-12-05/hour=07/',
+    -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
+    bucketed_by = ARRAY['event_id'],
+    bucket_count = ${file_count}
+)
+AS SELECT *
+FROM "da_1_telemetry"."client_performance"
 where day = '2022-12-05' and hour = 07;
+
+
+ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-05', hour = 07);
+-- link newly generated data to existing table (buckets will be ignored, it's just the data we use)
+ALTER TABLE `da_1_telemetry.client_performance` ADD
+PARTITION (day = '2022-12-05', hour = 07) LOCATION 's3://insights-dev-da-1-phxlabs-telemetry/events-compacted/client_performance/v2022-12-07_19-05-47.458685/day=2022-12-05/hour=07/';
+-- drop the table (does not affect the data)
+DROP TABLE `da_1_test_compaction.client_performance_2022_12_05__07`;
+
+
+
+
+
+
+-- -- 41251000 in 2 m 45 s with 16 files, 21 s with 100 files
+-- select count(*) from da_1_telemetry.client_performance where day = '2022-12-05' and hour = 07;
+-- -- took forever (I stopped the query after 5m) with 16 files, same with 100 files
+-- select * from da_1_telemetry.client_performance;
+
+
+
+
+-- select
+--     element_at(split("$path", '/'), -1),
+--     "$path",
+--     *
+-- from "da_1_telemetry"."client_performance"
+-- where day = '2022-12-05' and (hour = 07 or hour = 08);
+
+
+
+-- check data
+-- select
+--     element_at(split("$path", '/'), -1),
+--     "$path",
+--     *
+-- from "da_1_telemetry"."client_performance"
+-- where day = '2022-12-05' and hour = 07;
 
 
