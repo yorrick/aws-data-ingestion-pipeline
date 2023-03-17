@@ -44,10 +44,204 @@ resource "aws_athena_workgroup" "telemetry" {
     }
   }
 
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_athena_workgroup" "telemetry_data_compaction" {
+  name = "${terraform.workspace}-telemetry-data-compaction"
+  description = "Workgroup for data compaction in ${terraform.workspace} environment"
+
+  configuration {
+    enforce_workgroup_configuration    = false
+    publish_cloudwatch_metrics_enabled = true
+    bytes_scanned_cutoff_per_query     = 20 * pow(1024, 3)
+
+    result_configuration {
+      expected_bucket_owner = data.aws_caller_identity.current.account_id
+
+      encryption_configuration {
+        encryption_option = "SSE_S3"
+      }
+      acl_configuration {
+        s3_acl_option = "BUCKET_OWNER_FULL_CONTROL"
+      }
+    }
+
+    engine_version {
+      selected_engine_version = var.use_athena_v3 ? "Athena engine version 3" : "AUTO"
+    }
+  }
 
   tags = {
     tf_workspace = terraform.workspace
   }
+}
+
+data "archive_file" "prepare_sql_query" {
+  type        = "zip"
+  output_path = "tmp/prepare_sql_query.zip"
+  source {
+    filename = "prepare_sql_query.py"
+    content  = templatefile("${path.module}/templates/prepare_sql_query.tmpl.py", {})
+  }
+}
+
+resource "aws_lambda_function" "prepare_sql_query" {
+  function_name = "${terraform.workspace}-prepare-sql-query"
+  role          = aws_iam_role.telemetry_data_compaction_prepare_sql_query.arn
+  runtime       = "python3.9"
+  filename         = data.archive_file.prepare_sql_query.output_path
+  source_code_hash = data.archive_file.prepare_sql_query.output_base64sha256
+  handler       = "prepare_sql_query.handler"
+
+  tags = {
+      tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_role" "telemetry_data_compaction_prepare_sql_query" {
+    name = "${terraform.workspace}-telemetry-data-compaction-prepare-sql-query"
+    assume_role_policy = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+        {
+            Action = "sts:AssumeRole"
+            Effect = "Allow"
+            Principal = {
+            Service = "lambda.amazonaws.com"
+            }
+        }
+        ]
+    })
+}
+
+resource "aws_sfn_state_machine" "telemetry_data_compaction" {
+  name     = "${terraform.workspace}-telemetry-data-compaction"
+  role_arn = aws_iam_role.telemetry_data_compaction.arn
+
+  definition = jsonencode(
+    {
+      "Comment": "Data compaction",
+      "StartAt": "Prepare SQL Query",
+      "States": {
+        # TODO we'd need a extra step here to prepare the query, as ExecutionParameters are not supported (https://docs.aws.amazon.com/step-functions/latest/dg/connect-athena.html)
+        "Prepare SQL Query": {
+          "Type" : "Task",
+          "Resource" : "${aws_lambda_function.prepare_sql_query.arn}",
+          "Next": "Identify partitions that need compaction"
+        },
+#        "Prepare SQL Query": {
+#          "Type": "Pass",
+#          "Result": {
+#            "value": "select count(*) from \"da_1_telemetry\".\"client_performance\" where day = '2022-12-05'",
+#          },
+#          "ResultPath": "$.query",
+#          "Next": "Identify partitions that need compaction"
+#        }
+        "Identify partitions that need compaction": {
+          "Resource": "arn:aws:states:::athena:startQueryExecution.sync",
+          "Parameters": {
+            "QueryString.$": "$.query",
+            "WorkGroup": aws_athena_workgroup.telemetry_data_compaction.name,
+            "ResultConfiguration": {
+              "OutputLocation": "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"
+            },
+          },
+          "Type": "Task",
+          "Next": "Get query results"
+        },
+        "Get query results": {
+          "Resource": "arn:aws:states:::athena:getQueryResults",
+          "Parameters": {
+            "QueryExecutionId.$": "$.QueryExecution.QueryExecutionId"
+          },
+          "Type": "Task",
+          "Next": "Send query results"
+        },
+        "Send query results": {
+          "Resource": "arn:aws:states:::sns:publish",
+          "Parameters": {
+            "TopicArn": "<SNS_TOPIC_ARN>",
+            "Message": {
+              "Input.$": "$.ResultSet.Rows"
+            }
+          },
+          "Type": "Task",
+          "End": true
+        }
+      }
+    }
+  )
+}
+
+resource "aws_iam_role" "telemetry_data_compaction" {
+  name = "${terraform.workspace}-telemetry-data-compaction"
+
+  assume_role_policy = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Action": "sts:AssumeRole",
+          "Principal": {
+            "Service": "states.amazonaws.com"
+          },
+          "Effect": "Allow",
+          "Sid": ""
+        }
+      ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_athena_glue_access" {
+  policy_arn = aws_iam_policy.athena_glue_access.arn
+  role       = aws_iam_role.telemetry_data_compaction.name
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction" {
+  policy_arn = aws_iam_policy.telemetry_data_compaction.arn
+  role       = aws_iam_role.telemetry_data_compaction.name
+}
+
+resource "aws_iam_policy" "telemetry_data_compaction" {
+  name   = "${terraform.workspace}-telemetry-data-compaction"
+  policy = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "athena:StartQueryExecution",
+                    "athena:StopQueryExecution",
+                    "athena:GetQueryExecution",
+                    "athena:GetQueryResults",
+                    "athena:GetWorkGroup",
+                    "athena:GetTable",
+                ],
+                "Resource": [
+                    aws_athena_workgroup.telemetry_data_compaction.arn,
+                ]
+            },
+            {
+                "Effect": "Allow",
+                "Action": "athena:ListWorkGroups",
+                "Resource": "*"
+            },
+            {
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:InvokeFunction",
+                ],
+                "Resource": aws_lambda_function.prepare_sql_query.arn
+            }
+        ]
+    }
+
+  )
 }
 
 module "log_athena_events" {

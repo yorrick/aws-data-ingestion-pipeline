@@ -242,3 +242,15 @@ def destroy(environment_name, environment_region):
     subprocess_run(
         f"terraform workspace delete {environment_name}", env=no_workspace_env
     )
+
+
+@tf.command()
+@click.argument("table-name")
+@click.argument("partition")
+def compact_glue_table(table_name: str, partition: tuple[str, str]) -> None:
+    """
+    game_env compact-glue-table client_performance 2022-12-05,07
+    """
+    click.echo(f"Compacting Glue table {table_name} partition {partition}")
+
+

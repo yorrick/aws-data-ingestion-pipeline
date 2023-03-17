@@ -36,8 +36,6 @@ order by (day, hour) desc;
 
 
 
-
-
 -- reset partition
 ALTER TABLE `da_1_telemetry.client_performance` DROP PARTITION (day = '2022-12-05', hour = 07);
 ALTER TABLE `da_1_telemetry.client_performance` ADD --IF NOT EXISTS
