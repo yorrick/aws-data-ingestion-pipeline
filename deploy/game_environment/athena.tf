@@ -96,6 +96,12 @@ resource "aws_lambda_function" "prepare_sql_query" {
   source_code_hash = data.archive_file.prepare_sql_query.output_base64sha256
   handler          = "prepare_sql_query.handler"
 
+  environment {
+    variables = {
+      GLUE_DATABASE_NAME = aws_athena_database.telemetry.name
+    }
+  }
+
   tags = {
     tf_workspace = terraform.workspace
   }
@@ -119,6 +125,11 @@ resource "aws_iam_role" "telemetry_data_compaction_prepare_sql_query" {
 
 resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql_query_athena_glue_access" {
   policy_arn = aws_iam_policy.athena_glue_access.arn
+  role       = aws_iam_role.telemetry_data_compaction_prepare_sql_query.name
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql_query_cloudwatch" {
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"
   role       = aws_iam_role.telemetry_data_compaction_prepare_sql_query.name
 }
 

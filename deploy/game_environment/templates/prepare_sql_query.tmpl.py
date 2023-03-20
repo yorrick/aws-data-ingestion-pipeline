@@ -1,4 +1,8 @@
+import os
 import boto3
+
+
+GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
 
 
 def handler(event, context):
@@ -13,7 +17,7 @@ def handler(event, context):
         query = f"""
             with file_info as (
                 select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
-                from {table_name}
+                from {GLUE_DATABASE_NAME}.{table_name}
                 where day = '{day}'
                 group by day, hour, "$path", "$file_size", "$file_modified_time"
             ), file_partition_info as (
@@ -40,38 +44,7 @@ def handler(event, context):
             "query": query
         }
     elif task_type == "format_result_identify_partitions":
-        # TODO use first row to get column names and be more explicit about the columns we want
-        partitions = event["result_set"]["Rows"][1:]
-        partitions = {
-            # (day, hour): file_number
-            (row["Data"][0]["VarCharValue"], row["Data"][1]["VarCharValue"]): row["Data"][4]["VarCharValue"]
-            for row in partitions
-        }
-
-        glue = boto3.client("glue")
-        glue_partition_info = {
-            (info["Values"][0], info["Values"][1]): info["StorageDescriptor"]["Location"]
-            for info in glue.batch_get_partition(
-                # TODO use an environment variable for the database name
-                DatabaseName="da_1_telemetry",
-                TableName=event["table_name"],
-                PartitionsToGet=[
-                    {"Values": partition}
-                    for partition in partitions.keys()
-                ]
-            )["Partitions"]
-        }
-
-        for (day, hour), file_number in partitions.items():
-            partitions[(day, hour)] = {
-                "day": day,
-                "hour": hour,
-                "file_number": file_number,
-                "location": glue_partition_info[(day, hour)].replace("events-partitioned", "events-compacted"),
-            }
-
-        return {"partitions": partitions}
-
+        return format_result_identify_partitions(event)
     elif task_type == "generate_query_data_compaction_for_partition":
         table_name = event["table_name"]
         day = event["partition"]["day"]
@@ -90,7 +63,7 @@ def handler(event, context):
                 bucket_count = {file_number}
             )
             AS SELECT *
-            FROM {table_name}
+            FROM {GLUE_DATABASE_NAME}.{table_name}
             where day = {day} and hour = {hour}
         """
 
@@ -99,3 +72,42 @@ def handler(event, context):
         }
     else:
         raise Exception(f"Unknown query type: {event['query_type']}")
+
+
+def format_result_identify_partitions(event):
+    # TODO use first row to get column names and be more explicit about the columns we want
+    partitions = event["result_set"]["Rows"][1:]
+    partitions = {
+        # (day, hour): file_number
+        (row["Data"][0]["VarCharValue"], row["Data"][1]["VarCharValue"].rjust(2, '0')): row["Data"][4]["VarCharValue"]
+        for row in partitions
+    }
+
+    print(f"partitions {partitions}")
+
+    partitions_to_get = [
+        {"Values": partition}
+        for partition in partitions.keys()
+    ]
+
+    glue = boto3.client("glue")
+    glue_partition_info = {
+        (info["Values"][0], info["Values"][1]): info["StorageDescriptor"]["Location"]
+        for info in glue.batch_get_partition(
+            DatabaseName=GLUE_DATABASE_NAME,
+            TableName=event["table_name"],
+            PartitionsToGet=partitions_to_get,
+        )["Partitions"]
+    }
+
+    print(f"glue_partition_info {glue_partition_info}")
+
+    for (day, hour), file_number in partitions.items():
+        partitions[(day, hour)] = {
+            "day": day,
+            "hour": hour,
+            "file_number": file_number,
+            "location": glue_partition_info[(day, hour)].replace("events-partitioned", "events-compacted"),
+        }
+
+    return {"partitions": list(partitions.values())}
