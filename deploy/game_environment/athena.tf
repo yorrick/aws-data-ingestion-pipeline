@@ -3,6 +3,11 @@ resource "aws_athena_database" "telemetry" {
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
+resource "aws_athena_database" "telemetry_compaction" {
+  name   = "${terraform.workspace}_telemetry_compaction"
+  bucket = aws_s3_bucket.telemetry.bucket
+}
+
 resource "aws_athena_database" "processed" {
   name   = "${terraform.workspace}_processed"
   bucket = aws_s3_bucket.telemetry.bucket
@@ -59,6 +64,7 @@ resource "aws_athena_workgroup" "telemetry_data_compaction" {
     bytes_scanned_cutoff_per_query     = 20 * pow(1024, 3)
 
     result_configuration {
+      output_location       = "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"
       expected_bucket_owner = data.aws_caller_identity.current.account_id
 
       encryption_configuration {
@@ -99,6 +105,7 @@ resource "aws_lambda_function" "prepare_sql_query" {
   environment {
     variables = {
       GLUE_DATABASE_NAME = aws_athena_database.telemetry.name
+      COMPACTION_GLUE_DATABASE_NAME = aws_athena_database.telemetry_compaction.name
     }
   }
 
@@ -197,18 +204,32 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
           "Iterator": {
             "StartAt": "generate_query_data_compaction_for_partition",
             "States": {
-              "generate_query_data_compaction_for_partition": {
-                "Type": "Task",
-                "Resource": aws_lambda_function.prepare_sql_query.arn,
-#                "Parameters": {
-#                  "day.$": "$.day",
-#                  "hour.$": "$.hour",
-#                  "file_number.$": "$.file_number",
-#                },
-                "End": true
-                # TODO
-#                "Next": "Run data compaction query"
-              },
+                "generate_query_data_compaction_for_partition": {
+                  "Type": "Task",
+                  "Resource": aws_lambda_function.prepare_sql_query.arn,
+                  "Next": "query_data_compaction_for_partition"
+                },
+                "query_data_compaction_for_partition" : {
+                  "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
+                  "Parameters" : {
+                    "QueryString.$" : "$.query",
+                    "WorkGroup" : aws_athena_workgroup.telemetry_data_compaction.name,
+                    "ResultConfiguration" : {
+                      "OutputLocation.$" : "$.output_location"
+                    },
+                  },
+                  "Type" : "Task",
+                  "Next" : "get_results_data_compaction_for_partition"
+                },
+                "get_results_data_compaction_for_partition" : {
+                  "Resource" : "arn:aws:states:::athena:getQueryResults",
+                  "Parameters" : {
+                    "QueryExecutionId.$" : "$.QueryExecution.QueryExecutionId"
+                  },
+                  "Type" : "Task",
+                  "End": true
+#                  "Next" : "format_result_identify_partitions"
+                },
               }
             }
         },

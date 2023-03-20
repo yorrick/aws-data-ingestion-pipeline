@@ -100,3 +100,16 @@ DROP TABLE `da_1_test_compaction.client_performance_2022_12_05__07`;
 -- where day = '2022-12-05' and hour = 07;
 
 
+
+
+CREATE TABLE "da_1_telemetry_compaction"."client_performance_2022-12-05__09"
+WITH (
+    format = 'JSON',
+    write_compression = 'GZIP',
+    external_location = 's3://insights-dev-da-1-phxlabs-telemetry/events-compacted/client_performance/v2022-12-07_19-05-47.458685/day=2022-12-05/hour=09/',
+    -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
+    bucketed_by = ARRAY['event_id'],
+    bucket_count = 7
+) AS
+SELECT * FROM da_1_telemetry.client_performance where day = '2022-12-05' and hour = '09';
+

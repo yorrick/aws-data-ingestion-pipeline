@@ -3,6 +3,7 @@ import boto3
 
 
 GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
+COMPACTION_GLUE_DATABASE_NAME = os.environ["COMPACTION_GLUE_DATABASE_NAME"]
 
 
 def handler(event, context):
@@ -10,68 +11,49 @@ def handler(event, context):
     task_type = event["task_type"]
 
     if task_type == "generate_query_identify_partitions":
-        table_name = event["table_name"]
-        day = event["day"]
-        file_size_in_mb = event["file_size_in_mb"]
-
-        query = f"""
-            with file_info as (
-                select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
-                from {GLUE_DATABASE_NAME}.{table_name}
-                where day = '{day}'
-                group by day, hour, "$path", "$file_size", "$file_modified_time"
-            ), file_partition_info as (
-                select
-                    day,
-                    hour,
-                    count(*) as file_count,
-                    sum(file_size) as total_file_size_in_bytes,
-                    cast(ceiling(cast(sum(file_size) as real) / cast({file_size_in_mb} * 1024 * 1024 as real)) as integer) as ideal_file_count
-                from file_info
-                group by day, hour
-            )
-            select
-                day,
-                hour,
-                cast(total_file_size_in_bytes as real) / cast(1024 * 1024 as real) as total_file_size_in_mb,
-                file_count,
-                ideal_file_count
-            from file_partition_info
-            where file_count > ideal_file_count
-        """
-
-        return {
-            "query": query
-        }
+        return generate_query_identify_partitions(event)
     elif task_type == "format_result_identify_partitions":
         return format_result_identify_partitions(event)
     elif task_type == "generate_query_data_compaction_for_partition":
-        table_name = event["table_name"]
-        day = event["partition"]["day"]
-        hour = event["partition"]["hour"]
-        file_number = event["partition"]["file_number"]
-        location = event["partition"]["location"]
-
-        query = f"""
-            CREATE TABLE "da_1_test_compaction"."client_performance_2022_12_05__07"
-            WITH (
-                format = 'JSON',
-                write_compression = 'GZIP',
-                external_location = '{location}',
-                -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
-                bucketed_by = ARRAY['event_id'],
-                bucket_count = {file_number}
-            )
-            AS SELECT *
-            FROM {GLUE_DATABASE_NAME}.{table_name}
-            where day = {day} and hour = {hour}
-        """
-
-        return {
-            "query": query
-        }
+        return generate_query_data_compaction_for_partition(event)
     else:
         raise Exception(f"Unknown query type: {event['query_type']}")
+
+
+def generate_query_identify_partitions(event):
+    table_name = event["table_name"]
+    day = event["day"]
+    file_size_in_mb = event["file_size_in_mb"]
+
+    query = f"""
+                with file_info as (
+                    select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
+                    from {GLUE_DATABASE_NAME}.{table_name}
+                    where day = '{day}'
+                    group by day, hour, "$path", "$file_size", "$file_modified_time"
+                ), file_partition_info as (
+                    select
+                        day,
+                        hour,
+                        count(*) as file_count,
+                        sum(file_size) as total_file_size_in_bytes,
+                        cast(ceiling(cast(sum(file_size) as real) / cast({file_size_in_mb} * 1024 * 1024 as real)) as integer) as ideal_file_count
+                    from file_info
+                    group by day, hour
+                )
+                select
+                    day,
+                    hour,
+                    cast(total_file_size_in_bytes as real) / cast(1024 * 1024 as real) as total_file_size_in_mb,
+                    file_count,
+                    ideal_file_count
+                from file_partition_info
+                where file_count > ideal_file_count
+            """
+
+    return {
+        "query": query
+    }
 
 
 def format_result_identify_partitions(event):
@@ -107,7 +89,37 @@ def format_result_identify_partitions(event):
             "day": day,
             "hour": hour,
             "file_number": file_number,
+            # TODO make sure data is not already compacted
+            # TODO add a flag to force compaction? We would need to reset partitions values to "events-partitioned" before identifying partitions that need compaction
             "location": glue_partition_info[(day, hour)].replace("events-partitioned", "events-compacted"),
         }
 
     return {"partitions": list(partitions.values())}
+
+
+def generate_query_data_compaction_for_partition(event):
+    table_name = event["table_name"]
+    day = event["partition"]["day"]
+    hour = event["partition"]["hour"]
+    file_number = event["partition"]["file_number"]
+    location = event["partition"]["location"]
+
+    query = f"""
+        CREATE TABLE "{COMPACTION_GLUE_DATABASE_NAME}"."{table_name}_{day}__{hour}"
+        WITH (
+            format = 'JSON',
+            write_compression = 'GZIP',
+            external_location = '{location}',
+            -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
+            bucketed_by = ARRAY['event_id'],
+            bucket_count = {file_number}
+        )
+        AS SELECT *
+        FROM {GLUE_DATABASE_NAME}.{table_name}
+        where day = '{day}' and hour = {int(hour)}
+    """
+
+    return {
+        "query": query,
+        "output_location": location,
+    }
