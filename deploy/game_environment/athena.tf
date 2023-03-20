@@ -117,28 +117,33 @@ resource "aws_iam_role" "telemetry_data_compaction_prepare_sql_query" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql_query_athena_glue_access" {
+  policy_arn = aws_iam_policy.athena_glue_access.arn
+  role       = aws_iam_role.telemetry_data_compaction_prepare_sql_query.name
+}
+
 resource "aws_sfn_state_machine" "telemetry_data_compaction" {
   name     = "${terraform.workspace}-telemetry-data-compaction"
-  role_arn = aws_iam_role.telemetry_data_compaction.arn
+  role_arn = aws_iam_role.telemetry_data_compaction_state_machine.arn
 
   definition = jsonencode(
     {
       "Comment" : "Data compaction",
-      "StartAt" : "Prepare SQL Query for Identify partitions that need compaction",
+      "StartAt" : "generate_query_identify_partitions",
       "States" : {
         # Prepare the query, as ExecutionParameters are not supported (https://docs.aws.amazon.com/step-functions/latest/dg/connect-athena.html)
-        "Prepare SQL Query for Identify partitions that need compaction" : {
+        "generate_query_identify_partitions" : {
           "Type" : "Task",
           "Resource" : aws_lambda_function.prepare_sql_query.arn,
           "Parameters": {
-            "query_type": "identify_partitions",
+            "task_type": "generate_query_identify_partitions",
             "table_name.$": "$.table_name",
             "day.$": "$.day",
             "file_size_in_mb.$": "$.file_size_in_mb",
           },
-          "Next" : "Identify partitions that need compaction"
+          "Next" : "query_identify_partitions"
         },
-        "Identify partitions that need compaction" : {
+        "query_identify_partitions" : {
           "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
           "Parameters" : {
             "QueryString.$" : "$.query",
@@ -148,41 +153,40 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
             },
           },
           "Type" : "Task",
-          "Next" : "Get query results"
+          "Next" : "get_results_identify_partitions"
         },
-        "Get query results" : {
+        "get_results_identify_partitions" : {
           "Resource" : "arn:aws:states:::athena:getQueryResults",
           "Parameters" : {
             "QueryExecutionId.$" : "$.QueryExecution.QueryExecutionId"
           },
           "Type" : "Task",
-          "Next" : "Format Identify partitions that need compaction result"
+          "Next" : "format_result_identify_partitions"
         },
-        "Format Identify partitions that need compaction result" : {
+        "format_result_identify_partitions" : {
           "Type" : "Task",
           "Resource" : aws_lambda_function.prepare_sql_query.arn,
           "Parameters": {
-            "query_type": "format_run_data_compaction_result",
+            "task_type": "format_result_identify_partitions",
+            "table_name.$": "$$.Execution.Input.table_name",
             "result_set.$": "$.ResultSet",
           },
-          "Next" : "Run data compaction"
+          "Next" : "data_compaction"
         },
-        "Run data compaction": {
+        "data_compaction": {
           "Type": "Map",
           "Next": "Finish",
           "ItemsPath": "$.partitions",
           "Parameters": {
-            "query_type": "run_data_compaction",
+            "task_type": "generate_query_data_compaction_for_partition",
+            # re-inject the execution input parameters (https://docs.aws.amazon.com/step-functions/latest/dg/input-output-contextobject.html)
             "table_name.$": "$$.Execution.Input.table_name",
             "partition.$": "$$.Map.Item.Value"
-#            "day.$": "$$.Map.Item.day",
-#            "hour.$": "$$.Map.Item.hour",
-#            "file_number.$": "$$.Map.Item.file_number",
           },
           "Iterator": {
-            "StartAt": "Generate SQL Query for data compaction",
+            "StartAt": "generate_query_data_compaction_for_partition",
             "States": {
-              "Generate SQL Query for data compaction": {
+              "generate_query_data_compaction_for_partition": {
                 "Type": "Task",
                 "Resource": aws_lambda_function.prepare_sql_query.arn,
 #                "Parameters": {
@@ -205,8 +209,8 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
   )
 }
 
-resource "aws_iam_role" "telemetry_data_compaction" {
-  name = "${terraform.workspace}-telemetry-data-compaction"
+resource "aws_iam_role" "telemetry_data_compaction_state_machine" {
+  name = "${terraform.workspace}-telemetry-data-compaction-state-machine"
 
   assume_role_policy = jsonencode(
     {
@@ -225,17 +229,17 @@ resource "aws_iam_role" "telemetry_data_compaction" {
   )
 }
 
-resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_athena_glue_access" {
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_state_machine_athena_glue_access" {
   policy_arn = aws_iam_policy.athena_glue_access.arn
-  role       = aws_iam_role.telemetry_data_compaction.name
+  role       = aws_iam_role.telemetry_data_compaction_state_machine.name
 }
 
-resource "aws_iam_role_policy_attachment" "telemetry_data_compaction" {
-  policy_arn = aws_iam_policy.telemetry_data_compaction.arn
-  role       = aws_iam_role.telemetry_data_compaction.name
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_state_machine" {
+  policy_arn = aws_iam_policy.telemetry_data_compaction_state_machine.arn
+  role       = aws_iam_role.telemetry_data_compaction_state_machine.name
 }
 
-resource "aws_iam_policy" "telemetry_data_compaction" {
+resource "aws_iam_policy" "telemetry_data_compaction_state_machine" {
   name   = "${terraform.workspace}-telemetry-data-compaction"
   policy = jsonencode(
     {

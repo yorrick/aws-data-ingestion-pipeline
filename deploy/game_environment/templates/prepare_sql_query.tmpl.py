@@ -1,7 +1,11 @@
-def handler(event, context):
-    query_type = event["query_type"]
+import boto3
 
-    if query_type == "identify_partitions":
+
+def handler(event, context):
+    print(event)
+    task_type = event["task_type"]
+
+    if task_type == "generate_query_identify_partitions":
         table_name = event["table_name"]
         day = event["day"]
         file_size_in_mb = event["file_size_in_mb"]
@@ -35,34 +39,52 @@ def handler(event, context):
         return {
             "query": query
         }
-    elif query_type == "format_run_data_compaction_result":
+    elif task_type == "format_result_identify_partitions":
         # TODO use first row to get column names and be more explicit about the columns we want
         partitions = event["result_set"]["Rows"][1:]
-        return {
-            "table_name": event["table_name"],
-            "partitions": [
-                {
-                    "day": row["Data"][0]["VarCharValue"],
-                    "hour": row["Data"][1]["VarCharValue"],
-                    "file_number": row["Data"][4]["VarCharValue"],
-                }
-                for row in partitions
-            ]
+        partitions = {
+            # (day, hour): file_number
+            (row["Data"][0]["VarCharValue"], row["Data"][1]["VarCharValue"]): row["Data"][4]["VarCharValue"]
+            for row in partitions
         }
 
-    elif query_type == "run_data_compaction":
+        glue = boto3.client("glue")
+        glue_partition_info = {
+            (info["Values"][0], info["Values"][1]): info["StorageDescriptor"]["Location"]
+            for info in glue.batch_get_partition(
+                # TODO use an environment variable for the database name
+                DatabaseName="da_1_telemetry",
+                TableName=event["table_name"],
+                PartitionsToGet=[
+                    {"Values": partition}
+                    for partition in partitions.keys()
+                ]
+            )["Partitions"]
+        }
+
+        for (day, hour), file_number in partitions.items():
+            partitions[(day, hour)] = {
+                "day": day,
+                "hour": hour,
+                "file_number": file_number,
+                "location": glue_partition_info[(day, hour)].replace("events-partitioned", "events-compacted"),
+            }
+
+        return {"partitions": partitions}
+
+    elif task_type == "generate_query_data_compaction_for_partition":
         table_name = event["table_name"]
-        day = event["day"]
-        hour = event["hour"]
-        file_number = event["file_number"]
+        day = event["partition"]["day"]
+        hour = event["partition"]["hour"]
+        file_number = event["partition"]["file_number"]
+        location = event["partition"]["location"]
 
         query = f"""
             CREATE TABLE "da_1_test_compaction"."client_performance_2022_12_05__07"
             WITH (
                 format = 'JSON',
                 write_compression = 'GZIP',
-                # TODO do not hardcode "v2022-12-07_19-05-47.458685"
-                external_location = 's3://insights-dev-da-1-phxlabs-telemetry/events-compacted/{table_name}/v2022-12-07_19-05-47.458685/day={day}/hour={hour.rjust(2, "0")}/',
+                external_location = '{location}',
                 -- bucketing by event_id (which is a random UUID) makes file size even, so data distribution is ideal
                 bucketed_by = ARRAY['event_id'],
                 bucket_count = {file_number}
