@@ -19,9 +19,12 @@ do
   day="${partition_array[0]}"
   hour="${partition_array[1]}"
 
+  echo "Removing data in s3://$BUCKET_NAME/events-compacted/$TABLE_NAME/$TABLE_VERSION/day=${day}/hour=${hour}"
   aws s3 rm --rec "s3://$BUCKET_NAME/events-compacted/$TABLE_NAME/$TABLE_VERSION/day=${day}/hour=${hour}"
 
   aws glue delete-table --database-name "${ENVIRONMENT_NAME}_telemetry_compaction" --name "${TABLE_NAME}_${day}__${hour}"
+
+  aws glue delete-partition --database-name "${ENVIRONMENT_NAME}_telemetry" --table-name $TABLE_NAME --partition-values "${day},${hour}"
 
   aws glue create-partition --database-name "${ENVIRONMENT_NAME}_telemetry" --table-name $TABLE_NAME --partition-input '{"Values": ["'"${day}"'", "'"${hour}"'"], "StorageDescriptor": {"Location": "s3://'"$BUCKET_NAME"'/events-partitioned/'$TABLE_NAME'/'$TABLE_VERSION'/day='"${day}"'/hour='"${hour}"'/", "InputFormat": "org.apache.hadoop.mapred.TextInputFormat", "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat","SerdeInfo": {"SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"}}}'
 done

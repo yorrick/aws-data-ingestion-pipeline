@@ -1,9 +1,12 @@
 import os
+from urllib.parse import urlparse
+
 import boto3
 
 
 GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
 COMPACTION_GLUE_DATABASE_NAME = os.environ["COMPACTION_GLUE_DATABASE_NAME"]
+EVENT_COMPACTED_S3_PREFIX = os.environ["EVENT_COMPACTED_S3_PREFIX"]
 
 
 def handler(event, context):
@@ -16,6 +19,8 @@ def handler(event, context):
         return format_result_identify_partitions(event)
     elif task_type == "generate_query_data_compaction_for_partition":
         return generate_query_data_compaction_for_partition(event)
+    elif task_type == "delete_metadata_files_for_partition":
+        return delete_metadata_files_for_partition(event)
     elif task_type == "generate_query_drop_existing_partition":
         return generate_query_drop_existing_partition(event)
     elif task_type == "generate_query_create_new_partition":
@@ -87,7 +92,7 @@ def format_result_identify_partitions(event):
             "file_number": file_number,
             # TODO make sure data is not already compacted
             # TODO add a flag to force compaction? We would need to reset partitions values to "events-partitioned" before identifying partitions that need compaction
-            "location": glue_partition_info[(day, hour)].replace("events-partitioned", "events-compacted"),
+            "location": glue_partition_info[(day, hour)].replace("events-partitioned", EVENT_COMPACTED_S3_PREFIX),
         }
 
     return {"partitions": list(partitions.values())}
@@ -100,7 +105,7 @@ def generate_query_data_compaction_for_partition(event):
     file_number = event["partition"]["file_number"]
     location = event["partition"]["location"]
 
-    query = f"""
+    return f"""
         CREATE TABLE "{COMPACTION_GLUE_DATABASE_NAME}"."{table_name}_{day}__{hour}"
         WITH (
             format = 'JSON',
@@ -115,10 +120,20 @@ def generate_query_data_compaction_for_partition(event):
         where day = '{day}' and hour = {int(hour)}
     """
 
-    return {
-        "query": query,
-        "output_location": location,
-    }
+
+def delete_metadata_files_for_partition(event):
+    location_parts = urlparse(event["partition"]["location"])
+    prefix = f"{location_parts.path.lstrip('/')}tables"
+    print(f"Deleting metadata files in s3://{location_parts.netloc}/{prefix}")
+
+    s3 = boto3.resource("s3")
+    bucket = s3.Bucket(location_parts.netloc)
+    result = bucket.objects.filter(Prefix=prefix).delete()
+
+    # TODO check why response is a list of dicts
+    if result[0].get("Errors"):
+        raise Exception(f"Failed to delete metadata files: {result}")
+    return result
 
 
 def generate_query_drop_existing_partition(event):

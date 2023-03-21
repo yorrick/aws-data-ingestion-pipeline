@@ -106,12 +106,17 @@ resource "aws_lambda_function" "prepare_sql_query" {
     variables = {
       GLUE_DATABASE_NAME = aws_athena_database.telemetry.name
       COMPACTION_GLUE_DATABASE_NAME = aws_athena_database.telemetry_compaction.name
+      EVENT_COMPACTED_S3_PREFIX = local.event_compacted_s3_prefix
     }
   }
 
   tags = {
     tf_workspace = terraform.workspace
   }
+}
+
+locals {
+  event_compacted_s3_prefix = "events-compacted"
 }
 
 resource "aws_iam_role" "telemetry_data_compaction_prepare_sql_query" {
@@ -138,6 +143,31 @@ resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql
 resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql_query_cloudwatch" {
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"
   role       = aws_iam_role.telemetry_data_compaction_prepare_sql_query.name
+}
+
+resource "aws_iam_role_policy_attachment" "telemetry_data_compaction_prepare_sql_query_remove_s3_objects" {
+  policy_arn = aws_iam_policy.remove_s3_objects.arn
+  role       = aws_iam_role.telemetry_data_compaction_prepare_sql_query.name
+}
+
+resource "aws_iam_policy" "remove_s3_objects" {
+  name = "${terraform.workspace}-telemetry-data-compaction-remove-s3-objects"
+    policy = jsonencode(
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+                "s3:DeleteObject",
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}/${local.event_compacted_s3_prefix}/*"
+            ]
+          }
+        ]
+      }
+  )
 }
 
 resource "aws_sfn_state_machine" "telemetry_data_compaction" {
@@ -217,10 +247,10 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
                 "query_data_compaction_for_partition" : {
                   "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
                   "Parameters" : {
-                    "QueryString.$" : "$.query.query",
+                    "QueryString.$" : "$.query",
                     "WorkGroup" : aws_athena_workgroup.telemetry_data_compaction.name,
                     "ResultConfiguration" : {
-                      "OutputLocation.$" : "$.query.output_location"
+                      "OutputLocation.$" : "$.partition.location"
                     },
                   },
                   # Use ResultPath to Include the Result with the Input
@@ -238,7 +268,19 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
                   # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-null
                   "ResultPath": null,
                   "Type" : "Task",
-                  "Next" : "generate_query_drop_existing_partition"
+                  "Next" : "delete_metadata_files_for_partition"
+                },
+                "delete_metadata_files_for_partition": {
+                  "Type": "Task",
+                  "Resource": aws_lambda_function.prepare_sql_query.arn,
+                  "Parameters": {
+                    "task_type": "delete_metadata_files_for_partition",
+                    "partition.$": "$.partition",
+                  },
+                  "Next": "generate_query_drop_existing_partition"
+                  # Discard the Result and Keep the Original Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-null
+                  "ResultPath": "$.result",
                 },
                 "generate_query_drop_existing_partition" : {
                   "Type" : "Task",
@@ -268,7 +310,7 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
                   "Type": "Task",
                   "Resource": aws_lambda_function.prepare_sql_query.arn,
                   "Parameters": {
-                    "task_type": "generate_query_drop_existing_partition",
+                    "task_type": "generate_query_create_new_partition",
                     "day.$": "$.partition.day",
                     "hour.$": "$.partition.hour",
                     "location.$": "$.partition.location",
@@ -277,8 +319,20 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
                   # Use ResultPath to Include the Result with the Input
                   # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
                   "ResultPath": "$.query",
+                  "Next": "query_create_new_partition"
+                },
+                "query_create_new_partition" : {
+                  "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
+                  "Parameters" : {
+                    "QueryString.$" : "$.query",
+                    "WorkGroup" : aws_athena_workgroup.telemetry_data_compaction.name,
+                  },
+                  "Type" : "Task",
+                  # Use ResultPath to Include the Result with the Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
+                  "ResultPath": "$.query_execution",
+#                  "Next" : "TODO"
                   "End": true
-#                  "Next": "generate_query_create_new_partition"
                 },
               }
             }
