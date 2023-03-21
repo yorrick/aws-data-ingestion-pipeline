@@ -16,44 +16,40 @@ def handler(event, context):
         return format_result_identify_partitions(event)
     elif task_type == "generate_query_data_compaction_for_partition":
         return generate_query_data_compaction_for_partition(event)
+    elif task_type == "generate_query_drop_existing_partition":
+        return generate_query_drop_existing_partition(event)
+    elif task_type == "generate_query_create_new_partition":
+        return generate_query_create_new_partition(event)
     else:
         raise Exception(f"Unknown query type: {event['query_type']}")
 
 
 def generate_query_identify_partitions(event):
-    table_name = event["table_name"]
-    day = event["day"]
-    file_size_in_mb = event["file_size_in_mb"]
-
-    query = f"""
-                with file_info as (
-                    select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
-                    from {GLUE_DATABASE_NAME}.{table_name}
-                    where day = '{day}'
-                    group by day, hour, "$path", "$file_size", "$file_modified_time"
-                ), file_partition_info as (
-                    select
-                        day,
-                        hour,
-                        count(*) as file_count,
-                        sum(file_size) as total_file_size_in_bytes,
-                        cast(ceiling(cast(sum(file_size) as real) / cast({file_size_in_mb} * 1024 * 1024 as real)) as integer) as ideal_file_count
-                    from file_info
-                    group by day, hour
-                )
-                select
-                    day,
-                    hour,
-                    cast(total_file_size_in_bytes as real) / cast(1024 * 1024 as real) as total_file_size_in_mb,
-                    file_count,
-                    ideal_file_count
-                from file_partition_info
-                where file_count > ideal_file_count
-            """
-
-    return {
-        "query": query
-    }
+    return f"""
+        with file_info as (
+            select day, hour, "$path" as path, "$file_size" as file_size, "$file_modified_time" as file_modified_time
+            from {GLUE_DATABASE_NAME}.{event["table_name"]}
+            where day = '{event["day"]}'
+            group by day, hour, "$path", "$file_size", "$file_modified_time"
+        ), file_partition_info as (
+            select
+                day,
+                hour,
+                count(*) as file_count,
+                sum(file_size) as total_file_size_in_bytes,
+                cast(ceiling(cast(sum(file_size) as real) / cast({event["file_size_in_mb"]} * 1024 * 1024 as real)) as integer) as ideal_file_count
+            from file_info
+            group by day, hour
+        )
+        select
+            day,
+            hour,
+            cast(total_file_size_in_bytes as real) / cast(1024 * 1024 as real) as total_file_size_in_mb,
+            file_count,
+            ideal_file_count
+        from file_partition_info
+        where file_count > ideal_file_count
+    """
 
 
 def format_result_identify_partitions(event):
@@ -123,3 +119,17 @@ def generate_query_data_compaction_for_partition(event):
         "query": query,
         "output_location": location,
     }
+
+
+def generate_query_drop_existing_partition(event):
+    return f"""
+        alter table {GLUE_DATABASE_NAME}.{event["table_name"]} drop partition (day = '{event["day"]}', hour = '{event["hour"]}')
+    """
+
+
+def generate_query_create_new_partition(event):
+    return f"""
+        ALTER TABLE `{GLUE_DATABASE_NAME}.{event["table_name"]}` ADD
+        PARTITION (day = '{event["day"]}', hour = {event["hour"]}) 
+        LOCATION '{event["location"]}'
+    """

@@ -150,6 +150,7 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
       "StartAt" : "generate_query_identify_partitions",
       "States" : {
         # Prepare the query, as ExecutionParameters are not supported (https://docs.aws.amazon.com/step-functions/latest/dg/connect-athena.html)
+        # TODO this could also be done by querying s3 directly, because using SQL scan the whole table
         "generate_query_identify_partitions" : {
           "Type" : "Task",
           "Resource" : aws_lambda_function.prepare_sql_query.arn,
@@ -159,6 +160,7 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
             "day.$": "$.day",
             "file_size_in_mb.$": "$.file_size_in_mb",
           },
+          "ResultPath": "$.query",
           "Next" : "query_identify_partitions"
         },
         "query_identify_partitions" : {
@@ -208,27 +210,75 @@ resource "aws_sfn_state_machine" "telemetry_data_compaction" {
                   "Type": "Task",
                   "Resource": aws_lambda_function.prepare_sql_query.arn,
                   "Next": "query_data_compaction_for_partition"
+                  # Use ResultPath to Include the Result with the Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
+                  "ResultPath": "$.query",
                 },
                 "query_data_compaction_for_partition" : {
                   "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
                   "Parameters" : {
-                    "QueryString.$" : "$.query",
+                    "QueryString.$" : "$.query.query",
                     "WorkGroup" : aws_athena_workgroup.telemetry_data_compaction.name,
                     "ResultConfiguration" : {
-                      "OutputLocation.$" : "$.output_location"
+                      "OutputLocation.$" : "$.query.output_location"
                     },
                   },
+                  # Use ResultPath to Include the Result with the Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
+                  "ResultPath": "$.query_execution",
                   "Type" : "Task",
                   "Next" : "get_results_data_compaction_for_partition"
                 },
                 "get_results_data_compaction_for_partition" : {
                   "Resource" : "arn:aws:states:::athena:getQueryResults",
                   "Parameters" : {
-                    "QueryExecutionId.$" : "$.QueryExecution.QueryExecutionId"
+                    "QueryExecutionId.$" : "$.query_execution.QueryExecution.QueryExecutionId"
+                  },
+                  # Discard the Result and Keep the Original Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-null
+                  "ResultPath": null,
+                  "Type" : "Task",
+                  "Next" : "generate_query_drop_existing_partition"
+                },
+                "generate_query_drop_existing_partition" : {
+                  "Type" : "Task",
+                  "Resource" : aws_lambda_function.prepare_sql_query.arn,
+                  "Parameters": {
+                    "task_type": "generate_query_drop_existing_partition",
+                    "day.$": "$.partition.day",
+                    "hour.$": "$.partition.hour",
+                    "table_name.$": "$$.Execution.Input.table_name",
+                  },
+                  "ResultPath": "$.query",
+                  "Next" : "query_drop_existing_partition"
+                },
+                "query_drop_existing_partition" : {
+                  "Resource" : "arn:aws:states:::athena:startQueryExecution.sync",
+                  "Parameters" : {
+                    "QueryString.$" : "$.query",
+                    "WorkGroup" : aws_athena_workgroup.telemetry_data_compaction.name,
                   },
                   "Type" : "Task",
+                  # Use ResultPath to Include the Result with the Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
+                  "ResultPath": "$.query_execution",
+                  "Next" : "generate_query_create_new_partition"
+                },
+                "generate_query_create_new_partition": {
+                  "Type": "Task",
+                  "Resource": aws_lambda_function.prepare_sql_query.arn,
+                  "Parameters": {
+                    "task_type": "generate_query_drop_existing_partition",
+                    "day.$": "$.partition.day",
+                    "hour.$": "$.partition.hour",
+                    "location.$": "$.partition.location",
+                    "table_name.$": "$.table_name",
+                  },
+                  # Use ResultPath to Include the Result with the Input
+                  # https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultpath.html#input-output-resultpath-append
+                  "ResultPath": "$.query",
                   "End": true
-#                  "Next" : "format_result_identify_partitions"
+#                  "Next": "generate_query_create_new_partition"
                 },
               }
             }
