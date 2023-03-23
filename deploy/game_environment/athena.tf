@@ -66,7 +66,8 @@ module "log_athena_events" {
   metric_namespace = "HydraSkynet/TelemetryIngest"
   metric_name = "AthenaDataError"
   dimensions = {
-    # TODO if we get too many errors maybe we should have different workgroups for dev and prod, and monitor only prod workgroup, or find out if one of 1001,1002 would be sufficient to catch data corruption errrors
+    # TODO if we get too many errors maybe we should have different workgroups for dev and prod, and monitor only prod workgroup, or find out if one of 1001,1002 would be sufficient to catch data corruption errors
+    # 1002 happened already for "Cannot check if timestamp(3) is BETWEEN varchar(10) and varchar(10)"
     Environment = "$.detail.workgroupName"
   }
 }
