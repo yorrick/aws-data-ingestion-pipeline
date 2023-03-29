@@ -1,3 +1,6 @@
+import os
+from unittest import mock
+
 from fastapi.testclient import TestClient
 from api.main import app
 import json
@@ -12,7 +15,14 @@ TIM_BIT_MODEL = json.loads(
 )
 
 
-TODO test model lock feature
+def test_model_lock(model_store, glue_client):
+    with mock.patch.dict(os.environ, {"LOCK_TELEMETRY_MODELS": "true"}):
+        response = client.get("/v1/model")
+        assert response.status_code == 200
+        assert response.json() == []
+
+        response = client.post("/v1/model", json=TIM_BIT_MODEL)
+        assert response.status_code == 403, response.json()
 
 
 def test_create_or_update_glue_table_fails(mocker, glue_client, model_store):
