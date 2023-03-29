@@ -84,6 +84,12 @@ variable "allow_event_id_override" {
   type        = bool
 }
 
+variable "lock_telemetry_models" {
+  description = "Whether we allow model changes"
+  default     = true
+  type        = bool
+}
+
 variable "aggregated_record_max_size_in_bytes" {
   description = "Maximum size of a Kinesis aggregated record in bytes, 0 to disable record aggregation. See https://docs.aws.amazon.com/streams/latest/dev/kpl-with-firehose.html"
   default     = 0

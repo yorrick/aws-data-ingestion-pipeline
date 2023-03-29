@@ -25,8 +25,7 @@ import logging
 from botocore.exceptions import ClientError
 from jsf import JSF
 from api.logging_config import *
-from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY
-
+from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY, HTTP_403_FORBIDDEN
 
 router = APIRouter()
 
@@ -69,6 +68,12 @@ def delete_model(model_title: str):
     :param model_title:
     :return:
     """
+    if get_lock_telemetry_models():
+        raise HTTPException(
+            status_code=HTTP_403_FORBIDDEN,
+            detail=f"Telemetry models are locked, please contact the administrator to unlock them."
+        )
+
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
@@ -101,6 +106,12 @@ async def save_model(model: MetaModel):
     :param model: model definition
     :return: newly defined event type
     """
+    if get_lock_telemetry_models():
+        raise HTTPException(
+            status_code=HTTP_403_FORBIDDEN,
+            detail=f"Telemetry models are locked, please contact the administrator to unlock them."
+        )
+
     # exclude_unset=True allows us to make the difference between a value that
     # was explicitly given with None and an omitted value
     # for default values (no default value => mandatory field)
@@ -256,3 +267,7 @@ def verify_model_is_backward_compatible(
 
 def glue_database_name() -> str:
     return os.environ.get("GLUE_DATABASE_NAME")
+
+
+def get_lock_telemetry_models():
+    return os.environ.get("LOCK_TELEMETRY_MODELS", "false").lower() in ["1", "true", "yes"]

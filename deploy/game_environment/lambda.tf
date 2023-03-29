@@ -39,6 +39,7 @@ resource "aws_lambda_function" "telemetry" {
       ROOT_PATH             = ""
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
+      LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
       AGGREGATED_RECORD_MAX_SIZE_IN_BYTES = var.aggregated_record_max_size_in_bytes
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       KINESIS_MAX_RECORDS_PER_PUT = 500

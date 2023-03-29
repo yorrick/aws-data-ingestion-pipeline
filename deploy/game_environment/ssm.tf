@@ -245,6 +245,17 @@ resource "aws_ssm_parameter" "allow_event_id_override" {
   }
 }
 
+module "lock_telemetry_models" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/lock_telemetry_models"]
+  value = var.lock_telemetry_models
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+
 resource "aws_ssm_parameter" "airflow_log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/airflow_log_level"
   type  = "String"
