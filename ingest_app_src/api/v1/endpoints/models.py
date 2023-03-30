@@ -1,5 +1,7 @@
 import json
 from typing import Type, Dict, List, Set
+
+import requests
 from fastapi import APIRouter, HTTPException, Body
 from starlette.requests import Request
 
@@ -32,6 +34,42 @@ router = APIRouter()
 
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = logging.getLogger("models")
+APP_CONFIG_ENDPOINT = "http://localhost:2772"
+
+
+@router.get("/config", status_code=200)
+def get_config():
+    """
+    Test AppConfig
+    """
+    import urllib.request
+    from timeit import default_timer
+
+    application_name = "ingest-test-app"
+    environment_name = "test-env"
+    configuration_name = "test-ff"
+
+    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}?flag=flag_name"
+    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}"
+    # config = urllib.request.urlopen(url).read()
+    # return config
+    # return {}
+
+    print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>start lambda execution")
+    start = default_timer()
+    url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}"
+    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/"
+    config = urllib.request.urlopen(url).read()
+    end = default_timer()
+
+    print("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<stop lambda execution")
+    return {
+        "statusCode": 200,
+        "body": json.dumps({
+            "config": json.loads(config.decode("utf-8")),
+            "config_fetch_time_in_seconds": start - end
+        })
+    }
 
 
 @router.get("/model", status_code=200)

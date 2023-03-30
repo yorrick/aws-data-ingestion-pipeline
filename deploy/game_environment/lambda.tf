@@ -21,6 +21,7 @@ resource "aws_lambda_function" "telemetry" {
   layers = concat(
     [var.ingest_app_bootstrap_layer_arn],
     var.enable_lambda_insights ? [data.terraform_remote_state.game_account.outputs.lambda_insights_layer_arn] : [],
+    ["arn:aws:lambda:us-east-1:027255383542:layer:AWS-AppConfig-Extension:110"],
   )
 
   tracing_config {
@@ -47,13 +48,20 @@ resource "aws_lambda_function" "telemetry" {
       ENVIRONMENT_NAME      = var.environment_name
 
       GIT_COMMIT_HASH       = "unknown"
+
+      AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
+      # TODO set this to a higher value
+      AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = 5
     }
   }
 
   reserved_concurrent_executions = var.lambda_reserved_concurrent_executions
 
   lifecycle {
-    ignore_changes = [s3_bucket, s3_key, layers[0], environment[0].variables["GIT_COMMIT_HASH"]]
+    ignore_changes = [
+      s3_bucket, s3_key,
+      layers[0],
+      environment[0].variables["GIT_COMMIT_HASH"]]
   }
 
   tags = {
@@ -66,7 +74,7 @@ resource "aws_lambda_function" "telemetry" {
   ]
 
   vpc_config {
-    subnet_ids         = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+    subnet_ids         = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
     security_group_ids = [
       aws_security_group.lambda_sg.id
     ]
