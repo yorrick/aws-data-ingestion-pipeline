@@ -40,7 +40,6 @@ resource "aws_lambda_function" "telemetry" {
       ROOT_PATH             = ""
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
-      LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
       AGGREGATED_RECORD_MAX_SIZE_IN_BYTES = var.aggregated_record_max_size_in_bytes
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
       KINESIS_MAX_RECORDS_PER_PUT = 500
@@ -49,9 +48,14 @@ resource "aws_lambda_function" "telemetry" {
 
       GIT_COMMIT_HASH       = "unknown"
 
+#      LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
       AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
       # TODO set this to a higher value
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = 5
+      APPCONFIG_APPLICATION_NAME = aws_appconfig_application.ingest_api.name
+      APPCONFIG_ENVIRONMENT_NAME = aws_appconfig_environment.ingest_api_main.name
+      APPCONFIG_CONFIGURATION_NAME = aws_appconfig_configuration_profile.ingest_api.name
+      APPCONFIG_MODEL_LOCK_FEATURE_FLAG_NAME = local.model_lock_feature_flag_name
     }
   }
 

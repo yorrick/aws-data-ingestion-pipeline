@@ -28,6 +28,8 @@ from botocore.exceptions import ClientError
 from jsf import JSF
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY, HTTP_403_FORBIDDEN
+import requests
+
 
 router = APIRouter()
 
@@ -35,41 +37,29 @@ router = APIRouter()
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = logging.getLogger("models")
 APP_CONFIG_ENDPOINT = "http://localhost:2772"
+MODEL_LOCK_FEATURE_FLAG_URL = f"{APP_CONFIG_ENDPOINT}/applications/{os.environ['APPCONFIG_APPLICATION_NAME']}/environments/{os.environ['APPCONFIG_ENVIRONMENT_NAME']}/configurations/{os.environ['APPCONFIG_CONFIGURATION_NAME']}?flag={os.environ['APPCONFIG_MODEL_LOCK_FEATURE_FLAG_NAME']}"
 
 
-@router.get("/config", status_code=200)
-def get_config():
-    """
-    Test AppConfig
-    """
-    import urllib.request
-    from timeit import default_timer
-
-    application_name = "ingest-test-app"
-    environment_name = "test-env"
-    configuration_name = "test-ff"
-
-    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}?flag=flag_name"
-    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}"
-    # config = urllib.request.urlopen(url).read()
-    # return config
-    # return {}
-
-    print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>start lambda execution")
-    start = default_timer()
-    url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/{configuration_name}"
-    # url = f"{APP_CONFIG_ENDPOINT}/applications/{application_name}/environments/{environment_name}/configurations/"
-    config = urllib.request.urlopen(url).read()
-    end = default_timer()
-
-    print("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<stop lambda execution")
-    return {
-        "statusCode": 200,
-        "body": json.dumps({
-            "config": json.loads(config.decode("utf-8")),
-            "config_fetch_time_in_seconds": start - end
-        })
-    }
+# @router.get("/config", status_code=200)
+# def get_config():
+#     """
+#     Test AppConfig
+#     """
+#     from timeit import default_timer
+#
+#     print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>start lambda execution")
+#     start = default_timer()
+#     config = requests.get(MODEL_LOCK_FEATURE_FLAG_URL).json()
+#     end = default_timer()
+#
+#     print("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<stop lambda execution")
+#     return {
+#         "statusCode": 200,
+#         "body": json.dumps({
+#             "config": config,
+#             "config_fetch_time_in_seconds": start - end
+#         })
+#     }
 
 
 @router.get("/model", status_code=200)
@@ -308,4 +298,6 @@ def glue_database_name() -> str:
 
 
 def get_lock_telemetry_models():
-    return os.environ.get("LOCK_TELEMETRY_MODELS", "false").lower() in ["1", "true", "yes"]
+    config = requests.get(MODEL_LOCK_FEATURE_FLAG_URL).json()
+    logger.debug("config", extra=config)
+    return config["enabled"]
