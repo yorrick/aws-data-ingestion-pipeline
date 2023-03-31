@@ -160,12 +160,6 @@ variable "default_monitoring_period_in_seconds" {
   type = number
 }
 
-variable "telemetry_api_5xx_rate_evaluation_periods" {
-  description = "Number of periods for 5xx rate monitoring period for Cloudwatch alarms"
-  default = 12
-  type = number
-}
-
 variable "telemetry_api_latency_monitoring_period_in_seconds" {
   description = "API latency monitoring period for Cloudwatch alarms, in seconds"
   default = 900

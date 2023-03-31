@@ -13,15 +13,6 @@ resource "aws_iam_role" "telemetry_lambda" {
       },
       "Action": "sts:AssumeRole"
     },
-    # TODO remove this
-                      {
-                      Action    = "sts:AssumeRole"
-                      Effect    = "Allow"
-                      Principal = {
-                          AWS = "arn:aws:sts::185932304500:assumed-role/AWSReservedSSO_AWSAdministratorAccess_a02738e7b0b00ba0/yjansen"
-                        }
-                      Sid       = "Statement1"
-                    }
   ]
 }
 )
