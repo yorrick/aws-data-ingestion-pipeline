@@ -12,7 +12,7 @@ resource "aws_iam_role" "telemetry_lambda" {
         "Service": "lambda.amazonaws.com"
       },
       "Action": "sts:AssumeRole"
-    },
+    }
   ]
 }
 )
