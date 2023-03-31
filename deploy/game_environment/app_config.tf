@@ -1,5 +1,12 @@
+locals {
+  appconfig_application_name = "${terraform.workspace}-ingest_api"
+  appconfig_environment_name = "${terraform.workspace}-ingest_api_main"
+  appconfig_configuration_name = "${terraform.workspace}-ingest_api"
+  model_lock_feature_flag_name = "model_lock"
+}
+
 resource "aws_appconfig_application" "ingest_api" {
-  name        = "${terraform.workspace}-ingest_api"
+  name        = local.appconfig_application_name
   description = "Ingest API Application"
 
   tags = {
@@ -8,14 +15,102 @@ resource "aws_appconfig_application" "ingest_api" {
 }
 
 resource "aws_appconfig_environment" "ingest_api_main" {
-  name           = "${terraform.workspace}-ingest_api_main"
+  name           = local.appconfig_environment_name
   description    = "Main environment for Ingest API"
   application_id = aws_appconfig_application.ingest_api.id
+
+#  monitor {
+#    alarm_arn      = aws_cloudwatch_metric_alarm.app_config_lambda_log_errors.arn
+#    alarm_role_arn = aws_iam_role.appconfig_monitoring_role.arn
+#  }
 
   tags = {
     tf_workspace = terraform.workspace
   }
 }
+
+locals {
+  lambda_log_errors_metric_name = "${terraform.workspace}-telemetry_lambda_errors"
+}
+
+resource "aws_cloudwatch_log_metric_filter" "app_config_lambda_log_errors" {
+  name           = "${terraform.workspace}-app_config_lambda_log_errors"
+  pattern        = "{ ($.levelname = \"ERROR\") }"
+  log_group_name = aws_cloudwatch_log_group.telemetry_lambda.name
+
+  metric_transformation {
+    name      = local.lambda_log_errors_metric_name
+    namespace = "HydraSkynet/TelemetryIngest"
+    value     = "1"
+
+    # no static values are allowed in metric dimensions, and adding function name to all logs seems overkill
+#    dimensions = {
+#      FunctionName = "$.function_name"
+#    }
+  }
+}
+
+## TODO rollbacks do not play well with TF, since TF thinks everything has been applied whereas it's not
+#resource "aws_cloudwatch_metric_alarm" "app_config_lambda_log_errors" {
+#  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-app_config_lambda_log_errors"
+#  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Alarm used by AppConfig to monitor lambda failures and trigger a rollback if needed"
+#  comparison_operator = "GreaterThanThreshold"
+#  evaluation_periods  = 1
+#
+#  namespace   = "HydraSkynet/TelemetryIngest"
+#  metric_name = local.lambda_log_errors_metric_name
+#
+#  period                    = 60
+#  statistic                 = "Sum"
+#  threshold                 = 0
+#  insufficient_data_actions = []
+#  treat_missing_data        = "notBreaching"
+#
+#  tags = {
+#    tf_workspace = terraform.workspace
+#  }
+#}
+#
+#resource "aws_iam_role" "appconfig_monitoring_role" {
+#  name = "${terraform.workspace}-appconfig_monitoring_role"
+#
+#  assume_role_policy = jsonencode({
+#    "Version" : "2012-10-17",
+#    "Statement" : [
+#      {
+#        "Effect" : "Allow",
+#        "Principal" : {
+#          "Service" : "appconfig.amazonaws.com"
+#        },
+#        "Action" : "sts:AssumeRole"
+#      }
+#    ]
+#  })
+#}
+#
+#resource "aws_iam_role_policy_attachment" "appconfig_monitoring_role" {
+#  policy_arn = aws_iam_policy.appconfig_monitoring_role.arn
+#  role       = aws_iam_role.appconfig_monitoring_role.name
+#}
+#
+#resource "aws_iam_policy" "appconfig_monitoring_role" {
+#  name   = "${terraform.workspace}-appconfig_monitoring_role"
+#  policy = jsonencode({
+#    "Version" : "2012-10-17",
+#    "Statement" : [
+#      {
+#        "Effect" : "Allow",
+#        "Action" : [
+#          "cloudwatch:DescribeAlarms"
+#        ],
+#        "Resource" : "*",
+#        "Condition" : {
+#          "StringEquals" : { "aws:ResourceTag/tf_workspace" : terraform.workspace }
+#        }
+#      }
+#    ]
+#  })
+#}
 
 resource "aws_s3_object" "feature_flags" {
   key     = "${terraform.workspace}-telemetry-api-appconfig.json"
@@ -27,9 +122,9 @@ resource "aws_s3_object" "feature_flags" {
 }
 
 resource "aws_appconfig_configuration_profile" "ingest_api" {
+  name               = local.appconfig_configuration_name
   application_id     = aws_appconfig_application.ingest_api.id
   description        = "Configuration profile for Ingest API (${terraform.workspace})"
-  name               = "${terraform.workspace}-ingest_api"
   # AppConfig hosted configuration, Systems Manager (SSM) document, an SSM Parameter Store parameter, or an Amazon S3 object
   # hosted configuration generates TF changes for each apply (see https://github.com/hashicorp/terraform-provider-aws/issues/20273)
   # SSM parameter store could be an option, but we'd need to combine all FF into a single one to all config can be fetched in a single request
@@ -44,11 +139,11 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
     content = jsonencode({
       "$schema" : "http://json-schema.org/draft-04/schema#",
       "type" : "object",
-      "additionalProperties": false,
+      "additionalProperties" : false,
       "properties" : {
         "model_lock" : {
           "type" : "object",
-          "additionalProperties": false,
+          "additionalProperties" : false,
           "properties" : {
             "enabled" : {
               "type" : "boolean"
@@ -70,36 +165,14 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
   }
 }
 
-locals {
-  model_lock_feature_flag_name = "model_lock"
-}
-
-#resource "aws_appconfig_hosted_configuration_version" "feature_flags" {
-#  application_id           = aws_appconfig_application.ingest_api.id
-#  configuration_profile_id = aws_appconfig_configuration_profile.ingest_api.configuration_profile_id
-#  description              = "model_lock feature flag (${terraform.workspace})"
-#  content_type             = "application/json"
-#
-#  content = jsonencode({
-#    flags : {
-#      model_lock : {
-#        name : local.model_lock_feature_flag_name,
-#        # we can define attributes for the feature flag here (json schema), or deprecation status
-#      },
-#    },
-#    values : {
-#      model_lock : {
-#        enabled : var.lock_telemetry_models,
-#      },
-#    },
-#    version : "1"
-#  })
-#}
-
-resource "aws_appconfig_deployment_strategy" "all_at_once_no_bake_time" {
-  name                           = "${terraform.workspace}-all_at_once_no_bake_time"
+resource "aws_appconfig_deployment_strategy" "all_at_once" {
+  name                           = "${terraform.workspace}-all_at_once"
   description                    = "All at once, no bake time (means no monitoring of cloudwatch alarms and no automatic rollback)"
+  # if we gradually deploy the new config, then AppConfig will choose which config version to return to each client depending on the client id (for lambda, it's the lambda instance id)
   deployment_duration_in_minutes = 0
+  # when deploying with TF, TF does not wait for bake time to finish
+  # if an other deployment is baking, then TF will be blocked until the bake time is finished
+#  final_bake_time_in_minutes     = ((aws_cloudwatch_metric_alarm.app_config_lambda_log_errors.evaluation_periods * aws_cloudwatch_metric_alarm.app_config_lambda_log_errors.period) / 60) * 2
   final_bake_time_in_minutes     = 0
   growth_factor                  = 100
   growth_type                    = "LINEAR"
@@ -115,7 +188,7 @@ resource "aws_appconfig_deployment" "ingest_api" {
   configuration_profile_id = aws_appconfig_configuration_profile.ingest_api.configuration_profile_id
   #  configuration_version    = aws_appconfig_hosted_configuration_version.feature_flags.version_number
   configuration_version    = aws_s3_object.feature_flags.version_id
-  deployment_strategy_id   = aws_appconfig_deployment_strategy.all_at_once_no_bake_time.id
+  deployment_strategy_id   = aws_appconfig_deployment_strategy.all_at_once.id
   environment_id           = aws_appconfig_environment.ingest_api_main.environment_id
 
   tags = {

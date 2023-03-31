@@ -169,7 +169,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
   comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 12
+  evaluation_periods        = var.telemetry_api_5xx_rate_evaluation_periods
   threshold                 = var.events_api_allowed_5xx_rate
   treat_missing_data        = "notBreaching"
 

@@ -135,6 +135,8 @@ async def save_model(model: MetaModel):
     :return: newly defined event type
     """
     if get_lock_telemetry_models():
+        raise Exception("test exception")
+
         raise HTTPException(
             status_code=HTTP_403_FORBIDDEN,
             detail=f"Telemetry models are locked, please contact the administrator to unlock them."

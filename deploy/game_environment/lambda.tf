@@ -52,9 +52,9 @@ resource "aws_lambda_function" "telemetry" {
       AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
       # TODO set this to a higher value
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = 5
-      APPCONFIG_APPLICATION_NAME = aws_appconfig_application.ingest_api.name
-      APPCONFIG_ENVIRONMENT_NAME = aws_appconfig_environment.ingest_api_main.name
-      APPCONFIG_CONFIGURATION_NAME = aws_appconfig_configuration_profile.ingest_api.name
+      APPCONFIG_APPLICATION_NAME = local.appconfig_application_name
+      APPCONFIG_ENVIRONMENT_NAME = local.appconfig_environment_name
+      APPCONFIG_CONFIGURATION_NAME = local.appconfig_configuration_name
       APPCONFIG_MODEL_LOCK_FEATURE_FLAG_NAME = local.model_lock_feature_flag_name
     }
   }
