@@ -42,15 +42,10 @@ resource "aws_cloudwatch_log_metric_filter" "app_config_lambda_log_errors" {
     name      = local.lambda_log_errors_metric_name
     namespace = "HydraSkynet/TelemetryIngest"
     value     = "1"
-
-    # no static values are allowed in metric dimensions, and adding function name to all logs seems overkill
-#    dimensions = {
-#      FunctionName = "$.function_name"
-#    }
   }
 }
 
-## TODO rollbacks do not play well with TF, since TF thinks everything has been applied whereas it's not
+## Commented because rollbacks do not play well with TF, since TF thinks everything has been applied whereas it's not (which means we should probably handle this outside of TF, through CI/CD for instance, and commit that too)
 #resource "aws_cloudwatch_metric_alarm" "app_config_lambda_log_errors" {
 #  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-app_config_lambda_log_errors"
 #  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Alarm used by AppConfig to monitor lambda failures and trigger a rollback if needed"
