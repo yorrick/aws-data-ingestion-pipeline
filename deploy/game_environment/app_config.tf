@@ -29,23 +29,23 @@ resource "aws_appconfig_environment" "ingest_api_main" {
   }
 }
 
-locals {
-  lambda_log_errors_metric_name = "${terraform.workspace}-telemetry_lambda_errors"
-}
-
-resource "aws_cloudwatch_log_metric_filter" "app_config_lambda_log_errors" {
-  name           = "${terraform.workspace}-app_config_lambda_log_errors"
-  pattern        = "{ ($.levelname = \"ERROR\") }"
-  log_group_name = aws_cloudwatch_log_group.telemetry_lambda.name
-
-  metric_transformation {
-    name      = local.lambda_log_errors_metric_name
-    namespace = "HydraSkynet/TelemetryIngest"
-    value     = "1"
-  }
-}
-
 ## Commented because rollbacks do not play well with TF, since TF thinks everything has been applied whereas it's not (which means we should probably handle this outside of TF, through CI/CD for instance, and commit that too)
+#locals {
+#  lambda_log_errors_metric_name = "${terraform.workspace}-telemetry_lambda_errors"
+#}
+#
+#resource "aws_cloudwatch_log_metric_filter" "app_config_lambda_log_errors" {
+#  name           = "${terraform.workspace}-app_config_lambda_log_errors"
+#  pattern        = "{ ($.levelname = \"ERROR\") }"
+#  log_group_name = aws_cloudwatch_log_group.telemetry_lambda.name
+#
+#  metric_transformation {
+#    name      = local.lambda_log_errors_metric_name
+#    namespace = "HydraSkynet/TelemetryIngest"
+#    value     = "1"
+#  }
+#}
+#
 #resource "aws_cloudwatch_metric_alarm" "app_config_lambda_log_errors" {
 #  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-app_config_lambda_log_errors"
 #  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Alarm used by AppConfig to monitor lambda failures and trigger a rollback if needed"
