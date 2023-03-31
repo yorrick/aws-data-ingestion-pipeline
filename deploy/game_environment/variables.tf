@@ -72,6 +72,10 @@ variable "models_client_caching_ttl_in_seconds" {
   default = 60
 }
 
+variable "config_caching_ttl_in_seconds" {
+  default = 60
+}
+
 variable "enable_lambda_insights" {
   description = "Whether to enable Lambda Insights (gives information about CPU/Memory/Network usage); creates 8 metrics per function ($2.40 / month / function), and logs 1KB per invocation (~$0.52 / million invocations)"
   default = false

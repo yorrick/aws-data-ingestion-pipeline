@@ -21,7 +21,7 @@ resource "aws_lambda_function" "telemetry" {
   layers = concat(
     [var.ingest_app_bootstrap_layer_arn],
     var.enable_lambda_insights ? [data.terraform_remote_state.game_account.outputs.lambda_insights_layer_arn] : [],
-    ["arn:aws:lambda:us-east-1:027255383542:layer:AWS-AppConfig-Extension:110"],
+    [data.terraform_remote_state.game_account.outputs.lambda_appconfig_layer_arn],
   )
 
   tracing_config {
@@ -31,27 +31,33 @@ resource "aws_lambda_function" "telemetry" {
   environment {
     variables = {
       KINESIS_STREAM_NAME   = aws_kinesis_stream.telemetry.name
-      MODEL_STORE_LOCATION = aws_dynamodb_table.model_version.name
+      MODEL_STORE_LOCATION  = aws_dynamodb_table.model_version.name
 
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
       REGION                = var.environment_region
       LOGGING_LEVEL         = var.log_level
       ROOT_PATH             = ""
+
+      # TODO put this in AppConfig
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
+      # TODO put this in AppConfig
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
+      # TODO put this in AppConfig
       AGGREGATED_RECORD_MAX_SIZE_IN_BYTES = var.aggregated_record_max_size_in_bytes
+      # TODO put this in AppConfig
       KINESIS_RETRIES_STOP_AFTER_IN_SECONDS = 20
+      # TODO put this in AppConfig
       KINESIS_MAX_RECORDS_PER_PUT = 500
+
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       ENVIRONMENT_NAME      = var.environment_name
 
       GIT_COMMIT_HASH       = "unknown"
 
-#      LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
+      # TODO make sure we don't generate too much logs
       AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
-      # TODO set this to a higher value
-      AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = 5
+      AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = var.config_caching_ttl_in_seconds
       APPCONFIG_APPLICATION_NAME = local.appconfig_application_name
       APPCONFIG_ENVIRONMENT_NAME = local.appconfig_environment_name
       APPCONFIG_CONFIGURATION_NAME = local.appconfig_configuration_name

@@ -22,6 +22,10 @@ output "lambda_insights_layer_arn" {
   value = var.lambda_insights_layer_arn
 }
 
+output "lambda_appconfig_layer_arn" {
+  value = var.lambda_appconfig_layer_arn
+}
+
 resource "aws_ssm_parameter" "account_type" {
   name  = "/account/outputs/ACCOUNT_TYPE"
   type  = "String"

@@ -83,6 +83,11 @@ variable "lambda_insights_layer_arn" {
     default = "arn:aws:lambda:us-east-1:580247275435:layer:LambdaInsightsExtension:21"
 }
 
+variable "lambda_appconfig_layer_arn" {
+    description = "ARN of Lambda AppConfig layer"
+    default = "arn:aws:lambda:us-east-1:027255383542:layer:AWS-AppConfig-Extension:110"
+}
+
 variable "operation_ou_id" {
   description = "ID of Operations OU"
   default = "ou-b7kz-0x1eogq0"

@@ -162,6 +162,16 @@ module "enable_lambda_insights" {
   }
 }
 
+module "config_caching_ttl_in_seconds" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/config_caching_ttl_in_seconds"]
+  value = var.config_caching_ttl_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"

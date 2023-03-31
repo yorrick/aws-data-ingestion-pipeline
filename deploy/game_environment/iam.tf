@@ -71,7 +71,6 @@ resource "aws_iam_policy" "app_config_lambda" {
                 "Action": [
                     "appconfig:StartConfigurationSession",
                     "appconfig:GetLatestConfiguration",
-#                    "appconfig:GetConfiguration",
                 ],
                 "Resource": "*"
             }
