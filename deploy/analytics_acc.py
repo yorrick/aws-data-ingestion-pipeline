@@ -95,7 +95,11 @@ def is_allowed_access(secrets_client, account_id, each_account):
                 SecretId=secret_id
             )
             allowed = json.loads(resp["SecretString"])
-            return allowed
+
+            # check all of them.
+            # Allowing on one env allows for all, since glue is account-wide.
+            if allowed:
+                return allowed
 
         # analytics might not have the cross-account access it needs
         # to check if it has cross-account access:
