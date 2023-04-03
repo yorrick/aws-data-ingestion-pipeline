@@ -1,11 +1,9 @@
 import os
-from collections import defaultdict
-
 import boto3
 import json
 from ops.logging_config import *
 
-from ops.app_versions import get_secret, build_table, render_table
+from ops.app_versions import get_secret, build_table, render_table, get_appconfig_latest_deployed_config
 
 logger = logging.getLogger("app_versions_cloudwatch_widget")
 
@@ -51,7 +49,8 @@ PRODUCT_ACCOUNTS_ENVIRONMENTS_SECRET_NAME = (
 
 
 session = boto3.session.Session()
-client = session.client(service_name="secretsmanager")
+secretsmanager_client = session.client(service_name="secretsmanager")
+sts_client = session.client(service_name="sts")
 
 
 # TODO we can get timestamp window from event sent by CloudWatch,
@@ -60,7 +59,7 @@ def lambda_handler(event, context):
     logger.debug(event)
     logger.debug(context)
 
-    product_accounts = get_secret(client, MASTER_ACCOUNT_SECRET_ARN, fail_on_error=True)
+    product_accounts = get_secret(secretsmanager_client, MASTER_ACCOUNT_SECRET_ARN, fail_on_error=True)
     logger.info(
         f"Found {len(product_accounts)} product accounts: {json.dumps(product_accounts, indent=4)}"
     )
@@ -69,7 +68,7 @@ def lambda_handler(event, context):
         (product_account["name"], product_account["account_id"], environment)
         for product_account in product_accounts
         for environment in get_secret(
-            client,
+            secretsmanager_client,
             PRODUCT_ACCOUNTS_ENVIRONMENTS_SECRET_NAME.format(
                 account_id=product_account["account_id"]
             ),
@@ -86,11 +85,17 @@ def lambda_handler(event, context):
         terraform_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_NAME.format(env=env)}"""
         ingest_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_NAME.format(env=env)}"""
         processing_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_PROCESSING_APP_INFO_SECRET_NAME.format(env=env)}"""
+        appconfig_read_role_arn = "TODO"
+
+        ingest_app_config = get_secret(secretsmanager_client, ingest_app_info_secret_name)
+        ingest_app_config["dynamic_config"] = get_appconfig_latest_deployed_config(
+            sts_client, appconfig_read_role_arn, environment_name=env
+        )
 
         secrets[account_name, env] = (
-            get_secret(client, terraform_info_secret_name)
-            | get_secret(client, ingest_app_info_secret_name)
-            | get_secret(client, processing_app_info_secret_name)
+            get_secret(secretsmanager_client, terraform_info_secret_name)
+            | ingest_app_config
+            | get_secret(secretsmanager_client, processing_app_info_secret_name)
         )
 
     table = build_table(secrets)

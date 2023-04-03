@@ -6,7 +6,6 @@ from botocore.exceptions import ClientError
 import json
 from ops.logging_config import *
 
-
 logger = logging.getLogger("app_versions_cloudwatch_widget")
 
 
@@ -29,6 +28,27 @@ def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str
                 f"Failed to parse secret value {raw_secret} for {secret_arn}: {e}"
             )
             raise e
+
+
+def get_appconfig_latest_deployed_config(sts_client, appconfig_read_role_arn: str, environment_name: str) -> Dict[str, Any]:
+    response = sts_client.assume_role(RoleArn=appconfig_read_role_arn, RoleSessionName='app_versions')
+
+    session = boto3.Session(
+        aws_access_key_id=response['Credentials']['AccessKeyId'],
+        aws_secret_access_key=response['Credentials']['SecretAccessKey'],
+        aws_session_token=response['Credentials']['SessionToken']
+    )
+    appconfig_client = session.client('appconfigdata', region_name='eu-west-1')
+
+    token = appconfig_client.start_configuration_session(
+        ApplicationIdentifier=f"{environment_name}-ingest_api",
+        EnvironmentIdentifier=f"{environment_name}-ingest_api_main",
+        ConfigurationProfileIdentifier=f"{environment_name}-ingest_api",
+    )["InitialConfigurationToken"]
+
+    # get_latest_configuration returns the latest deployed configuration
+    config = appconfig_client.get_latest_configuration(ConfigurationToken=token)["Configuration"].read()
+    return json.loads(config.decode("utf-8"))
 
 
 def build_table(secrets: Dict[str, Dict[str, str]]) -> List[List[str]]:

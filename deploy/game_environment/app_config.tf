@@ -107,6 +107,8 @@ resource "aws_appconfig_environment" "ingest_api_main" {
 #  })
 #}
 
+
+# TODO turn this into an SSM parameter
 resource "aws_s3_object" "feature_flags" {
   key     = "${terraform.workspace}-telemetry-api-appconfig.json"
   bucket  = aws_s3_bucket.telemetry.id
@@ -116,17 +118,70 @@ resource "aws_s3_object" "feature_flags" {
   server_side_encryption = "AES256"
 }
 
+locals {
+  feature_flags_ssm_parameter_name = "/environment/${var.environment_name}/feature_flags"
+}
+
+module "feature_flags" {
+  source = "../modules/export"
+  names  = [local.feature_flags_ssm_parameter_name]
+  value = templatefile("${path.module}/templates/telemetry-api-appconfig.tmpl.json", {
+    lock_telemetry_models = var.lock_telemetry_models
+  })
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_iam_role" "ingest_api_appconfig_retrieval_role" {
+  name = "${terraform.workspace}-ingest_api_appconfig_retrieval_role"
+
+  assume_role_policy = jsonencode({
+    "Version" : "2012-10-17",
+    "Statement" : [
+      {
+        "Effect" : "Allow",
+        "Principal" : {
+          "Service" : "appconfig.amazonaws.com"
+        },
+        "Action" : "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ingest_api_appconfig_retrieval_role" {
+  policy_arn = aws_iam_policy.ingest_api_appconfig_retrieval_role.arn
+  role       = aws_iam_role.ingest_api_appconfig_retrieval_role.name
+}
+
+resource "aws_iam_policy" "ingest_api_appconfig_retrieval_role" {
+  name   = "${terraform.workspace}-ingest_api_appconfig_retrieval_role"
+
+  policy = jsonencode({
+    "Version" : "2012-10-17",
+    "Statement" : [
+      {
+        "Effect" : "Allow",
+        "Action" : [
+          "ssm:GetParameter",
+        ],
+        "Resource" : module.feature_flags.arns[0]
+      }
+    ]
+  })
+}
+
+
 resource "aws_appconfig_configuration_profile" "ingest_api" {
   name               = local.appconfig_configuration_name
   application_id     = aws_appconfig_application.ingest_api.id
   description        = "Configuration profile for Ingest API (${terraform.workspace})"
   # AppConfig hosted configuration, Systems Manager (SSM) document, an SSM Parameter Store parameter, or an Amazon S3 object
   # hosted configuration generates TF changes for each apply (see https://github.com/hashicorp/terraform-provider-aws/issues/20273)
-  # SSM parameter store could be an option, but we'd need to combine all FF into a single one to all config can be fetched in a single request
-  # S3 objects are interesting because it's simple and all config versions could be kept along the app zip files
-  location_uri       = "s3://${aws_s3_object.feature_flags.bucket}/${aws_s3_object.feature_flags.key}"
-  # TODO create this in TF
-  retrieval_role_arn = "arn:aws:iam::185932304500:role/service-role/AWSAppConfigServiceRole-test_s3_config"
+  location_uri       = "ssm-parameter://${local.feature_flags_ssm_parameter_name}"
+  retrieval_role_arn = aws_iam_role.ingest_api_appconfig_retrieval_role.arn
 
   validator {
     type = "JSON_SCHEMA"
@@ -181,8 +236,7 @@ resource "aws_appconfig_deployment_strategy" "all_at_once" {
 resource "aws_appconfig_deployment" "ingest_api" {
   application_id           = aws_appconfig_application.ingest_api.id
   configuration_profile_id = aws_appconfig_configuration_profile.ingest_api.configuration_profile_id
-  #  configuration_version    = aws_appconfig_hosted_configuration_version.feature_flags.version_number
-  configuration_version    = aws_s3_object.feature_flags.version_id
+  configuration_version    = module.feature_flags.version_numbers[0]
   deployment_strategy_id   = aws_appconfig_deployment_strategy.all_at_once.id
   environment_id           = aws_appconfig_environment.ingest_api_main.environment_id
 
