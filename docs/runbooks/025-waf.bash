@@ -5,7 +5,7 @@ set -e
 # NOTE that account names and environment names can also be dynamically fetched
 declare -a environments=(
   "insights-dev dev"
-  "insights-dev da_1"
+#  "insights-dev da_1"
   "bismuth-dev main"
   "lax-dev main"
   "infrapackman-dev main"

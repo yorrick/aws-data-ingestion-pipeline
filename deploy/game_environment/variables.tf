@@ -320,7 +320,7 @@ variable "operation_ou_id" {
 
 variable "protect_telemetry_api_with_waf" {
   description = "Whether to protect telemetry API with WAF"
-  default     = true
+  default     = false
   type        = bool
 }
 
