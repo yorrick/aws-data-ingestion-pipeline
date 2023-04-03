@@ -191,6 +191,20 @@ module "use_athena_v3_exports" {
   }
 }
 
+module "protect_telemetry_api_with_waf" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/protect_telemetry_api_with_waf",
+    "/environment/${var.environment_name}/outputs/PROTECT_TELEMETRY_API_WITH_WAF",
+  ]
+
+  value = var.protect_telemetry_api_with_waf
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
   type  = "String"

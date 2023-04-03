@@ -45,3 +45,55 @@ resource "aws_cloudwatch_dashboard" "app_versions" {
     }
   )
 }
+
+
+# We monitor Firehose delivery through logs presence in Firehose's Destination error logs
+resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_destination_error_logs" {
+  alarm_name = "Ops wafrulesdb_firehose_destination_error_logs"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+
+  namespace           = "AWS/Logs"
+  metric_name         = "IncomingLogEvents"
+  dimensions = {
+    LogGroupName = aws_cloudwatch_log_group.wafrulesdb.name
+  }
+
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 0
+  alarm_description   = "WAF rule DB Firehose had issues delivering data to S3. Data that could not be saved will be stored in S3 error prefix in the same bucket"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [local.internal_ops_monitoring_failure_response_plan_arn]
+}
+
+resource "aws_cloudwatch_log_group" "wafrulesdb_firehose" {
+  name              = "/aws/kinesisfirehose/wafrulesdb_firehose"
+  retention_in_days = 30
+  kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
+}
+
+# We can improve monitoring, see "Best Practices with CloudWatch Alarms" section in
+# https://docs.aws.amazon.com/firehose/latest/dev/monitoring-with-cloudwatch-metrics.html
+resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_throttled_records" {
+  alarm_name = "Ops wafrulesdb_firehose_throttled_records"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+
+  namespace           = "AWS/Firehose"
+  metric_name         = "ThrottledRecords"
+  dimensions = {
+    DeliveryStreamName = aws_kinesis_firehose_delivery_stream.wafrulesdb.name
+  }
+
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 0
+  alarm_description   = "WAF rule DB Firehose throttled records"
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [local.internal_ops_monitoring_failure_response_plan_arn]
+}

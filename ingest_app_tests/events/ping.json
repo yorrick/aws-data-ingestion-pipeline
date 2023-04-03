@@ -1,0 +1,7 @@
+[
+    {
+        "timestamp": "2023-03-23 15:03:04.040404",
+        "event_name": "ping",
+        "source": "WAF test"
+    }
+]

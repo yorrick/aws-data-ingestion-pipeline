@@ -318,6 +318,12 @@ variable "operation_ou_id" {
   default = "ou-b7kz-0x1eogq0"
 }
 
+variable "protect_telemetry_api_with_waf" {
+  description = "Whether to protect telemetry API with WAF"
+  default     = true
+  type        = bool
+}
+
 locals {
   operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 

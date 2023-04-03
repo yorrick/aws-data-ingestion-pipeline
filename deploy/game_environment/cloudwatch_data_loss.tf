@@ -1,3 +1,34 @@
+resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
+  alarm_name          = "${terraform.workspace}-telemetry_api_waf_blocked_requests"
+  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace}  WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
+
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "BlockedRequests"
+  namespace           = "AWS/WAFV2"
+  period              = 60
+  statistic           = "Sum"
+  threshold           = 0
+  insufficient_data_actions = []
+  treat_missing_data        = "notBreaching"
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+
+  dimensions = {
+    Region = "us-east-1"
+    Rule   = "ALL"
+    WebACL = data.external.telemetry_api_acl_name.result.Name
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+# the aws_wafv2_web_acl data source does not support searching by name prefix so we use an external data source
+data "external" "telemetry_api_acl_name" {
+  program = ["sh", "-c", "aws wafv2 list-web-acls --scope REGIONAL --query 'WebACLs[?starts_with(Name, `FMManagedWebACLV2-telemetry_api-`) == `true`] | [0]'"]
+}
 
 locals {
   telemetry_api_422_evaluation_periods = 1

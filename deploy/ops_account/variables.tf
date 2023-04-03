@@ -59,6 +59,27 @@ variable "ops_account_id" {
   default = "899095441857"
 }
 
+variable "phx_vpn_cidrs" {
+  default = {
+    "BBY office" = "135.84.178.32/28"
+    "VAN DC" = "23.161.176.0/24"
+    "MTL office" = "50.21.172.160/29"
+  }
+}
+
+variable "root_ou_id" {
+  description = "Root OU ID"
+  # Can't use data.aws_organizations_organization.current.roots[0].id because of
+  # https://github.com/hashicorp/terraform-provider-aws/issues/18590
+  default = "r-b7kz"
+}
+
+variable "extra_whitelisted_ips" {
+  default = []
+  type = list(string)
+  description = "Extra whitelisted IPs for API Gateway, Redshift and so on. Must be given as ./deploy/game_environment.py apply --var extra_whitelisted_ips '[\"<ip-label-for-tracability>#11.22.33.44\"]'"
+}
+
 locals {
   incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${var.ops_account_id}:contact/default-escalation-plan"
 
@@ -73,4 +94,6 @@ locals {
 
   dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-processing-failed-response-plan"
   prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-failed-response-plan"
+
+  internal_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/internal-ops-monitoring-failure-response-plan"
 }

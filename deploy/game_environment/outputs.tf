@@ -616,3 +616,7 @@ resource "aws_ssm_parameter" "dbt_ecs_python_version" {
     tf_workspace = terraform.workspace
   }
 }
+
+output "telemetry_api_subnet_cidr_blocks" {
+  value = module.telemetry_api_subnet_cidr_blocks.network_cidr_blocks
+}

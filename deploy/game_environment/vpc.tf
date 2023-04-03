@@ -19,22 +19,45 @@ resource "aws_internet_gateway" "main" {
 }
 
 # pre allocating blocks of IP addresses allows to avoid re-creating all resources when we add subnets
+variable "per_az_subnet_sizes" {
+  default = [
+    {"name": "private_with_internet_access", "new_bits": 4},  # 2^(32 - 16 - 4) = 2^12 = 4096 addresses, used by Lambda. Lambda does NOT use a lot of addresses anymore (see https://aws.amazon.com/blogs/compute/announcing-improved-vpc-networking-for-aws-lambda-functions/) so this network is too big for its current purpose
+    {"name": "private_without_internet_access", "new_bits": 4},  # 2^(32 - 16 - 4) = 2^12 = 4096 addresses
+    {"name": "public", "new_bits": 8},  # 2^(32 - 16 - 8) = 2^8 = 256 addresses
+  ]
+}
+
 locals {
-  # for each zone: airflow_private_with_internet_access, private_without_internet_access, airflow_public
-  subnet_sizes = [4, 4, 8]
-  subnet_number_per_zone = length(local.subnet_sizes)
-  subnet_cidr_blocks = cidrsubnets(
-    aws_vpc.main.cidr_block,
-    # 4, 4, 8 for zone 1; 4, 4, 8 for zone 2; 4, 4, 8 for zone 3
-    flatten([for i in range(0, length(var.availability_zones)): local.subnet_sizes])...
+  per_az_networks = flatten([for az in var.availability_zones: [
+    for subnet_info in var.per_az_subnet_sizes: {
+      "name": subnet_info["name"] == null ? null : "${subnet_info["name"]}-${az}",
+      "new_bits": subnet_info["new_bits"],
+    }
+  ]])
+}
+
+# https://registry.terraform.io/modules/hashicorp/subnets/cidr/latest
+module "telemetry_api_subnet_cidr_blocks" {
+  source = "hashicorp/subnets/cidr"
+
+  base_cidr_block = aws_vpc.main.cidr_block
+  networks = concat(
+    local.per_az_networks,
+    # new networks would be added here
+    # refer to the module documentation to split networks or keep some space reserved etc...
   )
+}
+
+
+output "vpc_main_cidr_block" {
+  value = aws_vpc.main.cidr_block
 }
 
 resource "aws_subnet" "airflow_private_with_internet_access" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
   availability_zone       = "${var.environment_region}${each.value}"
-  cidr_block              = local.subnet_cidr_blocks[0 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
+  cidr_block              = module.telemetry_api_subnet_cidr_blocks.network_cidr_blocks["private_with_internet_access-${each.value}"]
   map_public_ip_on_launch = false
 
   tags = {
@@ -47,8 +70,7 @@ resource "aws_subnet" "private_without_internet_access" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
   availability_zone       = "${var.environment_region}${each.value}"
-  # Since lambda uses a lot of addresses, we allow for 2^12 (4096) addresses in each subnet
-  cidr_block              = local.subnet_cidr_blocks[1 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
+  cidr_block              = module.telemetry_api_subnet_cidr_blocks.network_cidr_blocks["private_without_internet_access-${each.value}"]
   map_public_ip_on_launch = false
 
   tags = {
@@ -61,12 +83,11 @@ resource "aws_subnet" "airflow_public" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
   availability_zone       = "${var.environment_region}${each.value}"
-  # public blocks have only 2^8 = 256 addresses
-  cidr_block              = local.subnet_cidr_blocks[2 + (local.subnet_number_per_zone * index(var.availability_zones, each.value))]
+  cidr_block              = module.telemetry_api_subnet_cidr_blocks.network_cidr_blocks["public-${each.value}"]
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "${terraform.workspace}-airflow_public-${each.value}"
+    Name = "${terraform.workspace}-public-${each.value}"
     tf_workspace = terraform.workspace
   }
 }
@@ -104,7 +125,7 @@ resource "aws_route_table" "airflow_private_with_internet_access_subnet" {
   }
 
   tags = {
-    Name = "${terraform.workspace}-airflow_private_with_internet_access_subnet-${each.value}"
+    Name = "${terraform.workspace}-private_with_internet_access_subnet-${each.value}"
     tf_workspace = terraform.workspace
   }
 }
@@ -129,7 +150,7 @@ resource "aws_route_table" "airflow_public_subnet" {
   }
 
   tags = {
-    Name = "${terraform.workspace}-airflow_public_subnet-${each.value}"
+    Name = "${terraform.workspace}-public_subnet-${each.value}"
     tf_workspace = terraform.workspace
   }
 }
@@ -228,7 +249,7 @@ resource "aws_network_acl" "airflow_subnet_acls" {
   }
 
   tags = {
-    Name = "${terraform.workspace}-airflow_subnet_acls"
+    Name = "${terraform.workspace}-subnet_acls"
     tf_workspace = terraform.workspace
   }
 }
