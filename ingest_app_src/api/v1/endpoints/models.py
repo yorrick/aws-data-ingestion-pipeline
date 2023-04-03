@@ -275,13 +275,9 @@ def glue_database_name() -> str:
 
 def get_lock_telemetry_models():
     config_endpoint = os.environ.get("CONFIG_ENDPOINT", "file://ingest_app_src/local-config.json")
-    print(f"config_endpoint: {config_endpoint}")
-    print(os.environ["PYTHONPATH"])
 
     with smart_open.open(config_endpoint) as config:
         config = json.loads("".join(config.readlines()))
-
-    print(f"============== config: {config}")
 
     logger.debug("config", extra=config)
     return config[os.environ["MODEL_LOCK_FEATURE_FLAG_NAME"]]["enabled"]
