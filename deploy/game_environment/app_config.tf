@@ -108,16 +108,6 @@ resource "aws_appconfig_environment" "ingest_api_main" {
 #}
 
 
-# TODO turn this into an SSM parameter
-resource "aws_s3_object" "feature_flags" {
-  key     = "${terraform.workspace}-telemetry-api-appconfig.json"
-  bucket  = aws_s3_bucket.telemetry.id
-  content = templatefile("${path.module}/templates/telemetry-api-appconfig.tmpl.json", {
-    lock_telemetry_models = var.lock_telemetry_models
-  })
-  server_side_encryption = "AES256"
-}
-
 locals {
   feature_flags_ssm_parameter_name = "/environment/${var.environment_name}/feature_flags"
 }
