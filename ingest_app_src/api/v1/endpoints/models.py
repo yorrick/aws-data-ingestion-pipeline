@@ -280,4 +280,4 @@ def get_lock_telemetry_models():
         config = json.loads("".join(config.readlines()))
 
     logger.debug("config", extra=config)
-    return config[os.environ["MODEL_LOCK_FEATURE_FLAG_NAME"]]["enabled"]
+    return config[os.environ.get("MODEL_LOCK_FEATURE_FLAG_NAME", "model_lock")]["enabled"]
