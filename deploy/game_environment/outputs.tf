@@ -620,3 +620,13 @@ resource "aws_ssm_parameter" "dbt_ecs_python_version" {
 output "telemetry_api_subnet_cidr_blocks" {
   value = module.telemetry_api_subnet_cidr_blocks.network_cidr_blocks
 }
+
+module "model_lock_feature_flag_name" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/MODEL_LOCK_FEATURE_FLAG_NAME"]
+  value = local.model_lock_feature_flag_name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

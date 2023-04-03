@@ -59,10 +59,9 @@ resource "aws_lambda_function" "telemetry" {
       # TODO make sure we don't generate too much logs
       AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = var.config_caching_ttl_in_seconds
-      APPCONFIG_APPLICATION_NAME = local.appconfig_application_name
-      APPCONFIG_ENVIRONMENT_NAME = local.appconfig_environment_name
-      APPCONFIG_CONFIGURATION_NAME = local.appconfig_configuration_name
-      APPCONFIG_MODEL_LOCK_FEATURE_FLAG_NAME = local.model_lock_feature_flag_name
+
+      CONFIG_ENDPOINT = "http://localhost:2772/applications/${local.appconfig_application_name}/environments/${local.appconfig_environment_name}/configurations/${local.appconfig_configuration_name}"
+      MODEL_LOCK_FEATURE_FLAG_NAME = local.model_lock_feature_flag_name
     }
   }
 

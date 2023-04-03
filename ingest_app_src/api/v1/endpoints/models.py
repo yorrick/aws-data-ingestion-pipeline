@@ -28,7 +28,7 @@ from botocore.exceptions import ClientError
 from jsf import JSF
 from api.logging_config import *
 from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY, HTTP_403_FORBIDDEN
-import requests
+import smart_open
 
 
 router = APIRouter()
@@ -36,30 +36,6 @@ router = APIRouter()
 
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = logging.getLogger("models")
-APP_CONFIG_ENDPOINT = "http://localhost:2772"
-MODEL_LOCK_FEATURE_FLAG_URL = f"{APP_CONFIG_ENDPOINT}/applications/{os.environ['APPCONFIG_APPLICATION_NAME']}/environments/{os.environ['APPCONFIG_ENVIRONMENT_NAME']}/configurations/{os.environ['APPCONFIG_CONFIGURATION_NAME']}?flag={os.environ['APPCONFIG_MODEL_LOCK_FEATURE_FLAG_NAME']}"
-
-
-# @router.get("/config", status_code=200)
-# def get_config():
-#     """
-#     Test AppConfig
-#     """
-#     from timeit import default_timer
-#
-#     print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>start lambda execution")
-#     start = default_timer()
-#     config = requests.get(MODEL_LOCK_FEATURE_FLAG_URL).json()
-#     end = default_timer()
-#
-#     print("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<stop lambda execution")
-#     return {
-#         "statusCode": 200,
-#         "body": json.dumps({
-#             "config": config,
-#             "config_fetch_time_in_seconds": start - end
-#         })
-#     }
 
 
 @router.get("/model", status_code=200)
@@ -298,6 +274,14 @@ def glue_database_name() -> str:
 
 
 def get_lock_telemetry_models():
-    config = requests.get(MODEL_LOCK_FEATURE_FLAG_URL).json()
+    config_endpoint = os.environ.get("CONFIG_ENDPOINT", "file://ingest_app_src/local-config.json")
+    print(f"config_endpoint: {config_endpoint}")
+    print(os.environ["PYTHONPATH"])
+
+    with smart_open.open(config_endpoint) as config:
+        config = json.loads("".join(config.readlines()))
+
+    print(f"============== config: {config}")
+
     logger.debug("config", extra=config)
-    return config["enabled"]
+    return config[os.environ["MODEL_LOCK_FEATURE_FLAG_NAME"]]["enabled"]

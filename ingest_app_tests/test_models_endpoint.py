@@ -16,7 +16,7 @@ TIM_BIT_MODEL = json.loads(
 
 
 def test_model_lock(model_store, glue_client):
-    with mock.patch.dict(os.environ, {"LOCK_TELEMETRY_MODELS": "true"}):
+    with mock.patch.dict(os.environ, {"CONFIG_ENDPOINT": "file://ingest_app_tests/test-config.json"}):
         response = client.get("/v1/model")
         assert response.status_code == 200
         assert response.json() == []
