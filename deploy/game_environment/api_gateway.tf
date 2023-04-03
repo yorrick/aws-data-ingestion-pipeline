@@ -22,7 +22,8 @@ resource "aws_api_gateway_method_settings" "telemetry" {
 resource "aws_api_gateway_rest_api" "telemetry" {
   name        = "${terraform.workspace}-telemetry_event_capture"
   description = "Event ingestion API ${terraform.workspace}"
-  disable_execute_api_endpoint = true
+  # TODO we could disable this and then update Canaries and CI/CD
+  disable_execute_api_endpoint = false
 
   policy      = jsonencode({
     "Version": "2012-10-17",

@@ -26,4 +26,6 @@ do
   environment_array=($environment)
   eval "$(credentials environment $environment)"
   game_env apply
+  # since we modify API Gateway, we need to redeploy it
+  aws apigateway create-deployment --rest-api-id $API_ID --region $ENVIRONMENT_REGION --stage-name $API_STAGE_NAME
 done
