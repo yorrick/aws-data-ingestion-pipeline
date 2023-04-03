@@ -168,6 +168,7 @@ resource "aws_wafv2_rule_group" "telemetry_api" {
     statement {
       rate_based_statement {
         aggregate_key_type = "IP"
+        # per 5 minutes => 17 events / second
         limit              = 5000
 
         scope_down_statement {
