@@ -15,11 +15,12 @@ jobs:
 
       - name: Install poetry
         run: |
-          pip install poetry==1.1.0 poetry-core==1.0.8
+          pip install poetry==1.1.14
 
       - name: Install dependencies
         run: |
           poetry --version
+          poetry config cache-dir
           poetry config experimental.new-installer false
           poetry install
 
