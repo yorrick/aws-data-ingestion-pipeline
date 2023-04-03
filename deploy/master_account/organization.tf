@@ -12,6 +12,8 @@ resource "aws_organizations_organization" "phoenix" {
     "cloudtrail.amazonaws.com",
     "reachabilityanalyzer.networkinsights.amazonaws.com",
     "access-analyzer.amazonaws.com",
+    "fms.amazonaws.com",
+    "ipam.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
@@ -21,12 +23,12 @@ resource "aws_organizations_organization" "phoenix" {
 }
 
 resource "aws_organizations_organizational_unit" "products_dev" {
-  name      = "Products Dev"
+  name      = "Phoenix facing products"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
 resource "aws_organizations_organizational_unit" "products_prod" {
-  name      = "Products Prod"
+  name      = "Client facing products"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
