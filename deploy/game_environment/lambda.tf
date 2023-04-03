@@ -36,9 +36,10 @@ resource "aws_lambda_function" "telemetry" {
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       FIREHOSE_OUTPUT_PATH  = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
       REGION                = var.environment_region
-      LOGGING_LEVEL         = var.log_level
       ROOT_PATH             = ""
 
+      # TODO put this in AppConfig
+      LOGGING_LEVEL         = var.log_level
       # TODO put this in AppConfig
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       # TODO put this in AppConfig
