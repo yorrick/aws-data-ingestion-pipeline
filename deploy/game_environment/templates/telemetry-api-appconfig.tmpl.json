@@ -1,8 +1,5 @@
 {
   "model_lock": {
     "enabled": ${lock_telemetry_models}
-  },
-  "logging": {
-    "log_level": "${log_level}"
   }
 }

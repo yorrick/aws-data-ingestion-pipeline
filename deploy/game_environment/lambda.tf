@@ -38,6 +38,8 @@ resource "aws_lambda_function" "telemetry" {
       REGION                = var.environment_region
       ROOT_PATH             = ""
 
+      # TODO put this in AppConfig? Not sure dynamic logging is easy to do in python
+      LOGGING_LEVEL         = var.log_level
       # TODO put this in AppConfig
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       # TODO put this in AppConfig
