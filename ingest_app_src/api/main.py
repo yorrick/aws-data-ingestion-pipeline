@@ -52,7 +52,14 @@ async def load_config_and_configure_logging_level(request: Request, call_next):
     logger = get_ingest_app_logger()
     print("logger", logger)
     print(request.state.config["logging"]["log_level"])
-    logger.setLevel(request.state.config["logging"]["log_level"])
+
+    if not request.state.config["logging"]["log_level"] == logging.getLevelName(logger.getEffectiveLevel()):
+        print("Reconfiguring logging level")
+        # logging.getLogger().setLevel(request.state.config["logging"]["log_level"])
+        # configure_logging(request.state.config["logging"]["log_level"])
+        # logging.basicConfig(level=request.state.config["logging"]["log_level"])
+        logger.setLevel(request.state.config["logging"]["log_level"])
+
     print("logger", logger)
 
     return await call_next(request)
