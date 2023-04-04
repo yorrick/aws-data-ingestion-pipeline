@@ -46,10 +46,14 @@ def read_root():
 @app.middleware("http")
 async def load_config_and_configure_logging_level(request: Request, call_next):
     config = get_config()
-    logger = get_ingest_app_logger()
     request.state.config = config
 
-    logger.setLevel(request.state.config["logging"]["level"])
+    print("=========================================")
+    logger = get_ingest_app_logger()
+    print("logger", logger)
+    print(request.state.config["logging"]["log_level"])
+    logger.setLevel(request.state.config["logging"]["log_level"])
+    print("logger", logger)
 
     return await call_next(request)
 

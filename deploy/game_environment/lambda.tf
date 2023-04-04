@@ -39,8 +39,6 @@ resource "aws_lambda_function" "telemetry" {
       ROOT_PATH             = ""
 
       # TODO put this in AppConfig
-      LOGGING_LEVEL         = var.log_level
-      # TODO put this in AppConfig
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       # TODO put this in AppConfig
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
@@ -56,8 +54,7 @@ resource "aws_lambda_function" "telemetry" {
 
       GIT_COMMIT_HASH       = "unknown"
 
-      # AppConfig extension uses the same logging level values as python logger
-      AWS_APPCONFIG_EXTENSION_LOG_LEVEL = var.log_level
+      AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "warn"
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = var.config_caching_ttl_in_seconds
 
       CONFIG_ENDPOINT = "http://localhost:2772/applications/${local.appconfig_application_name}/environments/${local.appconfig_environment_name}/configurations/${local.appconfig_configuration_name}"

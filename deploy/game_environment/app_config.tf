@@ -249,6 +249,25 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
           "required" : [
             "enabled"
           ]
+        },
+        "logging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "log_level": {
+              "type": "string",
+              "enum": [
+                "DEBUG",
+                "INFO",
+                "WARNING",
+                "ERROR",
+                "CRITICAL"
+              ]
+            }
+          },
+          "required": [
+              "log_level"
+          ]
         }
       },
       "required" : [

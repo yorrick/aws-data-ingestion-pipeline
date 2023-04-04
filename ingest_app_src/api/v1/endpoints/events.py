@@ -35,10 +35,10 @@ from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
 from api.xray import xray_subsegment
-from log_with_context import add_logging_context, Logger
+from log_with_context import add_logging_context
 
 
-logger = Logger("events")
+logger = get_ingest_app_logger()
 router = APIRouter()
 
 
@@ -64,6 +64,13 @@ async def post_events(
     metrics_sender = MetricsSender.from_environment(
         function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **context
     )
+
+    print("====================post_events====================")
+    print("logger", logger)
+
+    logger.debug('Test debug log')
+    logger.info('Test info log')
+    logger.warn('Test warn log')
 
     # TODO this should be done in a middleware
     with add_logging_context(**context):
@@ -404,7 +411,7 @@ def retry_put_records(
     if aggregate_kinesis_records:
         non_aggregated_records_number = len(current_records)
 
-        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.getEffectiveLevel() == logging.DEBUG:
             unaggregated_records_size = sum(
                 len(record.data) for record in current_records
             )
@@ -416,7 +423,7 @@ def retry_put_records(
         aggregation_duration = default_timer() - aggregation_start
         aggregated_records_number = len(current_records)
 
-        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.getEffectiveLevel() == logging.DEBUG:
             logger.debug(
                 "Aggregated %d records (%d bytes) into %d records (%d bytes)",
                 non_aggregated_records_number,
