@@ -107,6 +107,17 @@ async def save_model(model: MetaModel, request: Request):
     :param model: model definition
     :return: newly defined event type
     """
+
+    print("======================================== LOGGING USAGE ========================================")
+    print("logger from module", logger, id(logger))
+    print("logger", get_ingest_app_logger(), id(get_ingest_app_logger()))
+    print(request.state.config["logging"]["log_level"])
+
+    logger.debug(">>>>>>>>>>>>>>>>>>>> Test logging level DEBUG")
+    logger.info(">>>>>>>>>>>>>>>>>>>> Test logging level INFO")
+    logger.warning(">>>>>>>>>>>>>>>>>>>> Test logging level WARNING")
+    logger.error(">>>>>>>>>>>>>>>>>>>> Test logging level ERROR")
+
     if get_lock_telemetry_models(request.state.config):
         raise HTTPException(
             status_code=HTTP_403_FORBIDDEN,

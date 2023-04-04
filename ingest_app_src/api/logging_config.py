@@ -6,6 +6,8 @@ def get_ingest_app_logger():
 
 
 def configure_logging(root_handler_logging_level):
+    print(f"<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< Configuring logging with root_handler_logging_level: {root_handler_logging_level}")
+
     logging.config.dictConfig(
         {
             "version": 1,

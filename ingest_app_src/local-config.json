@@ -3,6 +3,6 @@
     "enabled": false
   },
   "logging": {
-    "level": "DEBUG"
+    "log_level": "DEBUG"
   }
 }
