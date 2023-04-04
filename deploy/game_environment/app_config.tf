@@ -120,6 +120,7 @@ module "feature_flags" {
   names  = [local.feature_flags_ssm_parameter_name]
   value = templatefile("${path.module}/templates/telemetry-api-appconfig.tmpl.json", {
     lock_telemetry_models = var.lock_telemetry_models
+    log_level             = var.log_level
   })
 
   tags = {
@@ -249,6 +250,25 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
             "enabled"
           ]
         },
+        "logging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "log_level": {
+              "type": "string",
+              "enum": [
+                "DEBUG",
+                "INFO",
+                "WARNING",
+                "ERROR",
+                "CRITICAL"
+              ]
+            }
+          },
+          "required": [
+              "log_level"
+          ]
+        }
       },
       "required" : [
         "model_lock"
