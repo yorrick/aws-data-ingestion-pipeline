@@ -56,8 +56,8 @@ resource "aws_lambda_function" "telemetry" {
 
       GIT_COMMIT_HASH       = "unknown"
 
-      # TODO make sure we don't generate too much logs
-      AWS_APPCONFIG_EXTENSION_LOG_LEVEL = "debug"
+      # AppConfig extension uses the same logging level values as python logger
+      AWS_APPCONFIG_EXTENSION_LOG_LEVEL = var.log_level
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = var.config_caching_ttl_in_seconds
 
       CONFIG_ENDPOINT = "http://localhost:2772/applications/${local.appconfig_application_name}/environments/${local.appconfig_environment_name}/configurations/${local.appconfig_configuration_name}"
