@@ -1,4 +1,8 @@
-from api.logging_config import configure_logging
+import logging
+import time
+
+from api.config import get_config
+from api.logging_config import configure_logging, get_ingest_app_logger
 import os
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
@@ -21,7 +25,7 @@ ROOT_PATH = os.environ.get("ROOT_PATH", "")
 
 app = FastAPI(
     title=f"Telemetry API ({os.environ.get('ACCOUNT_NAME')} / {os.environ.get('ENVIRONMENT_NAME')} in {os.environ.get('REGION')})",
-    description=f"Capture events, and define new types of events",
+    description=f"Capture and define new types of events",
     root_path=ROOT_PATH,
     version=__version__,
     contact={
@@ -37,6 +41,17 @@ app.include_router(router, prefix="/v1")
 @app.get("/")
 def read_root():
     return RedirectResponse(url="./docs")
+
+
+@app.middleware("http")
+async def load_config_and_configure_logging_level(request: Request, call_next):
+    config = get_config()
+    logger = get_ingest_app_logger()
+    request.state.config = config
+
+    logger.setLevel(request.state.config["logging"]["level"])
+
+    return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)

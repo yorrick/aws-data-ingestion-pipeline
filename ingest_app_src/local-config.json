@@ -1,5 +1,8 @@
 {
   "model_lock": {
     "enabled": false
+  },
+  "logging": {
+    "level": "DEBUG"
   }
 }

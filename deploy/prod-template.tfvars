@@ -6,7 +6,6 @@ config_caching_ttl_in_seconds         = 300
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 300
 allow_event_id_override               = false
-# TODO define API level throttling level (on API key)
 airflow_log_level                     = "WARNING"
 
 # in prod, bad formatted events should not happen
@@ -23,3 +22,7 @@ events_api_latency_threshold = 100
 
 s3_backups_enabled = true
 response_plan_type = "prod"
+
+create_canaries = true
+config_caching_ttl_in_seconds = 300
+

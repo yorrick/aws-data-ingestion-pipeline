@@ -120,6 +120,7 @@ module "feature_flags" {
   names  = [local.feature_flags_ssm_parameter_name]
   value = templatefile("${path.module}/templates/telemetry-api-appconfig.tmpl.json", {
     lock_telemetry_models = var.lock_telemetry_models
+    log_level             = var.log_level
   })
 
   tags = {

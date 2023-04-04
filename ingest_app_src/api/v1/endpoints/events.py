@@ -65,6 +65,7 @@ async def post_events(
         function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **context
     )
 
+    # TODO this should be done in a middleware
     with add_logging_context(**context):
         logger.debug("Receiving events payload %s", body)
 
