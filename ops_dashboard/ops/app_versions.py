@@ -30,25 +30,41 @@ def get_secret(client, secret_arn: str, fail_on_error: bool = False) -> Dict[str
             raise e
 
 
-def get_appconfig_latest_deployed_config(sts_client, appconfig_read_role_arn: str, environment_name: str) -> Dict[str, Any]:
-    response = sts_client.assume_role(RoleArn=appconfig_read_role_arn, RoleSessionName='app_versions')
+def get_appconfig_latest_deployed_config(sts_client, appconfig_read_role_arn: str, region: str, environment_name: str) -> Dict[str, Any]:
+    try:
+        response = sts_client.assume_role(RoleArn=appconfig_read_role_arn, RoleSessionName='app_versions')
+    except ClientError as e:
+        logger.warning(f"Failed to assume role {appconfig_read_role_arn}: {e}, maybe it doesn't exist in the environment")
+        return {}
+    else:
+        logger.info(f"Assumed role {appconfig_read_role_arn}")
 
     session = boto3.Session(
         aws_access_key_id=response['Credentials']['AccessKeyId'],
         aws_secret_access_key=response['Credentials']['SecretAccessKey'],
         aws_session_token=response['Credentials']['SessionToken']
     )
-    appconfig_client = session.client('appconfigdata', region_name='eu-west-1')
+    appconfig_client = session.client('appconfigdata', region_name=region)
+
+    app_id = f"{environment_name}-ingest_api"
+    env_id = f"{environment_name}-ingest_api_main"
+    config_id = f"{environment_name}-ingest_api"
+
+    logger.info(f"Getting latest deployed configuration for app '{app_id}', environment '{env_id}', config '{config_id}', using role '{appconfig_read_role_arn}'")
 
     token = appconfig_client.start_configuration_session(
-        ApplicationIdentifier=f"{environment_name}-ingest_api",
-        EnvironmentIdentifier=f"{environment_name}-ingest_api_main",
-        ConfigurationProfileIdentifier=f"{environment_name}-ingest_api",
+        ApplicationIdentifier=app_id,
+        EnvironmentIdentifier=env_id,
+        ConfigurationProfileIdentifier=config_id,
     )["InitialConfigurationToken"]
 
     # get_latest_configuration returns the latest deployed configuration
     config = appconfig_client.get_latest_configuration(ConfigurationToken=token)["Configuration"].read()
-    return json.loads(config.decode("utf-8"))
+    result = json.loads(config.decode("utf-8"))
+
+    logger.info(f"Got latest deployed configuration for app '{app_id}', environment '{env_id}', config '{config_id}', using role '{appconfig_read_role_arn}': {result}")
+
+    return result
 
 
 def build_table(secrets: Dict[str, Dict[str, str]]) -> List[List[str]]:

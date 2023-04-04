@@ -85,11 +85,16 @@ def lambda_handler(event, context):
         terraform_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_NAME.format(env=env)}"""
         ingest_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_NAME.format(env=env)}"""
         processing_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_PROCESSING_APP_INFO_SECRET_NAME.format(env=env)}"""
-        appconfig_read_role_arn = "TODO"
 
         ingest_app_config = get_secret(secretsmanager_client, ingest_app_info_secret_name)
-        ingest_app_config["dynamic_config"] = get_appconfig_latest_deployed_config(
-            sts_client, appconfig_read_role_arn, environment_name=env
+        ingest_app_config[list(ingest_app_config.keys())[0]]["dynamic_config"] = json.dumps(
+            get_appconfig_latest_deployed_config(
+                sts_client,
+                f"arn:aws:iam::{account_id}:role/{env}-app_versions",
+                region=REGION,
+                environment_name=env
+            ),
+            indent=2
         )
 
         secrets[account_name, env] = (

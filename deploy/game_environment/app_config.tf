@@ -1,3 +1,6 @@
+# TODO make this a module with a feature flag
+
+
 locals {
   appconfig_application_name = "${terraform.workspace}-ingest_api"
   appconfig_environment_name = "${terraform.workspace}-ingest_api_main"
@@ -124,6 +127,53 @@ module "feature_flags" {
   }
 }
 
+# AppConfig does not support resource policies, so we need to use a role to allow the lambda to access the configuration
+resource "aws_iam_role" "app_versions" {
+  name = "${terraform.workspace}-app_versions"
+
+  assume_role_policy = jsonencode({
+    "Version" : "2012-10-17",
+    "Statement" : [
+      {
+        "Effect" : "Allow",
+        "Principal" : {
+          "AWS": "arn:aws:iam::${var.ops_account_id}:root"
+        },
+        "Action" : "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "app_versions" {
+  policy_arn = aws_iam_policy.app_versions.arn
+  role       = aws_iam_role.app_versions.name
+}
+
+resource "aws_iam_policy" "app_versions" {
+    name   = "${terraform.workspace}-app_versions"
+    policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "appconfig:StartConfigurationSession",
+                "appconfig:GetLatestConfiguration",
+            ],
+            "Resource": [
+              "arn:aws:appconfig:${var.environment_region}:${data.aws_caller_identity.current.account_id}:application/${aws_appconfig_application.ingest_api.id}/environment/${aws_appconfig_environment.ingest_api_main.environment_id}/configuration/*"
+            ]
+        },
+    ]
+})
+}
+
+
+locals {
+  ingest_api_appconfig_retrieval_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${terraform.workspace}-ingest_api_appconfig_retrieval_role"
+}
+
 resource "aws_iam_role" "ingest_api_appconfig_retrieval_role" {
   name = "${terraform.workspace}-ingest_api_appconfig_retrieval_role"
 
@@ -135,6 +185,12 @@ resource "aws_iam_role" "ingest_api_appconfig_retrieval_role" {
         "Principal" : {
           "Service" : "appconfig.amazonaws.com"
         },
+        # avoid confused deputy problem https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html, "Cross-service confused deputy prevention"
+        "Condition": {
+          "ArnLike": {
+            "aws:SourceArn": aws_appconfig_configuration_profile.ingest_api.arn
+          }
+        }
         "Action" : "sts:AssumeRole"
       }
     ]
@@ -171,7 +227,7 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
   # AppConfig hosted configuration, Systems Manager (SSM) document, an SSM Parameter Store parameter, or an Amazon S3 object
   # hosted configuration generates TF changes for each apply (see https://github.com/hashicorp/terraform-provider-aws/issues/20273)
   location_uri       = "ssm-parameter://${local.feature_flags_ssm_parameter_name}"
-  retrieval_role_arn = aws_iam_role.ingest_api_appconfig_retrieval_role.arn
+  retrieval_role_arn = local.ingest_api_appconfig_retrieval_role_arn
 
   validator {
     type = "JSON_SCHEMA"

@@ -25,7 +25,7 @@ locals {
 resource "aws_lambda_function" "app_versions_cloudwatch_widget" {
   function_name = local.app_versions_cloudwatch_widget_function_name
   runtime       = "python3.9"
-  role          = aws_iam_role.app_versions_cloudwatch_widget.arn
+  role          = local.app_versions_cloudwatch_widget_role_arn
   description   = "Fetches SSM Parameter Store values and returns them as a JSON object"
 
   memory_size = 128
