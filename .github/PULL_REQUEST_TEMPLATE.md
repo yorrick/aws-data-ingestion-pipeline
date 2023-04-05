@@ -9,7 +9,7 @@ Please include a summary of the change and which issue is fixed. Please also inc
 
 - [ ] I ran black code formatting
 - [ ] I have performed a self-review of my own code
-- [ ] I have made corresponding changes to the documentation, [README](README.md), [docs](docs/), [Confluence](https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3484123147/Architecture+Design), and [Miro](https://miro.com/app/board/uXjVORVd80c=/)
+- [ ] I have made corresponding changes to the documentation, [README](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/branch/README.md), [docs](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/docs/), [Confluence](https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3484123147/Architecture+Design), and [Miro](https://miro.com/app/board/uXjVORVd80c=/)
 - [ ] My changes generate no new warnings
 - [ ] Which environment (AWS account / pipeline) was used to test this change?
 - [ ] I have defined my resources in a TF module if it makes sense (so re-using it is easy) 
