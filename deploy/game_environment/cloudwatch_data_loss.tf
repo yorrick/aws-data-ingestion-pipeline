@@ -1,4 +1,5 @@
 resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
+  count = var.protect_telemetry_api_with_waf ? 1 : 0
   alarm_name          = "${terraform.workspace}-telemetry_api_waf_blocked_requests"
   alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace}  WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
 
