@@ -51,7 +51,7 @@ resource "aws_iam_role" "github_actions" {
                   "StringLike": {
                       "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-poc:*"
                   },
-                  "StringEquals": {
+                  "ForAllValues:StringEquals": {
                       "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
                       "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
                   }
@@ -67,7 +67,7 @@ resource "aws_iam_role" "github_actions" {
                   "StringLike": {
                       "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-aws-processing:*"
                   },
-                  "StringEquals": {
+                  "ForAllValues:StringEquals": {
                       "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
                       "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
                   }
