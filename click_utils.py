@@ -72,7 +72,7 @@ class TerraformVarType(Tuple):
 
                 current_value = CompletionItem(
                     serialize_value_for_completion(tf_variable_value, tf_var),
-                    help=help_message
+                    help=help_message,
                 )
 
                 completions[current_value.value] = current_value
