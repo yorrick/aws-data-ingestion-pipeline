@@ -240,7 +240,6 @@ resource "aws_cloudwatch_log_metric_filter" "dbt_query_execution_time" {
   log_group_name = aws_cloudwatch_log_group.dbt.name
 
   metric_transformation {
-#    timestamp = "$.data.timestamp"
     name      = "dbt_query_execution_time"
     namespace = "HydraSkynet/TelemetryIngest"
     value     = "$.data.execution_time"

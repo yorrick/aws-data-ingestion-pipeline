@@ -15,6 +15,49 @@ module "dbt_processing" {
   subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
 }
 
+locals {
+  dbt_query_execution_time_to_monitor = var.create_ecs_resources ? toset(var.dbt_query_execution_time_to_monitor) : []
+}
+
+resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
+  for_each      = local.dbt_query_execution_time_to_monitor
+
+  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_query_execution_time_anomaly__table__${each.value}"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} DBT query execution time anomaly for table ${each.value}"
+
+  comparison_operator = "GreaterThanUpperThreshold"
+  datapoints_to_alarm = 1
+  evaluation_periods  = 1
+  threshold_metric_id = "dbt_query_execution_time__anomaly__detection"
+
+  metric_query {
+    id          = "max_dbt_query_execution_time"
+    return_data = true
+
+    metric {
+      dimensions = {
+        "unique_id" = "model.hydra_telemetry_aws_processing.${each.value}"
+      }
+      metric_name = "dbt_query_execution_time"
+      namespace   = "HydraSkynet/TelemetryIngest"
+      period      = var.default_monitoring_period_in_seconds
+      stat        = "Maximum"
+    }
+  }
+
+  metric_query {
+    expression  = "ANOMALY_DETECTION_BAND(max_dbt_query_execution_time, 2)"
+    id          = "dbt_query_execution_time__anomaly__detection"
+    label       = "dbt_query_execution_time (expected)"
+    return_data = true
+  }
+
+  insufficient_data_actions = []
+  treat_missing_data        = "notBreaching"
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn] : []
+}
+
 resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   count = var.create_ecs_resources ? 1 : 0
   alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_failed_task"

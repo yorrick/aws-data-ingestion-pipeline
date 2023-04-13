@@ -43,7 +43,8 @@ class TerraformVarType(Tuple):
 
             completions = {default_value.value: default_value}
 
-            if get_tf_var_type(tf_var) == bool:
+            tf_var_type = get_tf_var_type(tf_var)
+            if tf_var_type == bool:
                 true_value = CompletionItem(
                     serialize_value_for_completion(True, tf_var), help="True"
                 )
@@ -52,19 +53,27 @@ class TerraformVarType(Tuple):
                 )
                 completions[true_value.value] = true_value
                 completions[false_value.value] = false_value
+            elif tf_var_type == list:
+                empty_list_value = CompletionItem(
+                    serialize_value_for_completion([], tf_var), help="Empty list"
+                )
+                completions[empty_list_value.value] = empty_list_value
 
             try:
                 tf_variable_value = get_ssm_parameter(
                     f"{self.ssm_parameters_prefix_callback()}/terraform_variables/{tf_var_name}"
                 )["Value"]
 
+                if tf_var_type == list:
+                    # do not put ANY "," comma character in the help message, it will break the completion
+                    help_message = "Current value - please replace # with a comma before running the command"
+                else:
+                    help_message = "Current value"
+
                 current_value = CompletionItem(
                     serialize_value_for_completion(tf_variable_value, tf_var),
-                    help="Current value",
+                    help=help_message
                 )
-
-                # import sys
-                # print(f"current_value: {current_value}", file=sys.stderr)
 
                 completions[current_value.value] = current_value
             except AWSCliError as e:
@@ -72,7 +81,8 @@ class TerraformVarType(Tuple):
                 # import sys
                 # print(f"AWSCliError: {e}", file=sys.stderr)
 
-            return sorted(list(completions.values()), key=lambda x: x.value)
+            result = sorted(list(completions.values()), key=lambda x: x.value)
+            return result
 
 
 def get_tf_var_type(tf_var):
@@ -90,8 +100,9 @@ def get_tf_var_type(tf_var):
 def serialize_value_for_completion(value, tf_variable_info):
     if isinstance(value, str):
         if tf_variable_info.get("type", "string").startswith("${list"):
-            # TODO this only gets the first value of array for some reason
-            return json.dumps(value.split(","), separators=(",", ":"))
+            # unfortunately this does not work well with fish shell completion because commas are not escaped properly so we use # instead that we have to edit before running the command
+            # see https://github.com/fish-shell/fish-shell/issues/5433
+            return json.dumps(value.split(","), separators=("#", ":"))
         else:
             return value
     else:

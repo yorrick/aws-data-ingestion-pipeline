@@ -205,6 +205,20 @@ module "protect_telemetry_api_with_waf" {
   }
 }
 
+module "dbt_query_execution_time_to_monitor" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/dbt_query_execution_time_to_monitor",
+  ]
+
+  value = join(",", var.dbt_query_execution_time_to_monitor)
+  type  = "StringList"
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
   type  = "String"

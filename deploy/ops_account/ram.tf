@@ -32,6 +32,7 @@ resource "aws_ram_resource_association" "response_plans" {
     local.prod_data_not_ready_for_processing_response_plan_arn,
     local.dev_data_processing_failed_response_plan_arn,
     local.prod_data_processing_failed_response_plan_arn,
+    local.prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn,
   ])
 
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn

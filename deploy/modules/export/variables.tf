@@ -14,3 +14,9 @@ variable "tags" {
   description = "A map of tags to add to module resources"
   type        = map(string)
 }
+
+variable "type" {
+  description = "The type of parameter. Valid values: String, StringList, SecureString"
+  default     = "SecureString"
+  type        = string
+}
