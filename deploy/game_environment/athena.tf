@@ -28,7 +28,7 @@ resource "aws_athena_workgroup" "telemetry" {
     bytes_scanned_cutoff_per_query     = var.gb_scanned_cutoff_per_query * pow(1024, 3)
 
     result_configuration {
-      output_location = "s3://${aws_s3_bucket.telemetry.bucket}/athena-results/"
+      output_location = "s3://${aws_s3_bucket.telemetry.bucket}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/"
       expected_bucket_owner = data.aws_caller_identity.current.account_id
 
       encryption_configuration {

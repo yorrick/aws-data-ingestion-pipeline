@@ -358,7 +358,6 @@ data "aws_iam_policy_document" "athena" {
       "s3:ListBucketMultipartUploads",
       "s3:ListMultipartUploadParts",
       "s3:AbortMultipartUpload",
-      "s3:CreateBucket",
       "s3:PutObject"
     ]
     effect   = "Allow"

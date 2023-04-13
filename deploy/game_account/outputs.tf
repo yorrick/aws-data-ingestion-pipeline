@@ -18,6 +18,10 @@ output "account_type" {
   value = var.account_type
 }
 
+output "athena_result_prefix" {
+  value = var.athena_result_prefix
+}
+
 output "lambda_insights_layer_arn" {
   value = var.lambda_insights_layer_arn
 }
