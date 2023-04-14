@@ -1,7 +1,3 @@
-variable "region" {
-  description = "Region resources are going to be provisioned into"
-}
-
 variable "ecs_task_iam_policies" {
   type = list(string)
   description = "ARNs of policies to associate to ECS task role"

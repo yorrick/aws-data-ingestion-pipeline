@@ -128,7 +128,7 @@ resource "aws_iam_role" "dbt_cron" {
                 "Action": "sts:AssumeRole",
                 "Condition": {
                     "StringEquals": {
-                        "aws:SourceArn": "arn:aws:scheduler:${var.region}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.schedule_name}",
+                        "aws:SourceArn": "arn:aws:scheduler:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.schedule_name}",
                         "aws:SourceAccount": data.aws_caller_identity.current.account_id
                     }
                 }
@@ -141,7 +141,7 @@ resource "aws_iam_role" "dbt_cron" {
                 "Action": "sts:AssumeRole",
                 "Condition": {
                     "StringEquals": {
-                        "aws:SourceArn": "arn:aws:scheduler:${var.region}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.one_time_name}",
+                        "aws:SourceArn": "arn:aws:scheduler:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.one_time_name}",
                         "aws:SourceAccount": data.aws_caller_identity.current.account_id
                     }
                 }
@@ -198,7 +198,7 @@ resource "aws_ecs_task_definition" "dbt" {
   family                = "${terraform.workspace}-dbt"
 
   container_definitions = templatefile("${path.module}/dbt.tmpl", {
-    REGION = var.region
+    REGION = data.aws_region.main_region.name
     ENVIRONMENT_NAME = terraform.workspace
     ACCOUNT_ID = data.aws_caller_identity.current.account_id
     IMAGE = var.image
@@ -256,7 +256,7 @@ resource "aws_iam_role" "dbt_task_role" {
               "aws:SourceAccount": data.aws_caller_identity.current.account_id
           },
           "ArnLike": {
-              "aws:SourceArn": "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:*"
+              "aws:SourceArn": "arn:aws:ecs:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:*"
           }
       }
     }
@@ -317,7 +317,7 @@ resource "aws_iam_policy" "read_ssm_parameters" {
                     "ssm:GetParameter*"
                 ],
                 "Resource": [
-                    "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/*"
+                    "arn:aws:ssm:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:parameter/*"
                 ]
             }
         ]

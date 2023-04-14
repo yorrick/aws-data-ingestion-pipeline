@@ -20,6 +20,7 @@ telemetry_api_5xx_rate_min_sample_size = 5
 # we use p60 in dev so we ignore data when there's less than 25 data points during the evaluation period
 # (see "Percentile-based CloudWatch alarms and low data samples" in https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)
 events_api_latency_percentile = "p60"
+events_api_latency_threshold = 300
 
 s3_backups_enabled = false
 response_plan_type = "dev"

@@ -2,7 +2,6 @@ module "dbt_processing" {
   count = var.create_ecs_resources ? 1 : 0
   source = "../modules/dbt-processing"
 
-  region = var.environment_region
   ecs_task_iam_policies = [
     aws_iam_policy.read_phxlabs_ops_telemetry_artifacts[0].arn,
     aws_iam_policy.athena_glue_access.arn,

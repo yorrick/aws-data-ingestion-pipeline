@@ -24,7 +24,9 @@ from utils import (
     no_print_fn,
     terraform_init_command,
     OPS_S3_ACCESS_POINT_NAME,
-    ShellEnvironmentVariable, get_account_ssm_vars, TerraformVariable,
+    ShellEnvironmentVariable,
+    TerraformVariable,
+    get_var_option,
 )
 
 
@@ -72,21 +74,11 @@ def apply(terraform_backend_region, var, var_file):
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
 
-    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
-
-    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
-    ssm_vars = dict(
-        var.to_tuple()
-        for var in get_account_ssm_vars(terraform_backend_region)
-        if var.name in declared_vars
-    )
-    command_line_vars = dict(
-        TerraformVariable.from_command_line(v).to_tuple() for v in var
-    )
-
-    all_vars = ssm_vars | command_line_vars
-    var_option = " ".join(
-        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    var_option, _ = get_var_option(
+        "/account/terraform_variables",
+        terraform_backend_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        var,
     )
 
     subprocess_run(

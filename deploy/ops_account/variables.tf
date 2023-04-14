@@ -97,3 +97,9 @@ locals {
 
   internal_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/internal-ops-monitoring-failure-response-plan"
 }
+
+variable "backup_region" {
+  description = "Region that hosts backups"
+  # us-west-2 is supported by Control Tower, while us-east-1 is not
+  default = "us-west-2"
+}

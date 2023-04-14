@@ -20,15 +20,13 @@ from utils import (
     no_print_fn,
     current_aws_account,
     current_account_alias,
-    get_environment_alias_ssm_vars,
     TerraformVariable,
-    ApplyInfo,
     get_ssm_parameters,
     terraform_init_command,
-    run_aws_cli,
     OPS_S3_ACCESS_POINT_NAME,
     get_account_type_and_product_name_from_aws_account_alias,
     ShellEnvironmentVariable,
+    get_var_option,
 )
 
 
@@ -87,25 +85,13 @@ def apply(
         subprocess_run(
             f"terraform workspace new {environment_alias_name}", env=no_workspace_env
         )
-
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
-    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
 
-    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
-    ssm_vars = dict(
-        var.to_tuple()
-        for var in get_environment_alias_ssm_vars(
-            environment_alias_name, environment_alias_region
-        )
-        if var.name in declared_vars
-    )
-    command_line_vars = dict(
-        TerraformVariable.from_command_line(v).to_tuple() for v in var
-    )
-
-    all_vars = ssm_vars | command_line_vars
-    var_option = " ".join(
-        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    var_option, _ = get_var_option(
+        f"/environment_alias/{environment_alias_name}/terraform_variables",
+        environment_alias_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        var,
     )
 
     subprocess_run(
@@ -196,11 +182,27 @@ def initialize_terraform_workspace(environment_alias_name, env_variables):
     help="Region where the Terraform states will be stored",
 )
 def destroy(environment_alias_name, environment_alias_region):
-    workspace_env = env_add(os.environ, TF_WORKSPACE=environment_alias_name)
-    no_workspace_env = env_drop(workspace_env, "TF_WORKSPACE")
+    (
+        account,
+        alias,
+        workspaces,
+        no_workspace_env,
+        workspace_env,
+        account_type,
+        product_name,
+    ) = initialize_terraform_workspace(environment_alias_name, {})
+
+    var_option, _ = get_var_option(
+        f"/environment_alias/{environment_alias_name}/terraform_variables",
+        environment_alias_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        [],
+    )
 
     subprocess_run(
-        f"terraform destroy --var environment_alias_region={environment_alias_region}",
+        f"terraform destroy --var environment_alias_region={environment_alias_region} "
+        f"--var environment_alias_name={environment_alias_name} "
+        f"{var_option} ",
         env=workspace_env,
     )
 

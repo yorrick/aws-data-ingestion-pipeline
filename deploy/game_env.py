@@ -20,8 +20,6 @@ from utils import (
     no_print_fn,
     current_aws_account,
     current_account_alias,
-    get_environment_ssm_vars,
-    TerraformVariable,
     ApplyInfo,
     get_ssm_parameters,
     terraform_init_command,
@@ -29,6 +27,7 @@ from utils import (
     OPS_S3_ACCESS_POINT_NAME,
     get_account_type_and_product_name_from_aws_account_alias,
     ShellEnvironmentVariable,
+    get_var_option,
 )
 
 
@@ -87,22 +86,11 @@ def apply(environment_name, environment_region, var_file, var, env_variables={})
         )
 
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
-    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
-
-    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
-    ssm_vars = dict(
-        var.to_tuple()
-        for var in get_environment_ssm_vars(environment_name, environment_region)
-        if var.name in declared_vars
-    )
-
-    command_line_vars = dict(
-        TerraformVariable.from_command_line(v).to_tuple() for v in var
-    )
-
-    all_vars = ssm_vars | command_line_vars
-    var_option = " ".join(
-        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    var_option, all_vars = get_var_option(
+        f"/environment/{environment_name}/terraform_variables",
+        environment_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        var,
     )
 
     subprocess_run(
@@ -223,18 +211,36 @@ def initialize_terraform_workspace(environment_name, env_variables):
     default="us-east-1",
     help="Region where the Terraform states will be stored",
 )
-def destroy(environment_name, environment_region):
+@click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
+def destroy(environment_name, environment_region, var_file):
     # TODO find out how to deal with lambda service that takes forever to delete ENIs: experience tells it takes between 10 to 45 minutes,
     # as long as the ENIs are not deleted, subnets cannot be deleted
     # see https://github.com/hashicorp/terraform-provider-aws/issues/10329
     # TODO check that s3 bucket is empty: https://docs.aws.amazon.com/AmazonS3/latest/userguide/empty-bucket.html
     # TODO check that glue database is empty
 
-    workspace_env = env_add(os.environ, TF_WORKSPACE=environment_name)
-    no_workspace_env = env_drop(workspace_env, "TF_WORKSPACE")
+    (
+        account,
+        alias,
+        workspaces,
+        no_workspace_env,
+        workspace_env,
+        account_type,
+        product_name,
+    ) = initialize_terraform_workspace(environment_name, {})
+
+    var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
+    var_option = get_var_option(
+        f"/environment/{environment_name}/terraform_variables",
+        environment_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        [],
+    )
 
     subprocess_run(
-        f"terraform destroy --var environment_region={environment_region}",
+        f"terraform destroy --var environment_region={environment_region} "
+        f"--var environment_name={environment_name} --var account_type={account_type} "
+        f"--var product_name={product_name} {var_file_option} {var_option}",
         env=workspace_env,
     )
 

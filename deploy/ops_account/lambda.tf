@@ -1,4 +1,7 @@
 data "aws_region" "current" {}
+data "aws_region" "backup" {
+  provider = aws.backup
+}
 
 data "archive_file" "ops_dashboard" {
   type             = "zip"

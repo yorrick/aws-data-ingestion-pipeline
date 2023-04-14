@@ -50,9 +50,6 @@ module "us-east-1_telemetry_artifacts" {
   source                 = "../modules/artifacts-s3-bucket"
   bucket_prefix          = local.artifacts_bucket_prefix
   kms_key_arn             = aws_kms_key.s3_artifacts.arn
-  providers = {
-    aws = aws.us-east-1
-  }
 }
 
 resource "aws_s3_account_public_access_block" "default" {
@@ -97,4 +94,31 @@ resource "aws_ssm_parameter" "account_name" {
   name  = "/account/outputs/ACCOUNT_NAME"
   type  = "String"
   value = var.account_name
+}
+
+module "legacy_data" {
+  source                 = "../modules/s3-bucket"
+  bucket_name          = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}"
+  backups_enabled = true
+  backup_bucket_name = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}.backup-${data.aws_region.backup.name}"
+
+  providers = {
+    aws.main = aws.us-east-1
+    aws.backup = aws.backup
+  }
+}
+
+resource "aws_s3_bucket_intelligent_tiering_configuration" "legacy_data" {
+  bucket = module.legacy_data.bucket_name
+  name   = "event-transition-to-intelligent-tiering"
+
+  tiering {
+    access_tier = "ARCHIVE_ACCESS"
+    days        = 180
+  }
+
+  tiering {
+    access_tier = "DEEP_ARCHIVE_ACCESS"
+    days        = 360
+  }
 }

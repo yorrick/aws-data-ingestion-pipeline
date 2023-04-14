@@ -1,4 +1,6 @@
 import os
+from typing import List
+
 import click
 import sys
 from functools import partial
@@ -19,10 +21,8 @@ from utils import (
     terraform_init_command,
     OPS_S3_ACCESS_POINT_NAME,
     get_account_type_and_product_name_from_aws_account_alias,
-    TerraformVariable,
-    get_environment_ssm_vars,
-    get_account_ssm_vars,
     ShellEnvironmentVariable,
+    get_var_option,
 )
 
 subprocess_run = partial(
@@ -77,22 +77,13 @@ def apply(account_name, terraform_backend_region, var, var_file):
 
     click.echo(f"\n")
     subprocess_run(terraform_init_command(bucket))
+
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
-    declared_vars = set(read_tf_var_file(TF_VAR_FILE).keys())
-
-    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
-    ssm_vars = dict(
-        var.to_tuple()
-        for var in get_account_ssm_vars(terraform_backend_region)
-        if var.name in declared_vars
-    )
-    command_line_vars = dict(
-        TerraformVariable.from_command_line(v).to_tuple() for v in var
-    )
-
-    all_vars = ssm_vars | command_line_vars
-    var_option = " ".join(
-        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    var_option, _ = get_var_option(
+        "/account/terraform_variables",
+        terraform_backend_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        var,
     )
 
     subprocess_run(
@@ -118,11 +109,27 @@ def exports(terraform_backend_region):
 @click.option("--var-file", help="Terraform var file", type=click.Path(exists=True))
 def destroy(account_name, terraform_backend_region, var_file):
     bucket = f"arn:aws:s3:us-east-1:{current_aws_account()}:accesspoint/{OPS_S3_ACCESS_POINT_NAME}"
+    alias = current_account_alias()
+
+    (
+        account_type,
+        product_name,
+    ) = get_account_type_and_product_name_from_aws_account_alias(alias)
+
+    var_option, _ = get_var_option(
+        "/account/terraform_variables",
+        terraform_backend_region,
+        set(read_tf_var_file(TF_VAR_FILE).keys()),
+        [],
+    )
 
     subprocess_run(terraform_init_command(bucket))
     var_file_option = f"--var-file {os.path.abspath(var_file)}" if var_file else ""
     subprocess_run(
-        f"terraform destroy --var terraform_backend_region={terraform_backend_region} --var account_name={account_name} {var_file_option}"
+        f"terraform destroy --var terraform_backend_region={terraform_backend_region} "
+        f"--var account_name={account_name} "
+        f"--var account_type={account_type} "
+        f"--var product_name={product_name} {var_file_option} {var_option}",
     )
 
     click.echo(f"Please manually delete the bucket {bucket} in the AWS console")

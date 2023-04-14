@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from json import JSONDecodeError
 import subprocess
-from typing import Callable, Any, Dict
+from typing import Callable, Any, Dict, List, Set, Tuple
 import os
 import sys
 import inspect
@@ -165,22 +165,8 @@ def get_git_hash(short=False) -> str:
     )
 
 
-def get_account_ssm_vars(region):
-    ssm_vars = get_ssm_parameters(f"/account/terraform_variables", region)
-    return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
-
-
-def get_environment_ssm_vars(environment_name, environment_region):
-    ssm_vars = get_ssm_parameters(
-        f"/environment/{environment_name}/terraform_variables", environment_region
-    )
-    return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
-
-
-def get_environment_alias_ssm_vars(environment_name, environment_region):
-    ssm_vars = get_ssm_parameters(
-        f"/environment_alias/{environment_name}/terraform_variables", environment_region
-    )
+def get_ssm_vars(path: str, region: str):
+    ssm_vars = get_ssm_parameters(path, region)
     return tuple(TerraformVariable.from_ssm_parameter(var) for var in ssm_vars)
 
 
@@ -292,6 +278,8 @@ IGNORED_ACCOUNT_NAMES = (
     "Log Archive",
     "dev-zephyr",  # deleted
     "prod-insights",  # deleted
+    "lax-dev",  # deleted
+    "oni-dev",  # deleted
 )
 # "ops",
 # MASTER_ACCOUNT_NAME,
@@ -413,3 +401,23 @@ def get_account_type_and_product_name_from_aws_account_alias(alias):
         return match.group("account_type"), match.group("product")
     else:
         raise Exception(f"Unknown AWS account alias pattern {alias}")
+
+
+def get_var_option(
+    ssm_path: str, terraform_backend_region: str, declared_vars: Set, vars: List[str]
+) -> str:
+    # read variables from SSM parameter store, command line and context, then re-inject them as terraform variables
+    ssm_vars = dict(
+        var.to_tuple()
+        for var in get_ssm_vars(ssm_path, terraform_backend_region)
+        if var.name in declared_vars
+    )
+    command_line_vars = dict(
+        TerraformVariable.from_command_line(v).to_tuple() for v in vars
+    )
+
+    all_vars = ssm_vars | command_line_vars
+    var_option = " ".join(
+        f"--var '{var_name}={var_value}'" for var_name, var_value in all_vars.items()
+    )
+    return var_option, all_vars
