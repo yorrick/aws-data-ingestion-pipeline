@@ -34,18 +34,11 @@ from copy import copy
 from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
-from api.xray import xray_subsegment
-from log_with_context import add_logging_context, Logger
+from api.xray import xray_subsegment, get_xray_context
 
 
-logger = Logger("events")
+logger = get_ingest_app_logger()
 router = APIRouter()
-
-
-MODELS_TTL_IN_SECONDS = int(os.environ.get("MODELS_TTL_IN_SECONDS", "0"))
-ALLOW_EVENT_ID_OVERRIDE = os.environ.get(
-    "ALLOW_EVENT_ID_OVERRIDE", "false"
-).lower() in ["1", "true", "yes"]
 
 
 @router.post("/events")
@@ -60,53 +53,38 @@ async def post_events(
     :return:
     """
     # adding these to log context helps retrieve logs associated to X-Ray trace
-    context = get_context_from_request(request)
     metrics_sender = MetricsSender.from_environment(
-        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **context
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **request.state.xray_context
     )
 
-    with add_logging_context(**context):
-        logger.debug("Receiving events payload %s", body)
+    logger.debug("Receiving events payload %s", body)
 
-        with xray_subsegment("models_loading"):
-            models = get_cached_pydantic_models()
+    with xray_subsegment("models_loading"):
+        models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
 
-        with xray_subsegment("event_validation"):
-            validation_results = validate_events(body, models, ALLOW_EVENT_ID_OVERRIDE)
+    with xray_subsegment("event_validation"):
+        validation_results = validate_events(body, models, request.state.config["allow_event_id_override"])
 
-        with xray_subsegment("event_push_to_kinesis"):
-            models_versions = {
-                event_name: version for event_name, (_, version) in models.items()
-            }
-            logger.debug("models_versions: %s", models_versions)
-            kinesis_events = [e.event_obj for e in validation_results if e.is_success]
+    with xray_subsegment("event_push_to_kinesis"):
+        models_versions = {
+            event_name: version for event_name, (_, version) in models.items()
+        }
+        logger.debug("models_versions: %s", models_versions)
+        kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
-            if len(kinesis_events) > 0:
-                kinesis_results = send_events_to_kinesis(
-                    kinesis_events,
-                    models_versions,
-                    get_aggregated_record_max_size_in_bytes(),
-                    metrics_sender,
-                )
-            else:
-                kinesis_results = []
+        if len(kinesis_events) > 0:
+            kinesis_results = send_events_to_kinesis(
+                kinesis_events,
+                models_versions,
+                request.state.config["kinesis_config"],
+                metrics_sender,
+            )
+        else:
+            kinesis_results = []
 
-            results: List[APIResult] = join_results(validation_results, kinesis_results)
+        results: List[APIResult] = join_results(validation_results, kinesis_results)
 
-        return return_response(response, results, metrics_sender)
-
-
-def get_context_from_request(request: Request) -> Dict[str, Any]:
-    return {
-        "aws_request_id": (
-            request.scope["aws.context"].aws_request_id
-            if "aws.context" in request.scope
-            else None
-        ),
-        "xray_trace_id": get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get(
-            "Root"
-        ),
-    }
+    return return_response(response, results, metrics_sender)
 
 
 def return_response(
@@ -149,24 +127,6 @@ def join_results(
             result.append(kinesis_results.pop())
 
     return result
-
-
-def get_xray_context(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
-    context: Dict[str, Union[str, Any]] = {}
-
-    if raw_context is None:
-        return context
-
-    # Root=1-629e1b76-3899e68822086cea345c9ccc;Parent=6c2ad2391780c04e;Sampled=1
-    for root_part in raw_context.split(";"):
-        parts = root_part.split("=")
-        if len(parts) == 2:
-            context[parts[0]] = parts[1]
-
-    if "Sampled" in context:
-        context["Sampled"] = bool(context["Sampled"])
-
-    return context
 
 
 def validate_events(
@@ -293,7 +253,7 @@ class PutRecordsResult:
 def send_events_to_kinesis(
     events: List[Dict],
     models_versions: Dict[str, str],
-    aggregated_record_max_size: int,
+    kinesis_config: Dict[str, Any],
     metrics_sender: MetricsSender,
 ) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
@@ -315,7 +275,7 @@ def send_events_to_kinesis(
     )
 
     put_records_result = retry_put_records(
-        get_kinesis_client(), serialized_events, aggregated_record_max_size
+        get_kinesis_client(), kinesis_config, serialized_events
     )
 
     logging_extra = {
@@ -371,16 +331,19 @@ def send_events_to_kinesis(
     ]
 
 
-@cached(cache=TTLCache(maxsize=10, ttl=MODELS_TTL_IN_SECONDS))
-def get_cached_pydantic_models() -> Dict[str, Tuple[TelemetryModel, str]]:
-    try:
-        return {
-            m.name: (deserialize_store_model(m.json_schema), m.version)
-            for m in store.get_models_cached()
-        }
-    except Exception as e:
-        logger.exception(e)
-        raise e
+def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[TelemetryModel, str]]:
+    @cached(cache=TTLCache(maxsize=10, ttl=models_ttl_in_seconds))
+    def inner_get_cached_pydantic_models():
+        try:
+            return {
+                m.name: (deserialize_store_model(m.json_schema), m.version)
+                for m in store.get_models_cached()
+            }
+        except Exception as e:
+            logger.exception(e)
+            raise e
+
+    return inner_get_cached_pydantic_models()
 
 
 def enrich_event(
@@ -395,15 +358,16 @@ def enrich_event(
 
 # this is mocked
 def retry_put_records(
-    client, records_to_send: List[SerializedRecord], aggregated_record_max_size: int
+    client, kinesis_config: Dict[str, Any], records_to_send: List[SerializedRecord]
 ) -> PutRecordsResult:
     current_records = copy(records_to_send)
+    aggregated_record_max_size = kinesis_config["aggregated_record_max_size_in_bytes"]
     aggregate_kinesis_records = aggregated_record_max_size > 0
 
     if aggregate_kinesis_records:
         non_aggregated_records_number = len(current_records)
 
-        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.getEffectiveLevel() == logging.DEBUG:
             unaggregated_records_size = sum(
                 len(record.data) for record in current_records
             )
@@ -415,7 +379,7 @@ def retry_put_records(
         aggregation_duration = default_timer() - aggregation_start
         aggregated_records_number = len(current_records)
 
-        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.getEffectiveLevel() == logging.DEBUG:
             logger.debug(
                 "Aggregated %d records (%d bytes) into %d records (%d bytes)",
                 non_aggregated_records_number,
@@ -433,14 +397,14 @@ def retry_put_records(
     @retry(
         wait=wait_random_exponential(multiplier=1),
         retry=retry_if_result(lambda records: len(records) > 0),
-        stop=stop_after_delay(get_kinesis_retries_stop_after_in_seconds()),
+        stop=stop_after_delay(kinesis_config["kinesis_retries_stop_after_in_seconds"]),
     )
     def _put_records():
         kinesis_response = client.put_records(
             StreamName=kinesis_stream_name(),
             Records=[
                 {"Data": record.data, "PartitionKey": record.partition_key}
-                for record in current_records[: get_kinesis_max_records_per_put()]
+                for record in current_records[: kinesis_config["kinesis_max_records_per_put"]]
             ],
         )
 
@@ -590,15 +554,3 @@ def get_kinesis_client() -> boto3.client:
         kinesis_client = boto3.client("kinesis", config=config)
 
     return kinesis_client
-
-
-def get_kinesis_retries_stop_after_in_seconds():
-    return int(os.environ.get("KINESIS_RETRIES_STOP_AFTER_IN_SECONDS", 0))
-
-
-def get_kinesis_max_records_per_put():
-    return int(os.environ.get("KINESIS_MAX_RECORDS_PER_PUT", 500))
-
-
-def get_aggregated_record_max_size_in_bytes():
-    return int(os.environ.get("AGGREGATED_RECORD_MAX_SIZE_IN_BYTES", 0))

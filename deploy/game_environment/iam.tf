@@ -22,7 +22,6 @@ resource "aws_iam_role" "telemetry_lambda" {
   }
 }
 
-
 resource "aws_iam_role_policy_attachment" "cloudwatch_insights_telemetry_lambda" {
   count      = var.enable_lambda_insights ? 1 : 0
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchLambdaInsightsExecutionRolePolicy"
@@ -54,6 +53,34 @@ resource "aws_iam_role_policy_attachment" "athena_glue_access_lambda" {
   policy_arn = aws_iam_policy.athena_glue_access.arn
   role       = aws_iam_role.telemetry_lambda.name
 }
+
+resource "aws_iam_role_policy_attachment" "app_config_telemetry_lambda" {
+  count      = var.use_dynamic_configuration_for_telemetry_api ? 1 : 0
+  policy_arn = aws_iam_policy.app_config_lambda[0].arn
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
+resource "aws_iam_policy" "app_config_lambda" {
+  count      = var.use_dynamic_configuration_for_telemetry_api ? 1 : 0
+  name = "${terraform.workspace}-app_config_lambda"
+
+  policy = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "appconfig:StartConfigurationSession",
+                    "appconfig:GetLatestConfiguration",
+                ],
+                "Resource": "*"
+            }
+        ]
+    }
+  )
+}
+
 
 resource "aws_iam_role_policy_attachment" "network_telemetry_lambda" {
   policy_arn = aws_iam_policy.network_lambda.arn

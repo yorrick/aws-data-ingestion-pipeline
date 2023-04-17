@@ -1,3 +1,6 @@
+import os
+from unittest import mock
+
 from fastapi.testclient import TestClient
 from api.main import app
 import json
@@ -10,6 +13,27 @@ client = TestClient(app)
 TIM_BIT_MODEL = json.loads(
     open("ingest_app_tests/models/tim_bit.json", "r", encoding="utf-8").read()
 )
+
+
+def test_model_lock(mocker, model_store, glue_client):
+    mocker.patch(
+        "api.config.read_from_endpoint",
+        return_value={
+            "model_lock": {
+                "enabled": True
+            },
+            "logging": {
+                "log_level": "DEBUG"
+            }
+        }
+    )
+
+    response = client.get("/v1/model")
+    assert response.status_code == 200
+    assert response.json() == []
+
+    response = client.post("/v1/model", json=TIM_BIT_MODEL)
+    assert response.status_code == 403, response.json()
 
 
 def test_create_or_update_glue_table_fails(mocker, glue_client, model_store):

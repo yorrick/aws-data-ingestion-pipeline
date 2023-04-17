@@ -1,8 +1,13 @@
+# Those imports MUST be at the top of the file so logging is configured before any other code is run
 from api.logging_config import configure_logging
 import os
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
 
+import logging
+from log_with_context import add_logging_context
+from api.config import get_config
+from api.xray import get_context_from_request
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -21,12 +26,12 @@ ROOT_PATH = os.environ.get("ROOT_PATH", "")
 
 app = FastAPI(
     title=f"Telemetry API ({os.environ.get('ACCOUNT_NAME')} / {os.environ.get('ENVIRONMENT_NAME')} in {os.environ.get('REGION')})",
-    description=f"Capture events, and define new types of events",
+    description=f"Capture and define new types of events",
     root_path=ROOT_PATH,
     version=__version__,
     contact={
         "name": "PHX Insights Team",
-        "email": "yjansen@phxlabs.ca",
+        "email": "hydra-insights-ops@phxlabs.ca",
     },
     debug=FASTAPI_DEBUG,
 )
@@ -37,6 +42,23 @@ app.include_router(router, prefix="/v1")
 @app.get("/")
 def read_root():
     return RedirectResponse(url="./docs")
+
+
+@app.middleware("http")
+async def load_config_and_setup_logging(request: Request, call_next):
+    config = get_config()
+    request.state.config = config
+
+    root_logger = logging.getLogger()
+    logging_level = request.state.config["logging"]["log_level"]
+    if not logging_level == logging.getLevelName(root_logger.getEffectiveLevel()):
+        root_logger.setLevel(logging_level)
+
+    xray_context = get_context_from_request(request)
+    request.state.xray_context = xray_context
+
+    with add_logging_context(**xray_context):
+        return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)

@@ -3,13 +3,13 @@ from botocore.exceptions import ClientError
 import boto3
 from botocore.config import Config
 import os
-import logging
+from api.logging_config import get_ingest_app_logger
 
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
 config = Config(region_name=REGION, retries={"max_attempts": 3, "mode": "standard"})
-logger = logging.getLogger("models")
+logger = get_ingest_app_logger()
 
 
 SIMPLE_TYPES_MAPPING = {

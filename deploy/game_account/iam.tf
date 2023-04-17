@@ -192,12 +192,13 @@ resource "aws_iam_policy" "github_actions_lambda" {
         {
             "Effect": "Allow",
             "Action": [
-                "lambda:GetLayerVersion"
+              "lambda:GetLayerVersion"
             ],
             "Resource": [
-                # Lambda layers are stored in ops account artifacts bucket
-                "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*:*",
-              var.lambda_insights_layer_arn
+              # Lambda layers are stored in ops account artifacts bucket
+              "arn:aws:lambda:${each.value}:${var.ops_account_id}:layer:*:*",
+              var.lambda_insights_layer_arn,
+              var.lambda_appconfig_layer_arn,
             ]
         }
     ]

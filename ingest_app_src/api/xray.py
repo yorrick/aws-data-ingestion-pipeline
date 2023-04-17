@@ -1,5 +1,8 @@
 import os
+from typing import Dict, Any, Optional, Union
+
 from aws_xray_sdk.core import patch, xray_recorder
+from starlette.requests import Request
 
 
 def is_running_in_aws() -> bool:
@@ -24,3 +27,34 @@ class xray_subsegment(object):
     def __exit__(self, type, value, traceback):
         if self.in_aws:
             xray_recorder.end_subsegment()
+
+
+def get_context_from_request(request: Request) -> Dict[str, Any]:
+    return {
+        "aws_request_id": (
+            request.scope["aws.context"].aws_request_id
+            if "aws.context" in request.scope
+            else None
+        ),
+        "xray_trace_id": get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get(
+            "Root"
+        ),
+    }
+
+
+def get_xray_context(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
+    context: Dict[str, Union[str, Any]] = {}
+
+    if raw_context is None:
+        return context
+
+    # Root=1-629e1b76-3899e68822086cea345c9ccc;Parent=6c2ad2391780c04e;Sampled=1
+    for root_part in raw_context.split(";"):
+        parts = root_part.split("=")
+        if len(parts) == 2:
+            context[parts[0]] = parts[1]
+
+    if "Sampled" in context:
+        context["Sampled"] = bool(context["Sampled"])
+
+    return context

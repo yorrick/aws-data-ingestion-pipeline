@@ -1,18 +1,14 @@
-import json
-
 from botocore.config import Config
-from botocore.exceptions import ClientError
-
 from typing import Dict, List, Union, Type
-from urllib.parse import urlparse
 import boto3
 import os
-import logging
 from dataclasses import dataclass
+from api.logging_config import get_ingest_app_logger
 from api.models import TelemetryModel, deserialize_store_model
 
+
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
-logger = logging.getLogger("model_store")
+logger = get_ingest_app_logger()
 
 
 @dataclass

@@ -1,3 +1,10 @@
+
+locals {
+  app_versions_cloudwatch_widget_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/app_versions_cloudwatch_widget"
+}
+
+
+
 resource "aws_iam_role" "app_versions_cloudwatch_widget" {
   name               = "app_versions_cloudwatch_widget"
   assume_role_policy = jsonencode(
@@ -10,14 +17,20 @@ resource "aws_iam_role" "app_versions_cloudwatch_widget" {
       "Principal": {
         "Service": "lambda.amazonaws.com"
       },
-      "Action": "sts:AssumeRole"
+      "Action": "sts:AssumeRole",
+      # avoid confused deputy problem https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html, "Cross-service confused deputy prevention"
+      "Condition": {
+        "ArnLike": {
+          "aws:SourceArn": aws_lambda_function.app_versions_cloudwatch_widget.arn
+        }
+      }
     }
   ]
 }
 )
 }
 
-resource "aws_iam_role_policy_attachment" "network_telemetry_lambda" {
+resource "aws_iam_role_policy_attachment" "app_versions_cloudwatch_widget" {
   policy_arn = aws_iam_policy.app_versions_cloudwatch_widget.arn
   role       = aws_iam_role.app_versions_cloudwatch_widget.name
 }
@@ -58,13 +71,18 @@ resource "aws_iam_policy" "app_versions_cloudwatch_widget" {
                 "ssm:GetParameter"
             ],
             "Resource": "arn:aws:ssm:${var.terraform_backend_region}:${data.aws_caller_identity.current.account_id}:parameter/*"
+        },
+        {
+          "Effect": "Allow",
+          "Action": "sts:AssumeRole",
+          "Resource": "arn:aws:iam::*:role/*-app_versions"
         }
     ]
 }
 )
 }
 
-resource "aws_iam_role_policy_attachment" "secrets_manager" {
+resource "aws_iam_role_policy_attachment" "app_versions_cloudwatch_widget_secrets_manager" {
   policy_arn = aws_iam_policy.secrets_manager.arn
   role       = aws_iam_role.app_versions_cloudwatch_widget.name
 }

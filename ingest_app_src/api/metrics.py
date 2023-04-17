@@ -10,7 +10,9 @@ class MetricsSender(object):
         raise NotImplementedError()
 
     @classmethod
-    def from_environment(cls, function_name: str, aws_request_id: str, xray_trace_id: str):
+    def from_environment(
+        cls, function_name: str, aws_request_id: str, xray_trace_id: str
+    ):
         if is_running_in_aws():
             return CWEmbeddedMetricsSender(function_name, aws_request_id, xray_trace_id)
         else:
@@ -41,18 +43,15 @@ class CWEmbeddedMetricsSender(MetricsSender):
                         "Namespace": "HydraSkynet/TelemetryIngest",
                         "Dimensions": [["FunctionName"]],
                         "Metrics": [
-                            {
-                                "Name": name,
-                                "Unit": unit,
-                                "StorageResolution": 60
-                            } for name, (value, unit) in metrics.items()
-                        ]
+                            {"Name": name, "Unit": unit, "StorageResolution": 60}
+                            for name, (value, unit) in metrics.items()
+                        ],
                     }
-                ]
+                ],
             },
             "FunctionName": self.function_name,
             "aws_request_id": self.aws_request_id,
             "xray_trace_id": self.xray_trace_id,
         } | metrics
 
-        print(json.dumps(payload, separators=(',', ':')))
+        print(json.dumps(payload, separators=(",", ":")))
