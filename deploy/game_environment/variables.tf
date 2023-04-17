@@ -348,7 +348,7 @@ variable "protect_telemetry_api_with_waf" {
 
 variable "use_dynamic_configuration_for_telemetry_api" {
   description = "Whether to use AppConfig for telemetry API configuration"
-  default     = false
+  default     = true
   type        = bool
 }
 
