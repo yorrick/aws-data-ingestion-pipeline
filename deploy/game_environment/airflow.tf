@@ -35,7 +35,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
   min_workers        = 1
   schedulers         = 2
   weekly_maintenance_window_start = "SUN:21:00"
-  airflow_version    = "2.2.2"
+  airflow_version    = "2.5.1"
   # Your data is encrypted by default with a key that AWS owns and manages for you
 #  kms_key            = "aws/airflow"
   requirements_s3_path = "requirements.txt"
