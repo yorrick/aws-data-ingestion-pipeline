@@ -15,11 +15,12 @@ jobs:
 
       - name: Install poetry
         run: |
-          pip install poetry==1.1.0 poetry-core==1.0.8
+          pip install poetry==1.1.14
+          poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
+          poetry --version
 
       - name: Install dependencies
         run: |
-          poetry --version
           poetry install
 
       - name: Lint with flake8

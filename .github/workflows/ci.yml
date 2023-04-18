@@ -114,17 +114,6 @@ jobs:
       ACCOUNT_NUMBER: "944396068684"
       TF_WORKSPACE: prod
 
-
-  deploy_test_oni_dev:
-    needs:
-      - glue-partition-manager-package-upload
-      - ingest-app-package-upload-us-east-1
-    if: ${{ github.ref_name == vars.ONI_DEV_BRANCH_NAME }}
-    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
-    with:
-      ACCOUNT_NUMBER: "772608730512"
-      TF_WORKSPACE: main
-
   deploy_test_infrapackman_dev:
     needs:
       - glue-partition-manager-package-upload
@@ -143,16 +132,6 @@ jobs:
     uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
     with:
       ACCOUNT_NUMBER: "787838529362"
-      TF_WORKSPACE: main
-
-  deploy_test_lax_dev:
-    needs:
-      - glue-partition-manager-package-upload
-      - ingest-app-package-upload-us-east-1
-    if: ${{ github.ref_name == vars.LAX_DEV_BRANCH_NAME }}
-    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
-    with:
-      ACCOUNT_NUMBER: "776031172245"
       TF_WORKSPACE: main
 
   deploy_test_bismuth_dev:

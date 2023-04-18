@@ -162,6 +162,16 @@ module "enable_lambda_insights" {
   }
 }
 
+module "config_caching_ttl_in_seconds" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/config_caching_ttl_in_seconds"]
+  value = var.config_caching_ttl_in_seconds
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"
@@ -219,6 +229,19 @@ module "dbt_query_execution_time_to_monitor" {
   }
 }
 
+module "use_dynamic_configuration_for_telemetry_api" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/use_dynamic_configuration_for_telemetry_api",
+  ]
+
+  value = var.use_dynamic_configuration_for_telemetry_api
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
   type  = "String"
@@ -258,6 +281,17 @@ resource "aws_ssm_parameter" "allow_event_id_override" {
     tf_workspace = terraform.workspace
   }
 }
+
+module "lock_telemetry_models" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/lock_telemetry_models"]
+  value = var.lock_telemetry_models
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 resource "aws_ssm_parameter" "airflow_log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/airflow_log_level"

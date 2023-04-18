@@ -1,8 +1,8 @@
-import json
-from typing import Type, Dict, List, Set
-from fastapi import APIRouter, HTTPException, Body
+from typing import Type, Dict, List
+from fastapi import APIRouter, HTTPException
 from starlette.requests import Request
 
+from api.config import get_lock_telemetry_models
 from api.glue import create_or_update_glue_table, delete_glue_table
 from api.models import (
     MetaModel,
@@ -19,20 +19,22 @@ from api.models import (
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model
-from pydantic import parse_obj_as
 import os
-import logging
 from botocore.exceptions import ClientError
 from jsf import JSF
 from api.logging_config import *
-from starlette.status import HTTP_404_NOT_FOUND, HTTP_422_UNPROCESSABLE_ENTITY
+from starlette.status import (
+    HTTP_404_NOT_FOUND,
+    HTTP_422_UNPROCESSABLE_ENTITY,
+    HTTP_403_FORBIDDEN,
+)
 
 
 router = APIRouter()
 
 
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
-logger = logging.getLogger("models")
+logger = get_ingest_app_logger()
 
 
 @router.get("/model", status_code=200)
@@ -63,12 +65,19 @@ def get_model(model_title: str):
 
 
 @router.delete("/model/{model_title}", status_code=200)
-def delete_model(model_title: str):
+def delete_model(model_title: str, request: Request):
     """
     Remove an event type ("events" API will then reject related events). Also removes the table in Athena (even though data is no longer accessible through Athena, it's not deleted)
+    :param request:
     :param model_title:
     :return:
     """
+    if get_lock_telemetry_models(request.state.config):
+        raise HTTPException(
+            status_code=HTTP_403_FORBIDDEN,
+            detail=f"Telemetry models are locked, please contact the administrator to unlock them.",
+        )
+
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
@@ -95,12 +104,19 @@ def delete_model(model_title: str):
 
 
 @router.post("/model", status_code=201)
-async def save_model(model: MetaModel):
+async def save_model(model: MetaModel, request: Request):
     """
     Create a new type of event, thus making the "events" endpoint ready to accept new events.
+    :param request:
     :param model: model definition
     :return: newly defined event type
     """
+    if get_lock_telemetry_models(request.state.config):
+        raise HTTPException(
+            status_code=HTTP_403_FORBIDDEN,
+            detail=f"Telemetry models are locked, please contact the administrator to unlock them.",
+        )
+
     # exclude_unset=True allows us to make the difference between a value that
     # was explicitly given with None and an omitted value
     # for default values (no default value => mandatory field)

@@ -68,7 +68,22 @@ variable "log_level" {
   default = "WARNING"
 }
 
+variable "kinesis_retries_stop_after_in_seconds" {
+  default = 20
+  type = number
+}
+
+variable "kinesis_max_records_per_put" {
+  default = 500
+  type = number
+}
+
 variable "models_client_caching_ttl_in_seconds" {
+  default = 60
+  type = number
+}
+
+variable "config_caching_ttl_in_seconds" {
   default = 60
 }
 
@@ -84,9 +99,16 @@ variable "allow_event_id_override" {
   type        = bool
 }
 
+variable "lock_telemetry_models" {
+  description = "Whether we block model changes"
+  default     = false
+  type        = bool
+}
+
 variable "aggregated_record_max_size_in_bytes" {
   description = "Maximum size of a Kinesis aggregated record in bytes, 0 to disable record aggregation. See https://docs.aws.amazon.com/streams/latest/dev/kpl-with-firehose.html"
   default     = 0
+  type        = number
 }
 
 variable "lambda_reserved_concurrent_executions" {
@@ -330,6 +352,12 @@ variable "dbt_query_execution_time_to_monitor" {
   type        = list(string)
 }
 
+variable "use_dynamic_configuration_for_telemetry_api" {
+  description = "Whether to use AppConfig for telemetry API configuration"
+  default     = true
+  type        = bool
+}
+
 locals {
   operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 
@@ -349,3 +377,4 @@ locals {
 
   prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-dbt-query-execution-time-anomaly-response-plan"
 }
+

@@ -25,7 +25,6 @@ from utils import (
     terraform_init_command,
     OPS_S3_ACCESS_POINT_NAME,
     ShellEnvironmentVariable,
-    TerraformVariable,
     get_var_option,
 )
 

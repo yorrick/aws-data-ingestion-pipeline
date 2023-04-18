@@ -1,6 +1,10 @@
 import logging.config
 
 
+def get_ingest_app_logger():
+    return logging.getLogger("ingest_app")
+
+
 def configure_logging(root_handler_logging_level):
     logging.config.dictConfig(
         {

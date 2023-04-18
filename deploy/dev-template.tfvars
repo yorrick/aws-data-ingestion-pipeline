@@ -5,7 +5,6 @@ models_client_caching_ttl_in_seconds  = 15
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = true
-# TODO define API level throttling level (on API key)
 airflow_log_level                     = "INFO"
 
 # in dev / integration phase, products often send bad data, so we need to have some tolerance
@@ -24,3 +23,6 @@ events_api_latency_threshold = 300
 
 s3_backups_enabled = false
 response_plan_type = "dev"
+
+create_canaries = false
+config_caching_ttl_in_seconds = 5

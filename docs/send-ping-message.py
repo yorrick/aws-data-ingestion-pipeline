@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 import json
+import sys
 from os import environ
 from datetime import datetime
 import requests
 
 
 API_KEY = environ["API_KEY"]
-API_ENDPOINT = environ["API_ENDPOINT"]
+API_ENDPOINT = environ["RAW_API_ENDPOINT"]
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
 
 if __name__ == "__main__":
+    source = "test from python script" if len(sys.argv) == 1 else sys.argv[1]
+
     ping_events = [
         {
-            # those 2 fields are required
             "event_name": "ping",
             "timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
-            # event specific fields
-            "source": "test from python script",
+            "source": source,
         }
     ]
 
@@ -27,15 +28,7 @@ if __name__ == "__main__":
         headers={"X-API-KEY": API_KEY},
     )
 
-    if response.status_code == 201:
-        message = "Successfully sent ping event"
-    elif response.status_code == 403:
-        message = "Invalid API key"
-    elif response.status_code == 422:
-        message = "Invalid event format"
+    if not response.status_code == 201:
+        raise Exception(f"Unexpected return code {response.status_code}")
     else:
-        message = "Unexpected return code"
-
-    print(
-        f"{message} (response code {response.status_code})\n{json.dumps(response.json(), indent=4)}"
-    )
+        print(json.dumps(response.json(), indent=4))

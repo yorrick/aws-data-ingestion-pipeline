@@ -1,0 +1,15 @@
+{
+  "model_lock": {
+    "enabled": false
+  },
+  "logging": {
+    "log_level": "DEBUG"
+  },
+  "models_ttl_in_seconds": 0,
+  "allow_event_id_override": true,
+  "kinesis_config": {
+    "kinesis_retries_stop_after_in_seconds": 0,
+    "kinesis_max_records_per_put": 500,
+    "aggregated_record_max_size_in_bytes": 0
+  }
+}
