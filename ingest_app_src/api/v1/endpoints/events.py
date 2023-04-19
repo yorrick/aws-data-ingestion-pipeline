@@ -331,8 +331,21 @@ def send_events_to_kinesis(
     ]
 
 
+
+model_cache = None
+
+
 def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[TelemetryModel, str]]:
-    @cached(cache=TTLCache(maxsize=10, ttl=models_ttl_in_seconds))
+    global model_cache
+
+    if model_cache is None:
+        logger.debug("model_cache is None, initializing cache")
+        model_cache = TTLCache(maxsize=10, ttl=models_ttl_in_seconds)
+    elif model_cache.ttl != models_ttl_in_seconds:
+        logger.debug("model_cache.ttl != models_ttl_in_seconds, reinitializing cache")
+        model_cache = TTLCache(maxsize=10, ttl=models_ttl_in_seconds)
+
+    @cached(cache=model_cache)
     def inner_get_cached_pydantic_models():
         try:
             return {
