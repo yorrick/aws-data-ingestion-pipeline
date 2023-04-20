@@ -1,5 +1,5 @@
 locals {
-  canary_name = "api-uptime-check"
+  canary_name = "${terraform.workspace}_api-uptime-check"
 }
 
 # s3 bucket to store canary script, fails, successes.
