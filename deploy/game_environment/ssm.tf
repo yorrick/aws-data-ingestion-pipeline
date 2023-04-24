@@ -175,14 +175,14 @@ module "protect_telemetry_api_with_waf" {
   }
 }
 
-module "dbt_query_execution_time_to_monitor" {
-  count = length(var.dbt_query_execution_time_to_monitor) > 0 ? 1 : 0
+module "dbt_query_execution_monitoring_targets" {
+  count = length(var.dbt_query_execution_monitoring_targets) > 0 ? 1 : 0
   source = "../modules/export"
   names = [
-    "/environment/${var.environment_name}/terraform_variables/dbt_query_execution_time_to_monitor",
+    "/environment/${var.environment_name}/terraform_variables/dbt_query_execution_monitoring_targets",
   ]
 
-  value = join(",", var.dbt_query_execution_time_to_monitor)
+  value = join(",", var.dbt_query_execution_monitoring_targets)
   type  = "StringList"
 
   tags = {

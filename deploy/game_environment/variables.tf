@@ -346,7 +346,7 @@ variable "protect_telemetry_api_with_waf" {
   type        = bool
 }
 
-variable "dbt_query_execution_time_to_monitor" {
+variable "dbt_query_execution_monitoring_targets" {
   description = "Table names for which we want to monitor query execution time"
   default     = []
   type        = list(string)

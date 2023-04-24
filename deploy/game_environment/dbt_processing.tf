@@ -16,11 +16,11 @@ module "dbt_processing" {
 }
 
 locals {
-  dbt_query_execution_time_to_monitor = var.create_ecs_resources ? toset(var.dbt_query_execution_time_to_monitor) : []
+  dbt_query_execution_monitoring_targets = var.create_ecs_resources ? toset(var.dbt_query_execution_monitoring_targets) : []
 }
 
 resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
-  for_each      = local.dbt_query_execution_time_to_monitor
+  for_each      = local.dbt_query_execution_monitoring_targets
 
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-dbt_query_execution_time_anomaly__table__${each.value}"
   alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} DBT query execution time anomaly for table ${each.value}"
