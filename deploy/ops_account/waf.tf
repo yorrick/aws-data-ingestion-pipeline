@@ -43,22 +43,6 @@ resource "aws_fms_policy" "telemetry_api" {
           managedRuleGroupIdentifier = null
           sampledRequestsEnabled     = null
         },
-#        TODO add rule that block requests that do not have an API key? Blocking at WAF level costs $0.60/M requests, doing the same at API Gateway level costs $3.50/M requests
-        {
-          managedRuleGroupIdentifier = {
-            version              = null
-            versionEnabled       = null
-            vendorName           = "AWS"
-            managedRuleGroupName = "AWSManagedRulesAmazonIpReputationList"
-          }
-          ruleGroupArn           = null
-          sampledRequestsEnabled = null
-          ruleGroupType          = "ManagedRuleGroup"
-          excludeRules           = []
-          overrideAction         = {
-            type = "NONE"
-          }
-        },
         {
           excludeRules               = []
           managedRuleGroupIdentifier = {
@@ -90,8 +74,8 @@ resource "aws_fms_policy" "telemetry_api" {
           sampledRequestsEnabled = true
         },
       ]
-      postProcessRuleGroups                   = []
-      defaultAction = {
+      postProcessRuleGroups = []
+      defaultAction         = {
         type = "ALLOW"
       }
       overrideCustomerWebACLAssociation = false
@@ -129,6 +113,45 @@ resource "aws_wafv2_rule_group" "telemetry_api" {
       cloudwatch_metrics_enabled = true
       metric_name                = "allow-internal"
       sampled_requests_enabled   = false
+    }
+  }
+
+  # block requests that do not have an API key. Blocking at WAF level costs $0.60/M requests, doing the same at API Gateway level costs $3.50/M requests
+  rule {
+    name     = "block-requests-with-no-api-key"
+    priority = 1
+
+    action {
+      block {}
+    }
+
+    statement {
+      not_statement {
+        statement {
+          size_constraint_statement {
+            comparison_operator = "GT"
+            size                = 0
+
+            field_to_match {
+
+              single_header {
+                name = "x-api-key"
+              }
+            }
+
+            text_transformation {
+              priority = 0
+              type     = "NONE"
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "block-requests-with-no-api-key"
+      sampled_requests_enabled   = true
     }
   }
 

@@ -111,11 +111,11 @@ resource "aws_ssm_parameter" "log_level" {
   }
 }
 
-resource "aws_ssm_parameter" "extra_whitelisted_ips" {
-  count = length(var.extra_whitelisted_ips) > 0 ? 1 : 0
-  name  = "/environment/${var.environment_name}/terraform_variables/extra_whitelisted_ips"
+resource "aws_ssm_parameter" "redshift_extra_whitelisted_ips" {
+  count = length(var.redshift_extra_whitelisted_ips) > 0 ? 1 : 0
+  name  = "/environment/${var.environment_name}/terraform_variables/redshift_extra_whitelisted_ips"
   type  = "StringList"
-  value = join(",", var.extra_whitelisted_ips)
+  value = join(",", var.redshift_extra_whitelisted_ips)
 
   tags = {
     tf_workspace = terraform.workspace

@@ -164,10 +164,10 @@ variable "aws_quicksight_cidrs" {
   default = ["52.23.63.224/27"]
 }
 
-variable "extra_whitelisted_ips" {
+variable "redshift_extra_whitelisted_ips" {
   default = []
   type = list(string)
-  description = "Extra whitelisted IPs for API Gateway, Redshift and so on. Must be given as ./deploy/game_environment.py apply --var extra_whitelisted_ips '[\"<ip-label-for-tracability>#11.22.33.44\"]'"
+  description = "Extra whitelisted IPs for Redshift. Must be given as ./deploy/game_environment.py apply --var redshift_extra_whitelisted_ips '[\"<ip-label-for-tracability>#11.22.33.44\"]'"
 }
 
 variable "default_monitoring_period_in_seconds" {
