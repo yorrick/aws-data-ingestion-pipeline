@@ -155,7 +155,7 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
-# used by API lambda, partition manager lambda and Aiflow
+# used by API lambda, partition manager lambda, DBT on ECS and DBT on Airflow
 resource "aws_iam_policy" "athena_glue_access" {
   name = "${terraform.workspace}-athena_glue_access"
 
@@ -220,13 +220,21 @@ resource "aws_iam_policy" "athena_glue_access" {
                 "s3:ListBucket",
                 "s3:ListBucketMultipartUploads",
                 "s3:ListMultipartUploadParts",
-                "s3:AbortMultipartUpload",
-                "s3:CreateBucket",
-                "s3:PutObject"
             ],
             "Resource": [
                 aws_s3_bucket.telemetry.arn,
                 "${aws_s3_bucket.telemetry.arn}/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:AbortMultipartUpload",
+                "s3:PutObject",
+                "s3:DeleteObject*"
+            ],
+            "Resource": [
+                "${aws_s3_bucket.telemetry.arn}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/*"
             ]
         }
     ]

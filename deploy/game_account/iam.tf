@@ -238,13 +238,22 @@ resource "aws_iam_policy" "github_actions_athena_glue_access" {
                 "s3:ListBucket",
                 "s3:ListBucketMultipartUploads",
                 "s3:ListMultipartUploadParts",
-                "s3:AbortMultipartUpload",
-                "s3:CreateBucket",
-                "s3:PutObject"
             ],
             "Resource": [
-                "*"
-            ]
+                "arn:aws:s3:::*-phxlabs-telemetry/*",
+                "arn:aws:s3:::*-phxlabs-telemetry",
+            ],
+        },
+        {
+           "Effect": "Allow",
+            "Action": [
+                "s3:AbortMultipartUpload",
+                "s3:PutObject",
+                "s3:DeleteObject*"
+            ],
+            "Resource": [
+                "arn:aws:s3:::*-phxlabs-telemetry/${var.athena_result_prefix}/*",
+            ],
         }
     ]
 }

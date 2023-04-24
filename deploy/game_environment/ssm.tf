@@ -41,50 +41,10 @@ resource "aws_ssm_parameter" "account_type" {
   }
 }
 
-resource "aws_ssm_parameter" "create_redshift_resources" {
-  name  = "/environment/${var.environment_name}/terraform_variables/create_redshift_resources"
-  type  = "String"
-  value = var.create_redshift_resources
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
 resource "aws_ssm_parameter" "force_data_studio_user_recreation_value" {
   name  = "/environment/${var.environment_name}/terraform_variables/force_data_studio_user_recreation_value"
   type  = "String"
   value = local.force_data_studio_user_recreation_value
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_ssm_parameter" "create_airflow_resources" {
-  name  = "/environment/${var.environment_name}/terraform_variables/create_airflow_resources"
-  type  = "String"
-  value = var.create_airflow_resources
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_ssm_parameter" "create_ecs_resources" {
-  name  = "/environment/${var.environment_name}/terraform_variables/create_ecs_resources"
-  type  = "String"
-  value = var.create_ecs_resources
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_ssm_parameter" "create_canaries" {
-  name  = "/environment/${var.environment_name}/terraform_variables/create_canaries"
-  type  = "String"
-  value = var.create_canaries
 
   tags = {
     tf_workspace = terraform.workspace
@@ -209,6 +169,21 @@ module "protect_telemetry_api_with_waf" {
   ]
 
   value = var.protect_telemetry_api_with_waf
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+module "dbt_query_execution_time_to_monitor" {
+  count = length(var.dbt_query_execution_time_to_monitor) > 0 ? 1 : 0
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/dbt_query_execution_time_to_monitor",
+  ]
+
+  value = join(",", var.dbt_query_execution_time_to_monitor)
+  type  = "StringList"
 
   tags = {
     tf_workspace = terraform.workspace

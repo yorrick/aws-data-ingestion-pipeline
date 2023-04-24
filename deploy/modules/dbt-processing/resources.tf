@@ -109,7 +109,7 @@ resource "aws_scheduler_schedule" "dbt_one_time" {
       schedule_expression,
       schedule_expression_timezone,
       # NOTE if overrides are updated, it's necessary to comment that line out for a single apply so changes are applied
-#      target[0].input,
+      target[0].input,
     ]
   }
 }
@@ -234,6 +234,21 @@ resource "aws_cloudwatch_log_group" "dbt" {
   }
 }
 
+resource "aws_cloudwatch_log_metric_filter" "dbt_query_execution_time" {
+  name           = "${terraform.workspace}-dbt-query-execution-time"
+  pattern        = "{ ($.data.node_info.node_status = \"success\") && ($.data.node_info.resource_type = \"model\") }"
+  log_group_name = aws_cloudwatch_log_group.dbt.name
+
+  metric_transformation {
+    name      = "dbt_query_execution_time"
+    namespace = "HydraSkynet/TelemetryIngest"
+    value     = "$.data.execution_time"
+    unit      = "Seconds"
+    dimensions = {
+      unique_id = "$.data.node_info.unique_id"
+    }
+  }
+}
 
 
 data "aws_caller_identity" "current" {}

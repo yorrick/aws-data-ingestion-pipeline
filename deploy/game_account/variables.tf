@@ -15,6 +15,11 @@ variable "supported_environment_regions" {
   ]
 }
 
+variable "athena_result_prefix" {
+  description = "Prefix for Athena results objects"
+  default = "athena-results"
+}
+
 variable "athena_policy_name" {
   # do not change this value without updating the matching variable in master_account resources
   default = "athena"

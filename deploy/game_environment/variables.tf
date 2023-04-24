@@ -346,6 +346,12 @@ variable "protect_telemetry_api_with_waf" {
   type        = bool
 }
 
+variable "dbt_query_execution_time_to_monitor" {
+  description = "Table names for which we want to monitor query execution time"
+  default     = []
+  type        = list(string)
+}
+
 variable "use_dynamic_configuration_for_telemetry_api" {
   description = "Whether to use AppConfig for telemetry API configuration"
   default     = true
@@ -368,5 +374,7 @@ locals {
 
   dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-processing-failed-response-plan"
   prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-failed-response-plan"
+
+  prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-dbt-query-execution-time-anomaly-response-plan"
 }
 
