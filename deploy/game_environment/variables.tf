@@ -346,6 +346,13 @@ variable "protect_telemetry_api_with_waf" {
   type        = bool
 }
 
+variable "dbt_cron_schedule_expression" {
+  description = "Cron or rate expression for DBT (PST timezone)"
+  # every day at 1am
+  default     = "cron(00 01 * * ? *)"
+  type        = string
+}
+
 variable "dbt_query_execution_monitoring_targets" {
   description = "Table names for which we want to monitor query execution time"
   default     = []

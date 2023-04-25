@@ -36,7 +36,7 @@ resource "aws_scheduler_schedule" "dbt_cron" {
   # every day at 1am PST
 #  TODO make this a variable
 #  schedule_expression = "cron(00 01 * * ? *)"
-  schedule_expression = "rate(1 hour)"
+  schedule_expression = var.schedule_expression
   schedule_expression_timezone = "America/Vancouver"
 
   target {

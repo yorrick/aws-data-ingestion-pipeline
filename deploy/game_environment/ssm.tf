@@ -190,6 +190,19 @@ module "dbt_query_execution_monitoring_targets" {
   }
 }
 
+module "dbt_cron_schedule_expression" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/dbt_cron_schedule_expression",
+  ]
+
+  value = var.dbt_cron_schedule_expression
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 module "use_dynamic_configuration_for_telemetry_api" {
   source = "../modules/export"
   names = [

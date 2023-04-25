@@ -21,6 +21,10 @@ variable "dbt_select" {
   description = "Selected models that DBT will run"
 }
 
+variable "schedule_expression" {
+  description = "Cron or rate expression for DBT (PST timezone)"
+}
+
 variable "image" {
   description = "Docker image to run"
   default = "899095441857.dkr.ecr.us-east-1.amazonaws.com/python:3.10.10-slim-bullseye"
