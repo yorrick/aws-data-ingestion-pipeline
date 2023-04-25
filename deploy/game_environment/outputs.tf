@@ -549,9 +549,21 @@ output "athena_schema" {
   value = aws_athena_database.processed.name
 }
 
-resource "aws_ssm_parameter" "athena_schema" {
-  name  = "/environment/${var.environment_name}/outputs/ATHENA_SCHEMA"
-  type  = "String"
+
+
+module "athena_source_schema" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/ATHENA_SOURCE_SCHEMA"]
+  value = aws_athena_database.telemetry.name
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+module "athena_schema" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/ATHENA_SCHEMA"]
   value = aws_athena_database.processed.name
 
   tags = {

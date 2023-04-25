@@ -53,6 +53,10 @@
                 {
                     "name": "AIRFLOW__CORE__ATHENA_WORKGROUP",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ATHENA_WORKGROUP"
+                },
+                {
+                    "name": "AIRFLOW__CORE__ATHENA_SOURCE_SCHEMA",
+                    "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ATHENA_SOURCE_SCHEMA"
                 }
             ],
             "logConfiguration": {
