@@ -25,9 +25,9 @@ resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
 }
 
 # only setup this bucket policy if we also backup the data
-data "aws_iam_policy_document" "telemetry_backup" {
+data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
   statement {
-    sid = "TelemetryBackups"
+    sid = "prevent_deletes_in_events_partitioned  "
     effect = "Deny"
     principals {
       identifiers = ["*"]
@@ -42,11 +42,35 @@ data "aws_iam_policy_document" "telemetry_backup" {
     ]
     resources = [
         aws_s3_bucket.telemetry.arn,
-        "${aws_s3_bucket.telemetry.arn}/*"
+        "${aws_s3_bucket.telemetry.arn}/events-partitioned/*"
     ]
     condition {
       test     = "ArnNotLike"
       values   = [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+      variable = "aws:PrincipalArn"
+    }
+  }
+}
+
+data "aws_iam_policy_document" "prevent_deletes_in_athena_results" {
+  statement {
+    sid = "prevent_deletes_in_athena_results"
+    effect = "Deny"
+    principals {
+      identifiers = ["*"]
+      type        = "*"
+    }
+    actions = [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+    ]
+    resources = [
+        aws_s3_bucket.telemetry.arn,
+        "${aws_s3_bucket.telemetry.arn}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/*"
+    ]
+    condition {
+      test     = "ArnNotLike"
+      values   = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
       variable = "aws:PrincipalArn"
     }
   }
@@ -72,9 +96,12 @@ data "aws_iam_policy_document" "analytics_account_bucket_access" {
   }
 }
 
-data "aws_iam_policy_document" "combined" {
+data "aws_iam_policy_document" "telemetry_combined" {
   source_policy_documents = concat(
-    var.s3_backups_enabled ? [data.aws_iam_policy_document.telemetry_backup.json] : [],
+    [
+      data.aws_iam_policy_document.prevent_deletes_in_events_partitioned.json,
+      data.aws_iam_policy_document.prevent_deletes_in_athena_results.json
+    ],
     var.allow_analytics_qs_access ? [data.aws_iam_policy_document.analytics_account_bucket_access.json] : [],
   )
 }
@@ -82,7 +109,7 @@ data "aws_iam_policy_document" "combined" {
 resource "aws_s3_bucket_policy" "telemetry" {
   count = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
   bucket = aws_s3_bucket.telemetry.id
-  policy = data.aws_iam_policy_document.combined.json
+  policy = data.aws_iam_policy_document.telemetry_combined.json
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry" {
