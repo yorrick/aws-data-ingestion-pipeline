@@ -85,16 +85,19 @@ resource "aws_ssm_parameter" "hosted_zone_name" {
   }
 }
 
+locals {
+  api_key = local.use_account_client_key ? data.terraform_remote_state.game_account.outputs.telemetry_api_client_key_value : aws_api_gateway_api_key.ingest_api[0].value
+}
 
 output "api_key" {
-  value = aws_api_gateway_api_key.ingest_api.value
+  value = local.api_key
   sensitive = true
 }
 
 resource "aws_ssm_parameter" "api_key" {
   name  = "/environment_alias/${var.environment_alias_name}/outputs/API_KEY"
   type  = "SecureString"
-  value = aws_api_gateway_api_key.ingest_api.value
+  value = local.api_key
 
   tags = {
     tf_workspace = terraform.workspace

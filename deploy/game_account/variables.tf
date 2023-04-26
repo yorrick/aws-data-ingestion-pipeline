@@ -97,3 +97,9 @@ variable "operation_ou_id" {
   description = "ID of Operations OU"
   default = "ou-b7kz-0x1eogq0"
 }
+
+variable "telemetry_api_client_key" {
+  description = "API key for telemetry API"
+  default = ""
+  type = string
+}

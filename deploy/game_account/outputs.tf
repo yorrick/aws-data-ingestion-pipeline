@@ -97,3 +97,19 @@ resource "aws_ssm_parameter" "tf_var_terraform_backend_region" {
   type  = "String"
   value = var.terraform_backend_region
 }
+
+module "telemetry_api_client_key_id" {
+  count = local.create_client_key ? 1 : 0
+  source = "../modules/export"
+  names  = ["/account/outputs/TELEMETRY_API_CLIENT_KEY_ID"]
+  value = aws_api_gateway_api_key.client_key[0].id
+}
+
+output "telemetry_api_client_key_id" {
+  value = local.create_client_key ? aws_api_gateway_api_key.client_key[0].id : ""
+}
+
+output "telemetry_api_client_key_value" {
+  value = local.create_client_key ? aws_api_gateway_api_key.client_key[0].value : ""
+  sensitive = true
+}

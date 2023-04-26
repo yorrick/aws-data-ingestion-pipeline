@@ -12,8 +12,12 @@ resource "aws_ssm_parameter" "validate_ingest_api_dns_switch_certificate" {
   name  = "/account/terraform_variables/validate_ingest_api_dns_switch_certificate"
   type  = "String"
   value = var.validate_ingest_api_dns_switch_certificate
-
-  tags = {
-    tf_workspace = terraform.workspace
-  }
 }
+
+module "telemetry_api_client_key" {
+  count = var.telemetry_api_client_key == "" ? 0 : 1
+  source = "../modules/export"
+  names  = ["/account/terraform_variables/telemetry_api_client_key"]
+  value = var.telemetry_api_client_key
+}
+
