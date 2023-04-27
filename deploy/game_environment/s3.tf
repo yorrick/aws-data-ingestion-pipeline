@@ -70,7 +70,11 @@ data "aws_iam_policy_document" "prevent_deletes_in_athena_results" {
     ]
     condition {
       test     = "ArnNotLike"
-      values   = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
+      values   = concat(
+        [data.terraform_remote_state.game_account.outputs.github_actions_role_arn],
+        var.create_ecs_resources ? [module.dbt_processing[0].dbt_task_role_arn] : [],
+        [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+      )
       variable = "aws:PrincipalArn"
     }
   }
