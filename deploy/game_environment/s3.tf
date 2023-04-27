@@ -168,7 +168,7 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
 resource "aws_s3_bucket" "telemetry_backup" {
   count               = var.s3_backups_enabled ? 1 : 0
   provider            = aws.backup
-  bucket              = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry-backup"
+  bucket              = "${replace(terraform.workspace, "_", "-")}-telemetry-backup-${data.aws_caller_identity.current.account_id}-${var.backup_region}"
 #  object_lock_enabled = true
 
   tags = {

@@ -57,7 +57,7 @@ variable "terraform_backend_region" {
 
 variable "backup_region" {
   description = "Region that hosts backups"
-  default = "us-west-1"
+  default = "us-west-2"
 }
 
 variable "game_account_remote_state_bucket" {
