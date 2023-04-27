@@ -15,11 +15,6 @@ variable "terraform_backend_region" {
   description = "Region that hosts Terraform state files"
 }
 
-variable "backup_region" {
-  description = "Region that hosts backups"
-  default = "us-west-1"
-}
-
 variable "game_account_remote_state_bucket" {
   description = "S3 bucket where game account remote state is stored"
 }

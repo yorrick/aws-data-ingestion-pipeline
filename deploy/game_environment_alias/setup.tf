@@ -28,11 +28,6 @@ provider "aws" {
   alias = "terraform_backend_region"
 }
 
-provider "aws" {
-  region = var.backup_region
-  alias = "backup"
-}
-
 # We can directly fetch outputs from account TF state since permissions are handled at account level (if you have access to an environment, you have access to the account)
 data "terraform_remote_state" "game_account" {
   backend = "s3"
