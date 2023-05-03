@@ -9,9 +9,15 @@ resource "aws_glue_resource_policy" "allow_analytics_catalog_access" {
   "Statement": [
       {
         "Effect" : "Allow",
-        "Principal" : {
-          "AWS" : local.analytics_qs_role_arn
+
+        "Principal": {
+          "AWS": [
+            local.analytics_qs_role_arn,
+            local.analytics_power_user_role_arn,
+            local.analytics_sso_admin_role_arn
+          ]
         },
+
         "Action": [
             "glue:SearchTables",
             "glue:GetDatabase",
@@ -21,10 +27,11 @@ resource "aws_glue_resource_policy" "allow_analytics_catalog_access" {
             "glue:GetTable",
             "glue:GetPartitions"
         ],
+
         "Resource" : [
-            "arn:aws:glue:us-east-1:${data.aws_caller_identity.current.account_id}:catalog",
-            "arn:aws:glue:us-east-1:${data.aws_caller_identity.current.account_id}:database/*",
-            "arn:aws:glue:us-east-1:${data.aws_caller_identity.current.account_id}:table/*"
+            "arn:aws:glue:us-east-1:${local.curr_acct_id}:catalog",
+            "arn:aws:glue:us-east-1:${local.curr_acct_id}:database/*",
+            "arn:aws:glue:us-east-1:${local.curr_acct_id}:table/*"
         ]
       }
     ]

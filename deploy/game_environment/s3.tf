@@ -85,7 +85,11 @@ data "aws_iam_policy_document" "analytics_account_bucket_access" {
     sid = "AnalyticsAccountBucketAccess"
     effect = "Allow"
     principals {
-      identifiers = [local.analytics_qs_role_arn]
+      identifiers = [
+        local.analytics_qs_role_arn,
+        local.analytics_power_user_role_arn,
+        local.analytics_sso_admin_role_arn
+      ]
       type        = "AWS"
     }
     actions = [
