@@ -1,25 +1,57 @@
+# TODO this should be move to account level since there's only one ACL per account
 resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
-  count = var.protect_telemetry_api_with_waf ? 1 : 0
-  alarm_name          = "${terraform.workspace}-telemetry_api_waf_blocked_requests"
-  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace}  WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
+  count             = var.protect_telemetry_api_with_waf ? 1 : 0
+  alarm_name        = "${terraform.workspace}-telemetry_api_waf_blocked_requests"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace}  WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
 
-  comparison_operator = "GreaterThanOrEqualToThreshold"
+  comparison_operator = "GreaterThanUpperThreshold"
   evaluation_periods  = 1
-  metric_name         = "BlockedRequests"
-  namespace           = "AWS/WAFV2"
-  period              = 60
-  statistic           = "Sum"
-  threshold           = 0
+#  metric_name         = "BlockedRequests"
+#  namespace           = "AWS/WAFV2"
+#  period              = 60
+  datapoints_to_alarm = 1
+
+  threshold_metric_id = "ad1"
+
+  metric_query {
+    id          = "m1"
+    return_data = true
+
+    metric {
+      dimensions = {
+        Region = var.environment_region
+        Rule   = "ALL"
+        WebACL = data.external.telemetry_api_acl_name.result.Name
+      }
+      metric_name = "BlockedRequests"
+      namespace   = "AWS/WAFV2"
+      period      = 60
+      stat        = "Sum"
+    }
+  }
+  metric_query {
+    expression  = "ANOMALY_DETECTION_BAND(m1, 2)"
+    id          = "ad1"
+    label       = "BlockedRequests (expected)"
+    return_data = true
+  }
+
+#  statistic = "Sum"
+#  threshold = 0
+
+
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
+    local.dev_data_loss_response_plan_arn
+  ]
 
-  dimensions = {
-    Region = "us-east-1"
-    Rule   = "ALL"
-    WebACL = data.external.telemetry_api_acl_name.result.Name
-  }
+#  dimensions = {
+#    Region = var.environment_region
+#    Rule   = "ALL"
+#    WebACL = data.external.telemetry_api_acl_name.result.Name
+#  }
 
   tags = {
     tf_workspace = terraform.workspace
@@ -28,14 +60,17 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 
 # the aws_wafv2_web_acl data source does not support searching by name prefix so we use an external data source
 data "external" "telemetry_api_acl_name" {
-  program = ["sh", "-c", "aws wafv2 list-web-acls --scope REGIONAL --query 'WebACLs[?starts_with(Name, `FMManagedWebACLV2-telemetry_api-`) == `true`] | [0]'"]
+  program = [
+    "sh", "-c",
+    "aws wafv2 list-web-acls --scope REGIONAL --query 'WebACLs[?starts_with(Name, `FMManagedWebACLV2-telemetry_api-`) == `true`] | [0]'"
+  ]
 }
 
 locals {
   telemetry_api_422_evaluation_periods = 1
-  telemetry_api_422_period = var.default_monitoring_period_in_seconds * 12
-  telemetry_api_422_namespace = "HydraSkynet/TelemetryIngest"
-  telemetry_api_422_dimensions = {
+  telemetry_api_422_period             = var.default_monitoring_period_in_seconds * 12
+  telemetry_api_422_namespace          = "HydraSkynet/TelemetryIngest"
+  telemetry_api_422_dimensions         = {
     FunctionName = aws_lambda_function.telemetry.function_name
   }
 
@@ -51,7 +86,9 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
   alarm_name        = local.alarm_name_422
   alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
+    local.dev_data_loss_response_plan_arn
+  ]
 
   alarm_rule = trimspace(replace(local.telemetry_api_422_rate_rule, "/\n+/", " "))
 
@@ -69,10 +106,10 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
   alarm_name = "${local.alarm_name_422}_internal"
 
-  comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = local.telemetry_api_422_evaluation_periods
-  threshold                 = var.events_api_allowed_422_rate
-  treat_missing_data        = "notBreaching"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = local.telemetry_api_422_evaluation_periods
+  threshold           = var.events_api_allowed_422_rate
+  treat_missing_data  = "notBreaching"
 
   metric_query {
     id          = "errors_422_rate"
@@ -87,7 +124,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
     metric {
       namespace   = local.telemetry_api_422_namespace
       metric_name = "422"
-      dimensions = local.telemetry_api_422_dimensions
+      dimensions  = local.telemetry_api_422_dimensions
       # defaults to 1h
       period      = local.telemetry_api_422_period
       stat        = "Sum"
@@ -100,7 +137,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
     metric {
       namespace   = local.telemetry_api_422_namespace
       metric_name = "total"
-      dimensions = local.telemetry_api_422_dimensions
+      dimensions  = local.telemetry_api_422_dimensions
       # defaults to 1h
       period      = local.telemetry_api_422_period
       stat        = "Sum"
@@ -115,24 +152,17 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
 resource "aws_cloudwatch_metric_alarm" "too_few_data_points_422" {
   alarm_name = "${local.alarm_name_422}-too_few_data_points"
 
-  comparison_operator       = "LessThanThreshold"
-  evaluation_periods        = local.telemetry_api_422_evaluation_periods
-  threshold                 = var.events_api_allowed_422_rate_min_sample_size
-  treat_missing_data        = "notBreaching"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = local.telemetry_api_422_evaluation_periods
+  threshold           = var.events_api_allowed_422_rate_min_sample_size
+  treat_missing_data  = "notBreaching"
 
   namespace   = local.telemetry_api_422_namespace
   metric_name = "total"
-  dimensions = local.telemetry_api_422_dimensions
+  dimensions  = local.telemetry_api_422_dimensions
   period      = local.telemetry_api_422_period
   statistic   = "Sum"
 }
-
-
-
-
-
-
-
 
 
 # In order to detect 5xx errors without catching Lambda throttles, we measure 5xx rate while we don't have any Lambda throttles
@@ -150,7 +180,9 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   alarm_name        = local.alarm_name_5xx
   alarm_description = "Telemetry API return 5xx errors"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
+    local.dev_data_loss_response_plan_arn
+  ]
 
   alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 
@@ -166,13 +198,13 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
-  alarm_name = "${local.alarm_name_5xx}_internal"
-  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_name        = "${local.alarm_name_5xx}_internal"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
-  comparison_operator       = "GreaterThanThreshold"
-  evaluation_periods        = 12
-  threshold                 = var.events_api_allowed_5xx_rate
-  treat_missing_data        = "notBreaching"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 12
+  threshold           = var.events_api_allowed_5xx_rate
+  treat_missing_data  = "notBreaching"
 
   metric_query {
     id          = "errors_5xx_rate"
@@ -187,11 +219,11 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
     metric {
       namespace   = "AWS/ApiGateway"
       metric_name = "5XXError"
-      dimensions = {
+      dimensions  = {
         ApiName = aws_api_gateway_rest_api.telemetry.name
       }
-      period      = var.default_monitoring_period_in_seconds
-      stat        = "Sum"
+      period = var.default_monitoring_period_in_seconds
+      stat   = "Sum"
     }
   }
 
@@ -201,11 +233,11 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
     metric {
       namespace   = "AWS/ApiGateway"
       metric_name = "Count"
-      dimensions = {
+      dimensions  = {
         ApiName = aws_api_gateway_rest_api.telemetry.name
       }
-      period      = var.default_monitoring_period_in_seconds
-      stat        = "Sum"
+      period = var.default_monitoring_period_in_seconds
+      stat   = "Sum"
     }
   }
 
@@ -217,18 +249,18 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
 resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
   alarm_name = "${local.alarm_name_5xx}-too_few_data_points"
 
-  comparison_operator       = "LessThanThreshold"
-  evaluation_periods        = 1
-  threshold                 = var.telemetry_api_5xx_rate_min_sample_size
-  treat_missing_data        = "notBreaching"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 1
+  threshold           = var.telemetry_api_5xx_rate_min_sample_size
+  treat_missing_data  = "notBreaching"
 
   namespace   = "AWS/ApiGateway"
   metric_name = "Count"
-  dimensions = {
+  dimensions  = {
     ApiName = aws_api_gateway_rest_api.telemetry.name
   }
-  period      = var.default_monitoring_period_in_seconds
-  statistic   = "Sum"
+  period    = var.default_monitoring_period_in_seconds
+  statistic = "Sum"
 }
 
 
@@ -237,18 +269,20 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
 
   count = var.create_canaries ? 1 : 0
 
-  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-canary-fail"
-  alarm_description   = "A canary is reporting as failed"
+  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-canary-fail"
+  alarm_description = "A canary is reporting as failed"
 
-  comparison_operator       = "LessThanThreshold"
-  evaluation_periods        = 1
-  period                    = var.default_monitoring_period_in_seconds
-  threshold                 = 100
-  treat_missing_data        = "notBreaching"
-  statistic                 = "Average"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 1
+  period              = var.default_monitoring_period_in_seconds
+  threshold           = 100
+  treat_missing_data  = "notBreaching"
+  statistic           = "Average"
 
   namespace   = "CloudWatchSynthetics"
   metric_name = "SuccessPercent"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [local.dev_data_loss_response_plan_arn]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
+    local.dev_data_loss_response_plan_arn
+  ]
 }
