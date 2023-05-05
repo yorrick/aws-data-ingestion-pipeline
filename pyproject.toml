@@ -4,7 +4,7 @@
 
 [tool.poetry]
 name = "telemetry"
-version = "0.0.1-SNAPSHOT"
+version = "0.0.1"
 description = "Telemetry proof of concept"
 authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 
