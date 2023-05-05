@@ -193,7 +193,7 @@ crt = ["awscrt (==0.12.5)"]
 name = "cachetools"
 version = "5.3.0"
 description = "Extensible memoizing collections and decorators"
-category = "dev"
+category = "main"
 optional = false
 python-versions = "~=3.7"
 files = [
@@ -2202,4 +2202,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "3.9.*"
-content-hash = "1f671704c1f33f56226d78f74dc0f4ea50f23c0de85da4877d71f1a3aeba353d"
+content-hash = "f37b8b63806a669c508bd6acac7e502d0817db35935968b6ef4fbc1460645307"
