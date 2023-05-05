@@ -13,7 +13,7 @@ python = "3.9.*"
 fastapi = "=0.81.0"
 mangum = "=0.15.1"
 requests = "==2.28.1"
-cachetools = "^5.0.0"
+cachetools = "5.3.0"
 python-json-logger = "^2.0.4"
 tenacity = "^8.0.1"
 # we could also use https://awslabs.github.io/aws-lambda-powertools-python/latest/core/tracer/#lambda-handler

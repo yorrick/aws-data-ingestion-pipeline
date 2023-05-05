@@ -15,7 +15,7 @@ jobs:
 
       - name: Install poetry
         run: |
-          pip install poetry==1.1.14
+          pip install poetry==1.4.2
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
           poetry --version
 

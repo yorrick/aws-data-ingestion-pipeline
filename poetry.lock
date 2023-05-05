@@ -1294,7 +1294,7 @@ python-versions = ">=3.4"
 [metadata]
 lock-version = "1.1"
 python-versions = "3.9.*"
-content-hash = "924d15fd8aa9037d55e8b6a1a4a9a41405feb9c12c55f64da99ad49b2089c73f"
+content-hash = "bd80763b787aa01e5bbb7dab82517c17b962afb797cc82b08e51cf107012058d"
 
 [metadata.files]
 anyio = [
