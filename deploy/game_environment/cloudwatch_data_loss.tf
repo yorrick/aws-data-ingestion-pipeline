@@ -25,7 +25,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
       }
       metric_name = "BlockedRequests"
       namespace   = "AWS/WAFV2"
-      period      = 60
+      period      = 3600
       stat        = "Sum"
     }
   }
