@@ -62,7 +62,7 @@ module "log_athena_events" {
 
   # 1001 or 1002 => Data error
   # https://docs.aws.amazon.com/athena/latest/ug/error-reference.html
-  failure_log_filter_pattern = "{ ($.detail.currentState = \"FAILED\") && (($.detail.athenaError.errorType = 1001) || ($.detail.athenaError.errorType = 1002)) }"
+  failure_log_filter_pattern = "{ ($.detail.currentState = \"FAILED\") && ($.detail.athenaError.errorCategory = 2) && ($.detail.athenaError.errorType = 1001) }"
   metric_namespace = "HydraSkynet/TelemetryIngest"
   metric_name = "AthenaDataError"
   dimensions = {
