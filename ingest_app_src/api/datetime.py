@@ -1,5 +1,5 @@
 import datetime
 
 
-def get_utc_now():
+def get_utc_now() -> datetime.datetime:
     return datetime.datetime.utcnow()

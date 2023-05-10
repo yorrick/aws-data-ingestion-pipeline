@@ -257,13 +257,15 @@ def send_events_to_kinesis(
     metrics_sender: MetricsSender,
 ) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
+    ingest_timestamp = get_utc_now()
+
     serialized_events = [
         SerializedRecord(
             event_id=event.get("event_id"),
             data=f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
             partition_key=str(event["event_id"]),
         )
-        for event in map(partial(enrich_event, models_versions), events)
+        for event in map(partial(enrich_event, models_versions, ingest_timestamp), events)
     ]
 
     logger.info(
@@ -360,12 +362,12 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
 
 
 def enrich_event(
-    models_versions: Dict[str, str], event: TelemetryModel
+    models_versions: Dict[str, str], ingest_timestamp: datetime, event: TelemetryModel
 ) -> dict[str, ...]:
     event_dict = event.dict()
     event_dict["event_id"] = str(event_dict["event_id"])
     event_dict["version"] = models_versions[event_dict["event_name"]]
-    event_dict["ingest_timestamp"] = get_utc_now()
+    event_dict["ingest_timestamp"] = ingest_timestamp
     return event_dict
 
 
