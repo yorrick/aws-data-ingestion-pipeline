@@ -1,8 +1,9 @@
 import logging.config
+from log_with_context import Logger
 
 
 def get_ingest_app_logger():
-    return logging.getLogger("ingest_app")
+    return Logger("ingest_app")
 
 
 def configure_logging(root_handler_logging_level):

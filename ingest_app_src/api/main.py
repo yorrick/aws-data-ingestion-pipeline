@@ -57,6 +57,7 @@ async def load_config_and_setup_logging(request: Request, call_next):
     xray_context = get_context_from_request(request)
     request.state.xray_context = xray_context
 
+    # adding these to log context helps retrieve logs associated to X-Ray trace
     with add_logging_context(**xray_context):
         return await call_next(request)
 

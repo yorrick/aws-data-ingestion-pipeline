@@ -2,7 +2,7 @@ import json
 import os
 from collections import defaultdict
 from functools import partial
-from typing import List, Dict, Tuple, Any, Union, Optional
+from typing import List, Dict, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
@@ -52,12 +52,11 @@ async def post_events(
     :param response: http response
     :return:
     """
-    # adding these to log context helps retrieve logs associated to X-Ray trace
     metrics_sender = MetricsSender.from_environment(
         function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **request.state.xray_context
     )
 
-    logger.debug("Receiving events payload %s", body)
+    logger.info("Receiving events payload", extra={"body": body})
 
     with xray_subsegment("models_loading"):
         models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
@@ -193,17 +192,18 @@ def validate_events(
                     )
                 except ValidationError as e:
                     xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
+
+                    # log the event data in warning level if the trace is sampled
+                    errors = [pydantic_error_to_api_error(e) for e in e.errors()]
                     extra = (
-                        {"data": event} if xray_context.get("Sampled", False) else {}
+                        ({"data": event} if xray_context.get("Sampled", False) else {}) | {"errors": errors}
                     )
-                    logger.warning("Invalid data: %s", e, extra=extra)
+                    logger.warning("Invalid data", extra=extra)
                     events.append(
                         FailureApiResult(
                             error_code=HTTP_422_UNPROCESSABLE_ENTITY,
                             # here we could transform Pydantics validation errors
-                            error_message=[
-                                pydantic_error_to_api_error(e) for e in e.errors()
-                            ],
+                            error_message=errors,
                         )
                     )
 
