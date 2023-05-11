@@ -382,7 +382,7 @@ def retry_put_records(
     if aggregate_kinesis_records:
         non_aggregated_records_number = len(current_records)
 
-        if logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
             unaggregated_records_size = sum(
                 len(record.data) for record in current_records
             )
@@ -394,7 +394,7 @@ def retry_put_records(
         aggregation_duration = default_timer() - aggregation_start
         aggregated_records_number = len(current_records)
 
-        if logger.getEffectiveLevel() == logging.DEBUG:
+        if logger.base_logger.getEffectiveLevel() == logging.DEBUG:
             logger.debug(
                 "Aggregated %d records (%d bytes) into %d records (%d bytes)",
                 non_aggregated_records_number,

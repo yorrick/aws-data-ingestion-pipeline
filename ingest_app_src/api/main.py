@@ -1,5 +1,5 @@
 # Those imports MUST be at the top of the file so logging is configured before any other code is run
-from api.logging_config import configure_logging
+from api.logging_config import configure_logging, get_ingest_app_logger
 import os
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
@@ -49,10 +49,12 @@ async def load_config_and_setup_logging(request: Request, call_next):
     config = get_config()
     request.state.config = config
 
-    root_logger = logging.getLogger()
+    # root_logger = logging.getLogger()
+    root_logger = get_ingest_app_logger()
+
     logging_level = request.state.config["logging"]["log_level"]
-    if not logging_level == logging.getLevelName(root_logger.getEffectiveLevel()):
-        root_logger.setLevel(logging_level)
+    if not logging_level == logging.getLevelName(root_logger.base_logger.getEffectiveLevel()):
+        root_logger.base_logger.setLevel(logging_level)
 
     xray_context = get_context_from_request(request)
     request.state.xray_context = xray_context
