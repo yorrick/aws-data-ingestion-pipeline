@@ -34,7 +34,7 @@ from copy import copy
 from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
-from api.xray import xray_subsegment, get_xray_context
+from api.xray import xray_subsegment, parse_xray_trace_id
 
 
 logger = get_ingest_app_logger()
@@ -53,7 +53,7 @@ async def post_events(
     :return:
     """
     metrics_sender = MetricsSender.from_environment(
-        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), **request.state.xray_context
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), xray_context=request.state.xray_context
     )
 
     logger.info("Receiving events payload", extra={"body": body})
@@ -62,7 +62,8 @@ async def post_events(
         models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
 
     with xray_subsegment("event_validation"):
-        validation_results = validate_events(body, models, request.state.config["allow_event_id_override"])
+        validation_results = validate_events(body, models, request.state.config["allow_event_id_override"],
+                                             request.state.xray_context)
 
     with xray_subsegment("event_push_to_kinesis"):
         models_versions = {
@@ -132,6 +133,7 @@ def validate_events(
     body: Body(...),
     models: Dict[str, Tuple[TelemetryModel, str]],
     allow_event_id_override: bool,
+    xray_context: dict,
 ) -> List[Dict]:
     events = []
 
@@ -191,13 +193,14 @@ def validate_events(
                         )
                     )
                 except ValidationError as e:
-                    xray_context = get_xray_context(os.environ.get("_X_AMZN_TRACE_ID"))
-
                     # log the event data in warning level if the trace is sampled
                     errors = [pydantic_error_to_api_error(e) for e in e.errors()]
-                    extra = (
-                        ({"data": event} if xray_context.get("Sampled", False) else {}) | {"errors": errors}
-                    )
+
+                    extra = {
+                        "data": event,
+                        "errors": errors,
+                    } if xray_context.get("xray_sampled", False) else {}
+
                     logger.warning("Invalid data", extra=extra)
                     events.append(
                         FailureApiResult(
@@ -268,11 +271,12 @@ def send_events_to_kinesis(
         for event in map(partial(enrich_event, models_versions, ingest_timestamp), events)
     ]
 
+    kinesis_data_size_in_bytes = sum(len(event.data) for event in serialized_events)
     logger.info(
         "Sending events to Kinesis",
         extra={
             "count": len(serialized_events),
-            "size_in_bytes": sum(len(event.data) for event in serialized_events),
+            "size_in_bytes": kinesis_data_size_in_bytes,
         },
     )
 
@@ -292,6 +296,10 @@ def send_events_to_kinesis(
 
     metrics_sender.send_metric(
         {
+            "total_kinesis_data_size_in_bytes": (
+                kinesis_data_size_in_bytes,
+                "Bytes",
+            ),
             "non_aggregated_records_number": (
                 put_records_result.non_aggregated_records_number,
                 "Count",

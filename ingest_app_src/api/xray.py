@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 from typing import Dict, Any, Optional, Union
 
 from aws_xray_sdk.core import patch, xray_recorder
@@ -30,19 +31,24 @@ class xray_subsegment(object):
 
 
 def get_context_from_request(request: Request) -> Dict[str, Any]:
+    parsed_xray_trace_id = parse_xray_trace_id(os.environ.get("_X_AMZN_TRACE_ID"))
+
     return {
         "aws_request_id": (
             request.scope["aws.context"].aws_request_id
             if "aws.context" in request.scope
             else None
         ),
-        "xray_trace_id": get_xray_context(os.environ.get("_X_AMZN_TRACE_ID")).get(
+        "xray_trace_id": parsed_xray_trace_id.get(
             "Root"
+        ),
+        "xray_sampled": parsed_xray_trace_id.get(
+            "Sampled"
         ),
     }
 
 
-def get_xray_context(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
+def parse_xray_trace_id(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:
     context: Dict[str, Union[str, Any]] = {}
 
     if raw_context is None:
