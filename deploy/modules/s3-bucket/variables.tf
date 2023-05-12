@@ -12,5 +12,11 @@ variable "backups_enabled" {
 variable "backup_bucket_name" {
   description = "Name of the S3 bucket to create, if backups are enabled"
   type = string
+  default = ""
 }
 
+variable "bucket_policy" {
+  description = "Policy to apply to the S3 bucket"
+  type = string
+  default = ""
+}

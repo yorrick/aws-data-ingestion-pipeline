@@ -431,7 +431,7 @@ resource "aws_athena_workgroup" "wafrules" {
 }
 
 resource "aws_s3_bucket" "wafrulesdb" {
-  bucket = "phxlabs-wafrulesdb-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}"
+  bucket = "phxlabs-wafrulesdb-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}"
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "wafrulesdb" {

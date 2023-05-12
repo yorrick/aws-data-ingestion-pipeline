@@ -3,6 +3,12 @@ resource "aws_s3_bucket" "bucket" {
   bucket = var.bucket_name
 }
 
+resource "aws_s3_bucket_policy" "bucket" {
+  count  = var.bucket_policy != "" ? 1 : 0
+  bucket = aws_s3_bucket.bucket.bucket
+  policy = var.bucket_policy
+}
+
 resource "aws_s3_bucket_ownership_controls" "bucket" {
   bucket = aws_s3_bucket.bucket.id
 

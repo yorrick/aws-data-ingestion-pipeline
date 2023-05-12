@@ -27,7 +27,6 @@ variable "schedule_expression" {
 
 variable "image" {
   description = "Docker image to run"
-  default = "899095441857.dkr.ecr.us-east-1.amazonaws.com/python:3.10.10-slim-bullseye"
 }
 
 variable "account_name" {

@@ -19,11 +19,11 @@ provider "aws" {
 }
 
 provider "aws" {
-  region = "ca-central-1"
-  alias = "ca-central-1"
+  region = var.backup_region
+  alias = "backup"
 }
 
 provider "aws" {
   region = "us-east-1"
-  alias = "us-east-1"
+  alias = "main"
 }

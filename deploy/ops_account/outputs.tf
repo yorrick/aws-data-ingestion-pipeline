@@ -19,7 +19,7 @@ resource "aws_ssm_parameter" "ssm_instance_profile_arn" {
 resource "aws_ssm_parameter" "org_id" {
   name  = "/account/outputs/ORG_ID"
   type  = "String"
-  value = var.org_id
+  value = data.aws_organizations_organization.organization.id
 }
 
 resource "aws_ssm_parameter" "ops_account_id" {

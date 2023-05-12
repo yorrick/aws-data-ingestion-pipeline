@@ -3,6 +3,7 @@ resource "aws_organizations_organization" "phoenix" {
     "backup.amazonaws.com",
     "compute-optimizer.amazonaws.com",
     "config.amazonaws.com",
+    "config-multiaccountsetup.amazonaws.com",
     "controltower.amazonaws.com",
     "health.amazonaws.com",
     "reporting.trustedadvisor.amazonaws.com",
@@ -22,12 +23,17 @@ resource "aws_organizations_organization" "phoenix" {
   ]
 }
 
-resource "aws_organizations_organizational_unit" "products_dev" {
+resource "aws_organizations_organizational_unit" "liveops_facing_products" {
+  name      = "Liveops facing products"
+  parent_id = aws_organizations_organization.phoenix.roots[0].id
+}
+
+resource "aws_organizations_organizational_unit" "phoenix_facing_products" {
   name      = "Phoenix facing products"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
-resource "aws_organizations_organizational_unit" "products_prod" {
+resource "aws_organizations_organizational_unit" "client_facing_products" {
   name      = "Client facing products"
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
@@ -70,14 +76,19 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
 )
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_dev" {
+resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_liveops_facing_products" {
   policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.products_dev.id
+  target_id = aws_organizations_organizational_unit.liveops_facing_products.id
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_prod" {
+resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_phoenix_facing_products" {
   policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.products_prod.id
+  target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
+}
+
+resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_client_facing_products" {
+  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
+  target_id = aws_organizations_organizational_unit.client_facing_products.id
 }
 
 # this will prevent even root users to create other IAM users
@@ -107,5 +118,24 @@ resource "aws_organizations_policy" "prevent_user_creation" {
 
 resource "aws_organizations_policy_attachment" "prevent_user_creation_prod" {
   policy_id = aws_organizations_policy.prevent_user_creation.id
-  target_id = aws_organizations_organizational_unit.products_prod.id
+  target_id = aws_organizations_organizational_unit.client_facing_products.id
+}
+
+locals {
+  ops_account_id = [for account in data.aws_organizations_organization.org.non_master_accounts: account.id if account.name == "ops"][0]
+}
+
+resource "aws_organizations_delegated_administrator" "firewall_manager" {
+  account_id        = local.ops_account_id
+  service_principal = "fms.amazonaws.com"
+}
+
+resource "aws_organizations_delegated_administrator" "config" {
+  account_id        = local.ops_account_id
+  service_principal = "config.amazonaws.com"
+}
+
+resource "aws_organizations_delegated_administrator" "config_multiaccountsetup" {
+  account_id        = local.ops_account_id
+  service_principal = "config-multiaccountsetup.amazonaws.com"
 }

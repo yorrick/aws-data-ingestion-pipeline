@@ -3,6 +3,11 @@ data "aws_iam_roles" "sso_admin" {
   path_prefix = "/aws-reserved/sso.amazonaws.com/"
 }
 
+data "aws_iam_roles" "sso_poweruser" {
+  name_regex  = "AWSReservedSSO_AWSPowerUserAccess_.*"
+  path_prefix = "/aws-reserved/sso.amazonaws.com/"
+}
+
 resource "aws_s3_bucket" "telemetry" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
@@ -24,29 +29,28 @@ resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   name   = "EntireBucket"
 }
 
-# only setup this bucket policy if we also backup the data
 data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
   statement {
-    sid = "prevent_deletes_in_events_partitioned  "
+    sid    = "prevent_deletes_in_events_partitioned"
     effect = "Deny"
     principals {
       identifiers = ["*"]
       type        = "*"
     }
     actions = [
-        "s3:DeleteBucket",
-        "s3:DeleteBucketPolicy",
-        "s3:DeleteBucketWebsite",
-        "s3:DeleteObject",
-        "s3:DeleteObjectVersion"
+      "s3:DeleteBucket",
+      "s3:DeleteBucketPolicy",
+      "s3:DeleteBucketWebsite",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion"
     ]
     resources = [
-        aws_s3_bucket.telemetry.arn,
-        "${aws_s3_bucket.telemetry.arn}/events-partitioned/*"
+      aws_s3_bucket.telemetry.arn,
+      "${aws_s3_bucket.telemetry.arn}/events-partitioned/*"
     ]
     condition {
       test     = "ArnNotLike"
-      values   = [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+      values   = [for arn in data.aws_iam_roles.sso_admin.arns : arn]
       variable = "aws:PrincipalArn"
     }
   }
@@ -54,26 +58,27 @@ data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
 
 data "aws_iam_policy_document" "prevent_deletes_in_athena_results" {
   statement {
-    sid = "prevent_deletes_in_athena_results"
+    sid    = "prevent_deletes_in_athena_results"
     effect = "Deny"
     principals {
       identifiers = ["*"]
       type        = "*"
     }
     actions = [
-        "s3:DeleteObject",
-        "s3:DeleteObjectVersion"
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion"
     ]
     resources = [
-        aws_s3_bucket.telemetry.arn,
-        "${aws_s3_bucket.telemetry.arn}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/*"
+      aws_s3_bucket.telemetry.arn,
+      "${aws_s3_bucket.telemetry.arn}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/*"
     ]
     condition {
-      test     = "ArnNotLike"
-      values   = concat(
+      test   = "ArnNotLike"
+      values = concat(
         [data.terraform_remote_state.game_account.outputs.github_actions_role_arn],
         var.create_ecs_resources ? [module.dbt_processing[0].dbt_task_role_arn] : [],
-        [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+        [for arn in data.aws_iam_roles.sso_admin.arns : arn],
+        [for arn in data.aws_iam_roles.sso_poweruser.arns : arn],
       )
       variable = "aws:PrincipalArn"
     }
@@ -82,7 +87,7 @@ data "aws_iam_policy_document" "prevent_deletes_in_athena_results" {
 
 data "aws_iam_policy_document" "analytics_account_bucket_access" {
   statement {
-    sid = "AnalyticsAccountBucketAccess"
+    sid    = "AnalyticsAccountBucketAccess"
     effect = "Allow"
     principals {
       identifiers = [
@@ -98,8 +103,8 @@ data "aws_iam_policy_document" "analytics_account_bucket_access" {
       "s3:GetObjectVersion"
     ]
     resources = [
-        aws_s3_bucket.telemetry.arn,
-        "${aws_s3_bucket.telemetry.arn}/*"
+      aws_s3_bucket.telemetry.arn,
+      "${aws_s3_bucket.telemetry.arn}/*"
     ]
   }
 }
@@ -115,7 +120,7 @@ data "aws_iam_policy_document" "telemetry_combined" {
 }
 
 resource "aws_s3_bucket_policy" "telemetry" {
-  count = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
+  count  = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
   bucket = aws_s3_bucket.telemetry.id
   policy = data.aws_iam_policy_document.telemetry_combined.json
 }
@@ -168,12 +173,11 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
 }
 
 
-
 resource "aws_s3_bucket" "telemetry_backup" {
-  count               = var.s3_backups_enabled ? 1 : 0
-  provider            = aws.backup
-  bucket              = "${replace(terraform.workspace, "_", "-")}-telemetry-backup-${data.aws_caller_identity.current.account_id}-${var.backup_region}"
-#  object_lock_enabled = true
+  count    = var.s3_backups_enabled ? 1 : 0
+  provider = aws.backup
+  bucket   = "${replace(terraform.workspace, "_", "-")}-telemetry-backup-${data.aws_caller_identity.current.account_id}-${var.backup_region}"
+  #  object_lock_enabled = true
 
   tags = {
     tf_workspace = terraform.workspace
@@ -181,8 +185,8 @@ resource "aws_s3_bucket" "telemetry_backup" {
 }
 
 resource "aws_s3_bucket_ownership_controls" "telemetry_backup" {
-  count = var.s3_backups_enabled ? 1 : 0
-  bucket = aws_s3_bucket.telemetry_backup[0].id
+  count    = var.s3_backups_enabled ? 1 : 0
+  bucket   = aws_s3_bucket.telemetry_backup[0].id
   provider = aws.backup
 
   rule {
@@ -241,8 +245,8 @@ resource "aws_s3_bucket_public_access_block" "telemetry_backup" {
 }
 
 resource "aws_iam_role" "telemetry_replication" {
-  count    = var.s3_backups_enabled ? 1 : 0
-  name = "${terraform.workspace}-s3-telemetry-replication"
+  count = var.s3_backups_enabled ? 1 : 0
+  name  = "${terraform.workspace}-s3-telemetry-replication"
 
   assume_role_policy = <<POLICY
 {
@@ -262,99 +266,99 @@ POLICY
 }
 
 resource "aws_iam_policy" "telemetry_replication" {
-  count    = var.s3_backups_enabled ? 1 : 0
-  name = "${terraform.workspace}-s3-telemetry-replication"
+  count = var.s3_backups_enabled ? 1 : 0
+  name  = "${terraform.workspace}-s3-telemetry-replication"
 
   policy = jsonencode(
     {
-    "Version": "2012-10-17",
-    "Statement": [
+      "Version" : "2012-10-17",
+      "Statement" : [
         {
-            "Action": [
-                "s3:ListBucket",
-                "s3:GetReplicationConfiguration",
-                "s3:GetObjectVersionForReplication",
-                "s3:GetObjectVersionAcl",
-                "s3:GetObjectVersionTagging",
-                "s3:GetObjectRetention",
-                "s3:GetObjectLegalHold"
-            ],
-            "Effect": "Allow",
-            "Resource": [
-                aws_s3_bucket.telemetry.arn,
-                "${aws_s3_bucket.telemetry.arn}/*"
-            ]
+          "Action" : [
+            "s3:ListBucket",
+            "s3:GetReplicationConfiguration",
+            "s3:GetObjectVersionForReplication",
+            "s3:GetObjectVersionAcl",
+            "s3:GetObjectVersionTagging",
+            "s3:GetObjectRetention",
+            "s3:GetObjectLegalHold"
+          ],
+          "Effect" : "Allow",
+          "Resource" : [
+            aws_s3_bucket.telemetry.arn,
+            "${aws_s3_bucket.telemetry.arn}/*"
+          ]
         },
         {
-            "Action": [
-                "s3:ReplicateObject",
-                "s3:ReplicateDelete",
-                "s3:ReplicateTags",
-                "s3:GetObjectVersionTagging",
-                "s3:ObjectOwnerOverrideToBucketOwner"
-            ],
-            "Effect": "Allow",
-            "Condition": {
-                "StringLikeIfExists": {
-                    "s3:x-amz-server-side-encryption": [
-                        "aws:kms",
-                        "AES256"
-                    ]
-                }
-            },
-            "Resource": [
-                "${aws_s3_bucket.telemetry_backup[0].arn}/*"
-            ]
+          "Action" : [
+            "s3:ReplicateObject",
+            "s3:ReplicateDelete",
+            "s3:ReplicateTags",
+            "s3:GetObjectVersionTagging",
+            "s3:ObjectOwnerOverrideToBucketOwner"
+          ],
+          "Effect" : "Allow",
+          "Condition" : {
+            "StringLikeIfExists" : {
+              "s3:x-amz-server-side-encryption" : [
+                "aws:kms",
+                "AES256"
+              ]
+            }
+          },
+          "Resource" : [
+            "${aws_s3_bucket.telemetry_backup[0].arn}/*"
+          ]
         },
         {
-            "Action": [
-                "kms:Decrypt"
-            ],
-            "Effect": "Allow",
-            "Condition": {
-                "StringLike": {
-                    "kms:ViaService": "s3.${var.environment_region}.amazonaws.com",
-                    "kms:EncryptionContext:aws:s3:arn": [
-                        aws_s3_bucket.telemetry.arn
-                    ]
-                }
-            },
-            "Resource": [
-                "arn:aws:kms:${var.environment_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
-            ]
+          "Action" : [
+            "kms:Decrypt"
+          ],
+          "Effect" : "Allow",
+          "Condition" : {
+            "StringLike" : {
+              "kms:ViaService" : "s3.${var.environment_region}.amazonaws.com",
+              "kms:EncryptionContext:aws:s3:arn" : [
+                aws_s3_bucket.telemetry.arn
+              ]
+            }
+          },
+          "Resource" : [
+            "arn:aws:kms:${var.environment_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
+          ]
         },
         {
-            "Action": [
-                "kms:Encrypt"
-            ],
-            "Effect": "Allow",
-            "Condition": {
-                "StringLike": {
-                    "kms:ViaService": [
-                        "s3.${var.backup_region}.amazonaws.com"
-                    ],
-                    "kms:EncryptionContext:aws:s3:arn": [
-                        aws_s3_bucket.telemetry_backup[0].arn
-                    ]
-                }
-            },
-            "Resource": [
-                "arn:aws:kms:${var.backup_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
-            ]
+          "Action" : [
+            "kms:Encrypt"
+          ],
+          "Effect" : "Allow",
+          "Condition" : {
+            "StringLike" : {
+              "kms:ViaService" : [
+                "s3.${var.backup_region}.amazonaws.com"
+              ],
+              "kms:EncryptionContext:aws:s3:arn" : [
+                aws_s3_bucket.telemetry_backup[0].arn
+              ]
+            }
+          },
+          "Resource" : [
+            "arn:aws:kms:${var.backup_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
+          ]
         }
-    ]
-}
+      ]
+    }
   )
 }
 
 resource "aws_iam_role_policy_attachment" "telemetry_replication" {
-  count    = var.s3_backups_enabled ? 1 : 0
+  count      = var.s3_backups_enabled ? 1 : 0
   role       = aws_iam_role.telemetry_replication[0].name
   policy_arn = aws_iam_policy.telemetry_replication[0].arn
 }
 
 resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
-  count    = var.s3_backups_enabled ? 1 : 0
+  count      = var.s3_backups_enabled ? 1 : 0
   # Must have bucket versioning enabled first
   depends_on = [aws_s3_bucket_versioning.telemetry_backup]
 
@@ -412,33 +416,54 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
 resource "aws_s3_bucket_policy" "telemetry_backup" {
   count    = var.s3_backups_enabled ? 1 : 0
   provider = aws.backup
-  bucket = aws_s3_bucket.telemetry_backup[0].id
+  bucket   = aws_s3_bucket.telemetry_backup[0].id
 
   policy = jsonencode(
-{
-  "Version": "2012-10-17",
-  "Statement": [
     {
-      "Effect": "Deny",
-      "Principal": "*",
-      "Action": [
-        "s3:DeleteBucket",
-        "s3:DeleteBucketPolicy",
-        "s3:DeleteBucketWebsite",
-        "s3:DeleteObject",
-        "s3:DeleteObjectVersion"
-      ],
-      "Resource": [
-        aws_s3_bucket.telemetry_backup[0].arn,
-        "${aws_s3_bucket.telemetry_backup[0].arn}/*"
-      ],
-      "Condition": {
-        "ArnNotLike": {
-          "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns: arn]
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Deny",
+          "Principal" : "*",
+          "Action" : [
+            "s3:DeleteBucket",
+            "s3:DeleteBucketPolicy",
+            "s3:DeleteBucketWebsite",
+            "s3:DeleteObject",
+            "s3:DeleteObjectVersion"
+          ],
+          "Resource" : [
+            aws_s3_bucket.telemetry_backup[0].arn,
+            "${aws_s3_bucket.telemetry_backup[0].arn}/*"
+          ],
+          "Condition" : {
+            "ArnNotLike" : {
+              "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns : arn]
+            }
+          }
         }
-      }
+      ]
     }
-  ]
+  )
 }
-)
+
+resource "aws_s3_bucket_logging" "main_region_bucket_logging" {
+  for_each = toset(concat(
+    [aws_s3_bucket.telemetry.bucket],
+    var.create_canaries ? [aws_s3_bucket.canary_bucket[0].bucket] : [],
+  ))
+
+  bucket = each.value
+  target_bucket = data.terraform_remote_state.game_account.outputs.main_region_logging_bucket_name
+  target_prefix = "logs/${each.value}/"
+}
+
+resource "aws_s3_bucket_logging" "backup_region_bucket_logging" {
+  for_each = toset(var.s3_backups_enabled ? [aws_s3_bucket.telemetry_backup[0].bucket] : [])
+
+  bucket = each.value
+  target_bucket = data.terraform_remote_state.game_account.outputs.backup_region_logging_bucket_name
+  target_prefix = "logs/${each.value}/"
+
+  provider = aws.backup
 }

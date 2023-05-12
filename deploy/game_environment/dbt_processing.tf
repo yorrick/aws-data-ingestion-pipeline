@@ -1,3 +1,7 @@
+locals {
+  image = "${var.ops_account_id}.dkr.ecr.us-east-1.amazonaws.com/python:3.10.10-slim-bullseye"
+}
+
 module "dbt_processing" {
   count = var.create_ecs_resources ? 1 : 0
   source = "../modules/dbt-processing"
@@ -14,6 +18,7 @@ module "dbt_processing" {
 
   vpc_id = aws_vpc.main.id
   subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
+  image = local.image
 }
 
 locals {

@@ -14,12 +14,17 @@ resource "aws_secretsmanager_secret" "product_accounts" {
 resource "aws_secretsmanager_secret_version" "product_accounts" {
   secret_id     = aws_secretsmanager_secret.product_accounts.id
   secret_string = jsonencode(concat([
-    for account in aws_organizations_organizational_unit.products_dev.accounts: {
+    for account in aws_organizations_organizational_unit.liveops_facing_products.accounts: {
       name = account.name
       account_id = account.id
     }
   ], [
-    for account in aws_organizations_organizational_unit.products_prod.accounts: {
+    for account in aws_organizations_organizational_unit.phoenix_facing_products.accounts: {
+      name = account.name
+      account_id = account.id
+    }
+  ], [
+    for account in aws_organizations_organizational_unit.client_facing_products.accounts: {
       name = account.name
       account_id = account.id
     }
@@ -57,5 +62,3 @@ resource "aws_secretsmanager_secret_policy" "product_accounts" {
   )
   secret_arn = aws_secretsmanager_secret.product_accounts.arn
 }
-
-data "aws_organizations_organization" "org" {}

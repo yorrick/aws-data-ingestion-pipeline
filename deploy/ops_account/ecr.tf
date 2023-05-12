@@ -44,7 +44,7 @@ resource "aws_ecr_repository_policy" "python" {
           ],
           "Condition": {
             "StringEquals": {
-              "aws:PrincipalOrgID": var.org_id
+              "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
             }
           }
         }

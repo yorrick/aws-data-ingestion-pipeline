@@ -50,7 +50,7 @@ resource "aws_ssoadmin_permission_set" "aws_power_user_access" {
   name             = "AWSPowerUserAccess"
   description      = "Provides full access to AWS services and resources, but does not allow management of Users and groups"
   instance_arn     = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
-  session_duration = "PT8H"
+  session_duration = "PT12H"
 }
 
 resource "aws_ssoadmin_managed_policy_attachment" "aws_power_user_access" {
@@ -65,7 +65,7 @@ resource "aws_ssoadmin_permission_set" "aws_administrator_access" {
   name             = "AWSAdministratorAccess"
   description      = "Provides full access to AWS services and resources"
   instance_arn     = tolist(data.aws_ssoadmin_instances.aws_phoenix.arns)[0]
-  session_duration = "PT4H"
+  session_duration = "PT12H"
 }
 
 resource "aws_ssoadmin_managed_policy_attachment" "aws_administrator_access" {

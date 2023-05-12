@@ -63,7 +63,7 @@ resource "aws_lambda_function" "telemetry" {
   s3_key     = var.ingest_app_bootstrap_zip_file_name
 
   layers = concat(
-    [var.ingest_app_bootstrap_layer_arn],
+    [local.ingest_app_bootstrap_layer_arn],
     var.enable_lambda_insights ? [data.terraform_remote_state.game_account.outputs.lambda_insights_layer_arn] : [],
     var.use_dynamic_configuration_for_telemetry_api ? [data.terraform_remote_state.game_account.outputs.lambda_appconfig_layer_arn] : [],
   )

@@ -103,3 +103,8 @@ variable "telemetry_api_client_key" {
   default = ""
   type = string
 }
+
+variable "backup_region" {
+  description = "Region that hosts backups"
+  default = "us-west-2"
+}

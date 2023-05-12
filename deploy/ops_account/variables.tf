@@ -23,26 +23,15 @@ variable "product_accounts_processing_app_info_secret_arn" {
   default = "arn:aws:secretsmanager:*:*:secret:/environment/*/PROCESSING_APP_INFO"
 }
 
-# product accounts list of environments is located in us-east-1
-variable "product_accounts_environments_secret_arn" {
-  default = "arn:aws:secretsmanager:us-east-1:*:secret:/environments"
-}
-
-
-
-variable "master_account_id" {
-  default = "529428812854"
-}
-
-variable "org_id" {
-  default = "o-e6gyh3whgr"
-}
 
 locals {
+  # product accounts list of environments is located in us-east-1
+  product_accounts_environments_secret_arn = "arn:aws:secretsmanager:${data.aws_region.main.name}:*:secret:/environments"
+
   # master account resources are all located in us-east-1
-  master_account_secret_arn = "arn:aws:secretsmanager:us-east-1:${var.master_account_id}:secret:product_accounts"
-  master_account_products_prod_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/${var.org_id}/ou-b7kz-l3c763xq"
-  master_account_products_dev_ou_arn = "arn:aws:organizations::${var.master_account_id}:ou/${var.org_id}/ou-b7kz-u49fzkxb"
+  master_account_secret_arn = "arn:aws:secretsmanager:${data.aws_region.main.name}:${data.aws_organizations_organization.organization.master_account_id}:secret:product_accounts"
+
+  default_escalation_plan = "arn:aws:ssm-contacts:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:contact/default-escalation-plan"
 }
 
 variable "athena_policy_name" {
@@ -53,10 +42,6 @@ variable "athena_policy_name" {
 variable "sqlworkbench_policy_name" {
   # do not change this value without updating the matching variable in game_account resources
   default = "sqlworkbench"
-}
-
-variable "ops_account_id" {
-  default = "899095441857"
 }
 
 variable "phx_vpn_cidrs" {
@@ -81,23 +66,23 @@ variable "extra_whitelisted_ips" {
 }
 
 locals {
-  incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${var.ops_account_id}:contact/default-escalation-plan"
+  incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${data.aws_caller_identity.current.account_id}:contact/default-escalation-plan"
 
-  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
-  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
+  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-data-loss-response-plan"
+  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-data-loss-response-plan"
 
-  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-service-degradation-response-plan"
-  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-service-degradation-response-plan"
+  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-service-degradation-response-plan"
+  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-service-degradation-response-plan"
 
-  dev_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-not-ready-for-processing-response-plan"
-  prod_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-not-ready-for-processing-response-plan"
+  dev_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-data-not-ready-for-processing-response-plan"
+  prod_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-data-not-ready-for-processing-response-plan"
 
-  dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-processing-failed-response-plan"
-  prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-failed-response-plan"
+  dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-data-processing-failed-response-plan"
+  prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-data-processing-failed-response-plan"
 
-  prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-dbt-query-execution-time-anomaly-response-plan"
+  prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-data-processing-dbt-query-execution-time-anomaly-response-plan"
 
-  internal_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/internal-ops-monitoring-failure-response-plan"
+  internal_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/internal-ops-monitoring-failure-response-plan"
 }
 
 variable "backup_region" {
@@ -105,3 +90,23 @@ variable "backup_region" {
   # us-west-2 is supported by Control Tower, while us-east-1 is not
   default = "us-west-2"
 }
+
+variable "slack_channels" {
+  default = {
+    liveops_production_alerts = {
+      channel_id   = "C03EH1ZTBAS"
+      workspace_id = "T02H74TGF"
+    }
+
+    liveops_test_alerts = {
+      channel_id   = "C03G4JFPHSQ"
+      workspace_id = "T02H74TGF"
+    }
+
+    liveops_security_alerts = {
+      channel_id   = "C055G6ANZ42"
+      workspace_id = "T02H74TGF"
+    }
+  }
+}
+

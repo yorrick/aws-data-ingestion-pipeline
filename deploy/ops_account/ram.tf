@@ -3,13 +3,18 @@ resource "aws_ram_resource_share" "incident_manager_resource_share" {
   allow_external_principals = true
 }
 
-resource "aws_ram_principal_association" "incident_manager_products_prod_association" {
-  principal          = local.master_account_products_prod_ou_arn
+resource "aws_ram_principal_association" "incident_manager_liveops_facing_products_association" {
+  principal          = local.liveops_facing_products_ou_arn
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
 }
 
-resource "aws_ram_principal_association" "incident_manager_products_dev_association" {
-  principal          = local.master_account_products_dev_ou_arn
+resource "aws_ram_principal_association" "incident_manager_client_facing_products_association" {
+  principal          = local.client_facing_products_ou_arn
+  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
+}
+
+resource "aws_ram_principal_association" "incident_manager_phoenix_facing_products_association" {
+  principal          = local.phoenix_facing_products_ou_arn
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
 }
 

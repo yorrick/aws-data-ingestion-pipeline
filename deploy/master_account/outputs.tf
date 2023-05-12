@@ -29,3 +29,7 @@ resource "aws_ssm_parameter" "account_name" {
   type  = "String"
   value = var.account_name
 }
+
+output "channel_arns" {
+  value = module.slack_notifications.channel_arns
+}

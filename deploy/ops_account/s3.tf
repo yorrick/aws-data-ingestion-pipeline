@@ -37,7 +37,7 @@ resource "aws_kms_key" "s3_artifacts" {
           "Resource": "*"
           "Condition": {
             "StringEquals": {
-              "aws:PrincipalOrgID": var.org_id
+              "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
             }
           }
         }
@@ -79,7 +79,7 @@ resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
               "Effect": "Allow",
               "Condition": {
                   "StringEquals": {
-                      "aws:PrincipalOrgID": var.org_id
+                      "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
                   }
               }
           }
@@ -98,12 +98,11 @@ resource "aws_ssm_parameter" "account_name" {
 
 module "legacy_data" {
   source                 = "../modules/s3-bucket"
-  bucket_name          = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}"
+  bucket_name          = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}"
   backups_enabled = true
-  backup_bucket_name = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.name}.backup-${data.aws_region.backup.name}"
+  backup_bucket_name = "phxlabs-legacy-data-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}.backup-${data.aws_region.backup.name}"
 
   providers = {
-    aws.main = aws.us-east-1
     aws.backup = aws.backup
   }
 }
@@ -121,4 +120,49 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "legacy_data" {
     access_tier = "DEEP_ARCHIVE_ACCESS"
     days        = 360
   }
+}
+
+
+locals {
+  main_region_logging_bucket_name = "phxlabs-logging-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}"
+  backup_region_logging_bucket_name = "phxlabs-logging-${data.aws_caller_identity.current.account_id}-${data.aws_region.backup.name}"
+}
+
+module "main_region_logging_bucket" {
+  source = "../modules/logging-bucket"
+
+  logging_bucket_name = local.main_region_logging_bucket_name
+
+  providers = {
+    aws = aws.main
+  }
+}
+
+module "backup_region_logging_bucket" {
+  source = "../modules/logging-bucket"
+
+  logging_bucket_name = local.backup_region_logging_bucket_name
+
+  providers = {
+    aws = aws.backup
+  }
+}
+
+resource "aws_s3_bucket_logging" "bucket_logging" {
+  for_each = toset([
+    module.legacy_data.bucket_name,
+    "phxlabs-ops-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}",
+    module.us-east-1_telemetry_artifacts.bucket_name,
+    aws_s3_bucket.wafrulesdb.bucket,
+  ])
+
+  bucket = each.value
+  target_bucket = local.main_region_logging_bucket_name
+  target_prefix = "logs/${each.value}/"
+
+  provider = aws.main
+
+  depends_on = [
+    module.main_region_logging_bucket
+  ]
 }

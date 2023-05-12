@@ -2,9 +2,14 @@ terraform {
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      version = ">=4.29.0"
+      version = ">=4.65.0"
     }
     archive = {}
+
+    awscc = {
+      source = "hashicorp/awscc"
+      version = "0.51.0"
+    }
   }
 
   backend "s3" {
@@ -20,7 +25,7 @@ provider "aws" {
 
 provider "aws" {
   region = "us-east-1"
-  alias = "us-east-1"
+  alias = "main"
 }
 
 provider "aws" {

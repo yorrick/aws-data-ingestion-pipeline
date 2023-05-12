@@ -113,3 +113,11 @@ output "telemetry_api_client_key_value" {
   value = local.create_client_key ? aws_api_gateway_api_key.client_key[0].value : ""
   sensitive = true
 }
+
+output "main_region_logging_bucket_name" {
+  value = local.main_region_logging_bucket_name
+}
+
+output "backup_region_logging_bucket_name" {
+  value = module.backup_region_logging_bucket.bucket_name
+}

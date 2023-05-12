@@ -10,7 +10,15 @@ resource "aws_sns_topic_policy" "default" {
   policy = data.aws_iam_policy_document.default.json
 }
 
+
 data "aws_iam_policy_document" "default" {
+  source_policy_documents = concat(
+    [data.aws_iam_policy_document.all_publish_alarms.json],
+    var.topic_policy == "" ? [] : [var.topic_policy]
+  )
+}
+
+data "aws_iam_policy_document" "all_publish_alarms" {
   policy_id = "${var.topic_name}_Allow_Publish_Alarms"
 
   statement {
