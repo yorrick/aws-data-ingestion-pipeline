@@ -154,6 +154,26 @@ jobs:
       ACCOUNT_NUMBER: "789015163926"
       TF_WORKSPACE: main
 
+  deploy_test_hydraservices_dev_proto:
+    needs:
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
+    if: ${{ github.ref_name == vars.HYDRASERVICES_DEV_PROT_BRANCH_NAME }}
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
+    with:
+      ACCOUNT_NUMBER: "091741967479"
+      TF_WORKSPACE: prot
+
+  deploy_test_hydraservices_dev_dev:
+    needs:
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
+    if: ${{ github.ref_name == vars.HYDRASERVICES_DEV_DEV_BRANCH_NAME }}
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
+    with:
+      ACCOUNT_NUMBER: "091741967479"
+      TF_WORKSPACE: dev
+
   deploy_test_hydraservices_prod_cert:
     needs:
       - glue-partition-manager-package-upload
