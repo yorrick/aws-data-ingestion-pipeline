@@ -1,6 +1,6 @@
 log_level                             = "INFO"
 lambda_reserved_concurrent_executions = -1
-availability_zones                    = ["a", "b", "c"]
+availability_zones                    = ["a"]
 models_client_caching_ttl_in_seconds  = 15
 aggregated_record_max_size_in_bytes   = 512000
 firehose_buffer_size_in_mb            = 64
