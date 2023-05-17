@@ -30,7 +30,7 @@ resource "aws_iam_role_policy" "telemetry_firehose_role" {
   name = "${terraform.workspace}-telemetry_firehose_role"
   role = aws_iam_role.telemetry_firehose_role.id
 
-  policy = <<EOF
+  policy = jsonencode(
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -41,7 +41,7 @@ resource "aws_iam_role_policy" "telemetry_firehose_role" {
         "s3:*"
       ],
       "Resource": [
-        "${aws_s3_bucket.telemetry.arn}",
+        aws_s3_bucket.telemetry.arn,
         "${aws_s3_bucket.telemetry.arn}/*"
       ]
     },
@@ -52,7 +52,7 @@ resource "aws_iam_role_policy" "telemetry_firehose_role" {
         "logs:PutLogEvents"
       ],
       "Resource": [
-        "${aws_cloudwatch_log_group.telemetry.arn}"
+        aws_cloudwatch_log_group.telemetry.arn
       ]
     },
     {
@@ -72,15 +72,16 @@ resource "aws_iam_role_policy" "telemetry_firehose_role" {
         "kinesis:DescribeStreamSummary",
         "kinesis:DescribeStream",
         "kinesis:GetShardIterator",
-        "kinesis:GetRecords"
+        "kinesis:GetRecords",
+        "kinesis:ListShards",
       ],
       "Resource": [
-        "${aws_kinesis_stream.telemetry.arn}"
+        aws_kinesis_stream.telemetry.arn
       ]
     }
   ]
 }
-EOF
+)
 }
 
 resource "aws_cloudwatch_log_group" "telemetry" {
