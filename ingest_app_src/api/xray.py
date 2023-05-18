@@ -61,6 +61,6 @@ def parse_xray_trace_id(raw_context: Optional[str]) -> Dict[str, Union[str, Any]
             context[parts[0]] = parts[1]
 
     if "Sampled" in context:
-        context["Sampled"] = bool(context["Sampled"])
+        context["Sampled"] = context["Sampled"] == "1"
 
     return context
