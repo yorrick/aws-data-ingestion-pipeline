@@ -177,7 +177,7 @@ def validate_events(
                     )
                 )
             elif event_name not in models:
-                logger.warning("Unknown event_name '%s': '%s'", event_name, body)
+                logger.warning("Unknown event_name '%s'", event_name)
                 events.append(
                     FailureApiResult(
                         error_code=HTTP_422_UNPROCESSABLE_ENTITY,
