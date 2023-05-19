@@ -1,0 +1,20 @@
+## Reason
+
+Data can't be queried in Athena/Redshift but has been captured because
+
+1. Firehose cannot write data at the proper destination in S3, so the data is written in `events-partitioned-errors/` prefix in the same bucket in S3
+2. Glue partition manager fails
+3. Data is corrupted on S3
+
+## How to investigate and fix issue
+
+1. Get Firehose error type from Cloudwatch metrics and from the name of the destination in `events-partitioned-errors/` (for intance, `events-partitioned-errors/metadata-extraction-failed`).
+A data migration will be necessary in order to transform and move the data back to the correct destination.
+
+From AWS support about throttling errors that might appear in the logs:
+Firehose has some internal failover scenarios during which it can cause a spike in the number of GetRecords API calls(limit is 5 five read transactions per second for a shard) to the Kinesis Data stream resulting in brief periods of read throttles. This is done to ensure data integrity inside the stream. There are a lot of internal retries in place which ensures that the Firehose stream catches up with the data flow on the Kinesis Data streams in situations like these. Be rest assured, your data delivery to the destination is not being affected by this.
+
+A point of concern would have been if we noticed the MillisBehindLatest metric increasing and not returning to 0, this would indicate the Firehose is falling behind with reading records from the Kinesis data stream and this may result in records loss. On the following graph we can witness the MillisBehindLatest spikes but it quickly returns to 0, meaning Firehose is on par with reading records from the Kinesis data stream:
+
+2. Use CW logs to investigate. Once the issue is fixed, replay messages from SQS DLS from SQS console
+3. Use [the confluence documentation](https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3525246995/Athena+data+corruption) to investigate
