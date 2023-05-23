@@ -155,7 +155,7 @@ resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
                   "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
                 },
                 "StringNotEqualsIgnoreCase": {
-                  "aws:PrincipalTag/writes-pii": "true"
+                  "aws:PrincipalTag/access-pii": "true"
                 }
                 "StringEqualsIgnoreCase": {
                   "aws:ResourceTag/contains-pii": "true"

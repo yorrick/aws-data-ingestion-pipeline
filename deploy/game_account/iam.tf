@@ -20,7 +20,7 @@ resource "aws_iam_role" "aws_api_gateway_account" {
 
   tags = {
     # used by SCP to identify who can have access to log groups flagged as "contains-pii = true"
-    writes-pii = true
+    access-pii = true
   }
 }
 
