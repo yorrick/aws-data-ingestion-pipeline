@@ -4,7 +4,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_concurrent_execution_quota_almost
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
   datapoints_to_alarm = 1
-  threshold   = 100
+  threshold   = 80
 
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
