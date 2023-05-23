@@ -118,3 +118,8 @@ variable "concurrent_lambda_executions_quota" {
   description = "Quota for concurrent lambda executions"
   default = 1000
 }
+
+locals {
+  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-service-degradation-response-plan"
+  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-service-degradation-response-plan"
+}
