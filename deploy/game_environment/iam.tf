@@ -19,6 +19,7 @@ resource "aws_iam_role" "telemetry_lambda" {
 
   tags = {
     tf_workspace = terraform.workspace
+    # used by SCP to identify who can have access to log groups flagged as "contains-pii = true"
     writes-pii   = true
   }
 }
