@@ -47,7 +47,7 @@ locals {
     AllowUsersToChangePassword = true
     HardExpiry = false
     MaxPasswordAge = 0
-    MinimumPasswordLength = 8
+    MinimumPasswordLength = 14
     PasswordReusePrevention = 3
     RequireLowercaseCharacters = true
     RequireNumbers = true
@@ -56,6 +56,7 @@ locals {
   }
 }
 
+# stock for root account (StackSets are not deployed to root account)
 resource "aws_cloudformation_stack" "provision_iam_password_policy" {
   name          = "provision-iam-password-policy-for-management-account"
   template_body = templatefile("${path.module}/provision_iam_password_policy.yml", {})
@@ -80,13 +81,14 @@ resource "aws_cloudformation_stack_set" "provision_iam_password_policy" {
 
   auto_deployment {
     enabled = true
-    retain_stacks_on_account_removal = true
+    retain_stacks_on_account_removal = false
   }
 
   permission_model = "SERVICE_MANAGED"
 
   operation_preferences {
     max_concurrent_count = 1
+#    failure_tolerance_percentage = 20
   }
 
   # workaround for https://github.com/hashicorp/terraform-provider-aws/issues/23464
@@ -101,7 +103,8 @@ resource "aws_cloudformation_stack_set_instance" "provision_iam_password_policy"
   deployment_targets {
     # removing OUs has no effect because of a bug in TF https://github.com/hashicorp/terraform-provider-aws/issues/25253
     # but this should not affect us since we're not going to remove OUs
-    organizational_unit_ids = data.aws_organizations_organizational_units.org_units.*.id
+    # go down one level to children so deleted accounts (that are attached to the root) are not used
+    organizational_unit_ids = data.aws_organizations_organizational_units.org_units.children.*.id
   }
 
   # No region since IAM resources are global

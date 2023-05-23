@@ -35,3 +35,8 @@ data "external" "security_accounts" {
 }
 
 data "aws_organizations_organization" "organization" {}
+
+data "aws_iam_roles" "sso_admin" {
+  name_regex  = "AWSReservedSSO_AWSAdministratorAccess_.*"
+  path_prefix = "/aws-reserved/sso.amazonaws.com/"
+}

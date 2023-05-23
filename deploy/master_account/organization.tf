@@ -15,12 +15,17 @@ resource "aws_organizations_organization" "phoenix" {
     "access-analyzer.amazonaws.com",
     "fms.amazonaws.com",
     "ipam.amazonaws.com",
+    "securityhub.amazonaws.com",
+    "auditmanager.amazonaws.com",
+    "guardduty.amazonaws.com",
+    "malware-protection.guardduty.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
     "SERVICE_CONTROL_POLICY",
     "TAG_POLICY",
   ]
+  feature_set = "ALL"
 }
 
 resource "aws_organizations_organizational_unit" "liveops_facing_products" {
@@ -99,27 +104,71 @@ resource "aws_organizations_policy" "prevent_user_creation" {
 
   content = jsonencode(
     {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Action": [
-                "iam:CreateUser",
-                "iam:CreateAccessKey"
-            ],
-            "Resource": [
-                "*"
-            ],
-            "Effect": "Deny",
-        }
-    ]
-}
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Action": [
+                  "iam:CreateUser",
+                  "iam:CreateAccessKey"
+              ],
+              "Resource": [
+                  "*"
+              ],
+              "Effect": "Deny",
+          }
+      ]
+    }
   )
 }
 
-resource "aws_organizations_policy_attachment" "prevent_user_creation_prod" {
+resource "aws_organizations_policy_attachment" "prevent_user_creation_client_facing_products" {
   policy_id = aws_organizations_policy.prevent_user_creation.id
   target_id = aws_organizations_organizational_unit.client_facing_products.id
 }
+
+resource "aws_organizations_policy_attachment" "prevent_user_creation_phoenix_facing_products" {
+  policy_id = aws_organizations_policy.prevent_user_creation.id
+  target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
+}
+
+resource "aws_organizations_policy" "protect_log_groups_with_pii_data" {
+  name        = "protect_log_groups_with_pii_data"
+  description = "Prevent non admin users from accessing log groups that are flagged as containing pii data"
+  type        = "SERVICE_CONTROL_POLICY"
+
+  content = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Action": [
+                  "logs:*",
+              ],
+              "Resource": [
+                  "arn:aws:logs:*:*:log-group:*"
+              ],
+              "Effect": "Deny",
+              "Condition": {
+                "ForAllValues:ArnNotLike": {
+                  "aws:PrincipalARN": [
+                    "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*",
+                    # SCPs do not affect any service-linked role but API Gateway uses a regular role
+                    "arn:aws:iam::*:role/${var.api_gateway_role_name}",
+                  ]
+                },
+                "StringEqualsIgnoreCase": {"aws:ResourceTag/contains-pii": "true"}
+              },
+          }
+      ]
+    }
+  )
+}
+
+resource "aws_organizations_policy_attachment" "protect_log_groups_with_pii_data_root" {
+  policy_id = aws_organizations_policy.protect_log_groups_with_pii_data.id
+  target_id = aws_organizations_organization.phoenix.roots[0].id
+}
+
 
 locals {
   ops_account_id = [for account in data.aws_organizations_organization.org.non_master_accounts: account.id if account.name == "ops"][0]
@@ -138,4 +187,42 @@ resource "aws_organizations_delegated_administrator" "config" {
 resource "aws_organizations_delegated_administrator" "config_multiaccountsetup" {
   account_id        = local.ops_account_id
   service_principal = "config-multiaccountsetup.amazonaws.com"
+}
+
+resource "aws_auditmanager_organization_admin_account_registration" "ops" {
+  admin_account_id = local.ops_account_id
+}
+
+# When you first choose a Security Hub administrator account, Security Hub calls Organizations to make that account the delegated administrator account for Security Hub. Please note that delegated administrator that is created for security hub in Organization is global but the Security Hub administrator is regional.
+# It is therefore not necessary to have a "aws_organizations_delegated_administrator" resource for Security Hub
+# https://docs.aws.amazon.com/securityhub/latest/userguide/designate-orgs-admin-account.html
+# https://support.console.aws.amazon.com/support/home?region=us-east-1#/case/?displayId=12687981321&language=en
+# Provision in the only 3 regions we use
+# There's no way to have dynamic provider blocks, so we have to hardcode the regions https://support.hashicorp.com/hc/en-us/articles/6304194229267-Dynamic-provider-configuration
+resource "aws_securityhub_organization_admin_account" "ops_main_region" {
+  admin_account_id = local.ops_account_id
+  provider = aws.main
+  depends_on = [aws_organizations_organization.phoenix]
+}
+
+resource "aws_securityhub_organization_admin_account" "ops_us-west-2_region" {
+  admin_account_id = local.ops_account_id
+  provider = aws.us-west-2
+  depends_on = [aws_organizations_organization.phoenix, aws_securityhub_organization_admin_account.ops_main_region]
+}
+
+resource "aws_securityhub_organization_admin_account" "ops_ca-central-1_region" {
+  admin_account_id = local.ops_account_id
+  provider = aws.ca-central-1
+  depends_on = [aws_organizations_organization.phoenix, aws_securityhub_organization_admin_account.ops_us-west-2_region]
+}
+
+#resource "aws_organizations_delegated_administrator" "securityhub" {
+#  account_id        = local.ops_account_id
+#  service_principal = "securityhub.amazonaws.com"
+#}
+
+resource "aws_guardduty_organization_admin_account" "ops" {
+  depends_on = [aws_organizations_organization.phoenix]
+  admin_account_id = local.ops_account_id
 }

@@ -1,5 +1,6 @@
+
 resource "aws_iam_role" "aws_api_gateway_account" {
-  name = "aws_api_gateway_account"
+  name = var.api_gateway_role_name
 
   assume_role_policy = <<EOF
 {

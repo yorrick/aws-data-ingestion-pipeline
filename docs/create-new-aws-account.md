@@ -6,12 +6,11 @@ Please note that
 
 Steps:
  - In Control Tower => Account Factory => Create Account
-   - account-name: <game>-<environment>, like `oni-dev` for instance
-   - Account email: itadmin+<account-name>@phxlabs.ca
-   - Display name: <account-name>
+   - Account email: hydra-insights-ops+<account-name>@phxlabs.ca
+   - Display name: <game>-<environment>, like `oni-dev` for instance
    - Identity Center user email: your email, that will be used to create a first user on SSO (yjansen@phxlabs.ca for instance)
    - Identity Center user email user name: your name
-   - Organizational unit: dev or prod, depending on the environment
+   - Organizational unit: liveops/phoenix/client facing product, depending on the environment
  - Wait for account to be created and enrolled
  - Apply TF changes for AWS master account `./deploy/credentials.py master-account | source; and ./deploy/master_account.py apply`
  - Ask for an increase lambda concurrency in quotas if needed

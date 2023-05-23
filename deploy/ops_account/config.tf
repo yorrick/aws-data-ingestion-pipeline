@@ -5,7 +5,7 @@ resource "aws_config_organization_managed_rule" "iam_password_policy" {
 
   input_parameters = jsonencode(
     {
-      MinimumPasswordLength = "8"
+      MinimumPasswordLength = "14"
       PasswordReusePrevention = "3"
       RequireLowercaseCharacters = "true"
       RequireNumbers = "true"

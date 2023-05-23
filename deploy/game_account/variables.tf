@@ -108,3 +108,13 @@ variable "backup_region" {
   description = "Region that hosts backups"
   default = "us-west-2"
 }
+
+variable "api_gateway_role_name" {
+  description = "Name of IAM role that API Gateway assumes to access resources in product accounts. Change at master account level to in case of update"
+  default = "aws_api_gateway_account"
+}
+
+variable "concurrent_lambda_executions_quota" {
+  description = "Quota for concurrent lambda executions"
+  default = 1000
+}

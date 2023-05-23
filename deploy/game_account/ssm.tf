@@ -14,6 +14,15 @@ resource "aws_ssm_parameter" "validate_ingest_api_dns_switch_certificate" {
   value = var.validate_ingest_api_dns_switch_certificate
 }
 
+module "concurrent_lambda_executions_quota" {
+  source = "../modules/export"
+  names = [
+    "/account/terraform_variables/concurrent_lambda_executions_quota",
+  ]
+
+  value = var.concurrent_lambda_executions_quota
+}
+
 module "telemetry_api_client_key" {
   count = var.telemetry_api_client_key == "" ? 0 : 1
   source = "../modules/export"

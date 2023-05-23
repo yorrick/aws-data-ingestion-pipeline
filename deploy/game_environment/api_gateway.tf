@@ -290,6 +290,7 @@ resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
 
   tags = {
     tf_workspace = terraform.workspace
+    contains-pii = "true"
   }
 }
 
@@ -300,6 +301,7 @@ resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
 
   tags = {
     tf_workspace = terraform.workspace
+    contains-pii = "true"
   }
 }
 

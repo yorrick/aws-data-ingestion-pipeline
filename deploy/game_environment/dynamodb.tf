@@ -15,6 +15,10 @@ resource "aws_dynamodb_table" "model_version" {
     type = "S"
   }
 
+  point_in_time_recovery {
+    enabled = true
+  }
+
   tags = {
     tf_workspace = terraform.workspace
   }

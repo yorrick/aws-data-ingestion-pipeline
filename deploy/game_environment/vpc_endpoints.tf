@@ -1,4 +1,3 @@
-# TODO add security group to Interface type endpoints
 # TODO add policies to all endpoints?
 
 locals {

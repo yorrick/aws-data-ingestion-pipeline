@@ -3,6 +3,7 @@ lambda_reserved_concurrent_executions = -1
 availability_zones                    = ["a"]
 models_client_caching_ttl_in_seconds  = 15
 aggregated_record_max_size_in_bytes   = 512000
+concurrent_lambda_executions_quota    = 1000
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = true
