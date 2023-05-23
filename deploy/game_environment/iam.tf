@@ -19,6 +19,7 @@ resource "aws_iam_role" "telemetry_lambda" {
 
   tags = {
     tf_workspace = terraform.workspace
+    writes-pii   = true
   }
 }
 

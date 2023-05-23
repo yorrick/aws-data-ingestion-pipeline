@@ -2,21 +2,26 @@
 resource "aws_iam_role" "aws_api_gateway_account" {
   name = var.api_gateway_role_name
 
-  assume_role_policy = <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
+  assume_role_policy = jsonencode(
     {
-      "Sid": "",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "apigateway.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "",
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "apigateway.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
     }
-  ]
-}
-EOF
+)
+
+  tags = {
+    # used by SCP to identify who can have access to log groups flagged as "contains-pii = true"
+    writes-pii = true
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "aws_api_gateway_account" {

@@ -35,8 +35,3 @@ variable "cost_and_usage_reports_bucket" {
     description = "S3 bucket where cost and usage reports are stored"
     default = "phxlabs-cost-usage-reports-us-east-1"
 }
-
-variable "api_gateway_role_name" {
-  description = "Name of IAM role that API Gateway assumes to access resources in product accounts. Change at product account level to in case of update"
-  default = "aws_api_gateway_account"
-}

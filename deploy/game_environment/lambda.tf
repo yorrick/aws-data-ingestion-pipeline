@@ -150,6 +150,7 @@ resource "aws_cloudwatch_log_group" "telemetry_lambda" {
 
   tags = {
     tf_workspace = terraform.workspace
+    contains-pii = true
   }
 }
 
