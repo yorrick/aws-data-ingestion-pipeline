@@ -168,7 +168,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   memory_size = 128
   timeout     = 30
   handler     = "glue.partition_manager_handler.handler"
-  publish     = true
+  publish     = false
 
   s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = var.partition_manager_app_bootstrap_zip_file_name
