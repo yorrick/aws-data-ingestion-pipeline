@@ -110,3 +110,6 @@ resource "aws_cloudformation_stack_set_instance" "provision_iam_password_policy"
   # No region since IAM resources are global
   stack_set_name = aws_cloudformation_stack_set.provision_iam_password_policy.name
 }
+
+
+resource "" "" {}
