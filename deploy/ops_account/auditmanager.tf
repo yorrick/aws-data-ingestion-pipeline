@@ -1,9 +1,9 @@
 resource "aws_auditmanager_assessment" "gdpr" {
   name = "gdpr"
+  description = "GDPR assessment based on custom framework"
 
   assessment_reports_destination {
-    # TODO create bucket in TF
-    destination      = "s3://audit-manager-899095441857-us-east-1"
+    destination      = "s3://${module.audit_manager_s3_bucket.bucket_name}"
     destination_type = "S3"
   }
 
@@ -16,11 +16,12 @@ resource "aws_auditmanager_assessment" "gdpr" {
 
   scope {
     dynamic "aws_accounts" {
-      for_each = toset([
-        # TODO do not hardcode this
-        "663016125506",
-        "899095441857",
-      ])
+      for_each = toset(concat(
+        keys(data.external.liveops_facing_accounts.result),
+        keys(data.external.phoenix_facing_accounts.result),
+        keys(data.external.client_facing_accounts.result),
+        [data.aws_caller_identity.current.account_id],
+      ))
       content {
         id = aws_accounts.value
       }
@@ -33,6 +34,7 @@ resource "aws_auditmanager_assessment" "gdpr" {
         "athena",
         "config",
         "networkmanager",
+        "cloudwatch",
       ])
       content {
         service_name = aws_services.value
@@ -41,10 +43,19 @@ resource "aws_auditmanager_assessment" "gdpr" {
   }
 }
 
+module "audit_manager_s3_bucket" {
+  source               = "../modules/s3-bucket"
+  bucket_name          = "audit-manager-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}"
+  backups_enabled      = true
+  backup_bucket_name = "audit-manager-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}.backup-${data.aws_region.backup.name}"
+
+  providers = {
+    aws.backup = aws.backup
+  }
+}
 
 
-
-
+# https://docs.aws.amazon.com/audit-manager/latest/userguide/GDPR.html
 resource "aws_auditmanager_framework" "gdpr_v1" {
   name = "gdpr_v1"
 
@@ -90,6 +101,27 @@ resource "aws_auditmanager_control" "Article_25_Data_protection_by_design_and_by
       }
     }
   }
+
+  dynamic "control_mapping_sources" {
+    for_each = tomap({
+      "1.1" = "CIS 1.1"
+      "3.14" = "CIS 3.14"
+      "Config.1" = "Config.1"
+    })
+
+    content {
+      source_name          = "AWS_Security_Hub ${control_mapping_sources.value}"
+      source_set_up_option = "System_Controls_Mapping"
+      source_type          = "AWS_Security_Hub"
+
+      source_keyword {
+        keyword_input_type = "SELECT_FROM_LIST"
+        keyword_value      = control_mapping_sources.key
+      }
+    }
+  }
+
+
 }
 
 resource "aws_auditmanager_control" "Article_25_Data_protection_by_design_and_by_default_2" {
