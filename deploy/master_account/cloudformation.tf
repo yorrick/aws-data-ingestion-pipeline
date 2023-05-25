@@ -73,63 +73,24 @@ module "provision_iam_password_policy" {
   ]
 }
 
-## stock for root account (StackSets are not deployed to root account)
-#resource "aws_cloudformation_stack" "provision_iam_password_policy" {
-#  name          = "provision-iam-password-policy-for-management-account"
-#  template_body = templatefile("${path.module}/provision_iam_password_policy.yml", {})
-#
-#  capabilities = [
-#    "CAPABILITY_IAM",
-#    "CAPABILITY_NAMED_IAM",
-#  ]
-#
-#  parameters = local.parameters
-#}
-#
-#resource "aws_cloudformation_stack_set" "provision_iam_password_policy" {
-#  name          = "provision-iam-password-policy"
-#  template_body = templatefile("${path.module}/provision_iam_password_policy.yml", {})
-#  description = "Provision IAM password policy"
-#
-#  capabilities = [
-#    "CAPABILITY_IAM",
-#    "CAPABILITY_NAMED_IAM",
-#  ]
-#
-#  parameters = local.parameters
-#
-#  auto_deployment {
-#    # when an account is created this stack will be created as well
-#    enabled = true
-#    retain_stacks_on_account_removal = false
-#  }
-#
-#  permission_model = "SERVICE_MANAGED"
-#
-#  operation_preferences {
-#    # sequential deployment
-#    max_concurrent_count = 1
-#    failure_tolerance_count = 0
-#  }
-#
-#  # workaround for https://github.com/hashicorp/terraform-provider-aws/issues/23464
-#  lifecycle {
-#    ignore_changes = [
-#        administration_role_arn
-#    ]
-#  }
-#}
-#
-#resource "aws_cloudformation_stack_set_instance" "provision_iam_password_policy" {
-#  deployment_targets {
-#    # removing OUs has no effect because of a bug in TF https://github.com/hashicorp/terraform-provider-aws/issues/25253
-#    # but this should not affect us since we're not going to remove OUs
-#    # The other option is to target individual accounts but that would require an extra apply step when creating new accounts
-#    # go down one level to children so deleted accounts (that are attached to the root) are not used
-#    organizational_unit_ids = data.aws_organizations_organizational_units.org_units.children.*.id
-#  }
-#
-#  # target main region only since IAM password policy is a global resource
-#  region         = data.aws_region.main.name
-#  stack_set_name = aws_cloudformation_stack_set.provision_iam_password_policy.name
-#}
+module "provision_vpc_default_security_group_closed" {
+  source = "../modules/cloudformation-stack-set"
+
+  cloudformation_stack_set_name = "provision-vpc-default-security-group-closed"
+  cloudformation_stack_set_description = "Provision rule that check that VPC default security group is closed"
+  cloudformation_template_body = templatefile("${path.module}/provision_vpc_default_security_group_closed.yml", {})
+
+  deploy_to_management_account = true
+  # go down one level to children so deleted accounts (that are attached to the root) are not used
+  organizational_unit_ids = data.aws_organizations_organizational_units.org_units.children.*.id
+
+  target_regions = [
+    # TODO add all regions
+    data.aws_region.main.name
+  ]
+
+  capabilities = [
+    "CAPABILITY_IAM",
+    "CAPABILITY_NAMED_IAM",
+  ]
+}
