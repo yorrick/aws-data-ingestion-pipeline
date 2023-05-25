@@ -42,13 +42,9 @@ resource "aws_cloudformation_stack_set_instance" "provision_ops_buckets" {
 
 locals {
   parameters = {
-    LogsRetentionInDays = 14
-    PermissionsBoundary = ""
-    AllowUsersToChangePassword = true
-    HardExpiry = false
-    MaxPasswordAge = 0
+    MaxPasswordAge = 90
     MinimumPasswordLength = 14
-    PasswordReusePrevention = 3
+    PasswordReusePrevention = 24
     RequireLowercaseCharacters = true
     RequireNumbers = true
     RequireSymbols = true
@@ -56,13 +52,15 @@ locals {
   }
 }
 
+
 # stock for root account (StackSets are not deployed to root account)
 resource "aws_cloudformation_stack" "provision_iam_password_policy" {
   name          = "provision-iam-password-policy-for-management-account"
   template_body = templatefile("${path.module}/provision_iam_password_policy.yml", {})
 
   capabilities = [
-    "CAPABILITY_IAM"
+    "CAPABILITY_IAM",
+    "CAPABILITY_NAMED_IAM",
   ]
 
   parameters = local.parameters
@@ -74,12 +72,14 @@ resource "aws_cloudformation_stack_set" "provision_iam_password_policy" {
   description = "Provision IAM password policy"
 
   capabilities = [
-    "CAPABILITY_IAM"
+    "CAPABILITY_IAM",
+    "CAPABILITY_NAMED_IAM",
   ]
 
   parameters = local.parameters
 
   auto_deployment {
+    # when an account is created this stack will be created as well
     enabled = true
     retain_stacks_on_account_removal = false
   }
@@ -87,8 +87,9 @@ resource "aws_cloudformation_stack_set" "provision_iam_password_policy" {
   permission_model = "SERVICE_MANAGED"
 
   operation_preferences {
+    # sequential deployment
     max_concurrent_count = 1
-#    failure_tolerance_percentage = 20
+    failure_tolerance_count = 0
   }
 
   # workaround for https://github.com/hashicorp/terraform-provider-aws/issues/23464
@@ -110,6 +111,3 @@ resource "aws_cloudformation_stack_set_instance" "provision_iam_password_policy"
   # No region since IAM resources are global
   stack_set_name = aws_cloudformation_stack_set.provision_iam_password_policy.name
 }
-
-
-resource "" "" {}
