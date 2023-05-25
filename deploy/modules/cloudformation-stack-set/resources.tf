@@ -25,8 +25,7 @@ resource "aws_cloudformation_stack_set" "stack_set" {
   permission_model = "SERVICE_MANAGED"
 
   operation_preferences {
-    # sequential deployment
-    max_concurrent_count = 1
+    max_concurrent_count = 5
     failure_tolerance_count = 0
   }
 
