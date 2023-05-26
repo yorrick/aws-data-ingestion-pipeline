@@ -225,7 +225,22 @@ resource "aws_securityhub_organization_admin_account" "ops_ca-central-1_region" 
 #  service_principal = "securityhub.amazonaws.com"
 #}
 
+
+#A delegated administrator is Regional (https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html)
 resource "aws_guardduty_organization_admin_account" "ops" {
   depends_on = [aws_organizations_organization.phoenix]
   admin_account_id = local.ops_account_id
+  provider = aws.main
+}
+
+resource "aws_guardduty_organization_admin_account" "ops_us-west-2" {
+  depends_on = [aws_organizations_organization.phoenix]
+  admin_account_id = local.ops_account_id
+  provider = aws.us-west-2
+}
+
+resource "aws_guardduty_organization_admin_account" "ops_ca-central-1" {
+  depends_on = [aws_organizations_organization.phoenix]
+  admin_account_id = local.ops_account_id
+  provider = aws.ca-central-1
 }
