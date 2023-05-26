@@ -111,3 +111,7 @@ variable "slack_channels" {
   }
 }
 
+variable "default_vpc_id" {
+  description = "Default VPC ID"
+  default = "vpc-0bcc1de3ddd8588b2"
+}
