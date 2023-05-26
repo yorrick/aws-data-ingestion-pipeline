@@ -322,54 +322,9 @@ resource "aws_security_group" "telemetry_airflow" {
 }
 
 
-resource "aws_flow_log" "main" {
-  iam_role_arn    = aws_iam_role.main_log_flow.arn
-  log_destination = aws_cloudwatch_log_group.main_log_flow.arn
-  traffic_type    = "REJECT"
-  vpc_id          = aws_vpc.main.id
-}
+module "vpc_flow_log" {
+  source = "../modules/vpc-flow-log"
 
-resource "aws_cloudwatch_log_group" "main_log_flow" {
-  name = "/vpc/${terraform.workspace}_log_flow"
-  retention_in_days = 30
-}
-
-data "aws_iam_policy_document" "main_log_flow_assume_role" {
-  statement {
-    effect = "Allow"
-
-    principals {
-      type        = "Service"
-      identifiers = ["vpc-flow-logs.amazonaws.com"]
-    }
-
-    actions = ["sts:AssumeRole"]
-  }
-}
-
-resource "aws_iam_role" "main_log_flow" {
-  name               = "${terraform.workspace}_log_flow"
-  assume_role_policy = data.aws_iam_policy_document.main_log_flow_assume_role.json
-}
-
-data "aws_iam_policy_document" "main_log_flow" {
-  statement {
-    effect = "Allow"
-
-    actions = [
-      "logs:CreateLogGroup",
-      "logs:CreateLogStream",
-      "logs:PutLogEvents",
-      "logs:DescribeLogGroups",
-      "logs:DescribeLogStreams",
-    ]
-
-    resources = ["*"]
-  }
-}
-
-resource "aws_iam_role_policy" "main_log_flow" {
-  name   = "${terraform.workspace}_log_flow"
-  role   = aws_iam_role.main_log_flow.id
-  policy = data.aws_iam_policy_document.main_log_flow.json
+  vpc_id = aws_vpc.main.id
+  resource_prefix = terraform.workspace
 }
