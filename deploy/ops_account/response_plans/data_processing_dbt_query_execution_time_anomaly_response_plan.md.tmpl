@@ -1,0 +1,18 @@
+## Reason
+
+Some DBT queries took longer than usual to run, this could be due to an increase in the amount of data we process (in case everything is ok is increase a more or less linear), or the query changed and is performing poorly (in which case we need to investigate).
+
+## Background
+
+The list of DBT models that are monitored with Cloudwatch anomaly detection if defined at environment level by variable `dbt_query_execution_monitoring_targets`.
+
+
+## Logs
+
+DBT logs can be fetched with ```aws logs tail /ecs/$ENVIRONMENT_NAME-dbt --since 24h```
+
+ECS/Docker task state can be fetched with ```aws logs tail /eventbridge/$ENVIRONMENT_NAME-dbt_task_state --since 24h```
+
+Athena access logs can be fetched with ```aws logs tail /eventbridge/$ENVIRONMENT_NAME-all_athena_events --since 24h```
+
+

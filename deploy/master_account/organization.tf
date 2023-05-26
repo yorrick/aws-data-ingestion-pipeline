@@ -131,9 +131,9 @@ resource "aws_organizations_policy_attachment" "prevent_user_creation_phoenix_fa
   target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
 }
 
-resource "aws_organizations_policy" "protect_log_groups_with_pii_data" {
-  name        = "protect_log_groups_with_pii_data"
-  description = "Prevent non admin users from accessing log groups that are flagged as containing pii data"
+resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
+  name        = "protect_resources_containing_pii_data"
+  description = "Prevent non admin users from accessing resources that contain pii data"
   type        = "SERVICE_CONTROL_POLICY"
 
   content = jsonencode(
@@ -143,29 +143,32 @@ resource "aws_organizations_policy" "protect_log_groups_with_pii_data" {
           {
               "Action": [
                   "logs:*",
+#                  "glue:*",
               ],
               "Resource": [
-                  "arn:aws:logs:*:*:log-group:*"
+                  "arn:aws:logs:*:*:log-group:*",
+#                  "arn:aws:glue:*:*:table/*",
               ],
               "Effect": "Deny",
               "Condition": {
-                "ForAllValues:ArnNotLike": {
-                  "aws:PrincipalARN": [
-                    "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*",
-                    # SCPs do not affect any service-linked role but API Gateway uses a regular role
-                    "arn:aws:iam::*:role/${var.api_gateway_role_name}",
-                  ]
+                "ArnNotLike": {
+                  "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
                 },
-                "StringEqualsIgnoreCase": {"aws:ResourceTag/contains-pii": "true"}
+                "StringNotEqualsIgnoreCase": {
+                  "aws:PrincipalTag/access-pii": "true"
+                }
+                "StringEqualsIgnoreCase": {
+                  "aws:ResourceTag/contains-pii": "true"
+                }
               },
-          }
+          },
       ]
     }
   )
 }
 
-resource "aws_organizations_policy_attachment" "protect_log_groups_with_pii_data_root" {
-  policy_id = aws_organizations_policy.protect_log_groups_with_pii_data.id
+resource "aws_organizations_policy_attachment" "protect_resources_containing_pii_data" {
+  policy_id = aws_organizations_policy.protect_resources_containing_pii_data.id
   target_id = aws_organizations_organization.phoenix.roots[0].id
 }
 

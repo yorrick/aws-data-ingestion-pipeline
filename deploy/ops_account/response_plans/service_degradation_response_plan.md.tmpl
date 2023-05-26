@@ -1,0 +1,15 @@
+## Reason
+
+There can be multiple reasons:
+ 1. Telemetry API returned too many 429 (Too Many Requests) at API Gateway lavel
+ 2. Telemetry backend (Lambda) was throttled (the Lambda service quota "ConcurrentExecutions" could be exceeded, or the reserved concurrency could be exceeded if Lambda is configured to use it)
+ 3. API latency increased
+
+The name of the alarm that triggered the incident will tell you the reason.
+
+## How to investigate
+
+1. Check whether API Gateway throttles the requests. A quota increase can be requested (Service Quotas => AWS services => Amazon API Gateway => Throttle rate)
+2. Check whether Lambda calls are throttled. A quota increase can be requested (Service Quotas => AWS services => AWS Lambda => Concurrent executions)
+3. Look into X-Ray traces to identify bottlenecks
+
