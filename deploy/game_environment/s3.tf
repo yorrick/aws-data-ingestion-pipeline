@@ -19,6 +19,29 @@ resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   name   = "EntireBucket"
 }
 
+data "aws_iam_policy_document" "allow_ssl_requests_only" {
+  statement {
+    sid    = "AllowSSLRequestsOnly"
+    effect = "Deny"
+    principals {
+      identifiers = ["*"]
+      type        = "*"
+    }
+    actions = [
+      "s3:*",
+    ]
+    resources = [
+      aws_s3_bucket.telemetry.arn,
+      "${aws_s3_bucket.telemetry.arn}/*"
+    ]
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
 data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
   statement {
     sid    = "prevent_deletes_in_events_partitioned"
@@ -103,14 +126,15 @@ data "aws_iam_policy_document" "telemetry_combined" {
   source_policy_documents = concat(
     [
       data.aws_iam_policy_document.prevent_deletes_in_events_partitioned.json,
-      data.aws_iam_policy_document.prevent_deletes_in_athena_results.json
+      data.aws_iam_policy_document.prevent_deletes_in_athena_results.json,
+      data.aws_iam_policy_document.allow_ssl_requests_only.json,
     ],
     var.allow_analytics_qs_access ? [data.aws_iam_policy_document.analytics_account_bucket_access.json] : [],
   )
 }
 
 resource "aws_s3_bucket_policy" "telemetry" {
-  count  = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
+#  count  = var.allow_analytics_qs_access || var.s3_backups_enabled ? 1 : 0
   bucket = aws_s3_bucket.telemetry.id
   policy = data.aws_iam_policy_document.telemetry_combined.json
 }
@@ -403,6 +427,7 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
   }
 }
 
+# TODO DENY NON SSL ACCESS TO THE BUCKET
 resource "aws_s3_bucket_policy" "telemetry_backup" {
   count    = var.s3_backups_enabled ? 1 : 0
   provider = aws.backup
@@ -431,6 +456,21 @@ resource "aws_s3_bucket_policy" "telemetry_backup" {
               "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns : arn]
             }
           }
+        },
+        {
+            "Sid": "AllowSSLRequestsOnly",
+            "Action": "s3:*",
+            "Effect": "Deny",
+            "Resource": [
+                aws_s3_bucket.telemetry_backup[0].arn,
+            "${aws_s3_bucket.telemetry_backup[0].arn}/*"
+            ],
+            "Condition": {
+                "Bool": {
+                     "aws:SecureTransport": "false"
+                }
+            },
+           "Principal": "*"
         }
       ]
     }

@@ -82,6 +82,21 @@ resource "aws_s3_bucket_policy" "us-east-1_telemetry_artifacts" {
                       "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
                   }
               }
+          },
+          {
+              "Sid": "AllowSSLRequestsOnly",
+              "Action": "s3:*",
+              "Effect": "Deny",
+              "Resource": [
+                  module.us-east-1_telemetry_artifacts.bucket_arn,
+                  "${module.us-east-1_telemetry_artifacts.bucket_arn}/artifacts/*",
+              ],
+              "Condition": {
+                  "Bool": {
+                       "aws:SecureTransport": "false"
+                  }
+              },
+             "Principal": "*"
           }
       ]
     }
