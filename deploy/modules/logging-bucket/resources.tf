@@ -28,6 +28,21 @@ module "s3_logging_bucket" {
               "aws:SourceAccount" : data.aws_caller_identity.current.account_id
             }
           }
+        },
+        {
+            "Sid": "AllowSSLRequestsOnly",
+            "Action": "s3:*",
+            "Effect": "Deny",
+            "Resource": [
+              "arn:aws:s3:::${var.logging_bucket_name}",
+              "arn:aws:s3:::${var.logging_bucket_name}/*",
+            ],
+            "Condition": {
+                "Bool": {
+                     "aws:SecureTransport": "false"
+                }
+            },
+           "Principal": "*"
         }
       ]
     }
