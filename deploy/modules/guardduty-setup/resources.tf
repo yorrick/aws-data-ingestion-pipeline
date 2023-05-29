@@ -8,3 +8,13 @@ resource "aws_guardduty_organization_configuration" "config" {
   detector_id = data.aws_guardduty_detector.detector.id
   provider = aws
 }
+
+resource "aws_guardduty_ipset" "ipset" {
+  activate    = true
+  detector_id = data.aws_guardduty_detector.detector.id
+  format      = "TXT"
+  location    = var.ip_set_location
+  name        = var.ip_set_name
+  
+  provider = aws
+}

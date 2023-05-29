@@ -13,6 +13,10 @@ data "aws_region" "backup" {
   provider = aws.backup
 }
 
+data "aws_region" "ca-central-1" {
+  provider = aws.ca-central-1
+}
+
 locals {
   liveops_facing_ou_id = [for ou in data.aws_organizations_organizational_units.org_units.children: ou.id if lower(ou.name) == "liveops facing products"][0]
 
