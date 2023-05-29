@@ -50,6 +50,7 @@ variable "phx_vpn_cidrs" {
     "VAN DC" = "23.161.176.0/24"
     "MTL office" = "50.21.172.160/29"
   }
+  type = map(string)
 }
 
 variable "root_ou_id" {
