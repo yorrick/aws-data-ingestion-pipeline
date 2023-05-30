@@ -19,6 +19,7 @@ resource "aws_organizations_organization" "phoenix" {
     "auditmanager.amazonaws.com",
     "guardduty.amazonaws.com",
     "malware-protection.guardduty.amazonaws.com",
+    "macie.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",

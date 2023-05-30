@@ -15,6 +15,6 @@ resource "aws_guardduty_ipset" "ipset" {
   format      = "TXT"
   location    = var.ip_set_location
   name        = var.ip_set_name
-  
+
   provider = aws
 }
