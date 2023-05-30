@@ -13,7 +13,7 @@ resource "aws_api_gateway_method_settings" "telemetry" {
   method_path = "*/*"
 
   settings {
-    data_trace_enabled = true
+    data_trace_enabled = var.api_gateway_log_level != "ERROR"
     metrics_enabled    = true
     logging_level      = var.api_gateway_log_level
   }
