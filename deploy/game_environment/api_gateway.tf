@@ -15,7 +15,7 @@ resource "aws_api_gateway_method_settings" "telemetry" {
   settings {
     data_trace_enabled = true
     metrics_enabled    = true
-    logging_level      = "INFO"
+    logging_level      = var.api_gateway_log_level
   }
 }
 

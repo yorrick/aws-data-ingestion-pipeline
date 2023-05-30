@@ -1,4 +1,5 @@
 log_level                             = "WARNING"
+api_gateway_log_level                 = "ERROR"
 lambda_reserved_concurrent_executions = -1
 availability_zones                    = ["a", "b", "c"]
 models_client_caching_ttl_in_seconds  = 900

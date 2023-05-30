@@ -68,6 +68,10 @@ variable "log_level" {
   default = "WARNING"
 }
 
+variable "api_gateway_log_level" {
+  default = "ERROR"
+}
+
 variable "kinesis_retries_stop_after_in_seconds" {
   default = 20
   type = number

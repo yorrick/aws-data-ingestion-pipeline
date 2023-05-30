@@ -216,6 +216,19 @@ module "use_dynamic_configuration_for_telemetry_api" {
   }
 }
 
+module "api_gateway_log_level" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/api_gateway_log_level",
+  ]
+
+  value = var.api_gateway_log_level
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   name  = "/environment/${var.environment_name}/terraform_variables/firehose_buffer_size_in_mb"
   type  = "String"
