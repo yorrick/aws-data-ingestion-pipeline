@@ -1,3 +1,11 @@
 ## Context
 
-DBT data processing failed, please look at ```aws logs tail /ecs/$ENVIRONMENT_NAME-dbt --follow --since 24h``` and ```aws logs tail /ecs/$ENVIRONMENT_NAME-dbt_task_state --follow --since 24h```
+DBT data processing failed, please look at DBT logs for more details.
+
+```aws logs tail /ecs/$ENVIRONMENT_NAME-dbt --since 24h```
+
+You can also look at ECS task state logs in
+
+```aws logs tail /eventbridge/$ENVIRONMENT_NAME-dbt_task_state --since 24h```
+
+(look for `containers.exitCode`)
