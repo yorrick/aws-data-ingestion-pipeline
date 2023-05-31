@@ -12,7 +12,8 @@ from utils import get_ssm_parameters, ShellEnvironmentVariable
 
 ACCOUNT_NAME = os.environ.get("ACCOUNT_NAME")
 REGION = os.environ.get("AWS_REGION", "us-east-1")
-MASTER_SECRET_ARN = "arn:aws:secretsmanager:us-east-1:529428812854:secret:product_accounts"
+OPS_ACCOUNT_ID = "899095441857"
+MASTER_SECRET_ARN = f"arn:aws:secretsmanager:{REGION}:{OPS_ACCOUNT_ID}:secret:product_accounts"
 
 
 @click.group()
@@ -77,7 +78,7 @@ def register_all_external_buckets():
 
 def is_allowed_access(secrets_client, account_id, each_account):
 
-    environments_arn = f"arn:aws:secretsmanager:us-east-1:{account_id}:secret:/environments"
+    environments_arn = f"arn:aws:secretsmanager:{REGION}:{account_id}:secret:/environments"
     resp = secrets_client.get_secret_value(
         SecretId=environments_arn
     )
@@ -86,7 +87,7 @@ def is_allowed_access(secrets_client, account_id, each_account):
 
     for env_name in environments:
 
-        secret_id = f"arn:aws:secretsmanager:us-east-1:{account_id}:secret:/environment/{env_name}/ANALYTICS_INFO"
+        secret_id = f"arn:aws:secretsmanager:{REGION}:{account_id}:secret:/environment/{env_name}/ANALYTICS_INFO"
 
         try:
             # this will throw an error if the secret doesn't exist

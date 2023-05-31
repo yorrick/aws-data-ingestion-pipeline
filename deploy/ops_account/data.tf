@@ -3,6 +3,8 @@ data "aws_organizations_organizational_units" "org_units" {
   parent_id = var.root_ou_id
 }
 
+data "aws_organizations_organization" "organization" {}
+
 data "aws_region" "main" {
   provider = aws.main
 }
@@ -15,6 +17,8 @@ locals {
   liveops_facing_ou_id = [for ou in data.aws_organizations_organizational_units.org_units.children: ou.id if lower(ou.name) == "liveops facing products"][0]
 
   security_ou_id = [for ou in data.aws_organizations_organizational_units.org_units.children: ou.id if lower(ou.name) == "security"][0]
+
+  operations_ou_id = [for ou in data.aws_organizations_organizational_units.org_units.children: ou.id if lower(ou.name) == "operations"][0]
 
 
   liveops_facing_products_ou_arn = [for ou in data.aws_organizations_organizational_units.org_units.children: ou.arn if lower(ou.name) == "liveops facing products"][0]
@@ -33,8 +37,6 @@ data "external" "security_accounts" {
 #  data.aws_organizations_organization.organization is broken because of https://github.com/hashicorp/terraform-provider-aws/issues/18590
   program = ["bash", "-c", "aws organizations list-accounts-for-parent --parent-id ${local.security_ou_id} | jq '.Accounts | map({key: .Id, value: .Name}) | from_entries'"]
 }
-
-data "aws_organizations_organization" "organization" {}
 
 data "aws_iam_roles" "sso_admin" {
   name_regex  = "AWSReservedSSO_AWSAdministratorAccess_.*"

@@ -23,7 +23,7 @@ module "main_region_logging_bucket" {
 resource "aws_s3_bucket_logging" "ops_bucket_logging" {
   for_each = toset([
     "cf-templates-1mw8cpt5yk2ri-us-east-1",
-    "config-bucket-529428812854",
+    "config-bucket-${data.aws_caller_identity.current.account_id}",
     "phxlabs-cost-usage-reports-us-east-1",
     "phxlabs-phxlabs-ops",
   ])
