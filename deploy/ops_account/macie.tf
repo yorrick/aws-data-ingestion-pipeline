@@ -130,6 +130,21 @@ resource "aws_kms_key_policy" "macie" {
           "Resource" : "*"
         },
         {
+            "Sid": "Allow Admin to use the key",
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": tolist(data.aws_iam_roles.sso_admin.arns)[0]
+            },
+            "Action": [
+                "kms:Encrypt",
+                "kms:Decrypt",
+                "kms:ReEncrypt*",
+                "kms:GenerateDataKey*",
+                "kms:DescribeKey"
+            ],
+            "Resource": aws_kms_key.macie.arn
+        },
+        {
           "Sid": "Allow Macie to use the key",
           "Effect": "Allow",
           "Principal": {
