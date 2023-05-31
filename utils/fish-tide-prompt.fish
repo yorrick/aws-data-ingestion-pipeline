@@ -12,7 +12,7 @@ function inside_telemetry_poc_repo
     set INSIDE_GIT_REPO (git rev-parse --is-inside-work-tree 2> /dev/null)
     if [ "$INSIDE_GIT_REPO" = "true" ]
         set CURRENT_GIT_REPO (basename (git rev-parse --show-toplevel))
-        if not [ "$CURRENT_GIT_REPO" = "telemetry-poc" -o  "$CURRENT_GIT_REPO" = "hydra-telemetry-poc" ]
+        if not [ "$CURRENT_GIT_REPO" = "telemetry-poc" -o  "$CURRENT_GIT_REPO" = "hydra-telemetry-poc" -o "$CURRENT_GIT_REPO" = "hydra-telemetry-aws-ingest" ]
             echo "no"
         else
             echo "yes"

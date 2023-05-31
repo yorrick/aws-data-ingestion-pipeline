@@ -1,4 +1,4 @@
-[![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/actions/workflows/ci.yml)
+[![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-aws-ingest/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-aws-ingest/actions/workflows/ci.yml)
 
 
 ## Easy Ingest Telemetry
@@ -279,7 +279,7 @@ docker push $ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/python:$PYTHON_VERSION
 ### CI/CD
 
 Github actions are used for testing and deploying the code.
-Mapping between Github branch name and game environment (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-poc/blob/main/.github/workflows/ci.yml#L48)
+Mapping between Github branch name and game environment (identified by Terraform workspace name) is [here](https://github.com/PhoenixLabsCanada/hydra-telemetry-aws-ingest/blob/main/.github/workflows/ci.yml#L48)
 
 Alternatively, you can manually package and deploy your code on any Game Environment with 
 

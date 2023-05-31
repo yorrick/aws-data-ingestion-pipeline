@@ -55,7 +55,7 @@ resource "aws_iam_role" "github_actions" {
               "Action": "sts:AssumeRoleWithWebIdentity",
               "Condition": {
                   "StringLike": {
-                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-poc:*"
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-aws-ingest:*"
                   },
                   "ForAllValues:StringEquals": {
                       "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
