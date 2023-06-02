@@ -1,13 +1,3 @@
-data "aws_iam_roles" "sso_admin" {
-  name_regex  = "AWSReservedSSO_AWSAdministratorAccess_.*"
-  path_prefix = "/aws-reserved/sso.amazonaws.com/"
-}
-
-data "aws_iam_roles" "sso_poweruser" {
-  name_regex  = "AWSReservedSSO_AWSPowerUserAccess_.*"
-  path_prefix = "/aws-reserved/sso.amazonaws.com/"
-}
-
 resource "aws_s3_bucket" "telemetry" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 

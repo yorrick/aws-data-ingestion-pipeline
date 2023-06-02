@@ -5,6 +5,7 @@ Data can't be queried in Athena/Redshift but has been captured because
 1. Firehose cannot write data at the proper destination in S3, so the data is written in `events-partitioned-errors/` prefix in the same bucket in S3
 2. Glue partition manager fails
 3. Data is corrupted on S3
+4. SNS could not deliver data to SQS
 
 ## How to investigate and fix issue
 
@@ -18,3 +19,5 @@ A point of concern would have been if we noticed the MillisBehindLatest metric i
 
 2. Use CW logs to investigate. Once the issue is fixed, replay messages from SQS DLS from SQS console
 3. Use [the confluence documentation](https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3525246995/Athena+data+corruption) to investigate
+
+4. Check the SQS DLQs defined in SNS subscriptions if there are any, and replay the messages from there. If no DLQ is defined, S3 files can be replayed by running a copy command on itself with the cli. 

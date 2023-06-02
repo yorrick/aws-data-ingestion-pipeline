@@ -1,15 +1,24 @@
-resource "aws_s3_bucket_notification" "glue_partition_manager" {
+
+module "data_sns_notifications" {
+  source = "../modules/s3-notifications"
+
   bucket = aws_s3_bucket.telemetry.id
-
-  queue {
-    queue_arn = aws_sqs_queue.glue_partition_manager.arn
-    events    = ["s3:ObjectCreated:*"]
-    filter_prefix = var.output_prefix
-#    filter_suffix = ".gz"
+  notification_prefix      = "${var.output_prefix}/"
+  tags = {
+    tf_workspace = terraform.workspace
   }
-
-  eventbridge = true
 }
+
+resource "aws_sns_topic_subscription" "glue_partition_manager" {
+  topic_arn = module.data_sns_notifications.sns_topic_arn
+  protocol  = "sqs"
+  endpoint  = aws_sqs_queue.glue_partition_manager.arn
+
+  # Is a DLQ useful here? If sending from SNS to SQS fails, sending from SNS to SQS DLQ will probably fail too.
+  # Also, while the notification is lost, we can still re-trigger notifications from S3
+  # redrive_policy = ""
+}
+
 
 # for consuming lambda will be 1 (one lambda per group)
 resource "aws_sqs_queue" "glue_partition_manager" {
@@ -31,10 +40,10 @@ resource "aws_sqs_queue" "glue_partition_manager" {
   # To control parallelism, we use concurrency limit on the lambda function (which can lead to throttling, because
   # SQS => Lambda integration is silly and does not take concurrency limit into account, but this can be avoided by
   # having enough retries in redrive policy)
-  fifo_queue = false
+  fifo_queue     = false
   redrive_policy = jsonencode({
-    "deadLetterTargetArn": aws_sqs_queue.glue_partition_manager_dlq.arn,
-    "maxReceiveCount": 10
+    "deadLetterTargetArn" : aws_sqs_queue.glue_partition_manager_dlq.arn,
+    "maxReceiveCount" : 10
   })
 
   sqs_managed_sse_enabled = true
@@ -54,7 +63,7 @@ resource "aws_sqs_queue" "glue_partition_manager_dlq" {
   visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
 
   # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-subscribe-queue-sns-topic.html
-  fifo_queue = false
+  fifo_queue              = false
   sqs_managed_sse_enabled = true
 }
 
@@ -62,25 +71,23 @@ resource "aws_sqs_queue_policy" "glue_partition_manager" {
   queue_url = aws_sqs_queue.glue_partition_manager.id
 
   policy = jsonencode(
-{
- "Version": "2012-10-17",
- "Statement": [
     {
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "s3.amazonaws.com"
-      },
-      "Action": "SQS:SendMessage",
-      "Resource": "${aws_sqs_queue.glue_partition_manager.arn}",
-      "Condition": {
-        "ArnEquals": {
-           "aws:SourceArn": aws_s3_bucket.telemetry.arn
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Principal" : "*",
+          "Action" : "SQS:SendMessage",
+          "Resource" : aws_sqs_queue.glue_partition_manager.arn,
+          "Condition" : {
+            "ArnEquals" : {
+              "aws:SourceArn" : module.data_sns_notifications.sns_topic_arn
+            }
+          }
         }
-      }
+      ]
     }
- ]
-}
-)
+  )
 }
 
 resource "aws_lambda_event_source_mapping" "glue_partition_manager" {

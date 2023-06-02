@@ -25,6 +25,32 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_dlq" {
   }
 }
 
+resource "aws_cloudwatch_metric_alarm" "data_notifications_failed" {
+  alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-data_notifications_failed"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+
+  namespace           = "AWS/SNS"
+  metric_name         = "NumberOfNotificationsFailed"
+
+  dimensions = {
+    TopicName = module.data_sns_notifications.sns_topic_name
+  }
+
+  period              = var.default_monitoring_period_in_seconds
+  statistic           = "Sum"
+  threshold           = 0
+
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} SNS topic could not deliver data to subscribers"
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_not_ready_for_processing_response_plan_arn] : [local.dev_data_not_ready_for_processing_response_plan_arn]
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 
 # We monitor Firehose delivery through logs presence in Firehose's Destination error logs
 resource "aws_cloudwatch_metric_alarm" "telemetry_firehose_destination_error_logs" {

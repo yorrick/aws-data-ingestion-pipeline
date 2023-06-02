@@ -138,8 +138,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     role_arn   = aws_iam_role.telemetry_firehose_role.arn
     bucket_arn = aws_s3_bucket.telemetry.arn
 
-    buffer_size     = var.firehose_buffer_size_in_mb
-    buffer_interval = var.firehose_buffer_size_in_seconds
+    buffering_size     = var.firehose_buffer_size_in_mb
+    buffering_interval = var.firehose_buffer_size_in_seconds
 
     compression_format = var.data_compression_format
 

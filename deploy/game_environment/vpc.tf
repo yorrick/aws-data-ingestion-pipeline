@@ -107,7 +107,7 @@ resource "aws_nat_gateway" "nat_gateway" {
 
 resource "aws_eip" "nat_gateway_eip" {
   for_each = toset(var.availability_zones)
-  vpc = true
+  domain = "vpc"
 
   tags = {
     Name = terraform.workspace

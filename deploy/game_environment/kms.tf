@@ -12,33 +12,32 @@ resource "aws_kms_key" "cloudwatch_log_group" {
     tf_workspace = terraform.workspace
   }
 
-  policy = <<EOF
-{
-  "Version" : "2012-10-17",
-  "Id" : "key-default-1",
-  "Statement" : [ {
-      "Effect" : "Allow",
-      "Principal" : {
-        "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
-      },
-      "Action" : "kms:*",
-      "Resource" : "*"
-    },
+  policy = jsonencode(
     {
-      "Effect": "Allow",
-      "Principal": { "Service": "logs.${var.environment_region}.amazonaws.com" },
-      "Action": [
-        "kms:Encrypt*",
-        "kms:Decrypt*",
-        "kms:ReEncrypt*",
-        "kms:GenerateDataKey*",
-        "kms:Describe*"
-      ],
-      "Resource": "*"
+      "Version" : "2012-10-17",
+      "Statement" : [ {
+          "Effect" : "Allow",
+          "Principal" : {
+            "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+          },
+          "Action" : "kms:*",
+          "Resource" : "*"
+        },
+        {
+          "Effect": "Allow",
+          "Principal": { "Service": "logs.${var.environment_region}.amazonaws.com" },
+          "Action": [
+            "kms:Encrypt*",
+            "kms:Decrypt*",
+            "kms:ReEncrypt*",
+            "kms:GenerateDataKey*",
+            "kms:Describe*"
+          ],
+          "Resource": "*"
+        }
+      ]
     }
-  ]
-}
-EOF
+  )
 }
 
 
