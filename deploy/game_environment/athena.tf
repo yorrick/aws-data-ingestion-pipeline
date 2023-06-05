@@ -23,7 +23,7 @@ resource "aws_athena_workgroup" "telemetry" {
   description = "Workgroup for ${terraform.workspace} environment"
 
   configuration {
-    enforce_workgroup_configuration    = true
+    enforce_workgroup_configuration    = false
     publish_cloudwatch_metrics_enabled = true
     bytes_scanned_cutoff_per_query     = var.gb_scanned_cutoff_per_query * pow(1024, 3)
 
