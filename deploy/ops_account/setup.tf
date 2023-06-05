@@ -8,7 +8,7 @@ terraform {
 
     awscc = {
       source = "hashicorp/awscc"
-      version = "0.52.0"
+      version = "0.53.0"
     }
   }
 
