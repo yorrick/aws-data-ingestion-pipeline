@@ -196,3 +196,41 @@ resource "awscc_ssmincidents_response_plan" "dev_data_processing_failed_response
 
   engagements = [local.default_escalation_plan]
 }
+
+
+resource "awscc_ssmincidents_response_plan" "dev_external_integration_failure_response_plan" {
+  incident_template = {
+    impact = 4
+    title = "dev-external-integration-failure-response-plan"
+    summary = templatefile("${path.module}/response_plans/external-integration-failure-response-plan.md.tmpl", {
+    })
+  }
+
+  display_name = "Dev external integration failure"
+  name = "dev-external-integration-failure-response-plan"
+
+  chat_channel = {
+    chatbot_sns = [module.dev_incident_topic.topic_arn]
+  }
+
+  engagements = [local.default_escalation_plan]
+}
+
+resource "awscc_ssmincidents_response_plan" "prod_external_integration_failure_response_plan" {
+  incident_template = {
+    impact = 4
+    title = "prod-external-integration-failure-response-plan"
+    summary = templatefile("${path.module}/response_plans/external-integration-failure-response-plan.md.tmpl", {
+    })
+  }
+
+  display_name = "Prod external integration failure"
+  name = "prod-external-integration-failure-response-plan"
+
+  chat_channel = {
+    chatbot_sns = [module.prod_incident_topic.topic_arn]
+  }
+
+  engagements = [local.default_escalation_plan]
+}
+

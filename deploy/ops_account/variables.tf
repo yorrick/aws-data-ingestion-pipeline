@@ -80,6 +80,8 @@ locals {
   dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-data-processing-failed-response-plan"
   prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-data-processing-failed-response-plan"
 
+  dev_external_integration_failure_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-external-integration-failure-response-plan"
+  prod_external_integration_failure_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-external-integration-failure-response-plan"
 
   internal_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/internal-ops-monitoring-failure-response-plan"
 }

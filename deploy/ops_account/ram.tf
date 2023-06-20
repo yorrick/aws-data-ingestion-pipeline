@@ -72,3 +72,13 @@ resource "aws_ram_resource_association" "prod_service_degradation_response_plan"
   resource_arn       = awscc_ssmincidents_response_plan.prod_service_degradation_response_plan.arn
 }
 
+
+resource "aws_ram_resource_association" "dev_external_integration_failure_response_plan" {
+  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
+  resource_arn       = awscc_ssmincidents_response_plan.dev_external_integration_failure_response_plan.arn
+}
+
+resource "aws_ram_resource_association" "prod_external_integration_failure_response_plan" {
+  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
+  resource_arn       = awscc_ssmincidents_response_plan.prod_external_integration_failure_response_plan.arn
+}
