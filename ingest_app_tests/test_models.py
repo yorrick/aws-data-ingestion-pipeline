@@ -84,7 +84,6 @@ def test_dynamic_model_with_data_protection(current_timestamp):
     assert len(person.encrypted_name.split(":")[0]) == 248
     assert len(person.encrypted_name.split(":")[1]) == 100
 
-    # TODO run parse_obj another time and verify the value is different
     person2 = PersonModel.parse_obj(
         {"timestamp": current_timestamp, "hashed_name": "yorrick", "encrypted_name": "yorrick", "age": 8888}
     )
