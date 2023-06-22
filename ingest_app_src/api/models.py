@@ -1,5 +1,7 @@
+from functools import partial
 from ipaddress import IPv4Address
 
+from cryptography.fernet import Fernet
 from pydantic import (
     BaseModel,
     Field,
@@ -19,6 +21,7 @@ from pydantic import create_model
 import re
 import hashlib
 
+from api.kms import KMSDataKey
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 # kept for backwards compatibility on infrapackman-dev sync_end table, remove this once fix is deployed in packman
@@ -63,7 +66,7 @@ class MetaField(BaseModel, extra=Extra.forbid):
     default: Any
     pii: bool = False
     # TODO check that changing the type of data protection is a breaking change
-    data_protection: Literal["hashing", None] = None
+    data_protection: Literal["hashing", "encryption", None] = None
 
 
 class MetaModel(BaseModel, extra=Extra.forbid):
@@ -153,7 +156,7 @@ def serialize_api_model(
     return schema
 
 
-def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
+def deserialize_api_model(schema: dict, data_key: KMSDataKey) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string payload that we receive from the API
     :param schema
@@ -182,7 +185,7 @@ def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     schema["properties"] = schema["fields"]
     del schema["fields"]
 
-    return _deserialize_model(schema, event_name)
+    return _deserialize_model(schema, event_name, data_key)
 
 
 def serialize_store_model(
@@ -213,16 +216,18 @@ def serialize_store_model(
     return schema
 
 
-def deserialize_store_model(schema: dict) -> Type[TelemetryModel]:
+def deserialize_store_model(schema: dict, data_key: KMSDataKey) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string from model store
     :param schema
+    :param data_key: KMSDataKey, only necessary for models that are used to parse events
+    (and encrypt fields, since encryption happens at parse time)
     :return: a Pydantic model
     """
-    return _deserialize_model(schema, schema["title"])
+    return _deserialize_model(schema, schema["title"], data_key)
 
 
-def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
+def _deserialize_model(schema: dict, event_name: str, data_key: KMSDataKey) -> Type[TelemetryModel]:
     field_config = {
         field_name: to_field_config(
             properties, field_name in schema.get("required", [])
@@ -233,7 +238,7 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     validators = {
         f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
-        if (pydantic_validator := _get_validator(field_name, properties)) is not None
+        if (pydantic_validator := _get_validator(field_name, properties, data_key)) is not None
     }
 
     return create_model(
@@ -241,13 +246,14 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
     )
 
 
-def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
+
+def _get_validator(field_name: str, properties: dict, data_key: KMSDataKey) -> Optional[Callable]:
     data_protection = properties.get("data_protection")
     if data_protection is not None:
         if data_protection == "hashing":
             return validator(field_name, allow_reuse=True)(hash_string_validator)
-        # if data_protection == "encryption":
-        #     return validator(field_name, allow_reuse=True)(encrypt_string_validator)
+        if data_protection == "encryption":
+            return validator(field_name, allow_reuse=True)(partial(encrypt_string_validator, data_key=data_key))
 
     if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
@@ -312,9 +318,10 @@ def hash_string_validator(cls, string):
     return hash_string(string)
 
 
-def encrypt_string_validator(cls, string):
-    # TODO get data key from KMS, encrypt string and return encrypted string along with encrypted data key separated by a delimiter
-    return hash_string(string)
+def encrypt_string_validator(cls, string, data_key: KMSDataKey):
+    f = Fernet(data_key.plaintext)
+    encrypted_data = f.encrypt(string.encode("utf-8"))
+    return f"{data_key.encrypted.decode('utf-8')}:{encrypted_data.decode('utf-8')}"
 
 
 def timestamp_validator(cls, string):

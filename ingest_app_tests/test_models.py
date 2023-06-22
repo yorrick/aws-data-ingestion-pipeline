@@ -1,4 +1,5 @@
 from api.glue import SIMPLE_TYPES_MAPPING
+from api.kms import KMSDataKey
 from api.models import (
     TelemetryModel,
     deserialize_api_model,
@@ -32,13 +33,13 @@ def test_dynamic_schema_creation():
 
     # serialize Animal model definition
     animal_json_schema = Animal.schema()
-    dynamic_model_schema = deserialize_store_model(animal_json_schema).schema()
+    dynamic_model_schema = deserialize_store_model(animal_json_schema, data_key=None).schema()
 
     assert type(dynamic_model_schema) == dict
     assert animal_json_schema == dynamic_model_schema
 
 
-def test_dynamic_model_with_hashing_data_protection(current_timestamp):
+def test_dynamic_model_with_data_protection(current_timestamp):
     schema = {
         "event_name": "person",
         "fields": {
@@ -49,7 +50,7 @@ def test_dynamic_model_with_hashing_data_protection(current_timestamp):
                 "type": "string",
             },
             "age": {"title": "Age", "type": "integer", "default": None},
-            "name": {
+            "hashed_name": {
                 "title": "Name",
                 "description": "Person's name",
                 "minLength": 1,
@@ -57,19 +58,42 @@ def test_dynamic_model_with_hashing_data_protection(current_timestamp):
                 "data_protection": "hashing",
                 "type": "string",
             },
+            "encrypted_name": {
+                "title": "Name",
+                "description": "Person's name",
+                "minLength": 1,
+                "pii": True,
+                "data_protection": "encryption",
+                "type": "string",
+            },
         },
     }
 
-    PersonModel = deserialize_api_model(schema)
+    PersonModel = deserialize_api_model(schema, data_key=KMSDataKey(
+        encrypted=b"AQIDAHik8lwQCs0x+saDZMQiqX4qBzA8rULvhRcGOmlM/4r8pwHLOmfIyGXzyjA4wJKnov1iAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM71std1NQj28B0KhJAgEQgDuiJh5bQGVUozpTaFeN/G76YOnbj5GKp9pFrGLKbv/crpr1Hg+m4eUpDt4u1ayqNgTn/XBTebbTBVUTMA==",
+        plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY="
+    ))
     person = PersonModel.parse_obj(
-        {"timestamp": current_timestamp, "name": "yorrick", "age": 8888}
+        {"timestamp": current_timestamp, "hashed_name": "yorrick", "encrypted_name": "yorrick", "age": 8888}
     )
 
     assert person.age == 8888
-    assert person.name == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
+    assert person.hashed_name == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
+    assert len(person.encrypted_name) == 349
+    assert len(person.encrypted_name.split(":")) == 2
+    assert len(person.encrypted_name.split(":")[0]) == 248
+    assert len(person.encrypted_name.split(":")[1]) == 100
+
+    # TODO run parse_obj another time and verify the value is different
+    person2 = PersonModel.parse_obj(
+        {"timestamp": current_timestamp, "hashed_name": "yorrick", "encrypted_name": "yorrick", "age": 8888}
+    )
+    # encryption is not deterniministic
+    assert person2.encrypted_name != person.encrypted_name
 
     serialized_person = json.loads(person.json())
-    assert serialized_person["name"] == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
+    assert serialized_person["hashed_name"] == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
+    assert len(serialized_person["encrypted_name"]) == 349
     assert serialized_person["age"] == 8888
     assert serialized_person["timestamp"] is not None
     assert len(serialized_person["event_id"]) == 36
@@ -84,10 +108,11 @@ def test_optional_fields_and_serialization(current_timestamp):
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
             },
-        }
+        },
+        data_key=None,
     )
 
-    DynamicTestModel = deserialize_store_model(serialize_store_model(TestModel))
+    DynamicTestModel = deserialize_store_model(serialize_store_model(TestModel), data_key=None)
     obj = DynamicTestModel.parse_obj(
         {
             "timestamp": current_timestamp,
@@ -114,7 +139,8 @@ def test_optional_fields_and_api_serialization(current_timestamp):
                 "optional_field_with_default": {"type": "string", "default": "toto"},
                 "mandatory_field": {"type": "string"},
             },
-        }
+        },
+        data_key=None,
     )
 
     obj = TestModel.parse_obj(
@@ -184,7 +210,7 @@ def test_optional_fields_and_store_serialization(current_timestamp):
         "additionalProperties": False,
     }
 
-    DynamicTestModel = deserialize_store_model(serialized_model)
+    DynamicTestModel = deserialize_store_model(serialized_model, data_key=None)
     obj = DynamicTestModel.parse_obj(
         {
             "timestamp": current_timestamp,

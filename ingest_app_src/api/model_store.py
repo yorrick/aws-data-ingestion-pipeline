@@ -3,6 +3,8 @@ from typing import Dict, List, Union, Type
 import boto3
 import os
 from dataclasses import dataclass
+
+from api.kms import KMSDataKey
 from api.logging_config import get_ingest_app_logger
 from api.models import TelemetryModel, deserialize_store_model
 
@@ -13,16 +15,13 @@ logger = get_ingest_app_logger()
 
 @dataclass
 class Model:
-    """Class for keeping track of an item in inventory."""
-
     name: str
     version: str
     s3_events_location: str
     json_schema: Dict
 
-    @property
-    def pydantic_model(self) -> Type[TelemetryModel]:
-        return deserialize_store_model(self.json_schema)
+    def pydantic_model(self, data_key: KMSDataKey) -> Type[TelemetryModel]:
+        return deserialize_store_model(self.json_schema, data_key)
 
 
 class ModelNotFoundError(Exception):

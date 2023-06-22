@@ -12,6 +12,7 @@ from starlette.datastructures import Headers
 from starlette.requests import Request
 
 from api.datetime import get_utc_now
+from api.kms import KMSDataKey, create_data_key
 from api.model_store import store
 from api.pydantic import pydantic_error_to_api_error
 from api.v1.endpoints.events_api_result import *
@@ -371,10 +372,15 @@ def send_events_to_kinesis(
 
 
 model_cache = None
+data_key = None
 
 
 def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[TelemetryModel, str]]:
     global model_cache
+    global data_key
+
+    if data_key is None:
+        data_key = get_kms_data_key()
 
     if model_cache is None:
         logger.debug("model_cache is None, initializing cache")
@@ -387,7 +393,7 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
     def inner_get_cached_pydantic_models():
         try:
             return {
-                m.name: (deserialize_store_model(m.json_schema), m.version)
+                m.name: (deserialize_store_model(m.json_schema, data_key), m.version)
                 for m in store.get_models_cached()
             }
         except Exception as e:
@@ -395,6 +401,14 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
             raise e
 
     return inner_get_cached_pydantic_models()
+
+
+def get_kms_data_key() -> KMSDataKey:
+    return create_data_key(
+        # TODO provision this with TF
+        key_alias="alias/test-data-key-encryption",
+        key_spec="AES_256",
+    )
 
 
 def enrich_event(
