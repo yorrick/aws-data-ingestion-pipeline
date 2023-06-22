@@ -43,22 +43,6 @@ logger = get_ingest_app_logger()
 router = APIRouter()
 
 
-def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
-    # TODO look into request.client.host
-    # CloudFront-Viewer-Address
-    x_forwarded_for = headers.get("x-forwarded-for", "").strip()
-    logger.debug("x_forwarded_for: %s", x_forwarded_for)
-    x_forwarded_for = [ip.strip() for ip in x_forwarded_for.split(",")] if x_forwarded_for != "" else []
-
-    if len(x_forwarded_for) <= 1:
-        client_ip = None
-    else:
-        # second to last is the client ip (last is CloudFront)
-        client_ip = x_forwarded_for[-2].strip()
-
-    return client_ip
-
-
 @router.post("/events")
 async def post_events(
     request: Request, body=Body(...), response: Response = Response()
@@ -80,7 +64,7 @@ async def post_events(
         models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
 
     with xray_subsegment("event_validation"):
-        validation_results = validate_events(body, request.headers, models, request.state.config["allow_event_id_override"],
+        validation_results = validate_events(body, request, models, request.state.config["allow_event_id_override"],
                                              request.state.xray_context)
 
     with xray_subsegment("event_push_to_kinesis"):
@@ -149,7 +133,7 @@ def join_results(
 
 def validate_events(
     body: Body(...),
-    headers: Headers,
+    request: Request,
     models: Dict[str, Tuple[TelemetryModel, str]],
     allow_event_id_override: bool,
     xray_context: dict,
@@ -210,7 +194,7 @@ def validate_events(
                     # print("------------------------------")
                     # print(event_obj.dict())
                     # print("------------------------------")
-                    set_dynamic_default_values(model, event_obj, headers)
+                    set_dynamic_default_values(model, event_obj, request)
                     # print("------------------------------")
                     # print(event_obj.dict())
 
@@ -241,14 +225,14 @@ def validate_events(
     return events
 
 
-def set_dynamic_default_values(model, event_obj, headers):
+def set_dynamic_default_values(model, event_obj, request: Request):
     for field_name, field in model.__fields__.items():
         value = getattr(event_obj, field_name)
         is_value_default = value == HTTP_HEADER_CLIENT_IP_DEFAULT
         client_ip_type = field.field_info.extra.get("format") == "ipv4"
 
         if is_value_default and client_ip_type:
-            str_client_ip = get_client_ip_from_http_headers(headers)
+            str_client_ip = get_client_ip_from_http_headers(request.headers)
             if str_client_ip is not None:
                 client_ip = IPv4Address(str_client_ip)
             else:
@@ -623,3 +607,20 @@ def get_kinesis_client() -> boto3.client:
         kinesis_client = boto3.client("kinesis", config=config)
 
     return kinesis_client
+
+
+def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
+    # CloudFront-Viewer-Address does not seem to be available with our current setup
+    # it's unclear how request.client.host works
+    # so we use the good old x-forwarded-for
+    x_forwarded_for = headers.get("x-forwarded-for", "").strip()
+    logger.debug("x_forwarded_for: %s", x_forwarded_for)
+    x_forwarded_for = [ip.strip() for ip in x_forwarded_for.split(",")] if x_forwarded_for != "" else []
+
+    if len(x_forwarded_for) <= 1:
+        client_ip = None
+    else:
+        # second to last is the client ip (last is CloudFront)
+        client_ip = x_forwarded_for[-2].strip()
+
+    return client_ip
