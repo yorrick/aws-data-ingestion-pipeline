@@ -1,4 +1,5 @@
 import os
+from ipaddress import IPv4Address
 from typing import List
 from unittest import mock
 import pytest
@@ -9,7 +10,7 @@ from pydantic import Field
 from api.logging_config import configure_logging
 from api.main import app
 from api.metrics import MetricsSender, NoOpMetricsSender
-from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
+from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model, HTTP_HEADER_CLIENT_IP_DEFAULT
 from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
@@ -660,6 +661,185 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
             },
         ],
     )
+
+
+def test_ipv4_validation(kinesis_client, model_store, current_timestamp):
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        source: IPv4Address
+
+    save_telemetry_model(model_store, Ping)
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "source": "not an ip",
+                },
+            ],
+        ),
+        422,
+        422,
+        [
+            {
+                "location": ["source"],
+                "message": "Expected 4 octets in 'not an ip'",
+                "type": "value_error.addressvalue",
+            }
+        ],
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "source": "192.0.0.1",
+                },
+            ],
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+
+def test_ipv4_default_value(kinesis_client, model_store, mocker, current_timestamp):
+    class Ping(TelemetryModel):
+        event_name = "ping"
+        source: IPv4Address = Field(default=HTTP_HEADER_CLIENT_IP_DEFAULT)
+
+    save_telemetry_model(model_store, Ping)
+
+    kinesis_response = {
+        "FailedRecordCount": 0,
+        "Records": [
+            {
+                "SequenceNumber": "string",
+                "ShardId": "string",
+            },
+        ],
+        "EncryptionType": "NONE",
+        # this payload is not complete
+        "ResponseMetadata": {"RetryAttempts": 0},
+    }
+
+    kinesis_client_mock = KinesisClientMock(kinesis_response)
+    mocker.spy(kinesis_client_mock, "put_records")
+
+    mocker.patch(
+        "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                },
+            ],
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    kinesis_client_mock.put_records.assert_called_once()
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "source": "192.0.0.1",
+                },
+            ],
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 2
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.1"
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 3
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 4
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.2"
+
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3, 192.0.0.4"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 5
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.3"
+
+
+def get_source_from_last_kinesis_call(kinesis_client_mock):
+    return json.loads(kinesis_client_mock.put_records.call_args[1]["Records"][0]["Data"].decode("utf-8"))["source"]
 
 
 def test_timestamp_validation(kinesis_client, model_store, current_timestamp):

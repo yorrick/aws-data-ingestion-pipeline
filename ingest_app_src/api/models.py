@@ -19,7 +19,6 @@ from pydantic import create_model
 import re
 import hashlib
 
-from api.datetime import get_utc_now
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 # kept for backwards compatibility on infrapackman-dev sync_end table, remove this once fix is deployed in packman
@@ -62,7 +61,6 @@ class MetaField(BaseModel, extra=Extra.forbid):
         SIMPLE_TYPES + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
 
-    # TODO should we add a "format" field?
     # TODO add "data_protection": "[hashing|encryption|salted_hashing]" null
 
     default: Any
