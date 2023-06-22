@@ -233,11 +233,9 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
         if (pydantic_validator := _get_validator(field_name, properties)) is not None
     }
 
-    model = create_model(
+    return create_model(
         event_name, __base__=TelemetryModel, __validators__=validators, **field_config
     )
-
-    return model
 
 
 def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
