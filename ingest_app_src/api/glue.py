@@ -18,6 +18,7 @@ SIMPLE_TYPES_MAPPING = {
     "float": "double",
     "integer": "bigint",
     "boolean": "boolean",
+    "ipv4": "string",
 }
 
 

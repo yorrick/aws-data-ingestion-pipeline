@@ -176,7 +176,6 @@ def test_optional_fields_and_store_serialization(current_timestamp):
             },
         },
         "required": [
-            "timestamp",
             "event_name",
             "mandatory_field",
         ],
