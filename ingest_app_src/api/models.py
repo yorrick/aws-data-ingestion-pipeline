@@ -1,3 +1,5 @@
+from ipaddress import IPv4Address
+
 from pydantic import (
     BaseModel,
     Field,
@@ -8,7 +10,7 @@ from pydantic import (
     Extra,
 )
 from pydantic.fields import FieldInfo
-from typing import Dict, Any, Literal, Optional, Type, Callable
+from typing import Dict, Any, Literal, Optional, Type, Callable, Tuple
 from datetime import datetime
 import pytz
 from uuid import uuid4
@@ -25,6 +27,7 @@ ALTERNATE_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
 PYDANTIC_DATE_TIME_TYPE = "date-time"
+HTTP_HEADER_CLIENT_IP_DEFAULT = "#http_header_client_ip"
 
 
 class TelemetryModel(BaseModel):
@@ -45,10 +48,12 @@ class TelemetryModel(BaseModel):
 
     class Config:
         extra = "forbid"
-        allow_mutation = False
+        allow_mutation = True
 
 
-SIMPLE_TYPES = ("boolean", "float", "integer", "string", "timestamp")
+SIMPLE_TYPES = (
+    "boolean", "float", "integer", "string", "timestamp", "ipv4"
+)
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
@@ -56,6 +61,10 @@ class MetaField(BaseModel, extra=Extra.forbid):
     type: Literal[
         SIMPLE_TYPES + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
+
+    # TODO should we add a "format" field?
+    # TODO add "data_protection": "[hashing|encryption|salted_hashing]" null
+
     default: Any
     pii: bool = False
 
@@ -75,6 +84,8 @@ class MetaModel(BaseModel, extra=Extra.forbid):
 
     @validator("fields")
     def fields_validator(cls, value):
+        # TODO validate that HTTP_HEADER_CLIENT_IP_DEFAULT default value is nonly used on ipv4 type fields
+
         for field_name in value.keys():
             if field_name in RESERVED_FIELD_NAMES:
                 raise ValueError(f"field name '{field_name}' is reserved")
@@ -90,9 +101,10 @@ def serialize_api_model(
     model: Type[TelemetryModel], delete_parent_properties: bool = True
 ) -> dict:
     """
-    Transforms a pydantic model into a dict
+    Transforms a pydantic model into a dict to be returned by the API
     :param model: pydantic model
-    :param delete_parent_properties: whether to delete parent properties or not
+    :param delete_parent_properties: whether to delete parent properties, it is useful to keep them when
+    serialized model is used to create Glue table
     :return: a dict representation of that model
     """
     schema = deepcopy(model.schema())
@@ -112,6 +124,10 @@ def serialize_api_model(
 
         if is_timestamp_field(props):
             props["type"] = "timestamp"
+            del props["format"]
+
+        if is_ip_address_field(props):
+            props["type"] = "ipv4"
             del props["format"]
 
         if is_array_timestamp_field(props):
@@ -138,7 +154,7 @@ def serialize_api_model(
 
 def deserialize_api_model(schema: dict) -> Type[TelemetryModel]:
     """
-    Creates a Pydantic model using a json string payload
+    Creates a Pydantic model using a json string payload that we receive from the API
     :param schema
     :return: a Pydantic model
     """
@@ -172,9 +188,10 @@ def serialize_store_model(
     model: TelemetryModel, remove_timestamp_field: bool = True
 ) -> dict:
     """
-    Transforms a pydantic model into a dict
+    Transforms a pydantic model into a dict to be stored in the model store
     :param model: pydantic model
-    :param remove_timestamp_field: whether or not to remove the timestamp field
+    :param remove_timestamp_field: whether to remove the timestamp field, it is useful to keep it
+    when generating test events
     :return: a dict representation of that model
     """
     properties_to_remove = set(TelemetryModel.schema()["properties"].keys())
@@ -185,6 +202,8 @@ def serialize_store_model(
 
     # deepcopy is necessary since modifying schema will modify underlying model otherwise.
     schema = deepcopy(model.schema())
+    required_fields = set(schema.get("required", []))
+    schema["required"] = sorted(list(required_fields - properties_to_remove))
 
     # those need to be removed so they don't hide TelemetryModel field when Model is deserialized
     for parent_property in properties_to_remove:
@@ -216,9 +235,11 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
         if (pydantic_validator := _get_validator(field_name, properties)) is not None
     }
 
-    return create_model(
+    model = create_model(
         event_name, __base__=TelemetryModel, __validators__=validators, **field_config
     )
+
+    return model
 
 
 def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
@@ -227,6 +248,9 @@ def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
 
     if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
+
+    if is_ip_address_field(properties):
+        return validator(field_name, allow_reuse=True)(ip_address_validator)
 
     if is_array_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(array_timestamp_validator)
@@ -241,6 +265,8 @@ ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
 def to_type(type_name, items_type_name=None):
     if type_name == "string":
         return StrictStr
+    elif type_name == "ipv4":
+        return IPv4Address
     elif type_name == "integer":
         return StrictInt
     elif type_name == "boolean":
@@ -257,7 +283,7 @@ def to_type(type_name, items_type_name=None):
         raise NotImplementedError(f"No implementation for {type_name}")
 
 
-def to_field_config(properties, required):
+def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
     type_ = to_type(properties["type"], properties.get("items", {}).get("type"))
 
     if "default" in properties:
@@ -300,6 +326,10 @@ def _timestamp_validator_function(string):
             )
         except ValueError as e2:
             raise e
+
+
+def ip_address_validator(cls, string):
+    return IPv4Address(string)
 
 
 class ModelDifference(object):
@@ -370,6 +400,13 @@ def is_timestamp_field(field_properties: Dict) -> bool:
     return (
         field_properties["type"] == "string"
         and field_properties.get("format") == PYDANTIC_DATE_TIME_TYPE
+    )
+
+
+def is_ip_address_field(field_properties: Dict) -> bool:
+    return (
+        field_properties["type"] == "string"
+        and field_properties.get("format") == "ipv4"
     )
 
 

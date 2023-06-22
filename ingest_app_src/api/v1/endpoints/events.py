@@ -2,11 +2,13 @@ import json
 import os
 from collections import defaultdict
 from functools import partial
+from ipaddress import IPv4Address
 from typing import List, Dict, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
+from starlette.datastructures import Headers
 from starlette.requests import Request
 
 from api.datetime import get_utc_now
@@ -17,7 +19,7 @@ from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
-from api.models import TIMESTAMP_FORMAT
+from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_DEFAULT
 from botocore.config import Config
 from api.logging_config import *
 import logging
@@ -41,6 +43,22 @@ logger = get_ingest_app_logger()
 router = APIRouter()
 
 
+def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
+    # TODO look into request.client.host
+    # CloudFront-Viewer-Address
+    x_forwarded_for = headers.get("x-forwarded-for", "").strip()
+    logger.debug("x_forwarded_for: %s", x_forwarded_for)
+    x_forwarded_for = [ip.strip() for ip in x_forwarded_for.split(",")] if x_forwarded_for != "" else []
+
+    if len(x_forwarded_for) <= 1:
+        client_ip = None
+    else:
+        # second to last is the client ip (last is CloudFront)
+        client_ip = x_forwarded_for[-2].strip()
+
+    return client_ip
+
+
 @router.post("/events")
 async def post_events(
     request: Request, body=Body(...), response: Response = Response()
@@ -62,7 +80,7 @@ async def post_events(
         models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
 
     with xray_subsegment("event_validation"):
-        validation_results = validate_events(body, models, request.state.config["allow_event_id_override"],
+        validation_results = validate_events(body, request.headers, models, request.state.config["allow_event_id_override"],
                                              request.state.xray_context)
 
     with xray_subsegment("event_push_to_kinesis"):
@@ -131,6 +149,7 @@ def join_results(
 
 def validate_events(
     body: Body(...),
+    headers: Headers,
     models: Dict[str, Tuple[TelemetryModel, str]],
     allow_event_id_override: bool,
     xray_context: dict,
@@ -186,7 +205,16 @@ def validate_events(
                 )
             else:
                 try:
-                    event_obj = parse_obj_as(models[event_name][0], event)
+                    model = models[event_name][0]
+                    event_obj = parse_obj_as(model, event)
+                    # print("------------------------------")
+                    # print(event_obj.dict())
+                    # print("------------------------------")
+                    set_dynamic_default_values(model, event_obj, headers)
+                    # print("------------------------------")
+                    # print(event_obj.dict())
+
+
                     events.append(
                         SuccessApiResult(
                             event_id=event_obj.event_id, event_obj=event_obj
@@ -211,6 +239,22 @@ def validate_events(
                     )
 
     return events
+
+
+def set_dynamic_default_values(model, event_obj, headers):
+    for field_name, field in model.__fields__.items():
+        value = getattr(event_obj, field_name)
+        is_value_default = value == HTTP_HEADER_CLIENT_IP_DEFAULT
+        client_ip_type = field.field_info.extra.get("format") == "ipv4"
+
+        if is_value_default and client_ip_type:
+            str_client_ip = get_client_ip_from_http_headers(headers)
+            if str_client_ip is not None:
+                client_ip = IPv4Address(str_client_ip)
+            else:
+                client_ip = None
+
+            event_obj.__setattr__(field_name, client_ip)
 
 
 @dataclass
@@ -556,6 +600,8 @@ class CustomJSONEncoder(json.JSONEncoder):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
         elif isinstance(obj, UUID):
             return str(obj)
+        elif isinstance(obj, IPv4Address):
+            return obj.exploded
         return json.JSONEncoder.default(self, obj)
 
 
