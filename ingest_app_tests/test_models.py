@@ -26,6 +26,7 @@ def test_dynamic_schema_creation():
             description="Person's name",
             min_length=1,  # No empty strings
             pii=True,
+            data_protection="hashing",
         )
         teeth: Optional[int] = None
 
@@ -37,7 +38,7 @@ def test_dynamic_schema_creation():
     assert animal_json_schema == dynamic_model_schema
 
 
-def test_dynamic_model_with_pii_hash(current_timestamp):
+def test_dynamic_model_with_hashing_data_protection(current_timestamp):
     schema = {
         "event_name": "person",
         "fields": {
@@ -53,6 +54,7 @@ def test_dynamic_model_with_pii_hash(current_timestamp):
                 "description": "Person's name",
                 "minLength": 1,
                 "pii": True,
+                "data_protection": "hashing",
                 "type": "string",
             },
         },
@@ -64,10 +66,10 @@ def test_dynamic_model_with_pii_hash(current_timestamp):
     )
 
     assert person.age == 8888
-    assert person.name == "6ad8621ea4a838076a274a770fe12bd265e083bf"
+    assert person.name == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
 
     serialized_person = json.loads(person.json())
-    assert serialized_person["name"] == "6ad8621ea4a838076a274a770fe12bd265e083bf"
+    assert serialized_person["name"] == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
     assert serialized_person["age"] == 8888
     assert serialized_person["timestamp"] is not None
     assert len(serialized_person["event_id"]) == 36

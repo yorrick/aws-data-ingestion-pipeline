@@ -60,12 +60,10 @@ class MetaField(BaseModel, extra=Extra.forbid):
     type: Literal[
         SIMPLE_TYPES + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
-
-    # TODO add "data_protection": "[hashing|encryption|salted_hashing]" null
-    # TODO check that changing the type of data protection is a breaking change
-
     default: Any
     pii: bool = False
+    # TODO check that changing the type of data protection is a breaking change
+    data_protection: Literal["hashing", None] = None
 
 
 class MetaModel(BaseModel, extra=Extra.forbid):
@@ -244,8 +242,12 @@ def _deserialize_model(schema: dict, event_name: str) -> Type[TelemetryModel]:
 
 
 def _get_validator(field_name: str, properties: dict) -> Optional[Callable]:
-    if properties.get("pii", False):
-        return validator(field_name, allow_reuse=True)(hash_string_validator)
+    data_protection = properties.get("data_protection")
+    if data_protection is not None:
+        if data_protection == "hashing":
+            return validator(field_name, allow_reuse=True)(hash_string_validator)
+        # if data_protection == "encryption":
+        #     return validator(field_name, allow_reuse=True)(encrypt_string_validator)
 
     if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
@@ -302,10 +304,16 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
 
 
 def hash_string(string):
-    return hashlib.sha1(string.encode("utf-8")).hexdigest()
+    # Use a robust hashing technique https://codesigningstore.com/hash-algorithm-comparison
+    return hashlib.sha512(string.encode("utf-8")).hexdigest()
 
 
 def hash_string_validator(cls, string):
+    return hash_string(string)
+
+
+def encrypt_string_validator(cls, string):
+    # TODO get data key from KMS, encrypt string and return encrypted string along with encrypted data key separated by a delimiter
     return hash_string(string)
 
 

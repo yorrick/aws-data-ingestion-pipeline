@@ -97,7 +97,7 @@ def test_get_model(model_store, glue_client):
             "size": {
                 "type": "float",
             },
-            "name": {"description": "name of timbit", "type": "string", "pii": True},
+            "name": {"description": "name of timbit", "type": "string", "pii": True, "data_protection": "hashing"},
             "optional_field_with_default": {
                 "default": "default-value",
                 "type": "string",
@@ -126,6 +126,7 @@ def test_create_model(glue_client, model_store):
                 "description": "name of timbit",
                 "type": "string",
                 "pii": True,
+                "data_protection": "hashing",
             },
             "optional_field_with_default": {
                 "default": "default-value",
