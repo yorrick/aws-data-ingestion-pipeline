@@ -62,6 +62,7 @@ class MetaField(BaseModel, extra=Extra.forbid):
     ]
 
     # TODO add "data_protection": "[hashing|encryption|salted_hashing]" null
+    # TODO check that changing the type of data protection is a breaking change
 
     default: Any
     pii: bool = False
@@ -82,9 +83,7 @@ class MetaModel(BaseModel, extra=Extra.forbid):
 
     @validator("fields")
     def fields_validator(cls, value):
-        # TODO validate that HTTP_HEADER_CLIENT_IP_DEFAULT default value is nonly used on ipv4 type fields
-
-        for field_name in value.keys():
+        for field_name, field in value.items():
             if field_name in RESERVED_FIELD_NAMES:
                 raise ValueError(f"field name '{field_name}' is reserved")
 
@@ -92,6 +91,12 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                 raise ValueError(
                     f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}"
                 )
+
+            if field.default == HTTP_HEADER_CLIENT_IP_DEFAULT and field.type != "ipv4":
+                raise ValueError(
+                    f"field '{field_name}' default value is '{HTTP_HEADER_CLIENT_IP_DEFAULT}' but type is not ipv4"
+                )
+
         return value
 
 
