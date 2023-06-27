@@ -44,11 +44,12 @@ FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
-VENV_DIR = path.abspath(
-    path.join(
-        PYTHON_EXEC_PATH, pardir, pardir, f"lib/python{PYTHON_VERSION}/site-packages/"
-    )
-)
+VENV_DIR = f"/root/.cache/pypoetry/virtualenvs/telemetry-*-py{PYTHON_VERSION}/lib/python{PYTHON_VERSION}/site-packages/"
+# VENV_DIR = path.abspath(
+#     path.join(
+#         PYTHON_EXEC_PATH, pardir, pardir, f"lib/python{PYTHON_VERSION}/site-packages/"
+#     )
+# )
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
 USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
@@ -180,7 +181,14 @@ def publish_function_layer_if_necessary(layer_name):
 
     if layer_version_arn is None:
         # make sure current libraries match lock file
-        subprocess_run("poetry install --remove-untracked --no-dev", capture=False)
+        subprocess_run("poetry install --sync --only main", capture=False)
+        # https://github.com/pyca/cryptography/issues/6391
+        # poetry does not support only-binary option
+        # TODO do not hardcode virtualenv path
+        # TODO do not hardcode cryptography version
+        # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
+        subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
+
 
         layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
         print(
