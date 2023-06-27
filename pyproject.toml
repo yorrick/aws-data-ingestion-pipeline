@@ -25,7 +25,9 @@ pytz = "^2022.6"
 aws-kinesis-agg = "^1.2.3"
 packaging = "21.3"
 smart-open = {extras = ["http", "file"], version = "^6.3.0"}
+# https://github.com/pyca/cryptography/issues/6391
 cryptography = "^41.0.1"
+#cryptography = {version = "^41.0.1", platform = "manylinux2014_x86_64"}
 
 [tool.poetry.dev-dependencies]
 ipython = "*"
