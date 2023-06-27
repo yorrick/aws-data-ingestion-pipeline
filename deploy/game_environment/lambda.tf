@@ -84,6 +84,8 @@ resource "aws_lambda_function" "telemetry" {
 
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       ENVIRONMENT_NAME      = var.environment_name
+      # key alias is not worth putting in config because alias will never change (it's the underlying key that will be rotated)
+      KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION = aws_kms_alias.data_encryption.arn
 
       GIT_COMMIT_HASH       = "unknown"
 

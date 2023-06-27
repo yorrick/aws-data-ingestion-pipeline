@@ -1,3 +1,25 @@
+resource "aws_kms_alias" "data_encryption" {
+  target_key_id = aws_kms_key.data_encryption.id
+  name = "alias/data_encryption-${terraform.workspace}"
+}
+
+resource "aws_kms_key" "data_encryption" {
+  description             = "CloudWatch Log Group key (${terraform.workspace})"
+  deletion_window_in_days = 10
+  # enable key rotation so CMK is refreshed every year
+  enable_key_rotation     = true
+
+  tags = {
+    tf_workspace = terraform.workspace
+    # TODO use this tag in an SCP to deny access to this key to anyone but admins and ingest|export lambda role (ingest should only be able to generate data keys, export should only be able to decrypt data keys)
+    # TODO maybe only admins should be able to tag kms keys?
+    # TODO put an alarm on this key to alert if key is scheduled for deletion
+    # TODO put an alarm on this key to alert if suspect decrypt operations are happening
+    usage = "data_encryption"
+  }
+}
+
+
 resource "aws_kms_alias" "cloudwatch_log_group" {
   target_key_id = aws_kms_key.cloudwatch_log_group.id
   name = "alias/cloudwatch-log-group-${terraform.workspace}"

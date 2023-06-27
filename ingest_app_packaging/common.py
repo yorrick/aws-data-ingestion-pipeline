@@ -41,7 +41,6 @@ BUCKET_PATH = "artifacts/ingest_app"
 FUNCTION_NAME = f"{TF_WORKSPACE}-telemetry"
 INGEST_APP_INFO = f"/environment/{TF_WORKSPACE}/INGEST_APP_INFO"
 FUNCTION_ALIAS_NAME = "prod"
-GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
 VENV_DIR = path.abspath(
@@ -157,7 +156,7 @@ def shorten_version(version):
 
 def parse_args(argv):
     if len(argv) == 1:
-        version = GIT_HASH
+        version = get_git_hash()
     elif len(argv) == 2:
         version = argv[1]
     else:
