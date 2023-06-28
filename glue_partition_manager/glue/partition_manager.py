@@ -8,6 +8,9 @@ from glue.logging_config import *
 
 logger = logging.getLogger("partition_manager")
 
+TODO handle ipv4 type?
+
+
 
 def get_potential_table_partitions(event, prefix) -> Dict[str, Set[str]]:
     """

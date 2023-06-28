@@ -71,7 +71,7 @@ def subprocess_run(
     if env is not None:
         kwargs["env"] = env
 
-    result = subprocess.run(command, shell=True, **kwargs)
+    result = subprocess.run(command, shell=True, executable="/bin/bash", **kwargs)
 
     if raise_exception and not result.returncode == 0:
         detail = result.stderr.decode("utf-8") if capture else ""

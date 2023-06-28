@@ -249,6 +249,7 @@ def _deserialize_model(schema: dict, event_name: str, data_key: KMSDataKey) -> T
 
 def _get_validator(field_name: str, properties: dict, data_key: KMSDataKey) -> Optional[Callable]:
     data_protection = properties.get("data_protection")
+
     if data_protection is not None:
         if data_protection == "hashing":
             return validator(field_name, allow_reuse=True)(hash_string_validator)

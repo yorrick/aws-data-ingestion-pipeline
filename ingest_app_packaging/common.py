@@ -181,12 +181,16 @@ def publish_function_layer_if_necessary(layer_name):
     if layer_version_arn is None:
         # make sure current libraries match lock file
         subprocess_run("poetry install --sync --only main", capture=False)
+
+        # Packaging cryptography is tricky in AWS Lambda unfortunately
+        # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
         # https://github.com/pyca/cryptography/issues/6391
-        # poetry does not support only-binary option
+        # https://github.com/pyca/cryptography/issues?q=is%3Aissue+lambda
+        # poetry does not support only-binary option so we need to use pip directly
         # TODO do not hardcode virtualenv path
         # TODO do not hardcode cryptography version
-        # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
-        subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
+        # TODO this might not be necessary anymore with the new AWS Lambda container we use for builds
+        # subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
 
 
         layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
