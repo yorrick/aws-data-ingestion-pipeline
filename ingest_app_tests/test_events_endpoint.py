@@ -713,12 +713,32 @@ def test_ipv4_validation(kinesis_client, model_store, current_timestamp):
     )
 
 
-def test_ipv4_default_value(kinesis_client, model_store, mocker, current_timestamp):
-    class Ping(TelemetryModel):
-        event_name = "ping"
-        source: IPv4Address = Field(default=HTTP_HEADER_CLIENT_IP_DEFAULT)
+def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, current_timestamp):
 
-    save_telemetry_model(model_store, Ping)
+    assert (
+        client.post(
+            "/v1/model",
+            json={
+                "event_name": "dynamic_fields",
+                "fields": {
+                    "the_client_ip": {
+                        "type": "ipv4",
+                        "description": "the_client_ip",
+                        "default": "#http_header_client_ip",
+                        "data_protection": "encryption",
+                    }
+                },
+            },
+        ).status_code
+        == 201
+    )
+    model_store.save_model.assert_called_once()
+
+    # class Ping(TelemetryModel):
+    #     event_name = "dynamic_fields"
+    #     source: IPv4Address = Field(default=HTTP_HEADER_CLIENT_IP_DEFAULT)
+    #
+    # save_telemetry_model(model_store, Ping)
 
     kinesis_response = {
         "FailedRecordCount": 0,
@@ -746,7 +766,7 @@ def test_ipv4_default_value(kinesis_client, model_store, mocker, current_timesta
             json=[
                 {
                     "timestamp": current_timestamp,
-                    "event_name": "ping",
+                    "event_name": "dynamic_fields",
                 },
             ],
         ),
@@ -785,7 +805,7 @@ def test_ipv4_default_value(kinesis_client, model_store, mocker, current_timesta
             json=[
                 {
                     "timestamp": current_timestamp,
-                    "event_name": "ping",
+                    "event_name": "dynamic_fields",
                 },
             ],
             headers={"X-Forwarded-For": "192.0.0.2"},
@@ -826,7 +846,7 @@ def test_ipv4_default_value(kinesis_client, model_store, mocker, current_timesta
             json=[
                 {
                     "timestamp": current_timestamp,
-                    "event_name": "ping",
+                    "event_name": "dynamic_fields",
                 },
             ],
             headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3, 192.0.0.4"},
