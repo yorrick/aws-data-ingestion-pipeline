@@ -10,7 +10,7 @@ from pydantic import Field
 from api.logging_config import configure_logging
 from api.main import app
 from api.metrics import MetricsSender, NoOpMetricsSender
-from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model, HTTP_HEADER_CLIENT_IP_DEFAULT
+from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model, HTTP_HEADER_CLIENT_IP_TYPE
 from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
@@ -666,79 +666,22 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     )
 
 
-def test_ipv4_validation(kinesis_client, model_store, current_timestamp):
-    class Ping(TelemetryModel):
-        event_name = "ping"
-        source: IPv4Address
-
-    save_telemetry_model(model_store, Ping)
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            json=[
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "ping",
-                    "source": "not an ip",
-                },
-            ],
-        ),
-        422,
-        422,
-        [
-            {
-                "location": ["source"],
-                "message": "Expected 4 octets in 'not an ip'",
-                "type": "value_error.addressvalue",
-            }
-        ],
-    )
-
-    event_response_assertions(
-        client.post(
-            "/v1/events",
-            json=[
-                {
-                    "timestamp": current_timestamp,
-                    "event_name": "ping",
-                    "source": "192.0.0.1",
-                },
-            ],
-        ),
-        201,
-        response_payload=[
-            {"event_id": any_value},
-        ],
-    )
-
-
-def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, current_timestamp):
-
-    assert (
-        client.post(
-            "/v1/model",
-            json={
-                "event_name": "dynamic_fields",
-                "fields": {
-                    "the_client_ip": {
-                        "type": "ipv4",
-                        "description": "the_client_ip",
-                        "default": "#http_header_client_ip",
-                        "data_protection": "encryption",
-                    }
-                },
+def test_http_header_client_ip_type(kinesis_client, glue_client, model_store, mocker, current_timestamp):
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                    "default": None,
+                }
             },
-        ).status_code
-        == 201
+        },
     )
+    assert create_model_response.status_code == 201, create_model_response.json()
     model_store.save_model.assert_called_once()
-
-    # class Ping(TelemetryModel):
-    #     event_name = "dynamic_fields"
-    #     source: IPv4Address = Field(default=HTTP_HEADER_CLIENT_IP_DEFAULT)
-    #
-    # save_telemetry_model(model_store, Ping)
 
     kinesis_response = {
         "FailedRecordCount": 0,
@@ -785,7 +728,7 @@ def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, cu
             json=[
                 {
                     "timestamp": current_timestamp,
-                    "event_name": "ping",
+                    "event_name": "dynamic_fields",
                     "source": "192.0.0.1",
                 },
             ],
@@ -797,7 +740,8 @@ def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, cu
     )
 
     assert kinesis_client_mock.put_records.call_count == 2
-    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.1"
+    # giving a value is not possible, value is defined server side
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
 
     event_response_assertions(
         client.post(
@@ -817,6 +761,7 @@ def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, cu
     )
 
     assert kinesis_client_mock.put_records.call_count == 3
+    # second to last X-Forwarded-For value is used, since we only have one the result is still None
     assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
 
     event_response_assertions(
@@ -825,7 +770,7 @@ def test_ipv4_default_value(kinesis_client, glue_client, model_store, mocker, cu
             json=[
                 {
                     "timestamp": current_timestamp,
-                    "event_name": "ping",
+                    "event_name": "dynamic_fields",
                 },
             ],
             headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3"},

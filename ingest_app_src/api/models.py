@@ -29,7 +29,7 @@ ALTERNATE_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
 PYDANTIC_DATE_TIME_TYPE = "date-time"
-HTTP_HEADER_CLIENT_IP_DEFAULT = "#http_header_client_ip"
+HTTP_HEADER_CLIENT_IP_TYPE = "#http_header_client_ip"
 
 
 class TelemetryModel(BaseModel):
@@ -54,14 +54,14 @@ class TelemetryModel(BaseModel):
 
 
 SIMPLE_TYPES = (
-    "boolean", "float", "integer", "string", "timestamp", "ipv4"
+    "boolean", "float", "integer", "string", "timestamp"
 )
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
     description: str = Field(default=None)
     type: Literal[
-        SIMPLE_TYPES + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
+        SIMPLE_TYPES + (HTTP_HEADER_CLIENT_IP_TYPE, ) + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
     default: Any
     pii: bool = False
@@ -93,9 +93,10 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                     f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}"
                 )
 
-            if field.default == HTTP_HEADER_CLIENT_IP_DEFAULT and field.type != "ipv4":
+            # TODO make sure this works
+            if field.type == HTTP_HEADER_CLIENT_IP_TYPE and field.default is not None:
                 raise ValueError(
-                    f"field '{field_name}' default value is '{HTTP_HEADER_CLIENT_IP_DEFAULT}' but type is not ipv4"
+                    f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null (field cannot be required)"
                 )
 
         return value
@@ -271,19 +272,27 @@ def _get_validator(field_name: str, properties: dict, data_key: KMSDataKey) -> O
 ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
 
 
+# def optional_ipv4_address(address: Optional[str]) -> Optional[IPv4Address]:
+#     if address is None:
+#         return None
+#     return IPv4Address(address)
+#
+#
+# class OptionalIPv4Address(str):
+#     def __init__(self, value: Optional[str]):
+#         if value is None:
+#             self.value = None
+#         else:
+#             self.value = IPv4Address(value)
+
+
 # TODO once in python 3.10, use pattern matching
-def to_type(type_name: str, format: Optional[str], items_type_name=None, items_type_format=None):
+def to_type(type_name: str, items_type_name=None):
     if type_name == "string":
-        # if format is None:
-            return StrictStr
-        # elif format == "ipv4":
-        #     return IPv4Address
-        # elif format == "date-time":
-        #     return datetime
-        # else:
-        #     raise ValueError(f"Unknown format {format}")
-    elif type_name == "ipv4":
+        return StrictStr
+    elif type_name == HTTP_HEADER_CLIENT_IP_TYPE:
         return IPv4Address
+        # return optional_ipv4_address
     elif type_name == "integer":
         return StrictInt
     elif type_name == "boolean":
@@ -294,18 +303,14 @@ def to_type(type_name: str, format: Optional[str], items_type_name=None, items_t
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":
-        items_type = to_type(items_type_name, items_type_format)
+        items_type = to_type(items_type_name)
         return list[items_type]
     else:
         raise NotImplementedError(f"No implementation for {type_name}")
 
 
 def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
-    type_ = to_type(
-        properties["type"], properties.get("format"),
-        properties.get("items", {}).get("type"),
-        properties.get("items", {}).get("format"),
-    )
+    type_ = to_type(properties["type"], properties.get("items", {}).get("type"))
 
     if "default" in properties:
         default = properties["default"]
@@ -331,6 +336,9 @@ def hash_string_validator(cls, string):
 
 
 def encrypt_string_validator(cls, string, data_key: KMSDataKey):
+    if string is None:
+        return None
+
     if not isinstance(string, str):
         string = str(string)
 

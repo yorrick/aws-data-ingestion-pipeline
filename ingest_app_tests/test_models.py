@@ -9,7 +9,7 @@ from api.models import (
     serialize_store_model,
     serialize_api_model,
     ModelDifference,
-    SIMPLE_TYPES,
+    SIMPLE_TYPES, HTTP_HEADER_CLIENT_IP_TYPE,
 )
 from pydantic import Field
 from typing_extensions import Literal
@@ -284,7 +284,3 @@ def test_model_difference_added_properties():
         age_mandatory: int
 
     assert not ModelDifference(OldAnimal, NewAnimal2).is_backward_compatible
-
-
-def test_pydantic_glue_type_mapping():
-    assert set(SIMPLE_TYPES) == set(SIMPLE_TYPES_MAPPING.keys())

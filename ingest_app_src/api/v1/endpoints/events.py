@@ -20,7 +20,7 @@ from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
-from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_DEFAULT
+from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_TYPE
 from botocore.config import Config
 from api.logging_config import *
 import logging
@@ -192,8 +192,8 @@ def validate_events(
                 try:
                     model = models[event_name][0]
 
-                    print("------------------------------")
-                    print(event)
+                    # print("------------------------------")
+                    # print(event)
 
                     # set value in event so validators are applied
                     set_dynamic_default_values(model, event, request)
@@ -231,26 +231,18 @@ def validate_events(
 
 def set_dynamic_default_values(model, event: Dict, request: Request):
     for field_name, field in model.__fields__.items():
-        if field_name == "the_client_ip":
-            print("the_client_ip")
-            print(field_name)
-            print(field)
-            print(field.field_info)
+        # TODO find something more robust than just testing for format == ipv4
+        http_header_client_ip_type = field.field_info.extra.get("format") == "ipv4"
 
-        client_ip_type = field.field_info.extra.get("format") == "ipv4"
-        is_http_header_client_ip_default = field.field_info.default == HTTP_HEADER_CLIENT_IP_DEFAULT
-        field_in_payload = field_name in event
+        if http_header_client_ip_type:
+            client_ip = get_client_ip_from_http_headers(request.headers)
 
-        if client_ip_type and is_http_header_client_ip_default and not field_in_payload:
-            str_client_ip = get_client_ip_from_http_headers(request.headers)
-            if str_client_ip is not None:
-                client_ip = str_client_ip
+            if client_ip is not None:
+                logger.debug("Setting %s to '%s'", field_name, client_ip, HTTP_HEADER_CLIENT_IP_TYPE)
+                event[field_name] = client_ip
             else:
-                client_ip = None
-
-            print("Setting {} to {} since no value was given in payload, and default is set to '{}'".format(field_name, client_ip, HTTP_HEADER_CLIENT_IP_DEFAULT))
-            logger.debug("Setting %s to '%s' since no value was given in payload, and default is set to '%s'", field_name, client_ip, HTTP_HEADER_CLIENT_IP_DEFAULT)
-            event[field_name] = client_ip
+                # just in case someone tried to send the value
+                event.pop(field_name, None)
 
 
 @dataclass
