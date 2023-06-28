@@ -123,3 +123,9 @@ locals {
   dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-service-degradation-response-plan"
   prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-service-degradation-response-plan"
 }
+
+variable "adhoc_vpcs" {
+  default = []
+  type = list(string)
+  description = "List of VPCs that are not managed by Terraform. Must be given as game_env apply --var adhoc_vpcs '[\"<vpc-name>#<vpc-id>\"]'"
+}

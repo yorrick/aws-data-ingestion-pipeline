@@ -320,3 +320,11 @@ resource "aws_security_group" "telemetry_airflow" {
     Name = "${terraform.workspace}-telemetry_airflow"
   }
 }
+
+
+module "vpc_flow_log" {
+  source = "../modules/vpc-flow-log"
+
+  vpc_id = aws_vpc.main.id
+  resource_prefix = terraform.workspace
+}

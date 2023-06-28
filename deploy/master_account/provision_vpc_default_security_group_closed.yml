@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Setup a config rule that checks for IAM password policy compliance, and a remediation action that fixes non-compliant policies.'
+
+
+Resources:
+  ConfigRule:
+    Type: "AWS::Config::ConfigRule"
+    Properties:
+      ConfigRuleName: "vpc_default_security_group_closed-with-remediation-action"
+      Scope:
+        ComplianceResourceTypes:
+          - "AWS::EC2::SecurityGroup"
+      Description: "Rule that check that default security groups do not allow inbound and outbound traffic. A remediation action is also associated with this rule."
+      Source:
+        Owner: "AWS"
+        SourceIdentifier: "VPC_DEFAULT_SECURITY_GROUP_CLOSED"
+
+
+  RemediationAction:
+    Type: AWS::Config::RemediationConfiguration
+    Properties:
+      Automatic: true
+      ConfigRuleName: !Ref ConfigRule
+      ExecutionControls:
+        SsmControls:
+          ConcurrentExecutionRatePercentage: 2
+          ErrorPercentage: 5
+      Parameters:
+        AutomationAssumeRole:
+          StaticValue:
+            Values:
+              - !GetAtt RemediationRole.Arn
+        GroupId:
+          ResourceValue:
+            Value: RESOURCE_ID
+      MaximumAutomaticAttempts: 2
+      RetryAttemptSeconds: 60
+      # SSM automation document, no Lambda no nothing!
+      TargetId: "AWSConfigRemediation-RemoveVPCDefaultSecurityGroupRules"
+      TargetType: "SSM_DOCUMENT"
+
+  RemediationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - ssm.amazonaws.com
+            Action:
+              - 'sts:AssumeRole'
+      Description: Role for Security Group remediation
+      Policies:
+        - PolicyName: EmbeddedInlinePolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'ec2:DescribeSecurityGroups'
+                  - 'ec2:RevokeSecurityGroupIngress'
+                  - 'ec2:RevokeSecurityGroupEgress'
+                Resource: '*'
+      RoleName: SecurityGroupRemediationRole

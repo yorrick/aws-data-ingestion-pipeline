@@ -504,8 +504,8 @@ resource "aws_kinesis_firehose_delivery_stream" "wafrulesdb" {
     role_arn   = aws_iam_role.wafrulesdb_firehose_role.arn
     bucket_arn = aws_s3_bucket.wafrulesdb.arn
 
-    buffer_size     = 1
-    buffer_interval = 60
+    buffering_size     = 1
+    buffering_interval = 60
 
     compression_format = "GZIP"
 

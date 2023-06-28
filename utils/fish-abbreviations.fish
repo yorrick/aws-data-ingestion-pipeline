@@ -2,6 +2,8 @@
 # "fish_add_path ./deploy/"
 # or "PATH_add deploy" with direnv
 
+# Then, source this file in your ~/.config/fish/config.fish file
+
 abbr -a -g ma master_acc
 abbr -a -g oa ops_acc
 abbr -a -g ga game_acc

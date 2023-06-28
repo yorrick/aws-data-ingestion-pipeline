@@ -30,3 +30,13 @@ module "telemetry_api_client_key" {
   value = var.telemetry_api_client_key
 }
 
+module "adhoc_vpcs" {
+  count = length(var.adhoc_vpcs) > 0 ? 1 : 0
+  source = "../modules/export"
+  names = [
+    "/account/terraform_variables/adhoc_vpcs",
+  ]
+
+  type  = "StringList"
+  value = join(",", var.adhoc_vpcs)
+}

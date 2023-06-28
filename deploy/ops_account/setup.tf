@@ -32,3 +32,8 @@ provider "aws" {
   region = var.backup_region
   alias = "backup"
 }
+
+provider "aws" {
+  region = "ca-central-1"
+  alias = "ca-central-1"
+}
