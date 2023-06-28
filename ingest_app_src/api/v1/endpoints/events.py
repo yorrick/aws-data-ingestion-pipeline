@@ -408,12 +408,7 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
 
 def get_kms_data_key() -> KMSDataKey:
     return create_data_key(
-<<<<<<< HEAD
-        # TODO provision this with TF
-        key_alias="alias/test-data-key-encryption",
-=======
         key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
->>>>>>> e971710 (test)
         key_spec="AES_256",
     )
 
