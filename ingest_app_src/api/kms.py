@@ -1,9 +1,8 @@
 import base64
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import boto3
-from botocore.exceptions import ClientError
 from api.logging_config import get_ingest_app_logger
 
 
@@ -17,7 +16,7 @@ kms_client = boto3.client("kms", region_name=REGION)
 @dataclass
 class KMSDataKey:
     encrypted: bytes
-    plaintext: bytes
+    plaintext: bytes = field(repr=False)
 
 
 def create_data_key(key_alias: str, key_spec: str):

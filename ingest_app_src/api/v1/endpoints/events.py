@@ -191,17 +191,17 @@ def validate_events(
             else:
                 try:
                     model = models[event_name][0]
-                    # TODO set value in event so validators are applied
+
+                    print("------------------------------")
+                    print(event)
+
+                    # set value in event so validators are applied
                     set_dynamic_default_values(model, event, request)
+                    print(event)
                     event_obj = parse_obj_as(model, event)
 
-
                     # print("------------------------------")
                     # print(event_obj.dict())
-                    # print("------------------------------")
-                    # print("------------------------------")
-                    # print(event_obj.dict())
-
 
                     events.append(
                         SuccessApiResult(
@@ -231,17 +231,25 @@ def validate_events(
 
 def set_dynamic_default_values(model, event: Dict, request: Request):
     for field_name, field in model.__fields__.items():
-        value = event.get(field_name)
-        client_ip_type = field.field_info.extra.get("format") == "ipv4"
-        is_value_default = value == HTTP_HEADER_CLIENT_IP_DEFAULT
+        if field_name == "the_client_ip":
+            print("the_client_ip")
+            print(field_name)
+            print(field)
+            print(field.field_info)
 
-        if is_value_default and client_ip_type:
+        client_ip_type = field.field_info.extra.get("format") == "ipv4"
+        is_http_header_client_ip_default = field.field_info.default == HTTP_HEADER_CLIENT_IP_DEFAULT
+        field_in_payload = field_name in event
+
+        if client_ip_type and is_http_header_client_ip_default and not field_in_payload:
             str_client_ip = get_client_ip_from_http_headers(request.headers)
             if str_client_ip is not None:
-                client_ip = IPv4Address(str_client_ip)
+                client_ip = str_client_ip
             else:
                 client_ip = None
 
+            print("Setting {} to {} since no value was given in payload, and default is set to '{}'".format(field_name, client_ip, HTTP_HEADER_CLIENT_IP_DEFAULT))
+            logger.debug("Setting %s to '%s' since no value was given in payload, and default is set to '%s'", field_name, client_ip, HTTP_HEADER_CLIENT_IP_DEFAULT)
             event[field_name] = client_ip
 
 

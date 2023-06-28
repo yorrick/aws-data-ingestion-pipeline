@@ -139,6 +139,7 @@ async def save_model(model: MetaModel, request: Request):
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
 
+
     # versions could be defined as 1.0, 1.1 for compatible versions and 2.x in case of breaking change
     # s3_events_location path could be decoupled from version, and be used in Firehose dynamic partitioning
     # s3_events_location would stay the same for compatible versions

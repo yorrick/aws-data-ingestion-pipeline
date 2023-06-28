@@ -272,9 +272,16 @@ ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
 
 
 # TODO once in python 3.10, use pattern matching
-def to_type(type_name, items_type_name=None):
+def to_type(type_name: str, format: Optional[str], items_type_name=None, items_type_format=None):
     if type_name == "string":
-        return StrictStr
+        # if format is None:
+            return StrictStr
+        # elif format == "ipv4":
+        #     return IPv4Address
+        # elif format == "date-time":
+        #     return datetime
+        # else:
+        #     raise ValueError(f"Unknown format {format}")
     elif type_name == "ipv4":
         return IPv4Address
     elif type_name == "integer":
@@ -287,14 +294,18 @@ def to_type(type_name, items_type_name=None):
     elif type_name == "timestamp":
         return datetime
     elif type_name == "array":
-        items_type = to_type(items_type_name)
+        items_type = to_type(items_type_name, items_type_format)
         return list[items_type]
     else:
         raise NotImplementedError(f"No implementation for {type_name}")
 
 
 def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
-    type_ = to_type(properties["type"], properties.get("items", {}).get("type"))
+    type_ = to_type(
+        properties["type"], properties.get("format"),
+        properties.get("items", {}).get("type"),
+        properties.get("items", {}).get("format"),
+    )
 
     if "default" in properties:
         default = properties["default"]
@@ -320,6 +331,9 @@ def hash_string_validator(cls, string):
 
 
 def encrypt_string_validator(cls, string, data_key: KMSDataKey):
+    if not isinstance(string, str):
+        string = str(string)
+
     f = Fernet(data_key.plaintext)
     encrypted_data = f.encrypt(string.encode("utf-8"))
     return f"{data_key.encrypted.decode('utf-8')}:{encrypted_data.decode('utf-8')}"
