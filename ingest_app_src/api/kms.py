@@ -24,12 +24,8 @@ def create_data_key(key_alias: str, key_spec: str):
     """
     Generates a unique symmetric data key for client-side encryption.
     """
-    try:
-        response = kms_client.generate_data_key(KeyId=key_alias,
+    response = kms_client.generate_data_key(KeyId=key_alias,
                                                 KeySpec=key_spec)
-    except ClientError as e:
-        logger.error(e)
-        return None, None
 
     return KMSDataKey(
         encrypted=base64.b64encode(response['CiphertextBlob']),

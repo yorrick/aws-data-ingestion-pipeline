@@ -191,11 +191,14 @@ def validate_events(
             else:
                 try:
                     model = models[event_name][0]
+                    # TODO set value in event so validators are applied
+                    set_dynamic_default_values(model, event, request)
                     event_obj = parse_obj_as(model, event)
+
+
                     # print("------------------------------")
                     # print(event_obj.dict())
                     # print("------------------------------")
-                    set_dynamic_default_values(model, event_obj, request)
                     # print("------------------------------")
                     # print(event_obj.dict())
 
@@ -226,11 +229,11 @@ def validate_events(
     return events
 
 
-def set_dynamic_default_values(model, event_obj, request: Request):
+def set_dynamic_default_values(model, event: Dict, request: Request):
     for field_name, field in model.__fields__.items():
-        value = getattr(event_obj, field_name)
-        is_value_default = value == HTTP_HEADER_CLIENT_IP_DEFAULT
+        value = event.get(field_name)
         client_ip_type = field.field_info.extra.get("format") == "ipv4"
+        is_value_default = value == HTTP_HEADER_CLIENT_IP_DEFAULT
 
         if is_value_default and client_ip_type:
             str_client_ip = get_client_ip_from_http_headers(request.headers)
@@ -239,7 +242,7 @@ def set_dynamic_default_values(model, event_obj, request: Request):
             else:
                 client_ip = None
 
-            event_obj.__setattr__(field_name, client_ip)
+            event[field_name] = client_ip
 
 
 @dataclass
@@ -405,8 +408,12 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
 
 def get_kms_data_key() -> KMSDataKey:
     return create_data_key(
+<<<<<<< HEAD
         # TODO provision this with TF
         key_alias="alias/test-data-key-encryption",
+=======
+        key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
+>>>>>>> e971710 (test)
         key_spec="AES_256",
     )
 
