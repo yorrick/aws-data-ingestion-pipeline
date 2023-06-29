@@ -37,11 +37,7 @@ resource "aws_iam_openid_connect_provider" "github" {
     "sts.amazonaws.com",
   ]
 
-<<<<<<< Updated upstream
-  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
-=======
   thumbprint_list = data.tls_certificate.github.certificates.*.sha1_fingerprint
->>>>>>> Stashed changes
 }
 
 resource "aws_iam_role" "github_actions" {
