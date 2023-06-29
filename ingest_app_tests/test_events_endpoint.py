@@ -33,9 +33,6 @@ TIM_BIT_MODEL = json.loads(
 TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
 
 
-# TODO mock api.v1.endpoints.events.get_kms_data_key so tests work in CI/CD
-
-
 def test_no_model_registered(kinesis_client, mocker):
     """When no model is registered, we cannot send anything to API"""
     store = InMemoryModelStore()

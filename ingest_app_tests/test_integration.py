@@ -19,9 +19,6 @@ TIM_BIT_MODEL = json.loads(
 )
 
 
-# TODO mock api.v1.endpoints.events.get_kms_data_key so tests work in CI/CD
-
-
 @pytest.fixture
 def tim_bit_instance(current_timestamp):
     return [
