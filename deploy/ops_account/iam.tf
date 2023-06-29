@@ -191,6 +191,32 @@ resource "aws_iam_role" "github_actions" {
   )
 }
 
+resource "aws_iam_policy" "github_actions_ecr" {
+  name = "github_actions_ecr"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ecr:GetAuthorizationToken"
+            ],
+            "Resource": "*"
+        },
+        {
+          "Effect": "Allow",
+          "Action": [
+            "ecr:BatchGetImage",
+            "ecr:GetDownloadUrlForLayer"
+          ],
+          "Resource": aws_ecr_repository.ingest_app_packaging.arn
+        }
+    ]
+})
+}
+
 resource "aws_iam_policy" "github_actions_s3" {
   name = "github_actions_s3"
 
@@ -282,6 +308,11 @@ resource "aws_iam_policy" "github_actions_ssm" {
     ]
 }
 )
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_ecr" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_ecr.arn
 }
 
 resource "aws_iam_role_policy_attachment" "github_actions_s3" {

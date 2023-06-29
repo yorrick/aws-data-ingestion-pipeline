@@ -70,6 +70,9 @@ jobs:
       - name: Run steps in container
         run: echo "run steps in container"
 
+      - name: Install dev/utility dependencies
+        run: poetry install
+
 
 #      - name: Get Artifacts bucket prefix
 #        run: |
