@@ -209,6 +209,18 @@ def test_create_model_backward_compatible_changes(glue_client, model_store):
     )
     assert response.status_code == 201, response.json()
 
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "data_protection_test", "fields": {"name": {"type": "string", "data_protection": "hashing"}}},
+    )
+    assert response.status_code == 201, response.json()
+
+    response = client.post(
+        "/v1/model",
+        json={"event_name": "data_protection_test", "fields": {"name": {"type": "string", "data_protection": "encryption"}}},
+    )
+    assert response.status_code == 422, response.json()
+
 
 def test_delete_model(glue_client, model_store):
     response = client.post(

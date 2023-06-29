@@ -130,7 +130,7 @@ async def save_model(model: MetaModel, request: Request):
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible (changing field type, making an optional "
+            detail=f"Model contains changes that are not backward compatible (changing field type/data protection type, making an optional "
             f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
             f"breaking changes in model definition, please delete the model and re-create it (existing data"
             f" will be hidden but not lost)",

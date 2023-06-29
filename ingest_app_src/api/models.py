@@ -65,7 +65,6 @@ class MetaField(BaseModel, extra=Extra.forbid):
     ]
     default: Any
     pii: bool = False
-    # TODO check that changing the type of data protection is a breaking change
     data_protection: Literal["hashing", "encryption", None] = None
 
 
@@ -134,6 +133,7 @@ def serialize_api_model(
         if is_ip_address_field(props):
             props["type"] = "ipv4"
             del props["format"]
+            del props["extra"]
 
         if is_array_timestamp_field(props):
             props["type"] = f"array<timestamp>"
@@ -399,6 +399,7 @@ class ModelDifference(object):
     def _updated_fields_backward_compatible(self):
         return all(
             (props["old"]["type"] == props["new"]["type"])
+            and (props["old"].get("data_protection") == props["new"].get("data_protection"))
             and not ("default" in props["old"] and "default" not in props["new"])
             for props in self.updated_fields.values()
         )
