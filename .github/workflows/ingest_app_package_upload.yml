@@ -29,7 +29,8 @@ env:
   ORG_ID: ${{ inputs.ORG_ID }}
 
 jobs:
-  package_upload:
+  # https://github.com/aws-actions/amazon-ecr-login
+  login-to-aws-and-ecr:
     runs-on: ${{ inputs.OS }}
     steps:
       - uses: actions/checkout@v3
@@ -43,18 +44,47 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
-      - name: Get Artifacts bucket prefix
-        run: |
-          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
-          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
 
-      - name: Install poetry
-        run: |
-          pip install poetry==1.4.2
-          poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
-          poetry --version
+    outputs:
+      registry: ${{ steps.login-ecr.outputs.registry }}
+      # TODO do not hardcode account id
+      docker_username: ${{ steps.login-ecr.outputs.docker_username_899095441857_dkr_ecr_us_east_1_amazonaws_com }} # More information on these outputs can be found below in the 'Docker Credentials' section
+      docker_password: ${{ steps.login-ecr.outputs.docker_password_899095441857_dkr_ecr_us_east_1_amazonaws_com }}
 
-      - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
-        run: |
-          mkdir build
-          poetry run python ingest_app_packaging/package_and_upload.py
+  package_upload:
+    needs: login-to-aws-and-ecr
+    runs-on: ${{ inputs.OS }}
+    services:
+      build-service:
+        # TODO do not hardcode account id and python version
+        image: 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9
+        credentials:
+          username: ${{ needs.login-to-aws-and-ecr.outputs.docker_username }}
+          password: ${{ needs.login-to-aws-and-ecr.outputs.docker_password }}
+#          ports:
+#            - '80:80'
+    steps:
+      - name: Run steps in container
+        run: echo "run steps in container"
+
+
+#      - name: Get Artifacts bucket prefix
+#        run: |
+#          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+#          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
+#
+#      - name: Install poetry
+#        run: |
+#          FIXME do not install poetry like this!
+#          pip install poetry==1.4.2
+#          poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
+#          poetry --version
+#
+#
+#      - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
+#        run: |
+#          mkdir build
+#          poetry run python ingest_app_packaging/package_and_upload.py
