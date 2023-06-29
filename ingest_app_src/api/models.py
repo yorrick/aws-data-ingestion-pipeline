@@ -93,14 +93,6 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                     f"field_name '{field_name} does not match allowed pattern {FIELD_NAME_RE}"
                 )
 
-            # TODO make sure this works
-
-            if field_name == "the_client_ip":
-                print("field_name is the_client_ip")
-                print(field)
-                print(field.type)
-                print(field.default)
-
             if field.type == HTTP_HEADER_CLIENT_IP_TYPE and field.default is not None:
                 raise ValueError(
                     f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null"
