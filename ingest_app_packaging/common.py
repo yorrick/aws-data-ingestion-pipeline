@@ -3,7 +3,7 @@ import os
 from os import path, pardir
 import re
 import sys
-
+import docker
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
@@ -31,6 +31,7 @@ def get_python_version(poetry_file_path):
     return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
 
 
+CURRENT_DIR = path.abspath(path.dirname(__file__))
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
@@ -44,12 +45,8 @@ FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
-VENV_DIR = f"/root/.cache/pypoetry/virtualenvs/telemetry-*-py{PYTHON_VERSION}/lib/python{PYTHON_VERSION}/site-packages/"
-# VENV_DIR = path.abspath(
-#     path.join(
-#         PYTHON_EXEC_PATH, pardir, pardir, f"lib/python{PYTHON_VERSION}/site-packages/"
-#     )
-# )
+DIST_DIR = "dist"
+# VENV_DIR = f"/root/.cache/pypoetry/virtualenvs/telemetry-*-py{PYTHON_VERSION}/lib/python{PYTHON_VERSION}/site-packages/"
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
 USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
@@ -68,6 +65,7 @@ def package_and_upload():
     generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
     subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src")
 
+    # links the app zip file to the layer it should be deployed with
     lambda_zip_metadata = {
         "layer_name": layer_name,
         "layer_version_arn": layer_version_arn,
@@ -178,10 +176,55 @@ def publish_function_layer_if_necessary(layer_name):
     (which means we cannot use PublishLayerVersion and ListLayerVersions actions).
     """
     layer_version_arn = get_latest_layer_version_arn(layer_name)
+    # TODO remove this
+    layer_version_arn = None
 
     if layer_version_arn is None:
-        # make sure current libraries match lock file
-        subprocess_run("poetry install --sync --only main", capture=False)
+        # use docker for packaging so we don't modify anything on the host for packaging
+        # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
+        client = docker.from_env()
+
+        image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
+        file_name = f"{layer_name}.zip"
+
+        container = client.containers.run(
+            image,
+            volumes={
+                CURRENT_DIR: {"bind": "/app", "mode": "rw"},
+            },
+            mounts=[
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{ROOT_DIR}/pyproject.toml",
+                    target="/app/pyproject.toml",
+                    read_only=True,
+                ),
+            ],
+            environment={
+                "PYTHON_VERSION": PYTHON_VERSION,
+                "DIST_DIR": DIST_DIR,
+                "FILE_NAME": file_name,
+            },
+            platform="linux/amd64",
+            command="/app/docker-package-lambda-layer.sh",
+            detach=True,
+            auto_remove=True,
+        )
+
+        for line in container.logs(stream=True):
+            print(line.decode("utf-8").strip())
+
+        result = container.wait()
+        if result["StatusCode"] != 0:
+            raise Exception("Failed to package")
+        else:
+            print(f"App packaged: {DIST_DIR}/{file_name}")
+
+
+        # # make sure current libraries match lock file
+        # subprocess_run("poetry install --sync --only main", capture=False)
+
+
 
         # Packaging cryptography is tricky in AWS Lambda unfortunately
         # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
@@ -194,17 +237,19 @@ def publish_function_layer_if_necessary(layer_name):
         # subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
 
 
-        layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
-        print(
-            f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
-        )
+        # layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
+        # print(
+        #     f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
+        # )
+        #
+        # subprocess_run(f"rm -rf build/python")
+        # target_libs_path = f"build/python/lib/python{PYTHON_VERSION}/"
+        # subprocess_run(f"mkdir -p {target_libs_path}")
+        # subprocess_run(f"cp -r {VENV_DIR} {target_libs_path}")
+        #
+        # subprocess_run(f"zip -r9 {layer_zip_file_name} python/", cwd="build")
 
-        subprocess_run(f"rm -rf build/python")
-        target_libs_path = f"build/python/lib/python{PYTHON_VERSION}/"
-        subprocess_run(f"mkdir -p {target_libs_path}")
-        subprocess_run(f"cp -r {VENV_DIR} {target_libs_path}")
 
-        subprocess_run(f"zip -r9 {layer_zip_file_name} python/", cwd="build")
         run_aws_cli(
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
             parse_output=False,
