@@ -29,6 +29,10 @@ resource "aws_iam_role_policy_attachment" "aws_api_gateway_account" {
   role       = aws_iam_role.aws_api_gateway_account.name
 }
 
+# https://github.com/aws-actions/configure-aws-credentials/issues/357
+data "tls_certificate" "github" {
+  url = "https://token.actions.githubusercontent.com/.well-known/openid-configuration"
+}
 
 resource "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
