@@ -99,6 +99,7 @@ jobs:
         run: |
           pwd
           ls -lah
+          ls -lah ..
           poetry install
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
