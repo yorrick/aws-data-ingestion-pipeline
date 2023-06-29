@@ -17,6 +17,8 @@ resource "aws_sns_topic_subscription" "glue_partition_manager" {
   # Is a DLQ useful here? If sending from SNS to SQS fails, sending from SNS to SQS DLQ will probably fail too.
   # Also, while the notification is lost, we can still re-trigger notifications from S3
   # redrive_policy = ""
+
+  raw_message_delivery = true
 }
 
 
