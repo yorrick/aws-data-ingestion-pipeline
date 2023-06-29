@@ -94,6 +94,9 @@ jobs:
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
           poetry --version
 
+      - name: Install dev/utility dependencies
+        run: poetry install
+
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
           mkdir build
