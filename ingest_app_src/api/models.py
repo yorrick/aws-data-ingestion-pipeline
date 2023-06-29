@@ -50,7 +50,7 @@ class TelemetryModel(BaseModel):
 
     class Config:
         extra = "forbid"
-        allow_mutation = True
+        allow_mutation = False
 
 
 SIMPLE_TYPES = (
