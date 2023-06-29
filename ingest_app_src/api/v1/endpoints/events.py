@@ -197,7 +197,6 @@ def validate_events(
 
                     # set value in event so validators are applied
                     set_dynamic_default_values(model, event, request)
-                    print(event)
                     event_obj = parse_obj_as(model, event)
 
                     # print("------------------------------")

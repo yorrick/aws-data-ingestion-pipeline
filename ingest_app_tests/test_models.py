@@ -39,7 +39,7 @@ def test_dynamic_schema_creation():
     assert animal_json_schema == dynamic_model_schema
 
 
-def test_dynamic_model_with_data_protection(current_timestamp):
+def test_data_protection(current_timestamp):
     schema = {
         "event_name": "person",
         "fields": {

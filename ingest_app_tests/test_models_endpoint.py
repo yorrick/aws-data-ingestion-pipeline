@@ -6,6 +6,7 @@ from api.main import app
 import json
 from botocore.exceptions import ClientError
 
+from api.models import HTTP_HEADER_CLIENT_IP_TYPE
 
 client = TestClient(app)
 
@@ -276,3 +277,49 @@ def test_model_field_names(glue_client, model_store):
         },
     )
     assert response.status_code == 422, response.json()
+
+
+def test_default_value_for_http_header_client_ip_type(kinesis_client, glue_client, model_store, mocker, current_timestamp):
+    """Default value must be null/None for http_header_client_ip_type"""
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                }
+            },
+        },
+    )
+    assert create_model_response.status_code == 201, create_model_response.json()
+    model_store.save_model.assert_called_once()
+
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                    "default": "192.168.0.1"
+                }
+            },
+        },
+    )
+    assert create_model_response.status_code == 422, create_model_response.json()
+    model_store.save_model.assert_called_once()
+
+    assert create_model_response.json() == {
+        "detail": [
+            {
+                "location": ['body', 'fields'],
+                "message": "field 'source' type is '#http_header_client_ip' so default value must be null (field cannot be required)",
+                "type": "value_error",
+            }
+        ]
+    }
+
+
