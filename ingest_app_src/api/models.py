@@ -272,27 +272,12 @@ def _get_validator(field_name: str, properties: dict, data_key: KMSDataKey) -> O
 ARRAY_TYPE_RE = re.compile(r"array<(.+)>")
 
 
-# def optional_ipv4_address(address: Optional[str]) -> Optional[IPv4Address]:
-#     if address is None:
-#         return None
-#     return IPv4Address(address)
-#
-#
-# class OptionalIPv4Address(str):
-#     def __init__(self, value: Optional[str]):
-#         if value is None:
-#             self.value = None
-#         else:
-#             self.value = IPv4Address(value)
-
-
 # TODO once in python 3.10, use pattern matching
 def to_type(type_name: str, items_type_name=None):
     if type_name == "string":
         return StrictStr
     elif type_name == HTTP_HEADER_CLIENT_IP_TYPE:
         return IPv4Address
-        # return optional_ipv4_address
     elif type_name == "integer":
         return StrictInt
     elif type_name == "boolean":
@@ -320,6 +305,10 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
         default = ...
 
     new_properties = copy(properties)
+
+    if properties["type"] == HTTP_HEADER_CLIENT_IP_TYPE:
+        new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE}
+
     new_properties.pop("default", None)
 
     field = FieldInfo(default=default, **new_properties)

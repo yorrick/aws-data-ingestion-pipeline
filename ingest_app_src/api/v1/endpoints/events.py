@@ -230,14 +230,14 @@ def validate_events(
 
 def set_dynamic_default_values(model, event: Dict, request: Request):
     for field_name, field in model.__fields__.items():
-        # TODO find something more robust than just testing for format == ipv4
-        http_header_client_ip_type = field.field_info.extra.get("format") == "ipv4"
+        # there are 2 levels of extra
+        http_header_client_ip_type = field.field_info.extra.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_IP_TYPE
 
         if http_header_client_ip_type:
             client_ip = get_client_ip_from_http_headers(request.headers)
 
             if client_ip is not None:
-                logger.debug("Setting %s to '%s'", field_name, client_ip, HTTP_HEADER_CLIENT_IP_TYPE)
+                logger.debug("Setting %s to '%s'", field_name, client_ip)
                 event[field_name] = client_ip
             else:
                 # just in case someone tried to send the value
