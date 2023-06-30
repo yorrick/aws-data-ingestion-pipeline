@@ -52,7 +52,6 @@ jobs:
       - name: Test docker run
         run: |
           docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
-#          docker run --rm --platform linux/amd64 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
           docker run --rm --platform linux/amd64 --volume /home/runner/work/hydra-telemetry-aws-ingest/hydra-telemetry-aws-ingest/ingest_app_packaging:/app --mount type=bind,source=/home/runner/work/hydra-telemetry-aws-ingest/hydra-telemetry-aws-ingest/pyproject.toml,target=/app/pyproject.toml --env PYTHON_VERSION=3.9 --env DIST_DIR=dist --env FILE_NAME=3c5e5a8d29d71a7b08f1ede6a82baefe32553b139709c312d620b71485c1239b-telemetry_libs.zip 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 /app/docker-package-lambda-layer.sh
 #          echo $DOCKER_HOST
 #          echo $DOCKER_TLS_VERIFY
