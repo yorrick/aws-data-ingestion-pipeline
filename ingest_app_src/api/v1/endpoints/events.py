@@ -192,15 +192,9 @@ def validate_events(
                 try:
                     model = models[event_name][0]
 
-                    # print("------------------------------")
-                    # print(event)
-
                     # set value in event so validators are applied
                     set_dynamic_default_values(model, event, request)
                     event_obj = parse_obj_as(model, event)
-
-                    # print("------------------------------")
-                    # print(event_obj.dict())
 
                     events.append(
                         SuccessApiResult(

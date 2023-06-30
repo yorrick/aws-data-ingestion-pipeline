@@ -49,7 +49,6 @@ FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
-# VENV_DIR = f"/root/.cache/pypoetry/virtualenvs/telemetry-*-py{PYTHON_VERSION}/lib/python{PYTHON_VERSION}/site-packages/"
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
 USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
