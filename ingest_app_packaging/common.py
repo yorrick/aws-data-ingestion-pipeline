@@ -188,6 +188,7 @@ def publish_function_layer_if_necessary(layer_name):
 
     if layer_version_arn is None:
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
+        print(f"Building layer {layer_name} with image {image}")
         file_name = f"{layer_name}.zip"
 
         # use docker for packaging, so we don't modify anything on the host for packaging
