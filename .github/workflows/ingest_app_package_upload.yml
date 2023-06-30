@@ -29,8 +29,7 @@ env:
   ORG_ID: ${{ inputs.ORG_ID }}
 
 jobs:
-  # https://github.com/aws-actions/amazon-ecr-login
-  login-to-aws-and-ecr:
+  package_upload:
     runs-on: ${{ inputs.OS }}
     steps:
       - uses: actions/checkout@v3
@@ -45,20 +44,21 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
+      # https://github.com/aws-actions/amazon-ecr-login
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
-    outputs:
-      registry: ${{ steps.login-ecr.outputs.registry }}
-      # TODO do not hardcode account id
-      docker_username: ${{ steps.login-ecr.outputs.docker_username_899095441857_dkr_ecr_us_east_1_amazonaws_com }} # More information on these outputs can be found below in the 'Docker Credentials' section
-      docker_password: ${{ steps.login-ecr.outputs.docker_password_899095441857_dkr_ecr_us_east_1_amazonaws_com }}
+#    outputs:
+#      registry: ${{ steps.login-ecr.outputs.registry }}
+#      # TODO do not hardcode account id
+#      docker_username: ${{ steps.login-ecr.outputs.docker_username_899095441857_dkr_ecr_us_east_1_amazonaws_com }} # More information on these outputs can be found below in the 'Docker Credentials' section
+#      docker_password: ${{ steps.login-ecr.outputs.docker_password_899095441857_dkr_ecr_us_east_1_amazonaws_com }}
 
-  package_upload:
-    needs: login-to-aws-and-ecr
-    runs-on: ${{ inputs.OS }}
-    # https://stackoverflow.com/questions/63472909/github-actions-run-steps-in-container
+#  package_upload:
+#    needs: login-to-aws-and-ecr
+#    runs-on: ${{ inputs.OS }}
+#    # https://stackoverflow.com/questions/63472909/github-actions-run-steps-in-container
 #    container:
 #      # TODO do not hardcode account id and python version
 #      image: 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9
@@ -88,7 +88,7 @@ jobs:
 #          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
 #          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
 #
-    steps:
+#    steps:
       - name: Install poetry
         run: |
           curl -sSL https://install.python-poetry.org | python3 - --version 1.5.1
