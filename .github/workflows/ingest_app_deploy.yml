@@ -62,4 +62,4 @@ jobs:
 
       - name: Deploy code
         run: |
-          python ingest_app_packaging/deploy.py
+          poetry run python ingest_app_packaging/deploy.py
