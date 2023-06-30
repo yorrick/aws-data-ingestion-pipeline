@@ -110,6 +110,6 @@ jobs:
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
-          mkdir build
-          echo $OPS_ACCOUNT_ID
+#          mkdir build
+#          echo $OPS_ACCOUNT_ID
           poetry run python ingest_app_packaging/package_and_upload.py

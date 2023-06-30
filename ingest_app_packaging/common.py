@@ -207,6 +207,12 @@ def publish_function_layer_if_necessary(layer_name):
                 ),
                 docker.types.Mount(
                     type="bind",
+                    source=f"{CURRENT_DIR}/docker-package-lambda-layer.sh",
+                    target="/app/docker-package-lambda-layer.sh",
+                    read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
                     source=DIST_DIR,
                     target=f"/app/{DIST_DIR_NAME}/",
                     read_only=False,
