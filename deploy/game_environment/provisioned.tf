@@ -66,7 +66,7 @@ module "kms_key_alias_for_data_encryption" {
     "/environment/${var.environment_name}/outputs/KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION",
   ]
 
-  value = aws_kms_alias.data_encryption.arn
+  value = aws_kms_alias.ingest_app_data_encryption.arn
 
   tags = {
     tf_workspace = terraform.workspace

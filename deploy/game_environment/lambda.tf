@@ -85,6 +85,9 @@ resource "aws_lambda_function" "telemetry" {
       ACCOUNT_NAME          = data.terraform_remote_state.game_account.outputs.account_name
       ENVIRONMENT_NAME      = var.environment_name
 
+      # no need to include this in the dynamic config since alias will never change, but underlying key might
+      KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION = aws_kms_alias.ingest_app_data_encryption.arn
+
       GIT_COMMIT_HASH       = "unknown"
 
       USE_DYNAMIC_CONFIGURATION_FOR_TELEMETRY_API = var.use_dynamic_configuration_for_telemetry_api
