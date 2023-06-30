@@ -189,23 +189,23 @@ def publish_function_layer_if_necessary(layer_name):
 
         container = client.containers.run(
             image,
-            volumes={
-                CURRENT_DIR: {"bind": "/app", "mode": "rw"},
-            },
-            mounts=[
-                docker.types.Mount(
-                    type="bind",
-                    source=f"{ROOT_DIR}/pyproject.toml",
-                    target="/app/pyproject.toml",
-                    read_only=True,
-                ),
-            ],
+            # volumes={
+            #     CURRENT_DIR: {"bind": "/app", "mode": "rw"},
+            # },
+            # mounts=[
+            #     docker.types.Mount(
+            #         type="bind",
+            #         source=f"{ROOT_DIR}/pyproject.toml",
+            #         target="/app/pyproject.toml",
+            #         read_only=True,
+            #     ),
+            # ],
             environment={
                 "PYTHON_VERSION": PYTHON_VERSION,
                 "DIST_DIR": DIST_DIR,
                 "FILE_NAME": file_name,
             },
-            # platform="linux/amd64",
+            platform="linux/amd64",
             command="/app/docker-package-lambda-layer.sh",
             detach=True,
             auto_remove=True,
