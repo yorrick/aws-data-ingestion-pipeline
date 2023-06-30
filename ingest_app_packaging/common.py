@@ -184,9 +184,6 @@ def publish_function_layer_if_necessary(layer_name):
     """
     layer_version_arn = get_latest_layer_version_arn(layer_name)
 
-    # TODO remove this test
-    layer_version_arn = None
-
     if layer_version_arn is None:
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
         print(f"Building layer {layer_name} with image {image}")
