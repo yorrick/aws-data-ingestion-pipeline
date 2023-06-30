@@ -186,7 +186,7 @@ def publish_function_layer_if_necessary(layer_name):
         client = docker.APIClient(
             # base_url="unix://var/run/docker.sock",
             # base_url="tcp://127.0.0.1:1234",
-            base_url="https+docker://localhost",
+            base_url="http+docker://localhost",
             # version="auto",
             tls=True
         )
