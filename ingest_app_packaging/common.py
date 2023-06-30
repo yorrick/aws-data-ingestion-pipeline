@@ -3,7 +3,7 @@ import os
 from os import path, pardir
 import re
 import sys
-import docker
+
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
@@ -180,82 +180,21 @@ def publish_function_layer_if_necessary(layer_name):
     layer_version_arn = None
 
     if layer_version_arn is None:
-        # use docker for packaging so we don't modify anything on the host for packaging
-        # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
-        # client = docker.from_env()
-        client = docker.DockerClient(
-            # base_url="unix:///var/run/docker.sock",
-            # base_url="tcp://127.0.0.1:1234",
-            # base_url="localhost:2376",
-            version="auto",
-            # tls=True
-        )
+        # we do not use docker-py because it fails when running container with "docker.errors.APIError: 400 Client Error for http+docker://localhost/v1.41/containers/create: Bad Request ("invalid reference format")" on GH actions
 
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
         file_name = f"{layer_name}.zip"
 
-        container = client.containers.run(
-            image,
-            # volumes={
-            #     CURRENT_DIR: {"bind": "/app", "mode": "rw"},
-            # },
-            # mounts=[
-            #     docker.types.Mount(
-            #         type="bind",
-            #         source=f"{ROOT_DIR}/pyproject.toml",
-            #         target="/app/pyproject.toml",
-            #         read_only=True,
-            #     ),
-            # ],
-            environment={
-                "PYTHON_VERSION": PYTHON_VERSION,
-                "DIST_DIR": DIST_DIR,
-                "FILE_NAME": file_name,
-            },
-            platform="linux/amd64",
-            command="/app/docker-package-lambda-layer.sh",
-            detach=True,
-            auto_remove=True,
+        build_result = subprocess_run(
+            f"docker run --rm --platform linux/amd64 --volume {CURRENT_DIR}:/app --mount type=bind,source={ROOT_DIR}/pyproject.toml,target=/app/pyproject.toml --env PYTHON_VERSION={PYTHON_VERSION} --env DIST_DIR={DIST_DIR} --env FILE_NAME={file_name} {image} /app/docker-package-lambda-layer.sh",
+            capture=False,
+            print_fn=print,
         )
 
-        for line in container.logs(stream=True):
-            print(line.decode("utf-8").strip())
+        if build_result.returncode != 0:
+            raise Exception("Failed to build lambda layer")
 
-        result = container.wait()
-        if result["StatusCode"] != 0:
-            raise Exception("Failed to package")
-        else:
-            print(f"App packaged: {DIST_DIR}/{file_name}")
-
-
-        # # make sure current libraries match lock file
-        # subprocess_run("poetry install --sync --only main", capture=False)
-
-
-
-        # Packaging cryptography is tricky in AWS Lambda unfortunately
-        # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
-        # https://github.com/pyca/cryptography/issues/6391
-        # https://github.com/pyca/cryptography/issues?q=is%3Aissue+lambda
-        # poetry does not support only-binary option so we need to use pip directly
-        # TODO do not hardcode virtualenv path
-        # TODO do not hardcode cryptography version
-        # TODO this might not be necessary anymore with the new AWS Lambda container we use for builds
-        # subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
-
-
-        # layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
-        # print(
-        #     f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
-        # )
-        #
-        # subprocess_run(f"rm -rf build/python")
-        # target_libs_path = f"build/python/lib/python{PYTHON_VERSION}/"
-        # subprocess_run(f"mkdir -p {target_libs_path}")
-        # subprocess_run(f"cp -r {VENV_DIR} {target_libs_path}")
-        #
-        # subprocess_run(f"zip -r9 {layer_zip_file_name} python/", cwd="build")
-
+        layer_zip_file_name = f"{CURRENT_DIR}/{DIST_DIR}/{layer_name}.zip"
 
         run_aws_cli(
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
