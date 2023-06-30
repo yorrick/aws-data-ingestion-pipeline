@@ -95,6 +95,9 @@ jobs:
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
           poetry --version
 
+      - name: Install dev/utility dependencies
+        run: poetry install
+
       - name: Test docker run
         run: |
           docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
