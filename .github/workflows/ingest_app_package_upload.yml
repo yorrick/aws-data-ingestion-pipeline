@@ -81,14 +81,14 @@ jobs:
 #
 #      - name: Install dev/utility dependencies
 #        run: poetry install
-
-
-#      - name: Get Artifacts bucket prefix
-#        run: |
-#          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
-#          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
-#
 #    steps:
+
+
+      - name: Get Artifacts bucket prefix
+        run: |
+          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
+          echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
+
       - name: Install poetry
         run: |
           curl -sSL https://install.python-poetry.org | python3 - --version 1.5.1
