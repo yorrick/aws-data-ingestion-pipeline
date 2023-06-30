@@ -184,6 +184,9 @@ def publish_function_layer_if_necessary(layer_name):
     """
     layer_version_arn = get_latest_layer_version_arn(layer_name)
 
+    # TODO remove this test
+    layer_version_arn = None
+
     if layer_version_arn is None:
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
         print(f"Building layer {layer_name} with image {image}")
@@ -198,6 +201,12 @@ def publish_function_layer_if_necessary(layer_name):
                     type="bind",
                     source=f"{ROOT_DIR}/pyproject.toml",
                     target="/app/pyproject.toml",
+                    read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{ROOT_DIR}/poetry.lock",
+                    target="/app/poetry.lock",
                     read_only=True,
                 ),
                 docker.types.Mount(
