@@ -94,6 +94,7 @@ jobs:
 
       - name: Get Artifacts bucket prefix
         run: |
+          set -e
           echo "OPS_ACCOUNT_ID=$(aws ssm get-parameter --name /account/outputs/OPS_ACCOUNT_ID --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
           echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
 
