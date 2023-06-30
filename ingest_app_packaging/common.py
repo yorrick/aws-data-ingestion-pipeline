@@ -205,7 +205,7 @@ def publish_function_layer_if_necessary(layer_name):
                 "DIST_DIR": DIST_DIR,
                 "FILE_NAME": file_name,
             },
-            platform="linux/amd64",
+            # platform="linux/amd64",
             command="/app/docker-package-lambda-layer.sh",
             detach=True,
             auto_remove=True,
