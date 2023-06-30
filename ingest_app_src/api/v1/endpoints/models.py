@@ -56,7 +56,9 @@ def get_model(model_title: str):
     """
     try:
         raw_model = store.get_model(model_title)
-        return serialize_api_model(deserialize_store_model(raw_model.json_schema, data_key=None))
+        return serialize_api_model(
+            deserialize_store_model(raw_model.json_schema, data_key=None)
+        )
     except ModelNotFoundError as e:
         raise HTTPException(
             status_code=HTTP_404_NOT_FOUND,
@@ -80,7 +82,9 @@ def delete_model(model_title: str, request: Request):
 
     try:
         raw_model = store.delete_model(model_title)
-        model = serialize_api_model(deserialize_store_model(raw_model.json_schema, data_key=None))
+        model = serialize_api_model(
+            deserialize_store_model(raw_model.json_schema, data_key=None)
+        )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
         raise HTTPException(
@@ -138,7 +142,6 @@ async def save_model(model: MetaModel, request: Request):
 
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
-
 
     # versions could be defined as 1.0, 1.1 for compatible versions and 2.x in case of breaking change
     # s3_events_location path could be decoupled from version, and be used in Firehose dynamic partitioning

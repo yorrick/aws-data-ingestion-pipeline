@@ -41,7 +41,7 @@ def configure_logging_fixture():
 def get_kms_data_key_mock():
     kms_data_key = KMSDataKey(
         encrypted=b"AQIDAHik8lwQCs0x+saDZMQiqX4qBzA8rULvhRcGOmlM/4r8pwHLOmfIyGXzyjA4wJKnov1iAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM71std1NQj28B0KhJAgEQgDuiJh5bQGVUozpTaFeN/G76YOnbj5GKp9pFrGLKbv/crpr1Hg+m4eUpDt4u1ayqNgTn/XBTebbTBVUTMA==",
-        plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY="
+        plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY=",
     )
 
     with mock.patch(

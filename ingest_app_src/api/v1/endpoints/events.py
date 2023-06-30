@@ -56,17 +56,25 @@ async def post_events(
     :return:
     """
     metrics_sender = MetricsSender.from_environment(
-        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), xray_context=request.state.xray_context
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"),
+        xray_context=request.state.xray_context,
     )
 
     logger.info("Receiving events payload", extra={"body": body})
 
     with xray_subsegment("models_loading"):
-        models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
+        models = get_cached_pydantic_models(
+            request.state.config["models_ttl_in_seconds"]
+        )
 
     with xray_subsegment("event_validation"):
-        validation_results = validate_events(body, request, models, request.state.config["allow_event_id_override"],
-                                             request.state.xray_context)
+        validation_results = validate_events(
+            body,
+            request,
+            models,
+            request.state.config["allow_event_id_override"],
+            request.state.xray_context,
+        )
 
     with xray_subsegment("event_push_to_kinesis"):
         models_versions = {
@@ -205,10 +213,14 @@ def validate_events(
                     # log the event data in warning level if the trace is sampled
                     errors = [pydantic_error_to_api_error(e) for e in e.errors()]
 
-                    extra = {
-                        "data": event,
-                        "errors": errors,
-                    } if xray_context.get("xray_sampled", False) else {}
+                    extra = (
+                        {
+                            "data": event,
+                            "errors": errors,
+                        }
+                        if xray_context.get("xray_sampled", False)
+                        else {}
+                    )
 
                     logger.warning("Invalid data", extra=extra)
                     events.append(
@@ -225,7 +237,10 @@ def validate_events(
 def set_dynamic_default_values(model, event: Dict, request: Request):
     for field_name, field in model.__fields__.items():
         # there are 2 levels of extra
-        http_header_client_ip_type = field.field_info.extra.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_IP_TYPE
+        http_header_client_ip_type = (
+            field.field_info.extra.get("extra", {}).get("dynamic_default_value")
+            == HTTP_HEADER_CLIENT_IP_TYPE
+        )
 
         if http_header_client_ip_type:
             client_ip = get_client_ip_from_http_headers(request.headers)
@@ -293,7 +308,9 @@ def send_events_to_kinesis(
             data=f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
             partition_key=str(event["event_id"]),
         )
-        for event in map(partial(enrich_event, models_versions, ingest_timestamp), events)
+        for event in map(
+            partial(enrich_event, models_versions, ingest_timestamp), events
+        )
     ]
 
     kinesis_data_size_in_bytes = sum(len(event.data) for event in serialized_events)
@@ -366,12 +383,13 @@ def send_events_to_kinesis(
     ]
 
 
-
 model_cache = None
 data_key = None
 
 
-def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[TelemetryModel, str]]:
+def get_cached_pydantic_models(
+    models_ttl_in_seconds: int,
+) -> Dict[str, Tuple[TelemetryModel, str]]:
     global model_cache
     global data_key
 
@@ -464,7 +482,9 @@ def retry_put_records(
             StreamName=kinesis_stream_name(),
             Records=[
                 {"Data": record.data, "PartitionKey": record.partition_key}
-                for record in current_records[: kinesis_config["kinesis_max_records_per_put"]]
+                for record in current_records[
+                    : kinesis_config["kinesis_max_records_per_put"]
+                ]
             ],
         )
 
@@ -624,7 +644,11 @@ def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
     # so we use the good old x-forwarded-for
     x_forwarded_for = headers.get("x-forwarded-for", "").strip()
     logger.debug("x_forwarded_for: %s", x_forwarded_for)
-    x_forwarded_for = [ip.strip() for ip in x_forwarded_for.split(",")] if x_forwarded_for != "" else []
+    x_forwarded_for = (
+        [ip.strip() for ip in x_forwarded_for.split(",")]
+        if x_forwarded_for != ""
+        else []
+    )
 
     if len(x_forwarded_for) <= 1:
         client_ip = None

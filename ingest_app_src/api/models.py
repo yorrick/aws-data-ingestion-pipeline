@@ -53,15 +53,15 @@ class TelemetryModel(BaseModel):
         allow_mutation = False
 
 
-SIMPLE_TYPES = (
-    "boolean", "float", "integer", "string", "timestamp"
-)
+SIMPLE_TYPES = ("boolean", "float", "integer", "string", "timestamp")
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
     description: str = Field(default=None)
     type: Literal[
-        SIMPLE_TYPES + (HTTP_HEADER_CLIENT_IP_TYPE, ) + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
+        SIMPLE_TYPES
+        + (HTTP_HEADER_CLIENT_IP_TYPE,)
+        + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
     default: Any
     pii: bool = False
@@ -228,7 +228,9 @@ def deserialize_store_model(schema: dict, data_key: KMSDataKey) -> Type[Telemetr
     return _deserialize_model(schema, schema["title"], data_key)
 
 
-def _deserialize_model(schema: dict, event_name: str, data_key: KMSDataKey) -> Type[TelemetryModel]:
+def _deserialize_model(
+    schema: dict, event_name: str, data_key: KMSDataKey
+) -> Type[TelemetryModel]:
     field_config = {
         field_name: to_field_config(
             properties, field_name in schema.get("required", [])
@@ -239,7 +241,8 @@ def _deserialize_model(schema: dict, event_name: str, data_key: KMSDataKey) -> T
     validators = {
         f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
-        if (pydantic_validator := _get_validator(field_name, properties, data_key)) is not None
+        if (pydantic_validator := _get_validator(field_name, properties, data_key))
+        is not None
     }
 
     return create_model(
@@ -247,15 +250,18 @@ def _deserialize_model(schema: dict, event_name: str, data_key: KMSDataKey) -> T
     )
 
 
-
-def _get_validator(field_name: str, properties: dict, data_key: KMSDataKey) -> Optional[Callable]:
+def _get_validator(
+    field_name: str, properties: dict, data_key: KMSDataKey
+) -> Optional[Callable]:
     data_protection = properties.get("data_protection")
 
     if data_protection is not None:
         if data_protection == "hashing":
             return validator(field_name, allow_reuse=True)(hash_string_validator)
         if data_protection == "encryption":
-            return validator(field_name, allow_reuse=True)(partial(encrypt_string_validator, data_key=data_key))
+            return validator(field_name, allow_reuse=True)(
+                partial(encrypt_string_validator, data_key=data_key)
+            )
 
     if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
@@ -399,7 +405,10 @@ class ModelDifference(object):
     def _updated_fields_backward_compatible(self):
         return all(
             (props["old"]["type"] == props["new"]["type"])
-            and (props["old"].get("data_protection") == props["new"].get("data_protection"))
+            and (
+                props["old"].get("data_protection")
+                == props["new"].get("data_protection")
+            )
             and not ("default" in props["old"] and "default" not in props["new"])
             for props in self.updated_fields.values()
         )
