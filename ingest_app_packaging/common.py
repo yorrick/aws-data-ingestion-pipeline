@@ -182,14 +182,14 @@ def publish_function_layer_if_necessary(layer_name):
     if layer_version_arn is None:
         # use docker for packaging so we don't modify anything on the host for packaging
         # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
-        # client = docker.from_env()
-        client = docker.DockerClient(
-            base_url="unix:///var/run/docker.sock",
-            # base_url="tcp://127.0.0.1:1234",
-            # base_url="localhost:2376",
-            # version="auto",
-            tls=True
-        )
+        client = docker.from_env()
+        # client = docker.DockerClient(
+        #     base_url="unix:///var/run/docker.sock",
+        #     # base_url="tcp://127.0.0.1:1234",
+        #     # base_url="localhost:2376",
+        #     # version="auto",
+        #     tls=True
+        # )
 
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
         file_name = f"{layer_name}.zip"
