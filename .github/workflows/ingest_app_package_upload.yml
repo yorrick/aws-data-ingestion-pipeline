@@ -44,53 +44,9 @@ jobs:
           aws-region: ${{ inputs.ENVIRONMENT_REGION }}
           role-to-assume: ${{ inputs.ROLE }}
 
-      # https://github.com/aws-actions/amazon-ecr-login
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
-
-#      - name: Test docker run
-#        run: |
-#          docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
-#          docker run --rm --platform linux/amd64 --volume /home/runner/work/hydra-telemetry-aws-ingest/hydra-telemetry-aws-ingest/ingest_app_packaging:/app --mount type=bind,source=/home/runner/work/hydra-telemetry-aws-ingest/hydra-telemetry-aws-ingest/pyproject.toml,target=/app/pyproject.toml --env PYTHON_VERSION=3.9 --env DIST_DIR=dist --env FILE_NAME=3c5e5a8d29d71a7b08f1ede6a82baefe32553b139709c312d620b71485c1239b-telemetry_libs.zip 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 /app/docker-package-lambda-layer.sh
-##          echo $DOCKER_HOST
-##          echo $DOCKER_TLS_VERIFY
-##          echo $DOCKER_CERT_PATH
-
-#    outputs:
-#      registry: ${{ steps.login-ecr.outputs.registry }}
-#      # TODO do not hardcode account id
-#      docker_username: ${{ steps.login-ecr.outputs.docker_username_899095441857_dkr_ecr_us_east_1_amazonaws_com }} # More information on these outputs can be found below in the 'Docker Credentials' section
-#      docker_password: ${{ steps.login-ecr.outputs.docker_password_899095441857_dkr_ecr_us_east_1_amazonaws_com }}
-
-#  package_upload:
-#    needs: login-to-aws-and-ecr
-#    runs-on: ${{ inputs.OS }}
-#    # https://stackoverflow.com/questions/63472909/github-actions-run-steps-in-container
-#    container:
-#      # TODO do not hardcode account id and python version
-#      image: 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9
-#      credentials:
-#        username: ${{ needs.login-to-aws-and-ecr.outputs.docker_username }}
-#        password: ${{ needs.login-to-aws-and-ecr.outputs.docker_password }}
-
-    # https://docs.github.com/en/actions/using-jobs/running-jobs-in-a-container
-#    services:
-#      build-service:
-#        image: 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9
-#        platform:
-#          architecture: linux/amd64
-#        credentials:
-#          username: ${{ needs.login-to-aws-and-ecr.outputs.docker_username }}
-#          password: ${{ needs.login-to-aws-and-ecr.outputs.docker_password }}
-#    steps:
-#      - name: Run steps in container
-#        run: echo "run steps in container"
-#
-#      - name: Install dev/utility dependencies
-#        run: poetry install
-#    steps:
-
 
       - name: Get Artifacts bucket prefix
         run: |
@@ -106,7 +62,6 @@ jobs:
 
       - name: Install dev/utility dependencies
         run: poetry install
-
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |

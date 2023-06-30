@@ -183,8 +183,6 @@ def publish_function_layer_if_necessary(layer_name):
     (which means we cannot use PublishLayerVersion and ListLayerVersions actions).
     """
     layer_version_arn = get_latest_layer_version_arn(layer_name)
-    # TODO remove this
-    layer_version_arn = None
 
     if layer_version_arn is None:
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
@@ -195,9 +193,6 @@ def publish_function_layer_if_necessary(layer_name):
         # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
         container = docker.from_env().containers.run(
             image,
-            # volumes={
-            #     CURRENT_DIR: {"bind": "/app", "mode": "rw"},
-            # },
             mounts=[
                 docker.types.Mount(
                     type="bind",
