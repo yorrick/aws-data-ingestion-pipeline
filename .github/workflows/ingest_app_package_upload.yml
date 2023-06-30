@@ -86,7 +86,6 @@ jobs:
 
       - name: Get Artifacts bucket prefix
         run: |
-          ACCOUNT_NAME=$(aws ssm get-parameter --name /account/outputs/ACCOUNT_NAME --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})
           echo "OPS_ACCOUNT_ID=$(aws ssm get-parameter --name /account/outputs/OPS_ACCOUNT_ID --query 'Parameter.Value' --output text --region ${{ inputs.ENVIRONMENT_REGION }})" >> $GITHUB_ENV
           echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
 
@@ -96,13 +95,9 @@ jobs:
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
           poetry --version
 
-      - name: Install dev/utility dependencies
+      - name: Test docker run
         run: |
-          pwd
-          ls -lah
-          ls -lah ..
-          ls -lah ../..
-          poetry install
+          docker run --rm -it 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
