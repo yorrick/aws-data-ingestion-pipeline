@@ -182,36 +182,27 @@ def publish_function_layer_if_necessary(layer_name):
 
     if layer_version_arn is None:
         image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
-        # subprocess_run(f"docker run --rm --platform linux/amd64 --volume $PWD:/app {image} ")
-
-        print("================================")
-        print(image)
-
-
-        # use docker for packaging so we don't modify anything on the host for packaging
-        # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
-        client = docker.from_env()
-        # client = docker.DockerClient(
-        #     # base_url="unix:///var/run/docker.sock",
-        #     # base_url="tcp://127.0.0.1:1234",
-        #     # base_url="localhost:2376",
-        #     version="auto",
-        #     # tls=True
-        # )
-
         file_name = f"{layer_name}.zip"
 
-        container = client.containers.run(
+        # use docker for packaging, so we don't modify anything on the host for packaging
+        # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
+        container = docker.from_env().containers.run(
             image,
-            volumes={
-                CURRENT_DIR: {"bind": "/app", "mode": "rw"},
-            },
+            # volumes={
+            #     CURRENT_DIR: {"bind": "/app", "mode": "rw"},
+            # },
             mounts=[
                 docker.types.Mount(
                     type="bind",
                     source=f"{ROOT_DIR}/pyproject.toml",
                     target="/app/pyproject.toml",
                     read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{ROOT_DIR}/ingest_app_packaging/{DIST_DIR}/",
+                    target="/app/{DIST_DIR}/",
+                    read_only=False,
                 ),
             ],
             environment={
@@ -234,36 +225,7 @@ def publish_function_layer_if_necessary(layer_name):
         else:
             print(f"App packaged: {DIST_DIR}/{file_name}")
 
-
-        # # make sure current libraries match lock file
-        # subprocess_run("poetry install --sync --only main", capture=False)
-
-
-
-        # Packaging cryptography is tricky in AWS Lambda unfortunately
-        # target manylinux2014_x86_64 which is the architecture we use in AWS Lambda
-        # https://github.com/pyca/cryptography/issues/6391
-        # https://github.com/pyca/cryptography/issues?q=is%3Aissue+lambda
-        # poetry does not support only-binary option so we need to use pip directly
-        # TODO do not hardcode virtualenv path
-        # TODO do not hardcode cryptography version
-        # TODO this might not be necessary anymore with the new AWS Lambda container we use for builds
-        # subprocess_run("""pip install cryptography=="41.0.1" --platform "manylinux2014_x86_64" --only-binary ":all:" --upgrade --target /root/.cache/pypoetry/virtualenvs/telemetry-9TtSrW0h-py3.9/lib/python3.9/site-packages/""", capture=False)
-
-
-        # layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
-        # print(
-        #     f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
-        # )
-        #
-        # subprocess_run(f"rm -rf build/python")
-        # target_libs_path = f"build/python/lib/python{PYTHON_VERSION}/"
-        # subprocess_run(f"mkdir -p {target_libs_path}")
-        # subprocess_run(f"cp -r {VENV_DIR} {target_libs_path}")
-        #
-        # subprocess_run(f"zip -r9 {layer_zip_file_name} python/", cwd="build")
-
-
+        layer_zip_file_name = f"{CURRENT_DIR}/{DIST_DIR}/{layer_name}.zip"
         run_aws_cli(
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
             parse_output=False,
