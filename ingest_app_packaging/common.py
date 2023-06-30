@@ -3,8 +3,9 @@ import os
 from os import path, pardir
 import re
 import sys
-
+from pathlib import Path
 import docker
+
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
@@ -34,6 +35,8 @@ def get_python_version(poetry_file_path):
 
 CURRENT_DIR = path.abspath(path.dirname(__file__))
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
+DIST_DIR_NAME = "dist"
+DIST_DIR = path.abspath(path.join(CURRENT_DIR, DIST_DIR_NAME))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
 AWS_REGION = os.environ["ENVIRONMENT_REGION"]
@@ -46,7 +49,6 @@ FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
-DIST_DIR = "dist"
 # VENV_DIR = f"/root/.cache/pypoetry/virtualenvs/telemetry-*-py{PYTHON_VERSION}/lib/python{PYTHON_VERSION}/site-packages/"
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
@@ -55,6 +57,10 @@ USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
 
 def package_and_upload():
     version = parse_args(sys.argv)
+
+    Path(DIST_DIR).mkdir(parents=True, exist_ok=True)
+    Path(BUILD_DIR).mkdir(parents=True, exist_ok=True)
+
     poetry_content_hash = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
     layer_name = f"{poetry_content_hash}-telemetry_libs"
 
@@ -200,14 +206,14 @@ def publish_function_layer_if_necessary(layer_name):
                 ),
                 docker.types.Mount(
                     type="bind",
-                    source=f"{ROOT_DIR}/ingest_app_packaging/{DIST_DIR}/",
-                    target="/app/{DIST_DIR}/",
+                    source=DIST_DIR,
+                    target=f"/app/{DIST_DIR_NAME}/",
                     read_only=False,
                 ),
             ],
             environment={
                 "PYTHON_VERSION": PYTHON_VERSION,
-                "DIST_DIR": DIST_DIR,
+                "DIST_DIR": DIST_DIR_NAME,
                 "FILE_NAME": file_name,
             },
             platform="linux/amd64",
@@ -223,9 +229,9 @@ def publish_function_layer_if_necessary(layer_name):
         if result["StatusCode"] != 0:
             raise Exception("Failed to package")
         else:
-            print(f"App packaged: {DIST_DIR}/{file_name}")
+            print(f"App packaged: {DIST_DIR_NAME}/{file_name}")
 
-        layer_zip_file_name = f"{CURRENT_DIR}/{DIST_DIR}/{layer_name}.zip"
+        layer_zip_file_name = f"{CURRENT_DIR}/{DIST_DIR_NAME}/{layer_name}.zip"
         run_aws_cli(
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
             parse_output=False,
