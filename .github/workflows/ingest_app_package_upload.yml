@@ -97,7 +97,7 @@ jobs:
 
       - name: Test docker run
         run: |
-          docker run --rm -it 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
+          docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
