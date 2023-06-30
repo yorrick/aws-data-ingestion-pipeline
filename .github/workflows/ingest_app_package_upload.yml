@@ -98,12 +98,12 @@ jobs:
       - name: Install dev/utility dependencies
         run: poetry install
 
-      - name: Test docker run
-        run: |
-          docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
-          echo $DOCKER_HOST
-          echo $DOCKER_TLS_VERIFY
-          echo $DOCKER_CERT_PATH
+#      - name: Test docker run
+#        run: |
+#          docker run --rm 899095441857.dkr.ecr.us-east-1.amazonaws.com/ingest-app-packaging:3.9 'python --version'
+#          echo $DOCKER_HOST
+#          echo $DOCKER_TLS_VERIFY
+#          echo $DOCKER_CERT_PATH
 
       - name: Zip and upload file(s) for lambda deployment (also installs dependencies)
         run: |
