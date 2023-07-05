@@ -9,7 +9,7 @@ logger = logging.getLogger("app_versions_cloudwatch_widget")
 
 
 REGION = os.environ["REGION"]
-MASTER_ACCOUNT_SECRET_ARN = os.environ["MASTER_ACCOUNT_SECRET_ARN"]
+PRODUCT_ACCOUNTS_SECRET_ARN = os.environ["PRODUCT_ACCOUNTS_SECRET_ARN"]
 
 
 PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_ARN = os.environ[
@@ -59,7 +59,7 @@ def lambda_handler(event, context):
     logger.debug(event)
     logger.debug(context)
 
-    product_accounts = get_secret(secretsmanager_client, MASTER_ACCOUNT_SECRET_ARN, fail_on_error=True)
+    product_accounts = get_secret(secretsmanager_client, PRODUCT_ACCOUNTS_SECRET_ARN, fail_on_error=True)
     logger.info(
         f"Found {len(product_accounts)} product accounts: {json.dumps(product_accounts, indent=4)}"
     )

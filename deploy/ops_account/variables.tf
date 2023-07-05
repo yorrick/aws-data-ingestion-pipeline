@@ -28,9 +28,6 @@ locals {
   # product accounts list of environments is located in us-east-1
   product_accounts_environments_secret_arn = "arn:aws:secretsmanager:${data.aws_region.main.name}:*:secret:/environments"
 
-  # master account resources are all located in us-east-1
-  master_account_secret_arn = "arn:aws:secretsmanager:${data.aws_region.main.name}:${data.aws_organizations_organization.organization.master_account_id}:secret:product_accounts"
-
   default_escalation_plan = "arn:aws:ssm-contacts:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:contact/default-escalation-plan"
 }
 

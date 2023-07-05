@@ -56,6 +56,28 @@ resource "aws_iam_role_policy_attachment" "athena_glue_access_lambda" {
   role       = aws_iam_role.telemetry_lambda.name
 }
 
+resource "aws_iam_role_policy_attachment" "kms_access_lambda" {
+  policy_arn = aws_iam_policy.kms_access.arn
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
+resource "aws_iam_policy" "kms_access" {
+  policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "kms:GenerateDataKey"
+            ],
+            "Resource": [
+                aws_kms_key.ingest_app_data_encryption.arn
+            ]
+        }
+    ]
+  })
+}
+
 resource "aws_iam_role_policy_attachment" "app_config_telemetry_lambda" {
   count      = var.use_dynamic_configuration_for_telemetry_api ? 1 : 0
   policy_arn = aws_iam_policy.app_config_lambda[0].arn

@@ -17,6 +17,12 @@ resource "aws_sns_topic" "data_notifications" {
   kms_master_key_id = aws_kms_key.sns_key.arn
   # enabling tracing for SNS topic will help us debug potential issues with SNS/SQS/Lambda integration
   tracing_config = "Active"
+
+  sqs_success_feedback_role_arn = aws_iam_role.sns_role.arn
+  sqs_success_feedback_sample_rate = 100
+
+  # rate is 100% for failures (not configurable)
+  sqs_failure_feedback_role_arn = aws_iam_role.sns_role.arn
 }
 
 resource "aws_kms_key" "sns_key" {
@@ -91,4 +97,50 @@ resource "aws_sns_topic_policy" "data_notifications" {
       ]
     }
   )
+}
+
+
+resource "aws_iam_role" "sns_role" {
+  name = "${terraform.workspace}-sns_role"
+  assume_role_policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Principal": {
+          "Service": "sns.amazonaws.com"
+        },
+        "Effect": "Allow",
+        "Sid": ""
+      }
+    ]
+  })
+}
+
+resource "aws_iam_policy" "sns_role" {
+  name = "${terraform.workspace}-sns_role"
+
+  policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:PutMetricFilter",
+                "logs:PutRetentionPolicy"
+            ],
+            "Resource": [
+                "*"
+            ]
+        }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "sns_role" {
+  role       = aws_iam_role.sns_role.name
+  policy_arn = aws_iam_policy.sns_role.arn
 }
