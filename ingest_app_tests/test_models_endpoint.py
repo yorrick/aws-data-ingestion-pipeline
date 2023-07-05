@@ -6,6 +6,7 @@ from api.main import app
 import json
 from botocore.exceptions import ClientError
 
+from api.models import HTTP_HEADER_CLIENT_IP_TYPE
 
 client = TestClient(app)
 
@@ -19,13 +20,9 @@ def test_model_lock(mocker, model_store, glue_client):
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            }
-        }
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
+        },
     )
 
     response = client.get("/v1/model")
@@ -97,7 +94,12 @@ def test_get_model(model_store, glue_client):
             "size": {
                 "type": "float",
             },
-            "name": {"description": "name of timbit", "type": "string", "pii": True},
+            "name": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+                "data_protection": "hashing",
+            },
             "optional_field_with_default": {
                 "default": "default-value",
                 "type": "string",
@@ -126,6 +128,7 @@ def test_create_model(glue_client, model_store):
                 "description": "name of timbit",
                 "type": "string",
                 "pii": True,
+                "data_protection": "hashing",
             },
             "optional_field_with_default": {
                 "default": "default-value",
@@ -207,6 +210,24 @@ def test_create_model_backward_compatible_changes(glue_client, model_store):
     )
     assert response.status_code == 201, response.json()
 
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "data_protection_test",
+            "fields": {"name": {"type": "string", "data_protection": "hashing"}},
+        },
+    )
+    assert response.status_code == 201, response.json()
+
+    response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "data_protection_test",
+            "fields": {"name": {"type": "string", "data_protection": "encryption"}},
+        },
+    )
+    assert response.status_code == 422, response.json()
+
 
 def test_delete_model(glue_client, model_store):
     response = client.post(
@@ -275,3 +296,49 @@ def test_model_field_names(glue_client, model_store):
         },
     )
     assert response.status_code == 422, response.json()
+
+
+def test_default_value_for_http_header_client_ip_type(
+    kinesis_client, glue_client, model_store, mocker, current_timestamp
+):
+    """Default value must be null/None for http_header_client_ip_type"""
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                }
+            },
+        },
+    )
+    assert create_model_response.status_code == 201, create_model_response.json()
+    model_store.save_model.assert_called_once()
+
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                    "default": "192.168.0.1",
+                }
+            },
+        },
+    )
+    assert create_model_response.status_code == 422, create_model_response.json()
+    model_store.save_model.assert_called_once()
+
+    assert create_model_response.json() == {
+        "detail": [
+            {
+                "location": ["body", "fields"],
+                "message": "field 'source' type is '#http_header_client_ip' so default value must be null (field cannot be required)",
+                "type": "value_error",
+            }
+        ]
+    }

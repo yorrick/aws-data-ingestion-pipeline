@@ -1,4 +1,5 @@
 import os
+from ipaddress import IPv4Address
 from typing import List
 from unittest import mock
 import pytest
@@ -9,7 +10,12 @@ from pydantic import Field
 from api.logging_config import configure_logging
 from api.main import app
 from api.metrics import MetricsSender, NoOpMetricsSender
-from api.models import TelemetryModel, TIMESTAMP_FORMAT, serialize_store_model
+from api.models import (
+    TelemetryModel,
+    TIMESTAMP_FORMAT,
+    serialize_store_model,
+    HTTP_HEADER_CLIENT_IP_TYPE,
+)
 from api.v1.endpoints.events import remove_successful_records
 import api.v1.endpoints.events
 from api.model_store import InMemoryModelStore, Model
@@ -86,20 +92,16 @@ def test_send_events_with_kinesis_message_aggregation(
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 500,
-                "aggregated_record_max_size_in_bytes": 300
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 300,
+            },
+        },
     )
 
     event_response_assertions(
@@ -154,20 +156,16 @@ def test_send_events_with_kinesis_message_aggregation(
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 500,
-                "aggregated_record_max_size_in_bytes": 1000
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 1000,
+            },
+        },
     )
 
     event_response_assertions(
@@ -193,20 +191,16 @@ def test_send_events_with_kinesis_message_aggregation(
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 500,
-                "aggregated_record_max_size_in_bytes": 750
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 750,
+            },
+        },
     )
     event_response_assertions(
         client.post(
@@ -241,7 +235,9 @@ def test_send_events_with_kinesis_message_aggregation(
     )
 
 
-def test_send_put_records_max_events(mocker, kinesis_client, model_store, current_timestamp):
+def test_send_put_records_max_events(
+    mocker, kinesis_client, model_store, current_timestamp
+):
     """
     put_records can only handle 500 events at a time
     """
@@ -261,20 +257,16 @@ def test_send_put_records_max_events(mocker, kinesis_client, model_store, curren
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 2,
-                "aggregated_record_max_size_in_bytes": 0
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+        },
     )
     event_response_assertions(
         client.post(
@@ -300,20 +292,16 @@ def test_send_put_records_max_events(mocker, kinesis_client, model_store, curren
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 1,
                 "kinesis_max_records_per_put": 2,
-                "aggregated_record_max_size_in_bytes": 0
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+        },
     )
     event_response_assertions(
         client.post(
@@ -333,20 +321,16 @@ def test_send_put_records_max_events(mocker, kinesis_client, model_store, curren
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 2,
-                "aggregated_record_max_size_in_bytes": 1000
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 1000,
+            },
+        },
     )
     event_response_assertions(
         client.post(
@@ -379,20 +363,16 @@ def test_send_put_records_max_events(mocker, kinesis_client, model_store, curren
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 100,
                 "kinesis_max_records_per_put": 2,
-                "aggregated_record_max_size_in_bytes": 1000
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 1000,
+            },
+        },
     )
     metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
     with mock.patch.object(
@@ -433,20 +413,16 @@ def test_metrics(mocker, kinesis_client, model_store, current_timestamp):
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 1,
-                "aggregated_record_max_size_in_bytes": 0
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+        },
     )
     metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
     with mock.patch.object(
@@ -660,6 +636,155 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
             },
         ],
     )
+
+
+def test_http_header_client_ip_type(
+    kinesis_client, glue_client, model_store, mocker, current_timestamp
+):
+    create_model_response = client.post(
+        "/v1/model",
+        json={
+            "event_name": "dynamic_fields",
+            "fields": {
+                "source": {
+                    "type": HTTP_HEADER_CLIENT_IP_TYPE,
+                    "description": "client ip from http header",
+                    "default": None,
+                }
+            },
+        },
+    )
+    assert create_model_response.status_code == 201, create_model_response.json()
+    model_store.save_model.assert_called_once()
+
+    kinesis_response = {
+        "FailedRecordCount": 0,
+        "Records": [
+            {
+                "SequenceNumber": "string",
+                "ShardId": "string",
+            },
+        ],
+        "EncryptionType": "NONE",
+        # this payload is not complete
+        "ResponseMetadata": {"RetryAttempts": 0},
+    }
+
+    kinesis_client_mock = KinesisClientMock(kinesis_response)
+    mocker.spy(kinesis_client_mock, "put_records")
+
+    mocker.patch(
+        "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "dynamic_fields",
+                },
+            ],
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    kinesis_client_mock.put_records.assert_called_once()
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "dynamic_fields",
+                    "source": "192.0.0.1",
+                },
+            ],
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 2
+    # giving a value is not possible, value is defined server side
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "dynamic_fields",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 3
+    # second to last X-Forwarded-For value is used, since we only have one the result is still None
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "dynamic_fields",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 4
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.2"
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "dynamic_fields",
+                },
+            ],
+            headers={"X-Forwarded-For": "192.0.0.2, 192.0.0.3, 192.0.0.4"},
+        ),
+        201,
+        response_payload=[
+            {"event_id": any_value},
+        ],
+    )
+
+    assert kinesis_client_mock.put_records.call_count == 5
+    assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.3"
+
+
+def get_source_from_last_kinesis_call(kinesis_client_mock):
+    return json.loads(
+        kinesis_client_mock.put_records.call_args[1]["Records"][0]["Data"].decode(
+            "utf-8"
+        )
+    )["source"]
 
 
 def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
@@ -1052,20 +1177,16 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
     mocker.patch(
         "api.config.read_from_endpoint",
         return_value={
-            "model_lock": {
-                "enabled": True
-            },
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
             "models_ttl_in_seconds": 0,
             "allow_event_id_override": True,
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 500,
-                "aggregated_record_max_size_in_bytes": 300
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 300,
+            },
+        },
     )
 
     kinesis_response = {
@@ -1114,15 +1235,13 @@ def test_override_event_id(model_store, kinesis_client, mocker):
         return_value={
             "allow_event_id_override": True,
             "models_ttl_in_seconds": 60,
-            "logging": {
-                "log_level": "DEBUG"
-            },
+            "logging": {"log_level": "DEBUG"},
             "kinesis_config": {
                 "kinesis_retries_stop_after_in_seconds": 0,
                 "kinesis_max_records_per_put": 500,
-                "aggregated_record_max_size_in_bytes": 0
-            }
-        }
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+        },
     )
 
     mocker.patch(
@@ -1173,10 +1292,8 @@ def test_override_event_id_can_be_disabled(model_store, kinesis_client, mocker):
         return_value={
             "allow_event_id_override": False,
             "models_ttl_in_seconds": 60,
-            "logging": {
-                "log_level": "DEBUG"
-            }
-        }
+            "logging": {"log_level": "DEBUG"},
+        },
     )
 
     ts = datetime.strptime("2022-05-10 12:34:02.123456", TIMESTAMP_FORMAT)

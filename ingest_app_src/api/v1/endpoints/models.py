@@ -56,7 +56,9 @@ def get_model(model_title: str):
     """
     try:
         raw_model = store.get_model(model_title)
-        return serialize_api_model(deserialize_store_model(raw_model.json_schema))
+        return serialize_api_model(
+            deserialize_store_model(raw_model.json_schema, data_key=None)
+        )
     except ModelNotFoundError as e:
         raise HTTPException(
             status_code=HTTP_404_NOT_FOUND,
@@ -80,7 +82,9 @@ def delete_model(model_title: str, request: Request):
 
     try:
         raw_model = store.delete_model(model_title)
-        model = serialize_api_model(deserialize_store_model(raw_model.json_schema))
+        model = serialize_api_model(
+            deserialize_store_model(raw_model.json_schema, data_key=None)
+        )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
         raise HTTPException(
@@ -123,14 +127,14 @@ async def save_model(model: MetaModel, request: Request):
     body = model.dict(exclude_unset=True)
     logger.debug(body)
 
-    pydantic_model = deserialize_api_model(body)
+    pydantic_model = deserialize_api_model(body, data_key=None)
 
     try:
         existing_model = verify_model_is_backward_compatible(pydantic_model)
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible (changing field type, making an optional "
+            detail=f"Model contains changes that are not backward compatible (changing field type/data protection type, making an optional "
             f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
             f"breaking changes in model definition, please delete the model and re-create it (existing data"
             f" will be hidden but not lost)",
@@ -209,7 +213,7 @@ async def get_model_example_event(model_name: str, n: int = 1):
     :return:
     """
     model = store.get_model(model_name)
-    pydantic_model = deserialize_store_model(model.json_schema)
+    pydantic_model = deserialize_store_model(model.json_schema, data_key=None)
     return generate_testing_events(pydantic_model, n)
 
 
@@ -261,7 +265,7 @@ def verify_model_is_backward_compatible(
         logger.debug("No model exist for %s yet", new_pydantic_model.__name__)
         return None
 
-    diff = ModelDifference(old_model.pydantic_model, new_pydantic_model)
+    diff = ModelDifference(old_model.pydantic_model(data_key=None), new_pydantic_model)
     logger.debug("Diff between models %s", diff)
 
     if not diff.is_backward_compatible:

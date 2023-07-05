@@ -52,6 +52,7 @@ def test_create_model(
         "fields": {
             "size": {"type": "float"},
             "name": {
+                "data_protection": "hashing",
                 "description": "name of timbit",
                 "type": "string",
                 "pii": True,

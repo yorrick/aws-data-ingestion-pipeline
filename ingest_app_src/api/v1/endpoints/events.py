@@ -2,14 +2,17 @@ import json
 import os
 from collections import defaultdict
 from functools import partial
+from ipaddress import IPv4Address
 from typing import List, Dict, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
 import boto3
+from starlette.datastructures import Headers
 from starlette.requests import Request
 
 from api.datetime import get_utc_now
+from api.kms import KMSDataKey, create_data_key
 from api.model_store import store
 from api.pydantic import pydantic_error_to_api_error
 from api.v1.endpoints.events_api_result import *
@@ -17,7 +20,7 @@ from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
-from api.models import TIMESTAMP_FORMAT
+from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_TYPE
 from botocore.config import Config
 from api.logging_config import *
 import logging
@@ -53,17 +56,25 @@ async def post_events(
     :return:
     """
     metrics_sender = MetricsSender.from_environment(
-        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"), xray_context=request.state.xray_context
+        function_name=os.environ.get("AWS_LAMBDA_FUNCTION_NAME"),
+        xray_context=request.state.xray_context,
     )
 
     logger.info("Receiving events payload", extra={"body": body})
 
     with xray_subsegment("models_loading"):
-        models = get_cached_pydantic_models(request.state.config["models_ttl_in_seconds"])
+        models = get_cached_pydantic_models(
+            request.state.config["models_ttl_in_seconds"]
+        )
 
     with xray_subsegment("event_validation"):
-        validation_results = validate_events(body, models, request.state.config["allow_event_id_override"],
-                                             request.state.xray_context)
+        validation_results = validate_events(
+            body,
+            request,
+            models,
+            request.state.config["allow_event_id_override"],
+            request.state.xray_context,
+        )
 
     with xray_subsegment("event_push_to_kinesis"):
         models_versions = {
@@ -131,6 +142,7 @@ def join_results(
 
 def validate_events(
     body: Body(...),
+    request: Request,
     models: Dict[str, Tuple[TelemetryModel, str]],
     allow_event_id_override: bool,
     xray_context: dict,
@@ -186,7 +198,12 @@ def validate_events(
                 )
             else:
                 try:
-                    event_obj = parse_obj_as(models[event_name][0], event)
+                    model = models[event_name][0]
+
+                    # set value in event so validators are applied
+                    set_dynamic_default_values(model, event, request)
+                    event_obj = parse_obj_as(model, event)
+
                     events.append(
                         SuccessApiResult(
                             event_id=event_obj.event_id, event_obj=event_obj
@@ -196,10 +213,14 @@ def validate_events(
                     # log the event data in warning level if the trace is sampled
                     errors = [pydantic_error_to_api_error(e) for e in e.errors()]
 
-                    extra = {
-                        "data": event,
-                        "errors": errors,
-                    } if xray_context.get("xray_sampled", False) else {}
+                    extra = (
+                        {
+                            "data": event,
+                            "errors": errors,
+                        }
+                        if xray_context.get("xray_sampled", False)
+                        else {}
+                    )
 
                     logger.warning("Invalid data", extra=extra)
                     events.append(
@@ -211,6 +232,25 @@ def validate_events(
                     )
 
     return events
+
+
+def set_dynamic_default_values(model, event: Dict, request: Request):
+    for field_name, field in model.__fields__.items():
+        # there are 2 levels of extra
+        http_header_client_ip_type = (
+            field.field_info.extra.get("extra", {}).get("dynamic_default_value")
+            == HTTP_HEADER_CLIENT_IP_TYPE
+        )
+
+        if http_header_client_ip_type:
+            client_ip = get_client_ip_from_http_headers(request.headers)
+
+            if client_ip is not None:
+                logger.debug("Setting %s to '%s'", field_name, client_ip)
+                event[field_name] = client_ip
+            else:
+                # just in case someone tried to send the value
+                event.pop(field_name, None)
 
 
 @dataclass
@@ -268,7 +308,9 @@ def send_events_to_kinesis(
             data=f"{json.dumps(event, cls=CustomJSONEncoder)}\n".encode("utf-8"),
             partition_key=str(event["event_id"]),
         )
-        for event in map(partial(enrich_event, models_versions, ingest_timestamp), events)
+        for event in map(
+            partial(enrich_event, models_versions, ingest_timestamp), events
+        )
     ]
 
     kinesis_data_size_in_bytes = sum(len(event.data) for event in serialized_events)
@@ -341,12 +383,18 @@ def send_events_to_kinesis(
     ]
 
 
-
 model_cache = None
+data_key = None
 
 
-def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[TelemetryModel, str]]:
+def get_cached_pydantic_models(
+    models_ttl_in_seconds: int,
+) -> Dict[str, Tuple[TelemetryModel, str]]:
     global model_cache
+    global data_key
+
+    if data_key is None:
+        data_key = get_kms_data_key()
 
     if model_cache is None:
         logger.debug("model_cache is None, initializing cache")
@@ -359,7 +407,7 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
     def inner_get_cached_pydantic_models():
         try:
             return {
-                m.name: (deserialize_store_model(m.json_schema), m.version)
+                m.name: (deserialize_store_model(m.json_schema, data_key), m.version)
                 for m in store.get_models_cached()
             }
         except Exception as e:
@@ -367,6 +415,13 @@ def get_cached_pydantic_models(models_ttl_in_seconds: int) -> Dict[str, Tuple[Te
             raise e
 
     return inner_get_cached_pydantic_models()
+
+
+def get_kms_data_key() -> KMSDataKey:
+    return create_data_key(
+        key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
+        key_spec="AES_256",
+    )
 
 
 def enrich_event(
@@ -427,7 +482,9 @@ def retry_put_records(
             StreamName=kinesis_stream_name(),
             Records=[
                 {"Data": record.data, "PartitionKey": record.partition_key}
-                for record in current_records[: kinesis_config["kinesis_max_records_per_put"]]
+                for record in current_records[
+                    : kinesis_config["kinesis_max_records_per_put"]
+                ]
             ],
         )
 
@@ -556,6 +613,8 @@ class CustomJSONEncoder(json.JSONEncoder):
             return datetime.strftime(obj, TIMESTAMP_FORMAT)
         elif isinstance(obj, UUID):
             return str(obj)
+        elif isinstance(obj, IPv4Address):
+            return obj.exploded
         return json.JSONEncoder.default(self, obj)
 
 
@@ -577,3 +636,24 @@ def get_kinesis_client() -> boto3.client:
         kinesis_client = boto3.client("kinesis", config=config)
 
     return kinesis_client
+
+
+def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
+    # CloudFront-Viewer-Address does not seem to be available with our current setup
+    # it's unclear how request.client.host works
+    # so we use the good old x-forwarded-for
+    x_forwarded_for = headers.get("x-forwarded-for", "").strip()
+    logger.debug("x_forwarded_for: %s", x_forwarded_for)
+    x_forwarded_for = (
+        [ip.strip() for ip in x_forwarded_for.split(",")]
+        if x_forwarded_for != ""
+        else []
+    )
+
+    if len(x_forwarded_for) <= 1:
+        client_ip = None
+    else:
+        # second to last is the client ip (last is CloudFront)
+        client_ip = x_forwarded_for[-2].strip()
+
+    return client_ip

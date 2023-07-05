@@ -40,6 +40,52 @@ resource "aws_kms_key" "cloudwatch_log_group" {
   )
 }
 
+resource "aws_kms_alias" "ingest_app_data_encryption" {
+  target_key_id = aws_kms_key.ingest_app_data_encryption.id
+  name = "alias/ingest-app-data-encryption-${terraform.workspace}"
+}
+
+# TODO add alarm for when key is about to be deleted
+# TODO add alarm for when decrypt is called by non-ingest-app
+resource "aws_kms_key" "ingest_app_data_encryption" {
+  description             = "CMK for ingest app data encryption (${terraform.workspace})"
+  deletion_window_in_days = 10
+  enable_key_rotation     = true
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+
+  # TODO only admins should be able to use this key, and ingest app Lambda role should be able to GenerateDataKey
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [ {
+          "Effect" : "Allow",
+          "Principal" : {
+            "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+          },
+          "Action" : "kms:*",
+          "Resource" : "*"
+        },
+        {
+          "Effect": "Allow",
+          "Principal": { "Service": "logs.${var.environment_region}.amazonaws.com" },
+          "Action": [
+            "kms:Encrypt*",
+            "kms:Decrypt*",
+            "kms:ReEncrypt*",
+            "kms:GenerateDataKey*",
+            "kms:Describe*"
+          ],
+          "Resource": "*"
+        }
+      ]
+    }
+  )
+}
+
+
 
 resource "aws_kms_alias" "secrets_manager" {
   target_key_id = aws_kms_key.secrets_manager.id

@@ -3,6 +3,8 @@ import os
 from os import path, pardir
 import re
 import sys
+from pathlib import Path
+import docker
 
 
 deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -31,7 +33,10 @@ def get_python_version(poetry_file_path):
     return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
 
 
+CURRENT_DIR = path.abspath(path.dirname(__file__))
 ROOT_DIR = path.abspath(path.join(path.dirname(__file__), pardir))
+DIST_DIR_NAME = "dist"
+DIST_DIR = path.abspath(path.join(CURRENT_DIR, DIST_DIR_NAME))
 BUILD_DIR = path.abspath(path.join(ROOT_DIR, "build"))
 TF_WORKSPACE = os.environ.get("TF_WORKSPACE", "unknown")
 AWS_REGION = os.environ["ENVIRONMENT_REGION"]
@@ -44,11 +49,6 @@ FUNCTION_ALIAS_NAME = "prod"
 GIT_HASH = get_git_hash()
 PYTHON_EXEC_PATH = subprocess_run("which python").stdout.decode("utf-8")
 PYTHON_VERSION = get_python_version(f"{ROOT_DIR}/pyproject.toml")
-VENV_DIR = path.abspath(
-    path.join(
-        PYTHON_EXEC_PATH, pardir, pardir, f"lib/python{PYTHON_VERSION}/site-packages/"
-    )
-)
 GIT_COMMIT_HASH = "GIT_COMMIT_HASH"
 LAMBDA_ALIAS_NAME = "prod"
 USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
@@ -56,6 +56,10 @@ USERNAME = os.getenv("GITHUB_USERNAME") or os.environ["USER"]
 
 def package_and_upload():
     version = parse_args(sys.argv)
+
+    Path(DIST_DIR).mkdir(parents=True, exist_ok=True)
+    Path(BUILD_DIR).mkdir(parents=True, exist_ok=True)
+
     poetry_content_hash = get_poetry_content_hash(f"{ROOT_DIR}/poetry.lock")
     layer_name = f"{poetry_content_hash}-telemetry_libs"
 
@@ -67,6 +71,7 @@ def package_and_upload():
     generate_version_file(version, f"{ROOT_DIR}/ingest_app_src/api/")
     subprocess_run(f"zip -g {app_zip_file_name} -r .", cwd=f"{ROOT_DIR}/ingest_app_src")
 
+    # links the app zip file to the layer it should be deployed with
     lambda_zip_metadata = {
         "layer_name": layer_name,
         "layer_version_arn": layer_version_arn,
@@ -179,20 +184,61 @@ def publish_function_layer_if_necessary(layer_name):
     layer_version_arn = get_latest_layer_version_arn(layer_name)
 
     if layer_version_arn is None:
-        # make sure current libraries match lock file
-        subprocess_run("poetry install --remove-untracked --no-dev", capture=False)
+        image = f"{os.environ['OPS_ACCOUNT_ID']}.dkr.ecr.{AWS_REGION}.amazonaws.com/ingest-app-packaging:{PYTHON_VERSION}"
+        print(f"Building layer {layer_name} with image {image}")
+        file_name = f"{layer_name}.zip"
 
-        layer_zip_file_name = f"{BUILD_DIR}/{layer_name}.zip"
-        print(
-            f"Building and creating layer {layer_name} with file {layer_zip_file_name}"
+        # use docker for packaging, so we don't modify anything on the host for packaging
+        # (poetry does not allow installing packages in a virtualenv of our choice so we have to modify current virtualenv)
+        container = docker.from_env().containers.run(
+            image,
+            mounts=[
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{ROOT_DIR}/pyproject.toml",
+                    target="/app/pyproject.toml",
+                    read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{ROOT_DIR}/poetry.lock",
+                    target="/app/poetry.lock",
+                    read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
+                    source=f"{CURRENT_DIR}/docker-package-lambda-layer.sh",
+                    target="/app/docker-package-lambda-layer.sh",
+                    read_only=True,
+                ),
+                docker.types.Mount(
+                    type="bind",
+                    source=DIST_DIR,
+                    target=f"/app/{DIST_DIR_NAME}/",
+                    read_only=False,
+                ),
+            ],
+            environment={
+                "PYTHON_VERSION": PYTHON_VERSION,
+                "DIST_DIR": DIST_DIR_NAME,
+                "FILE_NAME": file_name,
+            },
+            platform="linux/amd64",
+            command="/app/docker-package-lambda-layer.sh",
+            detach=True,
+            auto_remove=True,
         )
 
-        subprocess_run(f"rm -rf build/python")
-        target_libs_path = f"build/python/lib/python{PYTHON_VERSION}/"
-        subprocess_run(f"mkdir -p {target_libs_path}")
-        subprocess_run(f"cp -r {VENV_DIR} {target_libs_path}")
+        for line in container.logs(stream=True):
+            print(line.decode("utf-8").strip())
 
-        subprocess_run(f"zip -r9 {layer_zip_file_name} python/", cwd="build")
+        result = container.wait()
+        if result["StatusCode"] != 0:
+            raise Exception("Failed to package")
+        else:
+            print(f"App packaged: {DIST_DIR_NAME}/{file_name}")
+
+        layer_zip_file_name = f"{CURRENT_DIR}/{DIST_DIR_NAME}/{layer_name}.zip"
         run_aws_cli(
             f"aws s3 cp {layer_zip_file_name} s3://{BUCKET_NAME}/{BUCKET_PATH}/",
             parse_output=False,
