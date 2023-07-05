@@ -106,7 +106,7 @@ def test_data_protection(current_timestamp):
             "age": 8888,
         }
     )
-    # encryption is not deterniministic
+    # encryption is not deterministic
     assert person2.encrypted_name != person.encrypted_name
 
     serialized_person = json.loads(person.json())
