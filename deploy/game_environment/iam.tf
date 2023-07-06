@@ -62,6 +62,8 @@ resource "aws_iam_role_policy_attachment" "kms_access_lambda" {
 }
 
 resource "aws_iam_policy" "kms_access" {
+  name = "${terraform.workspace}-kms_lambda"
+
   policy = jsonencode({
     "Version": "2012-10-17",
     "Statement": [
