@@ -963,22 +963,24 @@ files = [
 
 [[package]]
 name = "jsf"
-version = "0.4.0"
+version = "0.7.1"
 description = "Creates fake JSON files from a JSON schema"
 optional = false
 python-versions = ">=3.7"
 files = [
-    {file = "jsf-0.4.0-py3-none-any.whl", hash = "sha256:05238c4a9da0b288f7ad4c5ca32a5df9326c939cb307cb9aa2ffd694ecf0d293"},
-    {file = "jsf-0.4.0.tar.gz", hash = "sha256:81fc0f3fb8deec47688ce9057296bc2c20bed31bb4876e122c0d8c0e88958f5e"},
+    {file = "jsf-0.7.1-py3-none-any.whl", hash = "sha256:77934b5f4b8b188ab778aa48439a17d6b3ab705f77e683b625920833c33f9256"},
+    {file = "jsf-0.7.1.tar.gz", hash = "sha256:6b3d344fffd892b76147ad75f20668553ddafc6d051b13a3dc6bb61cf0af8309"},
 ]
 
 [package.dependencies]
-faker = "*"
-jsonschema = "*"
-pydantic = "*"
-rstr = "*"
-smart-open = "*"
-typer = "*"
+faker = ">=15.3.4"
+jsonschema = ">=4.17.3"
+pydantic = ">=1.10.4"
+rstr = ">=3.2.0"
+smart-open = {version = ">=6.3.0", extras = ["http"]}
+
+[package.extras]
+cli = ["typer (>=0.7.0)"]
 
 [[package]]
 name = "jsonschema"
@@ -1962,27 +1964,6 @@ docs = ["myst-parser", "pydata-sphinx-theme", "sphinx"]
 test = ["argcomplete (>=2.0)", "pre-commit", "pytest", "pytest-mock"]
 
 [[package]]
-name = "typer"
-version = "0.9.0"
-description = "Typer, build great CLIs. Easy to code. Based on Python type hints."
-optional = false
-python-versions = ">=3.6"
-files = [
-    {file = "typer-0.9.0-py3-none-any.whl", hash = "sha256:5d96d986a21493606a358cae4461bd8cdf83cbf33a5aa950ae629ca3b51467ee"},
-    {file = "typer-0.9.0.tar.gz", hash = "sha256:50922fd79aea2f4751a8e0408ff10d2662bd0c8bbfa84755a699f3bada2978b2"},
-]
-
-[package.dependencies]
-click = ">=7.1.1,<9.0.0"
-typing-extensions = ">=3.7.4.3"
-
-[package.extras]
-all = ["colorama (>=0.4.3,<0.5.0)", "rich (>=10.11.0,<14.0.0)", "shellingham (>=1.3.0,<2.0.0)"]
-dev = ["autoflake (>=1.3.1,<2.0.0)", "flake8 (>=3.8.3,<4.0.0)", "pre-commit (>=2.17.0,<3.0.0)"]
-doc = ["cairosvg (>=2.5.2,<3.0.0)", "mdx-include (>=1.4.1,<2.0.0)", "mkdocs (>=1.1.2,<2.0.0)", "mkdocs-material (>=8.1.4,<9.0.0)", "pillow (>=9.3.0,<10.0.0)"]
-test = ["black (>=22.3.0,<23.0.0)", "coverage (>=6.2,<7.0)", "isort (>=5.0.6,<6.0.0)", "mypy (==0.910)", "pytest (>=4.4.0,<8.0.0)", "pytest-cov (>=2.10.0,<5.0.0)", "pytest-sugar (>=0.9.4,<0.10.0)", "pytest-xdist (>=1.32.0,<4.0.0)", "rich (>=10.11.0,<14.0.0)", "shellingham (>=1.3.0,<2.0.0)"]
-
-[[package]]
 name = "types-pyyaml"
 version = "6.0.12.10"
 description = "Typing stubs for PyYAML"
@@ -2177,4 +2158,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "3.9.*"
-content-hash = "4edb9ef07e4b56da6a1424ada519ce23f045c264dc77bac52c71bbd2c95152af"
+content-hash = "4659184a1ec8f066024d31e32ee238deb7b13e05002686357068c0747f01e637"
