@@ -17,7 +17,7 @@ locals {
           {"name": "DBT_TARGET", "value": "prod"}
         ],
         "command": [
-          "/bin/bash -c \" pip install awscli && aws s3 cp s3://$ARTIFACTS_BUCKET_PREFIX.us-east-1/artifacts/hydra-telemetry-aws-processing/install-and-run.sh /tmp && chmod +x /tmp/install-and-run.sh && /tmp/install-and-run.sh \" "
+          "/bin/bash -c \" aws s3 cp s3://$ARTIFACTS_BUCKET_PREFIX.us-east-1/artifacts/hydra-telemetry-aws-processing/install-and-run.sh /tmp && chmod +x /tmp/install-and-run.sh && /tmp/install-and-run.sh \" "
         ]
       }
     ]
@@ -34,8 +34,6 @@ resource "aws_scheduler_schedule" "dbt_cron" {
   }
 
   # every day at 1am PST
-#  TODO make this a variable
-#  schedule_expression = "cron(00 01 * * ? *)"
   schedule_expression = var.schedule_expression
   schedule_expression_timezone = "America/Vancouver"
 

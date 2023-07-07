@@ -1,5 +1,5 @@
 locals {
-  image = "${var.ops_account_id}.dkr.ecr.us-east-1.amazonaws.com/python:3.10.10-slim-bullseye"
+  image = "${var.ops_account_id}.dkr.ecr.us-east-1.amazonaws.com/hydra-telemetry-aws-processing:3.10"
 }
 
 module "dbt_processing" {
