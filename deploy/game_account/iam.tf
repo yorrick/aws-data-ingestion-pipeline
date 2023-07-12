@@ -91,6 +91,22 @@ resource "aws_iam_role" "github_actions" {
                       "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
                   }
               }
+          },
+          {
+              "Effect": "Allow",
+              "Principal": {
+                  "Federated": aws_iam_openid_connect_provider.github.arn
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                  "StringLike": {
+                      "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/hydra-telemetry-external-integrations:*"
+                  },
+                  "ForAllValues:StringEquals": {
+                      "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                      "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                  }
+              }
           }
       ]
   }
@@ -140,6 +156,19 @@ resource "aws_iam_policy" "github_actions_s3" {
 })
 }
 
+#locals {
+#  TODO
+#  github_actions_kms_keys = [
+#    # Used by secrets manager
+#    this key is used to encrypt list of environment secret for ingest, processing and provisioning apps
+#    "secrets-manager",
+#    # one key for each environment shared by ingest, processing and provisioning apps
+#    "secrets-manager-*",
+#    # one key for each environment for external integration app
+#    "external_integration-*"
+#  ]
+#}
+
 resource "aws_iam_policy" "github_actions_kms" {
   name = "github_actions_kms"
 
@@ -154,6 +183,13 @@ resource "aws_iam_policy" "github_actions_kms" {
         "Resource": [
           for region in var.supported_environment_regions : "arn:aws:kms:${region}:${var.ops_account_id}:key/*"
         ]
+#        "Resource": flatten([
+#          for region in var.supported_environment_regions: [
+#            for key in local.github_actions_kms_keys: [
+#              "arn:aws:kms:${region}:${var.ops_account_id}:key/${key}"
+#            ]
+#          ]
+#        ])
       }
     ]
   })
