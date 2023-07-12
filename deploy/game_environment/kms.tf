@@ -198,7 +198,7 @@ module "dbt_access_to_processing_app_secret" {
 }
 
 resource "aws_kms_key" "secrets_manager" {
-  description             = "Secrets Manager key (${terraform.workspace})"
+  description             = "Secrets Manager key (${terraform.workspace}) to store TERRAFORM_INFO, INGEST_API_APP, PROCESSING_APP, ANALYTICS_INFO secrets"
   deletion_window_in_days = 10
   enable_key_rotation     = true
 

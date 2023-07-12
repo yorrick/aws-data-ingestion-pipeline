@@ -5,13 +5,13 @@ resource "aws_kms_alias" "secrets_manager" {
 
 data "aws_iam_policy_document" "secrets_manager" {
   source_policy_documents = [
-      data.aws_iam_policy_document.allow_current_account.json,
+      data.aws_iam_policy_document.enable_iam_user_permissions.json,
       data.aws_iam_policy_document.allow_secretmanager.json,
       module.org_access_to_environment_names.policy_document,
   ]
 }
 
-data "aws_iam_policy_document" "allow_current_account" {
+data "aws_iam_policy_document" "enable_iam_user_permissions" {
   statement {
     effect = "Allow"
     principals {
@@ -52,7 +52,7 @@ module "org_access_to_environment_names" {
 }
 
 resource "aws_kms_key" "secrets_manager" {
-  description             = "Secrets Manager key for account"
+  description             = "Secrets Manager key for account level, to store environment names"
   deletion_window_in_days = 10
   enable_key_rotation     = true
 

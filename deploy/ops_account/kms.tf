@@ -46,13 +46,14 @@ resource "aws_kms_alias" "secrets_manager" {
 
 data "aws_iam_policy_document" "secrets_manager" {
   source_policy_documents = [
-    data.aws_iam_policy_document.allow_current_account.json,
+
+    data.aws_iam_policy_document.enable_iam_user_permissions.json,
     data.aws_iam_policy_document.allow_secretmanager.json,
     module.org_access_to_product_account_names.policy_document,
   ]
 }
 
-data "aws_iam_policy_document" "allow_current_account" {
+data "aws_iam_policy_document" "enable_iam_user_permissions" {
   statement {
     effect = "Allow"
     principals {
@@ -93,7 +94,7 @@ module "org_access_to_product_account_names" {
 }
 
 resource "aws_kms_key" "secrets_manager" {
-  description             = "Secrets Manager key"
+  description             = "Secrets Manager key for product_accounts secret"
   deletion_window_in_days = 10
   enable_key_rotation     = true
   policy = data.aws_iam_policy_document.secrets_manager.json

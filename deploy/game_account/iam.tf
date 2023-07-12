@@ -156,21 +156,8 @@ resource "aws_iam_policy" "github_actions_s3" {
 })
 }
 
-#locals {
-#  TODO
-#  github_actions_kms_keys = [
-#    # Used by secrets manager
-#    this key is used to encrypt list of environment secret for ingest, processing and provisioning apps
-#    "secrets-manager",
-#    # one key for each environment shared by ingest, processing and provisioning apps
-#    "secrets-manager-*",
-#    # one key for each environment for external integration app
-#    "external_integration-*"
-#  ]
-#}
-
-resource "aws_iam_policy" "github_actions_kms" {
-  name = "github_actions_kms"
+resource "aws_iam_policy" "github_actions_kms_access_for_s3_artifacts" {
+  name = "github_actions_kms_access_for_s3_artifacts"
 
   policy = jsonencode({
     "Version": "2012-10-17",
@@ -183,13 +170,6 @@ resource "aws_iam_policy" "github_actions_kms" {
         "Resource": [
           for region in var.supported_environment_regions : "arn:aws:kms:${region}:${var.ops_account_id}:key/*"
         ]
-#        "Resource": flatten([
-#          for region in var.supported_environment_regions: [
-#            for key in local.github_actions_kms_keys: [
-#              "arn:aws:kms:${region}:${var.ops_account_id}:key/${key}"
-#            ]
-#          ]
-#        ])
       }
     ]
   })
@@ -380,7 +360,7 @@ resource "aws_iam_role_policy_attachment" "github_actions_s3" {
 
 resource "aws_iam_role_policy_attachment" "github_actions_kms" {
   role = aws_iam_role.github_actions.name
-  policy_arn = aws_iam_policy.github_actions_kms.arn
+  policy_arn = aws_iam_policy.github_actions_kms_access_for_s3_artifacts.arn
 }
 
 resource "aws_iam_role_policy_attachment" "github_actions_api_gateway" {
