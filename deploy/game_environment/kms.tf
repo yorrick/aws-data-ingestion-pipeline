@@ -54,32 +54,22 @@ resource "aws_kms_key" "ingest_app_data_encryption" {
 
   tags = {
     tf_workspace = terraform.workspace
+    protects-pii = "true"
   }
 
-  # TODO only admins should be able to use this key, and ingest app Lambda role should be able to GenerateDataKey
   policy = jsonencode(
     {
       "Version" : "2012-10-17",
-      "Statement" : [ {
+      "Statement" : [
+        {
+          "Sid": "Enable IAM User Permissions",
           "Effect" : "Allow",
           "Principal" : {
             "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
           },
           "Action" : "kms:*",
-          "Resource" : "*"
+          "Resource" : "*",
         },
-        {
-          "Effect": "Allow",
-          "Principal": { "Service": "logs.${var.environment_region}.amazonaws.com" },
-          "Action": [
-            "kms:Encrypt*",
-            "kms:Decrypt*",
-            "kms:ReEncrypt*",
-            "kms:GenerateDataKey*",
-            "kms:Describe*"
-          ],
-          "Resource": "*"
-        }
       ]
     }
   )

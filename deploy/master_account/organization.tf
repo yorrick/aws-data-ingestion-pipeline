@@ -142,6 +142,26 @@ resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
       "Version": "2012-10-17",
       "Statement": [
           {
+              "Sid": "protectlogsthatcontainpiidata",
+              # multiple conditions are ANDed together
+              "Condition": {
+                # if you're not an admin
+                "ArnNotLike": {
+                  "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+                },
+                # and you not tagged as having access to pii data
+                "StringNotEqualsIgnoreCase": {
+                  # https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principaltag
+                  "aws:PrincipalTag/access-pii": "true"
+                }
+                # and you try to access a resource that is tagged as containing pii data
+                "StringEqualsIgnoreCase": {
+                  # https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazoncloudwatchlogs.html#amazoncloudwatchlogs-policy-keys
+                  "aws:ResourceTag/contains-pii": "true"
+                }
+              },
+              # access is denied
+              "Effect": "Deny",
               "Action": [
                   "logs:*",
 #                  "glue:*",
@@ -150,19 +170,31 @@ resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
                   "arn:aws:logs:*:*:log-group:*",
 #                  "arn:aws:glue:*:*:table/*",
               ],
-              "Effect": "Deny",
-              "Condition": {
-                "ArnNotLike": {
-                  "aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
-                },
+          },
+		  {
+            "Sid": "protectdataencryptionkeys",
+			"Action": [
+				"kms:*"
+			],
+			"Condition": {
+                # multiple conditions are ANDed together
+				"ArnNotLike": {
+					"aws:PrincipalARN": "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+				},
                 "StringNotEqualsIgnoreCase": {
+                  # https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principaltag
                   "aws:PrincipalTag/access-pii": "true"
                 }
-                "StringEqualsIgnoreCase": {
-                  "aws:ResourceTag/contains-pii": "true"
-                }
-              },
-          },
+				"StringEqualsIgnoreCase": {
+                    # https://docs.aws.amazon.com/service-authorization/latest/reference/list_awskeymanagementservice.html#awskeymanagementservice-policy-keys
+					"aws:ResourceTag/protects-pii": "true"
+				}
+			},
+			"Effect": "Deny",
+			"Resource": [
+				"arn:aws:kms:*:*:key/*"
+			]
+		}
       ]
     }
   )

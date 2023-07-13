@@ -199,10 +199,7 @@ resource "aws_vpc_endpoint_subnet_association" "vpc_ec2messages_endpoint" {
   subnet_id       = local.subnet_ids[count.index]
 }
 
-# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
-# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
-  count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.environment_region}.kms"
 
@@ -222,13 +219,11 @@ resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
 # For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
 # Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
 resource "aws_vpc_endpoint_subnet_association" "vpc_kms_endpoint" {
-  count = var.create_ssm_ressources_for_private_subnets_without_internet_access ? length(local.subnet_ids) : 0
-  vpc_endpoint_id = aws_vpc_endpoint.vpc_kms_endpoint[0].id
+  count = length(local.subnet_ids)
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_kms_endpoint.id
   subnet_id       = local.subnet_ids[count.index]
 }
 
-# this is used so we can access EC2 instances that sit in private subnets without internet access, directly from
-# SSM Session Manager. See https://aws.amazon.com/premiumsupport/knowledge-center/ec2-systems-manager-vpc-endpoints/
 resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
   count             = var.create_ssm_ressources_for_private_subnets_without_internet_access ? 1 : 0
   vpc_id            = aws_vpc.main.id
