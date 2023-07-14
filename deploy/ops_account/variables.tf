@@ -43,7 +43,9 @@ variable "sqlworkbench_policy_name" {
 
 variable "phx_vpn_cidrs" {
   default = {
-    "BBY office" = "135.84.178.32/28"
+    # remove this after Saturday, July 15th
+    "BBY office legacy" = "135.84.178.32/28"
+    "BBY office" = "23.161.176.0/24"
     "VAN DC" = "23.161.176.0/24"
     "MTL office" = "50.21.172.160/29"
   }
