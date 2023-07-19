@@ -1,3 +1,5 @@
+
+#GCP connection things:
 resource "aws_iam_policy" "gcp_athena_connector_athena_access" {
   name        = "gcp_athena_connector_athena_access"
   path        = "/"
@@ -45,7 +47,6 @@ resource "aws_iam_policy" "gcp_athena_connector_athena_access" {
     ]
   })
 }
-
 
 resource "aws_iam_policy" "gcp_athena_connector_s3_access" {
   name = "gcp_athena_connector_s3_access"
@@ -111,14 +112,66 @@ resource "aws_iam_role" "gcp_athena_connector" {
   tags = {}
 }
 
-
 resource "aws_iam_role_policy_attachment" "gcp_athena_connector_athena_access" {
   role       = aws_iam_role.gcp_athena_connector.name
   policy_arn = "arn:aws:iam::699244842232:policy/gcp_athena_connector_athena_access"
 }
 
-
 resource "aws_iam_role_policy_attachment" "gcp_athena_connector_s3_access" {
   role       = aws_iam_role.gcp_athena_connector.name
   policy_arn = "arn:aws:iam::699244842232:policy/gcp_athena_connector_s3_access"
+}
+
+# gamesight integration:
+resource "aws_iam_role" "gs_connector" {
+  name = "gamesight_connector"
+  path = "/"
+
+  assume_role_policy = jsonencode(
+
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "arn:aws:iam::796380527832:role/GamesightS3ExportProd"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    }
+
+  )
+
+  managed_policy_arns = [
+    "arn:aws:iam::699244842232:policy/gcp_athena_connector_athena_access",
+    "arn:aws:iam::699244842232:policy/gcp_athena_connector_s3_access",
+  ]
+
+  tags = {}
+}
+
+resource "aws_iam_policy" "gs_connector_put" {
+  name        = "gamesight_connector_put"
+  path        = "/"
+  policy      = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": [
+                    "s3:PutObject"
+                ],
+                "Resource": aws_s3_bucket.gs_export_bucket.arn
+            }
+        ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy_attachment" "gs_connector_put" {
+  role       = aws_iam_role.gs_connector.name
+  policy_arn = aws_iam_policy.gs_connector_put.arn
 }
