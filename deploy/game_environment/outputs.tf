@@ -27,7 +27,7 @@ resource "aws_ssm_parameter" "output_product_name" {
 }
 
 locals {
-  dbt_select = "${var.dbt_whitelabel ? "tag:whitelabel " : ""}tag:${var.product_name}"
+  dbt_select = "${var.dbt_whitelabel ? "tag:whitelabel " : ""}tag:${var.product_name} tag:${data.terraform_remote_state.game_account.outputs.account_name}"
 }
 
 output "dbt_select" {
