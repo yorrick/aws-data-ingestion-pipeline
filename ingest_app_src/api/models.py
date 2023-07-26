@@ -30,6 +30,7 @@ FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
 RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
 PYDANTIC_DATE_TIME_TYPE = "date-time"
 HTTP_HEADER_CLIENT_IP_TYPE = "#http_header_client_ip"
+HTTP_HEADER_CLIENT_COUNTRY_TYPE = "#http_header_client_country"
 
 
 class TelemetryModel(BaseModel):
@@ -61,6 +62,7 @@ class MetaField(BaseModel, extra=Extra.forbid):
     type: Literal[
         SIMPLE_TYPES
         + (HTTP_HEADER_CLIENT_IP_TYPE,)
+        + (HTTP_HEADER_CLIENT_COUNTRY_TYPE,)
         + tuple(f"array<{simple_type}>" for simple_type in SIMPLE_TYPES)
     ]
     default: Any
@@ -93,6 +95,13 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                 )
 
             if field.type == HTTP_HEADER_CLIENT_IP_TYPE and field.default is not None:
+                raise ValueError(
+                    f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null"
+                    f" (field cannot be required)"
+                )
+
+            # should we allow a default country?
+            if field.type == HTTP_HEADER_CLIENT_COUNTRY_TYPE and field.default is not None:
                 raise ValueError(
                     f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null"
                     f" (field cannot be required)"
@@ -284,6 +293,8 @@ def to_type(type_name: str, items_type_name=None):
         return StrictStr
     elif type_name == HTTP_HEADER_CLIENT_IP_TYPE:
         return IPv4Address
+    elif type_name == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
+        return StrictStr
     elif type_name == "integer":
         return StrictInt
     elif type_name == "boolean":
@@ -314,6 +325,9 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
 
     if properties["type"] == HTTP_HEADER_CLIENT_IP_TYPE:
         new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE}
+
+    if properties["type"] == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
+        new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_COUNTRY_TYPE}
 
     new_properties.pop("default", None)
 

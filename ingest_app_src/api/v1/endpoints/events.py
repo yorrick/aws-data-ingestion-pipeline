@@ -20,7 +20,7 @@ from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
-from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_TYPE
+from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_TYPE, HTTP_HEADER_CLIENT_COUNTRY_TYPE
 from botocore.config import Config
 from api.logging_config import *
 import logging
@@ -235,19 +235,34 @@ def validate_events(
 
 
 def set_dynamic_default_values(model, event: Dict, request: Request):
-    for field_name, field in model.__fields__.items():
-        # there are 2 levels of extra
-        http_header_client_ip_type = (
-            field.field_info.extra.get("extra", {}).get("dynamic_default_value")
-            == HTTP_HEADER_CLIENT_IP_TYPE
-        )
 
-        if http_header_client_ip_type:
+    """
+    Sets the dynamic default values for the event.  Currently, these all come from the request headers.
+    """
+
+    logger.debug(f"headers in request: {request.headers}")
+
+    # for each field, if that field is set dynamically, then attempt to set the value.
+    for field_name, field in model.__fields__.items():
+
+        dynamic_default_value = field.field_info.extra.get("extra", {}).get("dynamic_default_value")
+
+        if dynamic_default_value == HTTP_HEADER_CLIENT_IP_TYPE:
             client_ip = get_client_ip_from_http_headers(request.headers)
 
             if client_ip is not None:
                 logger.debug("Setting %s to '%s'", field_name, client_ip)
                 event[field_name] = client_ip
+            else:
+                # just in case someone tried to send the value
+                event.pop(field_name, None)
+
+        elif dynamic_default_value == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
+            client_country = request.headers.get("cloudfront-viewer-country")
+
+            if client_country is not None:
+                logger.debug("Setting %s to '%s'", field_name, client_country)
+                event[field_name] = client_country
             else:
                 # just in case someone tried to send the value
                 event.pop(field_name, None)

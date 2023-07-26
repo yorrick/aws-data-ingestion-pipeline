@@ -127,26 +127,31 @@ async def save_model(model: MetaModel, request: Request):
     body = model.dict(exclude_unset=True)
     logger.debug(body)
 
+    # create a pydantic model from the json received:
     pydantic_model = deserialize_api_model(body, data_key=None)
 
+    # check for existing models/determine if the new model is backward compatible:
     try:
         existing_model = verify_model_is_backward_compatible(pydantic_model)
     except ModelNotBackwardCompatibleError as e:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Model contains changes that are not backward compatible (changing field type/data protection type, making an optional "
-            f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
-            f"breaking changes in model definition, please delete the model and re-create it (existing data"
-            f" will be hidden but not lost)",
+            detail=f"Model contains changes that are not backward compatible "
+                   f"(changing field type/data protection type, making an optional "
+                   f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
+                   f"breaking changes in model definition, please delete the model and re-create it (existing data"
+                   f" will be hidden but not lost)",
         )
 
+    # transform back into json:
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
     table_name = schema["event_name"]
 
     # versions could be defined as 1.0, 1.1 for compatible versions and 2.x in case of breaking change
     # s3_events_location path could be decoupled from version, and be used in Firehose dynamic partitioning
     # s3_events_location would stay the same for compatible versions
-    # in this case, store could be responsible to assign version numbers (we do not have access to previous versions, store just returns None)
+    # in this case, store could be responsible to assign version numbers
+    # (we do not have access to previous versions, store just returns None)
 
     if existing_model is None:
         version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S.%f')}"
