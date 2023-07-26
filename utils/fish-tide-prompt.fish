@@ -44,5 +44,19 @@ set -U tide_telemetry_poc_app_context_bg_color $PROMPT_BG_COLOR
 
 
 
+function _tide_item_active_poetry
 
-set -U tide_right_prompt_items $tide_right_prompt_items telemetry_poc_app_context
+    if not [ "$POETRY_ACTIVE" = "1" ]
+        return 0
+    end
+
+    _tide_print_item active_poetry "(" (string split "/" (which python))[-3] ")"
+
+end
+
+funcsave -q _tide_item_active_poetry
+set -U tide_active_poetry_color $PROMPT_COLOR
+set -U tide_active_poetry_bg_color $PROMPT_BG_COLOR
+
+set -U tide_right_prompt_items (printf '%s\n' $tide_right_prompt_items telemetry_poc_app_context active_poetry | sort | uniq)
+
