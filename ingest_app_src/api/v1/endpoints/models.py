@@ -32,7 +32,6 @@ from starlette.status import (
 
 router = APIRouter()
 
-
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 logger = get_ingest_app_logger()
 
