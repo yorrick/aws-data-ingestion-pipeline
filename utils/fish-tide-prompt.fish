@@ -50,6 +50,10 @@ function _tide_item_active_poetry
         return 0
     end
 
+    if [ "$HIDE_POETRY_ACTIVE" = "1" ]
+        return 0
+    end
+
     _tide_print_item active_poetry "(" (string split "/" (which python))[-3] ")"
 
 end
