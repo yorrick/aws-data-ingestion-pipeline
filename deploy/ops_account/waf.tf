@@ -43,21 +43,21 @@ resource "aws_fms_policy" "telemetry_api" {
           managedRuleGroupIdentifier = null
           sampledRequestsEnabled     = null
         },
-        {
-          excludeRules               = []
-          managedRuleGroupIdentifier = {
-            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
-            vendorName           = "AWS"
-            version              = null
-            versionEnabled       = false
-          }
-          overrideAction = {
-            type = "NONE"
-          }
-          ruleGroupArn           = null
-          ruleGroupType          = "ManagedRuleGroup"
-          sampledRequestsEnabled = true
-        },
+#        {
+#          excludeRules               = []
+#          managedRuleGroupIdentifier = {
+#            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
+#            vendorName           = "AWS"
+#            version              = null
+#            versionEnabled       = false
+#          }
+#          overrideAction = {
+#            type = "NONE"
+#          }
+#          ruleGroupArn           = null
+#          ruleGroupType          = "ManagedRuleGroup"
+#          sampledRequestsEnabled = true
+#        },
         {
           excludeRules               = []
           managedRuleGroupIdentifier = {
@@ -404,6 +404,7 @@ resource "aws_glue_catalog_table" "wafrules" {
     }
   }
 }
+
 
 resource "aws_athena_workgroup" "wafrules" {
   name = "wafrules"

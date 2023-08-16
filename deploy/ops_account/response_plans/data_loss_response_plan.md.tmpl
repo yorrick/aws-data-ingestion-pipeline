@@ -17,3 +17,41 @@ A log entry with prefix `/aws/lambda/main-telemetry` will contain details about 
 
 
 2. Try to reproduce the error by sending a Ping event with Postman. Use X-Ray traces and Cloudwatch logs to identify bug
+
+3. Note: Currently alarms are defined at environment level whereas there's only one ACL per account, so alarms may be triggered multiple times for the same account if account hosts multiple environments.
+To investigate, in Ops account, you can query consolidated Athena table `${athena_schema}.${athena_table}` that contain detail about accepted and blocked queries.
+
+Here is an example query to fetch blocked queries for a given environment for the last hour:
+
+```sql
+WITH requests_with_headers AS (
+    SELECT
+        from_unixtime((timestamp / 1000)) utc_timestamp,
+        filter(httprequest.headers, (h) -> (h.name = 'Host'))[1].value host,
+        action,
+        element_at(filter(rulegrouplist, (r) -> (r.terminatingrule.action = 'BLOCK')), 1).terminatingrule.ruleid rule_id,
+        element_at(filter(httprequest.headers, (h) -> (h.name = 'User-Agent')), 1).value user_agent,
+        element_at(filter(httprequest.headers, (h) -> (h.name = 'X-Forwarded-For')), 1).value x_forwarded_for,
+        element_at(filter(httprequest.headers, (h) -> (h.name = 'X-Amzn-Trace-Id')), 1).value x_amzn_trace_id,
+        element_at(filter(httprequest.headers, (h) -> (h.name = 'CloudFront-Viewer-Country')), 1).value cloudFront_viewer_country,
+        httprequest as http_request,
+        terminatingruletype as terminating_rule_type,
+        terminatingruleid as terminating_rule_id,
+        terminatingrulematchdetails as terminating_rule_match_details,
+        nonterminatingmatchingrules as non_terminating_matching_rules,
+        rulegrouplist as rule_group_list,
+        ratebasedrulelist as rate_based_rule_list,
+        date,
+        hour
+    FROM
+        "${athena_schema}"."${athena_table}", UNNEST(httprequest.headers) t (header)
+)
+SELECT *
+FROM requests_with_headers
+WHERE
+    date >= date_format(DATE(DATE_ADD('hour', -1, CURRENT_TIMESTAMP)), '%Y/%m/%d')
+    AND hour >= extract(hour from DATE_ADD('hour', -1, CURRENT_TIMESTAMP))
+    AND action <> 'ALLOW'
+    AND host = 'proto-hydraservices.telemetry.phxservices.net'
+ORDER BY utc_timestamp DESC
+```

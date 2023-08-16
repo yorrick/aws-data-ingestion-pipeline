@@ -130,6 +130,8 @@ resource "awscc_ssmincidents_response_plan" "prod_data_loss_response_plan" {
     impact = 4
     title = "prod-data-loss-response-plan"
     summary = templatefile("${path.module}/response_plans/data_loss_response_plan.md.tmpl", {
+      athena_schema = aws_athena_database.wafrulesdb.name
+      athena_table = aws_glue_catalog_table.wafrules.name
     })
   }
 
@@ -148,6 +150,8 @@ resource "awscc_ssmincidents_response_plan" "dev_data_loss_response_plan" {
     impact = 4
     title = "dev-data-loss-response-plan"
     summary = templatefile("${path.module}/response_plans/data_loss_response_plan.md.tmpl", {
+      athena_schema = aws_athena_database.wafrulesdb.name
+      athena_table = aws_glue_catalog_table.wafrules.name
     })
   }
 
