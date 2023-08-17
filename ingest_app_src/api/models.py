@@ -365,6 +365,9 @@ def array_timestamp_validator(cls, string_list):
 
 
 def _timestamp_validator_function(string):
+    if string is None:
+        return None
+
     try:
         return datetime.strptime(string, TIMESTAMP_FORMAT)
     except ValueError as e:

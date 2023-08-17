@@ -1,6 +1,6 @@
 import os
 from ipaddress import IPv4Address
-from typing import List
+from typing import List, Optional
 from unittest import mock
 import pytest
 
@@ -826,7 +826,7 @@ def test_custom_field_timestamp_validation(
 ):
     class Ping(TelemetryModel):
         event_name = "ping"
-        value: datetime
+        value: Optional[datetime]
 
     save_telemetry_model(model_store, Ping)
 
@@ -842,6 +842,19 @@ def test_custom_field_timestamp_validation(
                     "timestamp": current_timestamp,
                     "event_name": "ping",
                     "value": current_timestamp,
+                },
+            ],
+        )
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "ping",
+                    "value": None,
                 },
             ],
         )
