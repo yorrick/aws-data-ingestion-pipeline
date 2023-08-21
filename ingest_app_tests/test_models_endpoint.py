@@ -316,6 +316,15 @@ def test_default_value_for_http_header_client_ip_type(
     )
     assert create_model_response.status_code == 201, create_model_response.json()
     model_store.save_model.assert_called_once()
+    assert create_model_response.json()["model_registered"] == {
+        "event_name": "dynamic_fields",
+        "fields": {
+            "source": {
+                "description": "client ip from http header",
+                "type": "#http_header_client_ip",
+            },
+        },
+    }
 
     create_model_response = client.post(
         "/v1/model",

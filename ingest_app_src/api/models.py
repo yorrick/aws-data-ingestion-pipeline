@@ -101,7 +101,10 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                 )
 
             # should we allow a default country?
-            if field.type == HTTP_HEADER_CLIENT_COUNTRY_TYPE and field.default is not None:
+            if (
+                field.type == HTTP_HEADER_CLIENT_COUNTRY_TYPE
+                and field.default is not None
+            ):
                 raise ValueError(
                     f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null"
                     f" (field cannot be required)"
@@ -140,7 +143,7 @@ def serialize_api_model(
             del props["format"]
 
         if is_ip_address_field(props):
-            props["type"] = "ipv4"
+            props["type"] = HTTP_HEADER_CLIENT_IP_TYPE
             del props["format"]
             del props["extra"]
 
@@ -327,7 +330,9 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
         new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE}
 
     if properties["type"] == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
-        new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_COUNTRY_TYPE}
+        new_properties["extra"] = {
+            "dynamic_default_value": HTTP_HEADER_CLIENT_COUNTRY_TYPE
+        }
 
     new_properties.pop("default", None)
 
