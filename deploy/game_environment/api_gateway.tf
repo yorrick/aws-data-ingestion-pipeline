@@ -342,12 +342,34 @@ resource "aws_api_gateway_usage_plan" "telemetry" {
   }
 }
 
+resource "aws_api_gateway_usage_plan" "hydra" {
+  name        = "${terraform.workspace}-hydra"
+  description = "Usage plan for Hydra"
+
+  # https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
+#  throttle_settings {
+#    // per second
+#    burst_limit = 10
+#    rate_limit  = 10
+#  }
+
+  api_stages {
+    api_id = aws_api_gateway_rest_api.telemetry.id
+    stage  = aws_api_gateway_stage.telemetry.stage_name
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
 resource "aws_api_gateway_usage_plan_key" "telemetry" {
   key_id        = aws_api_gateway_api_key.telemetry.id
   key_type      = "API_KEY"
   usage_plan_id = aws_api_gateway_usage_plan.telemetry.id
 }
 
+# this key is typically used by scripts than run at environment level
 resource "aws_api_gateway_api_key" "telemetry" {
   name = "${terraform.workspace}-telemetry"
   description = "Default key to access Telemetry API"

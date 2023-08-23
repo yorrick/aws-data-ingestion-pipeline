@@ -604,6 +604,10 @@ output "usage_plan_id" {
   value = aws_api_gateway_usage_plan.telemetry.id
 }
 
+output "hydra_usage_plan_id" {
+  value = aws_api_gateway_usage_plan.hydra.id
+}
+
 resource "aws_ssm_parameter" "usage_plan_id" {
   name  = "/environment/${var.environment_name}/outputs/USAGE_PLAN_ID"
   type  = "String"

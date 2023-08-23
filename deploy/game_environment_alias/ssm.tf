@@ -28,3 +28,13 @@ resource "aws_ssm_parameter" "subdomain_name" {
     tf_workspace = terraform.workspace
   }
 }
+
+resource "aws_ssm_parameter" "hydra_api_key" {
+  name  = "/environment_alias/${var.environment_alias_name}/outputs/HYDRA_API_KEY"
+  type  = "SecureString"
+  value = aws_api_gateway_api_key.hydra_ingest_api.value
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}

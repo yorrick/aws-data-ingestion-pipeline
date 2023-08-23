@@ -131,3 +131,8 @@ resource "aws_ssm_parameter" "environment_alias_name" {
     tf_workspace = terraform.workspace
   }
 }
+
+output "hydra_api_key" {
+  value = aws_api_gateway_api_key.hydra_ingest_api.value
+  sensitive = true
+}

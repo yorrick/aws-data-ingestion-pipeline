@@ -1,4 +1,6 @@
-{ "request_id":"$context.requestId",
+{
+  "api_key": "$context.identity.apiKey",
+  "request_id":"$context.requestId",
   "ip": "$context.identity.sourceIp",
   "user_agent":"$context.identity.userAgent",
   "timestamp_epoch":"$context.requestTimeEpoch",
