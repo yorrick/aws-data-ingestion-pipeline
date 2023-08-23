@@ -46,7 +46,7 @@ variable "response_plan_type" {
   type = string
   validation {
     condition     = contains(["dev", "prod"], var.response_plan_type)
-    error_message = "response_plan_type must be either dev or prod"
+    error_message = "response_plan_type must be dev or prod"
   }
 }
 

@@ -201,7 +201,8 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
   period                    = var.telemetry_api_latency_monitoring_period_in_seconds
   extended_statistic        = var.events_api_latency_percentile
   evaluate_low_sample_count_percentiles = "ignore"
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : []
 
   tags = {
     tf_workspace = terraform.workspace

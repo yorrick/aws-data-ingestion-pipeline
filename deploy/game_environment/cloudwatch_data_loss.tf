@@ -11,10 +11,10 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 #  period              = 60
   datapoints_to_alarm = 1
 
-  threshold_metric_id = "ad1"
+  threshold_metric_id = "anomaly_detection_band"
 
   metric_query {
-    id          = "m1"
+    id          = "blocked_requests"
     return_data = true
 
     metric {
@@ -30,22 +30,16 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
     }
   }
   metric_query {
-    expression  = "ANOMALY_DETECTION_BAND(m1, 2)"
-    id          = "ad1"
+    expression  = "ANOMALY_DETECTION_BAND(blocked_requests, 6)"
+    id          = "anomaly_detection_band"
     label       = "BlockedRequests (expected)"
     return_data = true
   }
 
-#  statistic = "Sum"
-#  threshold = 0
-
-
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
-    local.dev_data_loss_response_plan_arn
-  ]
+  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : []
 
 #  dimensions = {
 #    Region = var.environment_region
@@ -77,7 +71,7 @@ locals {
   alarm_name_422 = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_422_rate"
 
   telemetry_api_422_rate_rule = <<RULE
-    ALARM(${aws_cloudwatch_metric_alarm.telemetry_api_422_rate_internal.alarm_name}) AND
+    ALARM(${var.response_plan_type == "prod" ? aws_cloudwatch_metric_alarm.telemetry_api_422_rate_internal[0].alarm_name : aws_cloudwatch_metric_alarm.telemetry_api_422_anomaly[0].alarm_name}) AND
     NOT ALARM(${aws_cloudwatch_metric_alarm.too_few_data_points_422.alarm_name})
   RULE
 }
@@ -98,18 +92,75 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
 
   depends_on = [
     aws_cloudwatch_metric_alarm.telemetry_api_422_rate_internal,
+    aws_cloudwatch_metric_alarm.telemetry_api_422_anomaly,
     aws_cloudwatch_metric_alarm.too_few_data_points_422,
   ]
 }
 
 
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
+  count = var.response_plan_type == "prod" ? 1 : 0
   alarm_name = "${local.alarm_name_422}_internal"
 
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = local.telemetry_api_422_evaluation_periods
   threshold           = var.events_api_allowed_422_rate
   treat_missing_data  = "notBreaching"
+
+  metric_query {
+    id          = "errors_422_rate"
+    expression  = "(errors_422_count / count) * 100"
+    label       = "422 rate"
+    return_data = "true"
+  }
+
+  metric_query {
+    id = "errors_422_count"
+
+    metric {
+      namespace   = local.telemetry_api_422_namespace
+      metric_name = "422"
+      dimensions  = local.telemetry_api_422_dimensions
+      # defaults to 1h
+      period      = local.telemetry_api_422_period
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "count"
+
+    metric {
+      namespace   = local.telemetry_api_422_namespace
+      metric_name = "total"
+      dimensions  = local.telemetry_api_422_dimensions
+      # defaults to 1h
+      period      = local.telemetry_api_422_period
+      stat        = "Sum"
+    }
+  }
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_anomaly" {
+  count = var.response_plan_type == "prod" ? 0 : 1
+  alarm_name = "${local.alarm_name_422}_anomaly"
+
+  comparison_operator = "GreaterThanUpperThreshold"
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+
+  threshold_metric_id = "anomaly_detection_band"
+
+  metric_query {
+    expression  = "ANOMALY_DETECTION_BAND(errors_422_rate, 30)"
+    id          = "anomaly_detection_band"
+    label       = "422 rate (expected)"
+    return_data = true
+  }
 
   metric_query {
     id          = "errors_422_rate"
