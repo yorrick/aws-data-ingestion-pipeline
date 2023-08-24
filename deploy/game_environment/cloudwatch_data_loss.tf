@@ -99,7 +99,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
   alarm_name = "${local.alarm_name_422}_internal"
 
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = var.response_plan_type == "prod" ? local.telemetry_api_422_evaluation_periods : local.telemetry_api_422_evaluation_periods * 24
+  evaluation_periods  = var.response_plan_type == "client_facing" ? local.telemetry_api_422_evaluation_periods : local.telemetry_api_422_evaluation_periods * 24
   threshold           = var.events_api_allowed_422_rate
   treat_missing_data  = "notBreaching"
 
