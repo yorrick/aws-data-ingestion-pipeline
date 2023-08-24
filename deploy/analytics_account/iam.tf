@@ -144,11 +144,6 @@ resource "aws_iam_role" "gs_connector" {
 
   )
 
-  managed_policy_arns = [
-    "arn:aws:iam::699244842232:policy/gcp_athena_connector_athena_access",
-    "arn:aws:iam::699244842232:policy/gcp_athena_connector_s3_access",
-  ]
-
   tags = {}
 }
 
@@ -164,7 +159,7 @@ resource "aws_iam_policy" "gs_connector_put" {
                 "Action": [
                     "s3:PutObject"
                 ],
-                "Resource": aws_s3_bucket.gs_export_bucket.arn
+                "Resource": "${aws_s3_bucket.gs_export_bucket.arn}/*"
             }
         ]
     }

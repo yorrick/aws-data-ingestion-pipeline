@@ -1,7 +1,6 @@
-
+# By default, all accounts can be read by the analytics account.
+# actual resources per-pipeline are controlled by the game_env resources.
 resource "aws_glue_resource_policy" "allow_analytics_catalog_access" {
-
-  count = var.allow_analytics_qs_access ? 1 : 0
 
   policy = jsonencode(
 {

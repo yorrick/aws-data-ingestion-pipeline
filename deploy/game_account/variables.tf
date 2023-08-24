@@ -34,6 +34,11 @@ variable "ops_account_id" {
   default = "899095441857"
 }
 
+variable "analytics_account_id" {
+  description = "Account ID of analytics account"
+  default = "699244842232"
+}
+
 variable "artifacts_bucket_prefix" {
   description = "Prefix for artifacts bucket in Ops account"
   default = "phxlabs-ops-telemetry-artifacts"
@@ -122,6 +127,12 @@ variable "concurrent_lambda_executions_quota" {
 locals {
   dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/dev-service-degradation-response-plan"
   prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/prod-service-degradation-response-plan"
+
+  analytics_qs_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/service-role/aws-quicksight-service-role-v0"
+  analytics_sso_admin_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_4c11a3897e121a37"
+  analytics_power_user_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSPowerUserAccess_a090743f984f55cf"
+
+  curr_acct_id = data.aws_caller_identity.current.account_id
 }
 
 variable "adhoc_vpcs" {
