@@ -14,7 +14,7 @@ module "telemetry_api_429_rate" {
   total_metric_name = local.total_metric_name
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
 
-  response_plan_arns = lookup(local.response_plans["service_degradation_response_plan_arn"], var.response_plan_type, [])
+  response_plan_arns = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
     tf_workspace = terraform.workspace
@@ -39,7 +39,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_events_429_rate" {
   threshold                 = var.events_api_allowed_429_rate
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = lookup(local.response_plans["service_degradation_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   metric_query {
     id          = "errors_429_rate"
@@ -95,7 +95,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_backend_429_rate"
   alarm_description = "Telemetry API backend (Lambda) was throttled"
 
-  alarm_actions = lookup(local.response_plans["service_degradation_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_backend_429_rate_rule, "/\n+/", " "))
 
@@ -202,7 +202,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
   extended_statistic        = var.events_api_latency_percentile
   evaluate_low_sample_count_percentiles = "ignore"
 
-  alarm_actions = lookup(local.response_plans["service_degradation_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
     tf_workspace = terraform.workspace

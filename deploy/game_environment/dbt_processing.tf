@@ -61,7 +61,7 @@ resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = lookup(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"][var.response_plan_type]] : []
 }
 
 resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
@@ -85,7 +85,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = lookup(local.response_plans["data_processing_failed_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
     tf_workspace = terraform.workspace

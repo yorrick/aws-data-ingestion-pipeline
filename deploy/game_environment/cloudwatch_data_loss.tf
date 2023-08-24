@@ -39,7 +39,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = lookup(local.response_plans["data_loss_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
 #  dimensions = {
 #    Region = var.environment_region
@@ -80,7 +80,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
   alarm_name        = local.alarm_name_422
   alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
-  alarm_actions = lookup(local.response_plans["data_loss_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_422_rate_rule, "/\n+/", " "))
 
@@ -172,7 +172,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   alarm_name        = local.alarm_name_5xx
   alarm_description = "Telemetry API return 5xx errors"
 
-  alarm_actions = lookup(local.response_plans["data_loss_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 
@@ -272,5 +272,5 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
   namespace   = "CloudWatchSynthetics"
   metric_name = "SuccessPercent"
 
-  alarm_actions = lookup(local.response_plans["data_loss_response_plan_arn"], var.response_plan_type, [])
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 }
