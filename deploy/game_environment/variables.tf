@@ -45,8 +45,8 @@ variable "response_plan_type" {
   description = "dev or prod"
   type = string
   validation {
-    condition     = contains(["internal", "phoenix-facing", "client-facing"], var.response_plan_type)
-    error_message = "response_plan_type must be internal, phoenix-facing or client-facing."
+    condition     = contains(["internal", "phoenix_facing", "client_facing"], var.response_plan_type)
+    error_message = "response_plan_type must be internal, phoenix_facing or client_facing."
   }
 }
 
