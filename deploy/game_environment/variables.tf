@@ -377,17 +377,28 @@ locals {
 
   curr_acct_id = data.aws_caller_identity.current.account_id
 
-  dev_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-loss-response-plan"
-  prod_data_loss_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-loss-response-plan"
+  response_plan_types = ["internal", "phoenix_facing", "client_facing"]
 
-  dev_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-service-degradation-response-plan"
-  prod_service_degradation_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-service-degradation-response-plan"
-
-  dev_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-not-ready-for-processing-response-plan"
-  prod_data_not_ready_for_processing_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-not-ready-for-processing-response-plan"
-
-  dev_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/dev-data-processing-failed-response-plan"
-  prod_data_processing_failed_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-failed-response-plan"
-
-  prod_data_processing_dbt_query_execution_time_anomaly_response_plan_arn = "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/prod-data-processing-dbt-query-execution-time-anomaly-response-plan"
+  response_plans = {
+    "data_loss_response_plan_arn" = {
+      for response_plan_type in local.response_plan_types:
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-loss-response-plan"
+    },
+    service_degradation_response_plan_arn = {
+      for response_plan_type in ["phoenix_facing", "client_facing"]:
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-service-degradation-response-plan"
+    },
+    data_not_ready_for_processing_response_plan_arn = {
+      for response_plan_type in ["phoenix_facing", "client_facing"]:
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-not-ready-for-processing-response-plan"
+    },
+    data_processing_failed_response_plan_arn = {
+      for response_plan_type in ["phoenix_facing", "client_facing"]:
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-processing-failed-response-plan"
+    },
+    data_processing_dbt_query_execution_time_anomaly_response_plan_arn = {
+      for response_plan_type in ["phoenix_facing", "client_facing"]:
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-processing-dbt-query-execution-time-anomaly-response-plan"
+    },
+  }
 }

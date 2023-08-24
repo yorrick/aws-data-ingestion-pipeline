@@ -66,7 +66,7 @@ resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_destination_error_lo
   alarm_description   = "WAF rule DB Firehose had issues delivering data to S3. Data that could not be saved will be stored in S3 error prefix in the same bucket"
   treat_missing_data  = "notBreaching"
 
-  alarm_actions = [local.internal_ops_monitoring_failure_response_plan_arn]
+  alarm_actions = [local.organization_ops_monitoring_failure_response_plan_arn]
 }
 
 resource "aws_cloudwatch_log_group" "wafrulesdb_firehose" {
@@ -95,5 +95,5 @@ resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_throttled_records" {
   alarm_description   = "WAF rule DB Firehose throttled records"
   treat_missing_data  = "notBreaching"
 
-  alarm_actions = [local.internal_ops_monitoring_failure_response_plan_arn]
+  alarm_actions = [local.organization_ops_monitoring_failure_response_plan_arn]
 }
