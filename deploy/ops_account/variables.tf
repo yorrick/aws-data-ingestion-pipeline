@@ -65,12 +65,6 @@ variable "extra_whitelisted_ips" {
   description = "Extra whitelisted IPs for API Gateway, Redshift and so on. Must be given as ./deploy/game_environment.py apply --var extra_whitelisted_ips '[\"<ip-label-for-tracability>#11.22.33.44\"]'"
 }
 
-locals {
-  incident_manager_escalation_plan_arn = "arn:aws:ssm-contacts:us-east-1:${data.aws_caller_identity.current.account_id}:contact/default-escalation-plan"
-
-  organization_ops_monitoring_failure_response_plan_arn = "arn:aws:ssm-incidents::${data.aws_caller_identity.current.account_id}:response-plan/organization-ops-monitoring-failure-response-plan"
-}
-
 variable "backup_region" {
   description = "Region that hosts backups"
   # us-west-2 is supported by Control Tower, while us-east-1 is not

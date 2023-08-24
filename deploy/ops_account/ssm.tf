@@ -37,7 +37,8 @@ resource "awscc_ssmincidents_response_plan" "organization_ops_monitoring_failure
   incident_template = {
     impact = 4
     title = "organization-external-integration-failure-response-plan"
-    summary = templatefile("${path.module}/response_plans/organization-external-integration-failure-response-plan.md.tmpl", {
+    summary = templatefile("${path.module}/response_plans/organization-ops-monitoring-failure-response-plan.md.tmpl", {
+      wafrulesdb_firehose_delivery_stream_name = aws_kinesis_firehose_delivery_stream.wafrulesdb.name
     })
   }
 

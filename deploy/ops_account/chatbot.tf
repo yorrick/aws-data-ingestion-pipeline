@@ -6,19 +6,22 @@ module "chatbot_channels" {
     liveops-operations-alerts = {
       channel_id   = "C055G6ANZ42"
       workspace_id = "T02H74TGF"
+      sns_topic_policy = ""
     }
     liveops-internal-alerts = {
       channel_id   = "C03G4JFPHSQ"
       workspace_id = "T02H74TGF"
+      sns_topic_policy = ""
     }
     liveops-phoenix-facing-alerts = {
-      # TODO change this for id of #liveops-phoenix-facing-alerts slack channel
-      channel_id   = "C03G4JFPHSQ"
+      channel_id   = "C05P6E5UM4N"
       workspace_id = "T02H74TGF"
+      sns_topic_policy = ""
     }
     liveops-client-facing-alerts = {
       channel_id   = "C03EH1ZTBAS"
       workspace_id = "T02H74TGF"
+      sns_topic_policy = ""
     }
   }
 }

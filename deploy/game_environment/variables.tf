@@ -45,8 +45,8 @@ variable "response_plan_type" {
   description = "dev or prod"
   type = string
   validation {
-    condition     = contains(["dev", "prod"], var.response_plan_type)
-    error_message = "response_plan_type must be dev or prod"
+    condition     = contains(["internal", "phoenix-facing", "client-facing"], var.response_plan_type)
+    error_message = "response_plan_type must be internal, phoenix-facing or client-facing."
   }
 }
 
@@ -379,6 +379,9 @@ locals {
 
   response_plan_types = ["internal", "phoenix_facing", "client_facing"]
 
+  fruits = ["apple", "banana", "orange"]
+  fruits_map = { for i, fruit in local.fruits : tostring(i) => fruit }
+
   response_plans = {
     "data_loss_response_plan_arn" = {
       for response_plan_type in local.response_plan_types:
@@ -401,4 +404,12 @@ locals {
       response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-processing-dbt-query-execution-time-anomaly-response-plan"
     },
   }
+}
+
+output "response_plans_test" {
+  value = local.response_plans
+}
+
+output "fruits_test" {
+  value = local.fruits_map
 }
