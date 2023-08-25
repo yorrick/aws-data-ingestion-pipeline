@@ -465,7 +465,7 @@ def is_timestamp_field(field_properties: Dict) -> bool:
 
 def is_ip_address_field(field_properties: Dict) -> bool:
     return (
-        field_properties["type"] == "string"
+        field_properties.get("type") == "string"
         and field_properties.get("format") == "ipv4"
     )
 
