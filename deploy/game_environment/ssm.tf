@@ -132,6 +132,18 @@ module "config_caching_ttl_in_seconds" {
   }
 }
 
+module "gb_scanned_cutoff_per_query" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/gb_scanned_cutoff_per_query",
+  ]
+
+  value = var.gb_scanned_cutoff_per_query
+
+  tags = {
+    tf_workspace = terraform.workspace
+  }
+}
 
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"
