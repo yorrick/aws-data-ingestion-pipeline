@@ -6,7 +6,7 @@ resource "aws_route53_zone" "ingest_api" {
   name = "${local.subdomain_name}.${var.master_account_hosted_zone_name}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -21,7 +21,7 @@ resource "aws_acm_certificate" "ingest_api" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

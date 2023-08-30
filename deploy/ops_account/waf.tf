@@ -557,7 +557,7 @@ resource "aws_iam_role" "telemetry_firehose_role" {
 EOF
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

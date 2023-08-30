@@ -4,7 +4,7 @@ resource "aws_appconfig_application" "ingest_api" {
   description = "Ingest API Application"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -19,7 +19,7 @@ resource "aws_appconfig_environment" "ingest_api_main" {
 #  }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -56,7 +56,7 @@ resource "aws_appconfig_environment" "ingest_api_main" {
 #  treat_missing_data        = "notBreaching"
 #
 #  tags = {
-#    tf_workspace = terraform.workspace
+#    environment = terraform.workspace
 #  }
 #}
 #
@@ -279,7 +279,7 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -297,7 +297,7 @@ resource "aws_appconfig_deployment_strategy" "all_at_once" {
   replicate_to                   = "NONE"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -309,6 +309,6 @@ resource "aws_appconfig_deployment" "ingest_api" {
   environment_id           = aws_appconfig_environment.ingest_api_main.environment_id
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }

@@ -17,10 +17,14 @@ from api.model_store import store
 from api.pydantic import pydantic_error_to_api_error
 from api.v1.endpoints.events_api_result import *
 from pydantic import parse_obj_as
-from pydantic.error_wrappers import ValidationError
+from pydantic.error_wrappers import ValidationError, ErrorWrapper
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY, HTTP_429_TOO_MANY_REQUESTS
 from datetime import datetime
-from api.models import TIMESTAMP_FORMAT, HTTP_HEADER_CLIENT_IP_TYPE, HTTP_HEADER_CLIENT_COUNTRY_TYPE
+from api.models import (
+    TIMESTAMP_FORMAT,
+    HTTP_HEADER_CLIENT_IP_TYPE,
+    HTTP_HEADER_CLIENT_COUNTRY_TYPE,
+)
 from botocore.config import Config
 from api.logging_config import *
 import logging
@@ -244,10 +248,24 @@ def set_dynamic_default_values(model, event: Dict, request: Request):
 
     # for each field, if that field is set dynamically, then attempt to set the value.
     for field_name, field in model.__fields__.items():
-
-        dynamic_default_value = field.field_info.extra.get("extra", {}).get("dynamic_default_value")
+        dynamic_default_value = field.field_info.extra.get("extra", {}).get(
+            "dynamic_default_value"
+        )
 
         if dynamic_default_value == HTTP_HEADER_CLIENT_IP_TYPE:
+            if event.get(field_name) is not None:
+                raise ValidationError(
+                    errors=[
+                        ErrorWrapper(
+                            ValueError(
+                                f"Setting value for {HTTP_HEADER_CLIENT_IP_TYPE} fields is not allowed"
+                            ),
+                            loc=field_name,
+                        )
+                    ],
+                    model=model,
+                )
+
             client_ip = get_client_ip_from_http_headers(request.headers)
 
             if client_ip is not None:
@@ -258,6 +276,19 @@ def set_dynamic_default_values(model, event: Dict, request: Request):
                 event.pop(field_name, None)
 
         elif dynamic_default_value == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
+            if event.get(field_name) is not None:
+                raise ValidationError(
+                    errors=[
+                        ErrorWrapper(
+                            ValueError(
+                                f"Setting value for {HTTP_HEADER_CLIENT_COUNTRY_TYPE} fields is not allowed"
+                            ),
+                            loc=field_name,
+                        )
+                    ],
+                    model=model,
+                )
+
             client_country = request.headers.get("cloudfront-viewer-country")
 
             if client_country is not None:

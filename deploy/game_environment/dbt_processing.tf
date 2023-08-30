@@ -88,7 +88,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 

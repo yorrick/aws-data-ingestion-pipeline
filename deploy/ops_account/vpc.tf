@@ -16,7 +16,7 @@ resource "aws_security_group" "allow_outbound" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

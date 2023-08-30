@@ -18,9 +18,9 @@ resource "aws_iam_role" "telemetry_lambda" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
     # used by SCP to identify who can have access to log groups flagged as "contains-pii = true"
     access-pii   = true
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -268,7 +268,7 @@ resource "aws_iam_policy" "athena_glue_access" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -365,7 +365,7 @@ resource "aws_iam_role" "glue_partition_manager_lambda" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

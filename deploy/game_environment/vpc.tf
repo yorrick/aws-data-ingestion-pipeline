@@ -6,7 +6,7 @@ resource "aws_vpc" "main" {
 
   tags = {
     Name = terraform.workspace
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -14,7 +14,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -62,7 +62,7 @@ resource "aws_subnet" "airflow_private_with_internet_access" {
 
   tags = {
     Name = "${terraform.workspace}-airflow_private_with_internet_access-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -75,7 +75,7 @@ resource "aws_subnet" "private_without_internet_access" {
 
   tags = {
     Name = "${terraform.workspace}-private_without_internet_access-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -88,7 +88,7 @@ resource "aws_subnet" "airflow_public" {
 
   tags = {
     Name = "${terraform.workspace}-public-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -98,7 +98,7 @@ resource "aws_nat_gateway" "nat_gateway" {
   allocation_id = aws_eip.nat_gateway_eip[each.value].id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace}-${each.value}"
   }
 
@@ -111,7 +111,7 @@ resource "aws_eip" "nat_gateway_eip" {
 
   tags = {
     Name = terraform.workspace
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -126,7 +126,7 @@ resource "aws_route_table" "airflow_private_with_internet_access_subnet" {
 
   tags = {
     Name = "${terraform.workspace}-private_with_internet_access_subnet-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -136,7 +136,7 @@ resource "aws_route_table" "private_without_internet_access_subnet" {
 
   tags = {
     Name = "${terraform.workspace}-private_without_internet_access_subnet-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -151,7 +151,7 @@ resource "aws_route_table" "airflow_public_subnet" {
 
   tags = {
     Name = "${terraform.workspace}-public_subnet-${each.value}"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -210,7 +210,7 @@ resource "aws_network_acl" "private_without_internet_access_subnet_acls" {
 
   tags = {
     Name = "${terraform.workspace}-private_without_internet_access_subnet_acls"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -250,7 +250,7 @@ resource "aws_network_acl" "airflow_subnet_acls" {
 
   tags = {
     Name = "${terraform.workspace}-subnet_acls"
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -266,7 +266,7 @@ resource "aws_security_group" "allow_all" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -283,7 +283,7 @@ resource "aws_security_group" "lambda_sg" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -316,7 +316,7 @@ resource "aws_security_group" "telemetry_airflow" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace}-telemetry_airflow"
   }
 }

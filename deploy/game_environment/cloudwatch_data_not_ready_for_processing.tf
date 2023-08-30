@@ -21,7 +21,7 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_dlq" {
   alarm_actions = contains(keys(local.response_plans["data_not_ready_for_processing_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_not_ready_for_processing_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -47,7 +47,7 @@ resource "aws_cloudwatch_metric_alarm" "data_notifications_failed" {
   alarm_actions = contains(keys(local.response_plans["data_not_ready_for_processing_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_not_ready_for_processing_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -74,7 +74,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_firehose_destination_error_log
   alarm_actions = contains(keys(local.response_plans["data_not_ready_for_processing_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_not_ready_for_processing_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -100,6 +100,6 @@ resource "aws_cloudwatch_metric_alarm" "athena_data_error" {
   alarm_actions = contains(keys(local.response_plans["data_not_ready_for_processing_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_not_ready_for_processing_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }

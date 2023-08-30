@@ -382,23 +382,27 @@ locals {
   response_plans = {
     "data_loss_response_plan_arn" = {
       for response_plan_type in local.response_plan_types:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-loss-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-loss-response-plan"
     },
     service_degradation_response_plan_arn = {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-service-degradation-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-service-degradation-response-plan"
     },
     data_not_ready_for_processing_response_plan_arn = {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-not-ready-for-processing-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-not-ready-for-processing-response-plan"
     },
     data_processing_failed_response_plan_arn = {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-processing-failed-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-processing-failed-response-plan"
     },
     data_processing_dbt_query_execution_time_anomaly_response_plan_arn = {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${replace(response_plan_type, "_", "-")}-data-processing-dbt-query-execution-time-anomaly-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-processing-dbt-query-execution-time-anomaly-response-plan"
     },
   }
+}
+
+output "response_plans" {
+  value = local.response_plans
 }

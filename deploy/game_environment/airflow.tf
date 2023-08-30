@@ -12,8 +12,7 @@ resource "aws_s3_object" "telemetry_airflow_requirements" {
   source_hash = filemd5(local.airflow_requirements_file_path)
 
 #  tags = {
-#    tf_workspace = terraform.workspace
-#  }
+#    #  }
 }
 
 locals {
@@ -92,7 +91,7 @@ resource "aws_mwaa_environment" "telemetry_airflow" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 
   depends_on = [
@@ -115,7 +114,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_DAGProcessing" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -126,7 +125,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Scheduler" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -137,7 +136,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Task" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -148,7 +147,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_WebServer" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -159,7 +158,7 @@ resource "aws_cloudwatch_log_group" "airflow_telemetry_Worker" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -168,7 +167,7 @@ resource "aws_s3_bucket" "telemetry_airflow" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-airflow-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -232,7 +231,7 @@ resource "aws_iam_role" "telemetry_airflow" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -275,7 +274,7 @@ resource "aws_iam_policy" "airflow_access" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 

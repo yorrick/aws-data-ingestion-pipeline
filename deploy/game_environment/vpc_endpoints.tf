@@ -13,7 +13,7 @@ resource "aws_vpc_endpoint" "vpc_kinesis_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for Kinesis"
   }
 }
@@ -41,7 +41,7 @@ resource "aws_vpc_endpoint" "vpc_cloudwatch_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for Cloudwatch"
   }
 }
@@ -66,7 +66,7 @@ resource "aws_vpc_endpoint" "vpc_glue_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for Glue"
   }
 }
@@ -93,7 +93,7 @@ resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
   )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for S3"
   }
 }
@@ -110,7 +110,7 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for DynamoDB"
   }
 }
@@ -128,7 +128,7 @@ resource "aws_vpc_endpoint" "vpc_ssm_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for SSM"
   }
 }
@@ -156,7 +156,7 @@ resource "aws_vpc_endpoint" "vpc_session_manager_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for Session Manager"
   }
 }
@@ -184,7 +184,7 @@ resource "aws_vpc_endpoint" "vpc_ec2messages_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for EC2 Messages"
   }
 }
@@ -209,7 +209,7 @@ resource "aws_vpc_endpoint" "vpc_kms_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for KMS"
   }
 }
@@ -235,7 +235,7 @@ resource "aws_vpc_endpoint" "vpc_cloudwatch_logs_endpoint" {
   security_group_ids = [aws_security_group.allow_all.id]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
     Name = "${terraform.workspace} endpoint for Cloudwatch logs"
   }
 }

@@ -36,7 +36,7 @@ resource "aws_ssm_parameter" "account_type" {
   value = var.account_type
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -46,7 +46,7 @@ resource "aws_ssm_parameter" "ops_account_id" {
   value = var.ops_account_id
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -60,7 +60,7 @@ resource "aws_ssm_parameter" "product_name" {
   value = var.product_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

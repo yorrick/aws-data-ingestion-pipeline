@@ -21,11 +21,27 @@ terraform {
 
 provider "aws" {
   region = var.environment_alias_region
+
+  default_tags {
+    tags = {
+      managed_by = "hydra-telemetry-aws-ingest_terraform"
+      application = "hydra-telemetry-aws-ingest"
+      account_type = var.account_type
+      environment = var.environment_name
+      product_name = var.product_name
+    }
+  }
 }
 
 provider "aws" {
   region = var.terraform_backend_region
   alias = "terraform_backend_region"
+
+  default_tags {
+    tags = {
+      managed_by = "hydra-telemetry-aws-ingest_terraform"
+    }
+  }
 }
 
 # We can directly fetch outputs from account TF state since permissions are handled at account level (if you have access to an environment, you have access to the account)

@@ -10,7 +10,7 @@ resource "aws_api_gateway_api_key" "ingest_api" {
   description = "Game Ingest API Key"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -34,7 +34,7 @@ resource "aws_api_gateway_api_key" "hydra_ingest_api" {
   description = "Hydra Ingest API Key"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

@@ -5,7 +5,7 @@ resource "aws_ssm_parameter" "extra_whitelisted_ips" {
   value = join(",", var.extra_whitelisted_ips)
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

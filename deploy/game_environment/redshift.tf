@@ -22,7 +22,7 @@ resource "aws_iam_role" "redshift_serverless" {
   )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -87,7 +87,7 @@ resource "aws_iam_policy" "redshift_serverless_s3" {
   )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -130,7 +130,7 @@ resource "aws_security_group" "redshift_serverless" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -158,7 +158,7 @@ resource "aws_redshiftserverless_workgroup" "telemetry" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -183,7 +183,7 @@ resource "aws_redshiftserverless_namespace" "telemetry" {
 #  kms_key_id = "xxx"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 
   # See https://github.com/hashicorp/terraform-provider-aws/issues/26624
@@ -205,7 +205,7 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_connectionlog" {
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -216,7 +216,7 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_useractivitylog" {
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 
@@ -227,7 +227,7 @@ resource "aws_cloudwatch_log_group" "redshift_serverless_userlog" {
   kms_key_id = aws_kms_key.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }
 

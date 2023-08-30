@@ -12,6 +12,6 @@ resource "aws_api_gateway_api_key" "client_key" {
   value = var.telemetry_api_client_key
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }

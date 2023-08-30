@@ -5,7 +5,7 @@ module "data_sns_notifications" {
   bucket = aws_s3_bucket.telemetry.id
   notification_prefix      = "${var.output_prefix}/"
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -49,6 +49,10 @@ resource "aws_sqs_queue" "glue_partition_manager" {
   })
 
   sqs_managed_sse_enabled = true
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_sqs_queue" "glue_partition_manager_dlq" {
@@ -67,6 +71,10 @@ resource "aws_sqs_queue" "glue_partition_manager_dlq" {
   # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-subscribe-queue-sns-topic.html
   fifo_queue              = false
   sqs_managed_sse_enabled = true
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_sqs_queue_policy" "glue_partition_manager" {

@@ -707,13 +707,13 @@ def test_http_header_client_ip_type(
                 },
             ],
         ),
-        201,
+        422,
         response_payload=[
-            {"event_id": any_value},
+            {"error_code": 422, "error_message":  [{"location": ["source"], "message": "Setting value for #http_header_client_ip fields is not allowed", "type": "value_error"}]},
         ],
     )
 
-    assert kinesis_client_mock.put_records.call_count == 2
+    assert kinesis_client_mock.put_records.call_count == 1
     # giving a value is not possible, value is defined server side
     assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
 
@@ -734,7 +734,7 @@ def test_http_header_client_ip_type(
         ],
     )
 
-    assert kinesis_client_mock.put_records.call_count == 3
+    assert kinesis_client_mock.put_records.call_count == 2
     # second to last X-Forwarded-For value is used, since we only have one the result is still None
     assert get_source_from_last_kinesis_call(kinesis_client_mock) is None
 
@@ -755,7 +755,7 @@ def test_http_header_client_ip_type(
         ],
     )
 
-    assert kinesis_client_mock.put_records.call_count == 4
+    assert kinesis_client_mock.put_records.call_count == 3
     assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.2"
 
     event_response_assertions(
@@ -775,7 +775,7 @@ def test_http_header_client_ip_type(
         ],
     )
 
-    assert kinesis_client_mock.put_records.call_count == 5
+    assert kinesis_client_mock.put_records.call_count == 4
     assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.3"
 
 

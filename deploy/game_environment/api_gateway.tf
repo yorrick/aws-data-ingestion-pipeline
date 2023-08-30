@@ -42,7 +42,7 @@ resource "aws_api_gateway_rest_api" "telemetry" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -275,12 +275,10 @@ resource "aws_api_gateway_stage" "telemetry" {
 
   xray_tracing_enabled  = true
 
-  tags = merge({
-    tf_workspace = terraform.workspace
-  }, var.protect_telemetry_api_with_waf ? {
+  tags = var.protect_telemetry_api_with_waf ? {
     # this tag is used by Firewall manager (in Ops account) to identify which API Gateway stages to protect
     waf_telemetry_api_protection = true
-  } : {})
+  } : {}
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
@@ -289,8 +287,8 @@ resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
     contains-pii = "true"
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -300,8 +298,8 @@ resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
     contains-pii = "true"
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -338,7 +336,7 @@ resource "aws_api_gateway_usage_plan" "telemetry" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -359,7 +357,7 @@ resource "aws_api_gateway_usage_plan" "hydra" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -375,7 +373,7 @@ resource "aws_api_gateway_api_key" "telemetry" {
   description = "Default key to access Telemetry API"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -390,7 +388,7 @@ resource "aws_api_gateway_api_key" "github_actions" {
   description = "Key for Github actions"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

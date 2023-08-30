@@ -34,3 +34,16 @@ variable "validate_acm_certificate" {
   default     = false
   type        = bool
 }
+
+variable "account_type" {
+  description = "Type of account, e.g. dev, prod"
+  type = string
+  validation {
+    condition     = contains(["dev", "prod"], var.account_type)
+    error_message = "Account type must be one of dev or prod."
+  }
+}
+
+variable "product_name" {
+  description = "Name of product (can be a game, but also a service or other)"
+}

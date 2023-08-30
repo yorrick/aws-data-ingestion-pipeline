@@ -1,5 +1,5 @@
-resource "aws_resourcegroups_group" "telemetry" {
-  name = "${terraform.workspace}-telemetry"
+resource "aws_resourcegroups_group" "ingest" {
+  name = "ingest-${terraform.workspace}"
 
   resource_query {
     query = jsonencode(
@@ -9,7 +9,11 @@ resource "aws_resourcegroups_group" "telemetry" {
         ],
         "TagFilters": [
           {
-            "Key": "tf_workspace",
+            "Key": "application",
+            "Values": ["hydra-telemetry-aws-ingest"]
+          },
+          {
+            "Key": "environment",
             "Values": [terraform.workspace]
           }
         ]
@@ -17,3 +21,52 @@ resource "aws_resourcegroups_group" "telemetry" {
     )
   }
 }
+
+resource "aws_resourcegroups_group" "processing" {
+  name = "processing-${terraform.workspace}"
+
+  resource_query {
+    query = jsonencode(
+      {
+        "ResourceTypeFilters": [
+          "AWS::AllSupported"
+        ],
+        "TagFilters": [
+          {
+            "Key": "application",
+            "Values": ["hydra-telemetry-aws-processing"]
+          },
+          {
+            "Key": "environment",
+            "Values": [terraform.workspace]
+          }
+        ]
+      }
+    )
+  }
+}
+
+resource "aws_resourcegroups_group" "global" {
+  name = "global-${terraform.workspace}"
+
+  resource_query {
+    query = jsonencode(
+      {
+        "ResourceTypeFilters": [
+          "AWS::AllSupported"
+        ],
+        "TagFilters": [
+          {
+            "Key": "application",
+            "Values": ["hydra-telemetry-aws-global"]
+          },
+          {
+            "Key": "environment",
+            "Values": [terraform.workspace]
+          }
+        ]
+      }
+    )
+  }
+}
+

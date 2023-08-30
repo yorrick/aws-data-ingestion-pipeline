@@ -9,7 +9,7 @@ resource "aws_kms_key" "cloudwatch_log_group" {
   enable_key_rotation     = true
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 
   policy = jsonencode(
@@ -53,8 +53,8 @@ resource "aws_kms_key" "ingest_app_data_encryption" {
   enable_key_rotation     = true
 
   tags = {
-    tf_workspace = terraform.workspace
-    protects-pii = "true"
+        protects-pii = "true"
+    application = "hydra-telemetry-aws-ingest"
   }
 
   policy = jsonencode(
@@ -193,7 +193,7 @@ resource "aws_kms_key" "secrets_manager" {
   enable_key_rotation     = true
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 
   policy = data.aws_iam_policy_document.secrets_manager.json

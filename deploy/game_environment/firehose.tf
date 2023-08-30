@@ -21,7 +21,7 @@ resource "aws_iam_role" "telemetry_firehose_role" {
 EOF
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -90,7 +90,7 @@ resource "aws_cloudwatch_log_group" "telemetry" {
   kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -121,7 +121,7 @@ resource "aws_kinesis_stream" "telemetry" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -196,6 +196,6 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }

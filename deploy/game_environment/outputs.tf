@@ -8,7 +8,7 @@ resource "aws_ssm_parameter" "output_environment_name" {
   value = var.environment_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -22,8 +22,7 @@ resource "aws_ssm_parameter" "output_product_name" {
   value = var.product_name
 
   tags = {
-    tf_workspace = terraform.workspace
-  }
+      }
 }
 
 locals {
@@ -40,7 +39,7 @@ resource "aws_ssm_parameter" "dbt_select" {
   value = local.dbt_select
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -50,7 +49,7 @@ resource "aws_ssm_parameter" "dbt_whitelabel_output" {
   value = var.dbt_whitelabel
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -65,7 +64,7 @@ resource "aws_ssm_parameter" "output_account_type" {
   value = var.account_type
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -79,7 +78,7 @@ resource "aws_ssm_parameter" "environment_region" {
   value = var.environment_region
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -94,7 +93,7 @@ resource "aws_ssm_parameter" "region" {
   value = var.environment_region
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -108,7 +107,7 @@ resource "aws_ssm_parameter" "api_id" {
   value = aws_api_gateway_rest_api.telemetry.id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -123,7 +122,7 @@ resource "aws_ssm_parameter" "api_key" {
   value = aws_api_gateway_api_key.telemetry.value
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -137,7 +136,7 @@ resource "aws_ssm_parameter" "bucket_name" {
   value = aws_s3_bucket.telemetry.bucket
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -147,7 +146,7 @@ resource "aws_ssm_parameter" "org_id" {
   value = data.aws_organizations_organization.current.id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -163,7 +162,7 @@ resource "aws_ssm_parameter" "backup_bucket_name" {
   value = aws_s3_bucket.telemetry_backup[0].bucket
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -181,7 +180,7 @@ resource "aws_ssm_parameter" "kinesis_stream_name" {
   value = aws_kinesis_stream.telemetry.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -200,7 +199,7 @@ resource "aws_ssm_parameter" "tf_workspace" {
   value = terraform.workspace
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -215,7 +214,7 @@ resource "aws_ssm_parameter" "glue_database_name" {
   value = aws_athena_database.telemetry.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -230,7 +229,7 @@ resource "aws_ssm_parameter" "data_compression_format" {
   value = var.data_compression_format
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -245,7 +244,7 @@ resource "aws_ssm_parameter" "firehose_output_path" {
   value = "s3://${aws_s3_bucket.telemetry.bucket}/${var.output_prefix}/"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -260,7 +259,7 @@ resource "aws_ssm_parameter" "model_store_location" {
   value = aws_dynamodb_table.model_version.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -275,7 +274,7 @@ resource "aws_ssm_parameter" "api_stage_name" {
   value = aws_api_gateway_stage.telemetry.stage_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -290,7 +289,7 @@ resource "aws_ssm_parameter" "api_domain_name" {
   value = "${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -304,7 +303,7 @@ resource "aws_ssm_parameter" "vpc_id" {
   value = aws_vpc.main.id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -328,7 +327,7 @@ resource "aws_ssm_parameter" "airflow_bucket_name" {
   value = aws_s3_bucket.telemetry_airflow[0].bucket
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -344,7 +343,7 @@ resource "aws_ssm_parameter" "airflow_dag_path" {
   value = "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -360,7 +359,7 @@ resource "aws_ssm_parameter" "airflow_webserver_url" {
   value = "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -376,7 +375,7 @@ resource "aws_ssm_parameter" "airflow_environment_name" {
   value = aws_mwaa_environment.telemetry_airflow[0].name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -391,7 +390,7 @@ resource "aws_ssm_parameter" "raw_api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -414,7 +413,7 @@ resource "aws_ssm_parameter" "redshift_workgroup_name" {
   value = aws_redshiftserverless_workgroup.telemetry[0].workgroup_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -429,7 +428,7 @@ resource "aws_ssm_parameter" "redshift_namespace_name" {
   value = aws_redshiftserverless_namespace.telemetry[0].namespace_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -450,7 +449,7 @@ resource "aws_ssm_parameter" "redshift_iam_user_name" {
   value = tostring(tolist(data.aws_iam_roles.sql_client.names)[0])
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -466,7 +465,7 @@ resource "aws_ssm_parameter" "redshift_iam_profile" {
   value = "${data.aws_caller_identity.current.account_id}_SQLClient"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -485,7 +484,7 @@ resource "aws_ssm_parameter" "redshift_iam_endpoint" {
   value = local.redshift_iam_endpoint
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -506,7 +505,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_user_name" {
   value = var.redshift_data_studio_user_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -522,7 +521,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_user_password" {
   value = random_password.data_studio_user_password[0].result
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -541,7 +540,7 @@ resource "aws_ssm_parameter" "redshift_data_studio_endpoint" {
   value = local.redshift_data_studio_endpoint
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -557,7 +556,7 @@ module "athena_source_schema" {
   value = aws_athena_database.telemetry.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -567,7 +566,7 @@ module "athena_schema" {
   value = aws_athena_database.processed.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -581,7 +580,7 @@ resource "aws_ssm_parameter" "athena_workgroup" {
   value = aws_athena_workgroup.telemetry.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -596,7 +595,7 @@ resource "aws_ssm_parameter" "artifacts_bucket_prefix" {
   value = var.artifacts_bucket_prefix
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -614,7 +613,7 @@ resource "aws_ssm_parameter" "usage_plan_id" {
   value = aws_api_gateway_usage_plan.telemetry.id
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -629,7 +628,7 @@ resource "aws_ssm_parameter" "dbt_ecs_python_version" {
   value = local.dbt_ecs_python_version_parts[length(local.dbt_ecs_python_version_parts) - 1]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -643,6 +642,6 @@ module "model_lock_feature_flag_name" {
   value = local.model_lock_feature_flag_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }

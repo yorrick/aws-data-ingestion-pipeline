@@ -68,7 +68,7 @@ resource "aws_security_group" "dbt_ecs" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
     Name         = "${terraform.workspace}-dbt_ecs"
   }
 }
@@ -220,7 +220,7 @@ resource "aws_ecs_task_definition" "dbt" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -230,7 +230,7 @@ resource "aws_cloudwatch_log_group" "dbt" {
   kms_key_id        = var.kms_key_arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -280,7 +280,7 @@ resource "aws_iam_role" "dbt_task_role" {
 )
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

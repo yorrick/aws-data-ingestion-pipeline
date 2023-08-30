@@ -24,6 +24,5 @@
 ##  depends_on = [aws_macie2_account.telemetry_poc]
 #
 ##  tags = {
-##    tf_workspace = terraform.workspace
-##  }
+##    ##  }
 #}

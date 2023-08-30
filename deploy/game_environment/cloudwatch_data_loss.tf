@@ -48,7 +48,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 #  }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -85,7 +85,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
   alarm_rule = trimspace(replace(local.telemetry_api_422_rate_rule, "/\n+/", " "))
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -137,7 +137,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -177,7 +177,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -232,7 +232,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
