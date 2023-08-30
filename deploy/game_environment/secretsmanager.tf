@@ -4,7 +4,7 @@ module "terraform_info_secret" {
   kms_key_id = aws_kms_alias.secrets_manager.arn
   read_ou_paths = [local.operations_ou_path]
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -17,7 +17,7 @@ module "analytics_info_secret" {
   update_when_secret_changes = true
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-analytics"
   }
 }
 
@@ -29,7 +29,7 @@ module "ingest_api_app_secret" {
   write_roles = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -42,6 +42,6 @@ module "processing_app_secret" {
   write_roles = [data.terraform_remote_state.game_account.outputs.github_actions_role_arn]
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-processing"
   }
 }

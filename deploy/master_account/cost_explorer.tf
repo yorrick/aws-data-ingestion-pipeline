@@ -43,3 +43,9 @@ resource "aws_ce_anomaly_subscription" "daily" {
     address = "hydra-insights-ops@phxlabs.ca"
   }
 }
+
+resource "aws_ce_cost_allocation_tag" "allowed_tags" {
+  for_each = toset(var.cost_explorer_enabled_tags)
+  tag_key  = each.key
+  status  = "Active"
+}

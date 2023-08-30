@@ -96,8 +96,8 @@ def apply(
 
     subprocess_run(
         f"terraform apply --var environment_alias_region={environment_alias_region} "
-        f"--var environment_alias_name={environment_alias_name} "
-        f"{var_file_option} {var_option}",
+        f"--var environment_alias_name={environment_alias_name} --var account_type={account_type} "
+        f"--var product_name={product_name} {var_file_option} {var_option}",
         env=workspace_env,
     )
 
@@ -201,8 +201,8 @@ def destroy(environment_alias_name, environment_alias_region):
 
     subprocess_run(
         f"terraform destroy --var environment_alias_region={environment_alias_region} "
-        f"--var environment_alias_name={environment_alias_name} "
-        f"{var_option} ",
+        f"--var environment_alias_name={environment_alias_name} --var account_type={account_type} "
+        f"--var product_name={product_name} {var_option} ",
         env=workspace_env,
     )
 

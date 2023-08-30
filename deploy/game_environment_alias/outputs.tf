@@ -10,7 +10,7 @@ resource "aws_ssm_parameter" "api_endpoint" {
   value = "https://${aws_route53_record.ingest_api[0].name}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -24,7 +24,7 @@ resource "aws_ssm_parameter" "output_environment_name" {
   value = var.environment_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -39,7 +39,7 @@ resource "aws_ssm_parameter" "output_subdomain_name" {
   value = var.subdomain_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -53,7 +53,7 @@ resource "aws_ssm_parameter" "environment_api_endpoint" {
   value = "https://${aws_route53_record.ingest_api[0].name}"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -67,7 +67,7 @@ resource "aws_ssm_parameter" "hosted_zone_name_servers" {
   value = join(",", aws_route53_zone.ingest_api.name_servers)
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -81,7 +81,7 @@ resource "aws_ssm_parameter" "hosted_zone_name" {
   value = aws_route53_zone.ingest_api.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -100,7 +100,7 @@ resource "aws_ssm_parameter" "api_key" {
   value = local.api_key
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -114,7 +114,7 @@ resource "aws_ssm_parameter" "tf_workspace" {
   value = terraform.workspace
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -128,7 +128,7 @@ resource "aws_ssm_parameter" "environment_alias_name" {
   value = var.environment_alias_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

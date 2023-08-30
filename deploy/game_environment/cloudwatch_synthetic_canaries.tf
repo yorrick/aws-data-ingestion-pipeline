@@ -8,7 +8,7 @@ resource "aws_s3_bucket" "canary_bucket" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-synthetic-canary-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -105,7 +105,7 @@ resource "aws_iam_policy" "canary_perms" {
   )
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

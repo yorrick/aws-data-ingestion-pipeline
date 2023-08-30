@@ -15,7 +15,7 @@ resource "aws_cloudwatch_event_rule" "config_compliance_failure_rule" {
 resource "aws_cloudwatch_event_target" "config_compliance_failure_rule_target" {
   rule      = aws_cloudwatch_event_rule.config_compliance_failure_rule.name
   target_id = "SendToSNS"
-  arn       = awscc_ssmincidents_response_plan.config_compliance_failure_response_plan.arn
+  arn       = awscc_ssmincidents_response_plan.organization_config_compliance_failure_response_plan.arn
   role_arn = aws_iam_role.config_compliance_failure_role.arn
 }
 
@@ -46,7 +46,7 @@ resource "aws_iam_policy" "config_compliance_failure_role_policy" {
                 "ssm-incidents:StartIncident"
             ],
             "Resource": [
-                awscc_ssmincidents_response_plan.config_compliance_failure_response_plan.arn
+                awscc_ssmincidents_response_plan.organization_config_compliance_failure_response_plan.arn
             ]
         }
     ]

@@ -35,3 +35,22 @@ variable "cost_and_usage_reports_bucket" {
     description = "S3 bucket where cost and usage reports are stored"
     default = "phxlabs-cost-usage-reports-us-east-1"
 }
+
+variable "cost_explorer_enabled_tags" {
+  default = [
+    "product_name",
+    "account_type",
+    "application",
+    "environment",
+  ]
+}
+
+variable "allowed_tag_keys" {
+  default = [
+    "managed_by",
+    "Name",
+    "access-pii",
+    "protects-pii",
+    "waf_telemetry_api_protection",
+  ]
+}

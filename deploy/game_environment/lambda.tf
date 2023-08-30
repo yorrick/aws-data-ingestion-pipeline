@@ -44,7 +44,7 @@ module "feature_flags" {
   })
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -120,7 +120,7 @@ resource "aws_lambda_function" "telemetry" {
 
   tags = {
     Name = terraform.workspace
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -152,8 +152,8 @@ resource "aws_cloudwatch_log_group" "telemetry_lambda" {
   kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
     contains-pii = true
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -199,7 +199,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
 
   tags = {
     Name = terraform.workspace
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -220,7 +220,7 @@ resource "aws_cloudwatch_log_group" "glue_partition_manager_lambda" {
   kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

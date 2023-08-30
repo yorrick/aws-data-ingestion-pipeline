@@ -7,7 +7,7 @@ resource "aws_ssm_parameter" "environment_name" {
   value = var.environment_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -17,7 +17,7 @@ resource "aws_ssm_parameter" "dbt_whitelabel" {
   value = var.dbt_whitelabel
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -27,17 +27,7 @@ resource "aws_ssm_parameter" "product_name" {
   value = var.product_name
 
   tags = {
-    tf_workspace = terraform.workspace
-  }
-}
-
-resource "aws_ssm_parameter" "account_type" {
-  name  = "/environment/${var.environment_name}/terraform_variables/account_type"
-  type  = "String"
-  value = var.account_type
-
-  tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -47,7 +37,7 @@ resource "aws_ssm_parameter" "force_data_studio_user_recreation_value" {
   value = local.force_data_studio_user_recreation_value
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -57,7 +47,7 @@ resource "aws_ssm_parameter" "allow_analytics_qs_access" {
   value = var.allow_analytics_qs_access
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -67,7 +57,7 @@ resource "aws_ssm_parameter" "log_level" {
   value = var.log_level
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -78,7 +68,7 @@ resource "aws_ssm_parameter" "redshift_extra_whitelisted_ips" {
   value = join(",", var.redshift_extra_whitelisted_ips)
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -88,7 +78,7 @@ resource "aws_ssm_parameter" "lambda_reserved_concurrent_executions" {
   value = var.lambda_reserved_concurrent_executions
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -98,7 +88,7 @@ resource "aws_ssm_parameter" "availability_zones" {
   value = join(",", var.availability_zones)
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -108,7 +98,7 @@ resource "aws_ssm_parameter" "models_client_caching_ttl_in_seconds" {
   value = var.models_client_caching_ttl_in_seconds
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -118,7 +108,7 @@ module "enable_lambda_insights" {
   value = var.enable_lambda_insights
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -128,10 +118,22 @@ module "config_caching_ttl_in_seconds" {
   value = var.config_caching_ttl_in_seconds
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
+module "gb_scanned_cutoff_per_query" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/gb_scanned_cutoff_per_query",
+  ]
+
+  value = var.gb_scanned_cutoff_per_query
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
 
 module "enable_kinesis_shard_level_metrics_exports" {
   source = "../modules/export"
@@ -143,7 +145,7 @@ module "enable_kinesis_shard_level_metrics_exports" {
   value = var.enable_kinesis_shard_level_metrics
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -157,7 +159,7 @@ module "use_athena_v3_exports" {
   value = var.use_athena_v3
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -171,7 +173,7 @@ module "protect_telemetry_api_with_waf" {
   value = var.protect_telemetry_api_with_waf
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -186,7 +188,7 @@ module "dbt_query_execution_monitoring_targets" {
   type  = "StringList"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -199,7 +201,7 @@ module "dbt_cron_schedule_expression" {
   value = var.dbt_cron_schedule_expression
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -212,7 +214,7 @@ module "use_dynamic_configuration_for_telemetry_api" {
   value = var.use_dynamic_configuration_for_telemetry_api
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -225,7 +227,7 @@ module "api_gateway_log_level" {
   value = var.api_gateway_log_level
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -235,7 +237,7 @@ resource "aws_ssm_parameter" "firehose_buffer_size_in_mb" {
   value = var.firehose_buffer_size_in_mb
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -245,7 +247,7 @@ resource "aws_ssm_parameter" "firehose_buffer_size_in_seconds" {
   value = var.firehose_buffer_size_in_seconds
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -255,7 +257,7 @@ resource "aws_ssm_parameter" "aggregated_record_max_size_in_bytes" {
   value = var.aggregated_record_max_size_in_bytes
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -265,7 +267,7 @@ resource "aws_ssm_parameter" "allow_event_id_override" {
   value = var.allow_event_id_override
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -275,7 +277,7 @@ module "lock_telemetry_models" {
   value = var.lock_telemetry_models
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -286,7 +288,7 @@ resource "aws_ssm_parameter" "airflow_log_level" {
   value = var.airflow_log_level
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -296,7 +298,7 @@ resource "aws_ssm_parameter" "s3_backups_enabled" {
   value = var.s3_backups_enabled
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -306,7 +308,7 @@ resource "aws_ssm_parameter" "validate_acm_certificate" {
   value = var.validate_acm_certificate
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -316,7 +318,7 @@ resource "aws_ssm_parameter" "events_api_allowed_422_rate" {
   value = var.events_api_allowed_422_rate
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -326,7 +328,7 @@ resource "aws_ssm_parameter" "events_api_allowed_422_rate_min_sample_size" {
   value = var.events_api_allowed_422_rate_min_sample_size
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -336,7 +338,7 @@ resource "aws_ssm_parameter" "telemetry_api_5xx_rate_min_sample_size" {
   value = var.telemetry_api_5xx_rate_min_sample_size
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -346,7 +348,7 @@ resource "aws_ssm_parameter" "events_api_allowed_429_rate" {
   value = var.events_api_allowed_429_rate
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -356,7 +358,7 @@ resource "aws_ssm_parameter" "events_api_allowed_5xx_rate" {
   value = var.events_api_allowed_5xx_rate
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -366,7 +368,7 @@ resource "aws_ssm_parameter" "events_api_latency_threshold" {
   value = var.events_api_latency_threshold
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -376,7 +378,7 @@ resource "aws_ssm_parameter" "events_api_latency_percentile" {
   value = var.events_api_latency_percentile
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -386,7 +388,7 @@ resource "aws_ssm_parameter" "response_plan_type" {
   value = var.response_plan_type
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -396,6 +398,6 @@ resource "aws_ssm_parameter" "telemetry_api_latency_monitoring_period_in_seconds
   value = var.telemetry_api_latency_monitoring_period_in_seconds
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }

@@ -20,6 +20,7 @@ resource "aws_organizations_organization" "phoenix" {
     "guardduty.amazonaws.com",
     "malware-protection.guardduty.amazonaws.com",
     "macie.amazonaws.com",
+    "tagpolicies.tag.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
@@ -131,6 +132,30 @@ resource "aws_organizations_policy_attachment" "prevent_user_creation_phoenix_fa
   policy_id = aws_organizations_policy.prevent_user_creation.id
   target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
 }
+
+resource "aws_organizations_policy" "organization_tag_policy" {
+  name       = "organization_tag_policy"
+  description = "Organization tag policy"
+  type       = "TAG_POLICY"
+
+  content = jsonencode({
+    "tags": {
+      for tag in concat(var.allowed_tag_keys, var.cost_explorer_enabled_tags) :
+        tag => {
+          "tag_key": {
+              "@@assign": tag
+          }
+        }
+    }
+  }
+  )
+}
+
+resource "aws_organizations_policy_attachment" "organization_tag_policy" {
+  policy_id = aws_organizations_policy.organization_tag_policy.id
+  target_id = aws_organizations_organization.phoenix.roots[0].id
+}
+
 
 resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
   name        = "protect_resources_containing_pii_data"

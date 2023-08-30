@@ -28,6 +28,6 @@ resource "aws_ssm_parameter" "ops_account_id" {
   value = data.aws_caller_identity.current.account_id
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }

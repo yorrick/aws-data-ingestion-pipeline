@@ -46,7 +46,7 @@ resource "aws_athena_workgroup" "telemetry" {
 
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

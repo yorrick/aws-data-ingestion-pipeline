@@ -14,10 +14,11 @@ module "telemetry_api_429_rate" {
   total_metric_name = local.total_metric_name
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
 
-  response_plan_arns = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+  response_plan_arns = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -39,7 +40,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_events_429_rate" {
   threshold                 = var.events_api_allowed_429_rate
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   metric_query {
     id          = "errors_429_rate"
@@ -73,7 +74,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_events_429_rate" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -95,12 +96,12 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_backend_429_rate"
   alarm_description = "Telemetry API backend (Lambda) was throttled"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_backend_429_rate_rule, "/\n+/", " "))
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -125,7 +126,7 @@ module "telemetry_api_500_rate" {
   log_group_name = aws_cloudwatch_log_group.telemetry_api_access_logs.name
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -176,7 +177,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle_rate" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -201,9 +202,10 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
   period                    = var.telemetry_api_latency_monitoring_period_in_seconds
   extended_statistic        = var.events_api_latency_percentile
   evaluate_low_sample_count_percentiles = "ignore"
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  alarm_actions = contains(keys(local.response_plans["service_degradation_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["service_degradation_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }

@@ -10,6 +10,6 @@ module "analytics_info_secret" {
   read_ou_paths = [local.operations_ou_path]
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }

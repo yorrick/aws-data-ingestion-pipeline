@@ -168,4 +168,8 @@ deploy/game_environment/.state/
 deploy/game_environment_alias/.terraform/
 deploy/game_environment_alias/.state/
 
+deploy/analytics_account/.terraform/
+deploy/analytics_account/.state/
+deploy/analytics_account/lambda.zip
+
 tmp/**

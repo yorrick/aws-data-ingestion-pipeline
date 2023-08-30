@@ -4,7 +4,7 @@ resource "aws_ssm_parameter" "validate_acm_certificate" {
   value = var.validate_acm_certificate
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -14,7 +14,7 @@ resource "aws_ssm_parameter" "environment_name" {
   value = var.environment_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -25,7 +25,7 @@ resource "aws_ssm_parameter" "subdomain_name" {
   value = var.subdomain_name
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 
@@ -35,6 +35,6 @@ resource "aws_ssm_parameter" "hydra_api_key" {
   value = aws_api_gateway_api_key.hydra_ingest_api.value
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }

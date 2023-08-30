@@ -2,7 +2,7 @@ resource "aws_s3_bucket" "telemetry" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -194,7 +194,7 @@ resource "aws_s3_bucket" "telemetry_backup" {
   #  object_lock_enabled = true
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 

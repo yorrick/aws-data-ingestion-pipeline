@@ -11,10 +11,10 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 #  period              = 60
   datapoints_to_alarm = 1
 
-  threshold_metric_id = "ad1"
+  threshold_metric_id = "anomaly_detection_band"
 
   metric_query {
-    id          = "m1"
+    id          = "blocked_requests"
     return_data = true
 
     metric {
@@ -30,22 +30,16 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
     }
   }
   metric_query {
-    expression  = "ANOMALY_DETECTION_BAND(m1, 2)"
-    id          = "ad1"
+    expression  = "ANOMALY_DETECTION_BAND(blocked_requests, 6)"
+    id          = "anomaly_detection_band"
     label       = "BlockedRequests (expected)"
     return_data = true
   }
 
-#  statistic = "Sum"
-#  threshold = 0
-
-
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
-    local.dev_data_loss_response_plan_arn
-  ]
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
 #  dimensions = {
 #    Region = var.environment_region
@@ -54,7 +48,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 #  }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -86,14 +80,12 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
   alarm_name        = local.alarm_name_422
   alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
-    local.dev_data_loss_response_plan_arn
-  ]
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_422_rate_rule, "/\n+/", " "))
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -107,7 +99,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
   alarm_name = "${local.alarm_name_422}_internal"
 
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = local.telemetry_api_422_evaluation_periods
+  evaluation_periods  = var.response_plan_type == "client_facing" ? local.telemetry_api_422_evaluation_periods : local.telemetry_api_422_evaluation_periods * 24
   threshold           = var.events_api_allowed_422_rate
   treat_missing_data  = "notBreaching"
 
@@ -145,7 +137,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -180,14 +172,12 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
   alarm_name        = local.alarm_name_5xx
   alarm_description = "Telemetry API return 5xx errors"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
-    local.dev_data_loss_response_plan_arn
-  ]
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
   alarm_rule = trimspace(replace(local.telemetry_api_5xx_rate_rule, "/\n+/", " "))
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 
   depends_on = [
@@ -242,7 +232,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }
 
@@ -282,7 +272,5 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
   namespace   = "CloudWatchSynthetics"
   metric_name = "SuccessPercent"
 
-  alarm_actions = var.response_plan_type == "prod" ? [local.prod_data_loss_response_plan_arn] : [
-    local.dev_data_loss_response_plan_arn
-  ]
+  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 }

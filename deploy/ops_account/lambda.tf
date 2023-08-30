@@ -12,7 +12,7 @@ resource "aws_s3_object" "bootstrap_lambda" {
   source = "../tmp/ops_dashboard_bootstrap_lambda.zip"
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

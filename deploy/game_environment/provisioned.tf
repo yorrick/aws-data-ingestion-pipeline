@@ -11,7 +11,7 @@ module "create_redshift_resources_output" {
   value = var.create_redshift_resources
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -26,7 +26,7 @@ module "create_airflow_resources_output" {
   value = var.create_airflow_resources
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -41,7 +41,7 @@ module "create_ecs_resources_output" {
   value = var.create_ecs_resources
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -56,7 +56,7 @@ module "create_canaries_output" {
   value = var.create_canaries
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -69,6 +69,6 @@ module "kms_key_alias_for_data_encryption" {
   value = aws_kms_alias.ingest_app_data_encryption.arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-global"
   }
 }

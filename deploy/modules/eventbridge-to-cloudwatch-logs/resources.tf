@@ -14,7 +14,7 @@ resource "aws_cloudwatch_log_group" "log_group" {
   kms_key_id        = var.kms_key_arn
 
   tags = {
-    tf_workspace = terraform.workspace
+    environment = terraform.workspace
   }
 }
 

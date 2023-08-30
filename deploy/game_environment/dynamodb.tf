@@ -20,6 +20,6 @@ resource "aws_dynamodb_table" "model_version" {
   }
 
   tags = {
-    tf_workspace = terraform.workspace
+    application = "hydra-telemetry-aws-ingest"
   }
 }

@@ -1,0 +1,8 @@
+## Reason
+
+1. Firehose stream that aggregates WAF results is not able to handle the load
+
+
+## How to investigate
+
+1. In Ops account, go to [Firehose](https://us-east-1.console.aws.amazon.com/firehose/home?region=us-east-1#/details/${wafrulesdb_firehose_delivery_stream_name}/monitoring) and check metrics & delivery logs. You can also check non delivered data in S3 bucket under error output prefix.
