@@ -4,7 +4,8 @@ lambda_reserved_concurrent_executions = -1
 availability_zones                    = ["a"]
 models_client_caching_ttl_in_seconds  = 15
 aggregated_record_max_size_in_bytes   = 512000
-concurrent_lambda_executions_quota    = 1000
+# TODO this is for game account level
+#concurrent_lambda_executions_quota    = 1000
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = true
@@ -25,7 +26,6 @@ events_api_latency_percentile = "p60"
 events_api_latency_threshold = 300
 
 s3_backups_enabled = false
-response_plan_type = "dev"
 
 create_canaries = false
 config_caching_ttl_in_seconds = 5

@@ -40,3 +40,21 @@ module "adhoc_vpcs" {
   type  = "StringList"
   value = join(",", var.adhoc_vpcs)
 }
+
+module "response_plan_type" {
+  source = "../modules/export"
+  names = [
+    "/account/terraform_variables/response_plan_type",
+  ]
+
+  value = var.response_plan_type
+}
+
+module "waf_blocked_requests_anomaly_detection_band_width" {
+  source = "../modules/export"
+  names = [
+    "/account/terraform_variables/waf_blocked_requests_anomaly_detection_band_width",
+  ]
+
+  value = var.waf_blocked_requests_anomaly_detection_band_width
+}

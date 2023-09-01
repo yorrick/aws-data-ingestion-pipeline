@@ -140,3 +140,18 @@ variable "adhoc_vpcs" {
   type = list(string)
   description = "List of VPCs that are not managed by Terraform. Must be given as game_env apply --var adhoc_vpcs '[\"<vpc-name>#<vpc-id>\"]'"
 }
+
+variable "response_plan_type" {
+  description = "internal, phoenix_facing or client_facing"
+  type = string
+  validation {
+    condition     = contains(["internal", "phoenix_facing", "client_facing"], var.response_plan_type)
+    error_message = "response_plan_type must be internal, phoenix_facing or client_facing."
+  }
+}
+
+variable "waf_blocked_requests_anomaly_detection_band_width" {
+  description = "Width of anomaly detection band for WAF blocked requests alarm"
+  type = number
+  default = 30
+}

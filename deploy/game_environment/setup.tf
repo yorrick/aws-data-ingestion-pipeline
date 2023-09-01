@@ -9,6 +9,7 @@ terraform {
       source = "hashicorp/null"
       version = "3.2.1"
     }
+    external = {}
   }
 
   backend "s3" {

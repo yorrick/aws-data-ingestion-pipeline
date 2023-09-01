@@ -42,7 +42,7 @@ variable "account_type" {
 }
 
 variable "response_plan_type" {
-  description = "dev or prod"
+  description = "internal, phoenix_facing or client_facing"
   type = string
   validation {
     condition     = contains(["internal", "phoenix_facing", "client_facing"], var.response_plan_type)
@@ -345,6 +345,12 @@ variable "operation_ou_id" {
 
 variable "protect_telemetry_api_with_waf" {
   description = "Whether to protect telemetry API with WAF"
+  default     = false
+  type        = bool
+}
+
+variable "protect_telemetry_api_with_waf_test" {
+  description = "Whether to protect telemetry API with WAF test, for testing purposes"
   default     = false
   type        = bool
 }

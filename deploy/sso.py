@@ -2,6 +2,8 @@
 import os
 import time
 from functools import partial
+from typing import Dict
+
 import click
 import sys
 
@@ -121,7 +123,7 @@ def cached_get_sso_account_list(
         include_ops_account=False,
         include_master_account=False,
         include_analytics_account=False
-):
+) -> Dict[str, str]:
 
     cache = get_cache()
     key = f"account_info-{include_ops_account}-{include_master_account}-{include_analytics_account}"

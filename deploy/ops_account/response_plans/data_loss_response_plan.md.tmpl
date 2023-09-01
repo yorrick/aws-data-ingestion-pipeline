@@ -18,7 +18,7 @@ A log entry with prefix `/aws/lambda/main-telemetry` will contain details about 
 
 2. Try to reproduce the error by sending a Ping event with Postman. Use X-Ray traces and Cloudwatch logs to identify bug
 
-3. Note: Currently alarms are defined at environment level whereas there's only one ACL per account, so alarms may be triggered multiple times for the same account if account hosts multiple environments.
+3. Note: WAF blocked requests alarms are defined at account level, not environment level, so requests may be blocked for any environment hosted in the account.
 To investigate, in Ops account, you can query consolidated Athena table `${athena_schema}.${athena_table}` that contain detail about accepted and blocked queries.
 
 Here is an example query to fetch blocked queries for a given environment for the last hour:
