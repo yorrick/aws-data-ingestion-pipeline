@@ -54,7 +54,7 @@ resource "aws_lambda_function" "telemetry" {
   role          = aws_iam_role.telemetry_lambda.arn
   description   = "Ingest API backend for ${terraform.workspace}"
 
-  memory_size = 256
+  memory_size = 512
   timeout     = 30
   handler     = "api.main.handler"
   publish     = true
