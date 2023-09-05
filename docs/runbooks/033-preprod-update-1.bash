@@ -46,7 +46,7 @@ do
 
   # update all aliases for this account
   IFS=$'\n' # make newlines the only separator for string splitting
-  for alias_info in $(credentials environment-alias-list "${ACCOUNT_NAME}")
+  for alias_info in $(credentials account-alias-list "${ACCOUNT_NAME}")
   do
     IFS=$' \t\n' # reset IFS
     alias_array=($alias_info)
