@@ -78,6 +78,10 @@ resource "aws_iam_policy" "kms_access" {
         }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "app_config_telemetry_lambda" {
@@ -105,6 +109,10 @@ resource "aws_iam_policy" "app_config_lambda" {
         ]
     }
   )
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 
@@ -132,6 +140,9 @@ resource "aws_iam_policy" "network_lambda" {
     ]
 }
 )
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy" "s3_telemetry_lambda" {
@@ -296,6 +307,8 @@ resource "aws_iam_role_policy_attachment" "telemetry_s3_replication_for_batch_op
 }
 
 resource "aws_iam_policy" "telemetry_s3_replication_for_batch_operations" {
+  name = "${terraform.workspace}-telemetry_s3_replication_for_batch_operations"
+
   policy = jsonencode(
     {
     "Version": "2012-10-17",
@@ -344,6 +357,10 @@ resource "aws_iam_policy" "telemetry_s3_replication_for_batch_operations" {
     ]
 }
   )
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
 }
 
 resource "aws_iam_role" "glue_partition_manager_lambda" {
@@ -413,4 +430,8 @@ resource "aws_iam_policy" "sqs_glue_partition_manager_lambda" {
     ]
 }
 )
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }

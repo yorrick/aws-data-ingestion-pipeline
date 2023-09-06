@@ -20,6 +20,10 @@ resource "aws_resourcegroups_group" "ingest" {
       }
     )
   }
+
+  tags = {
+    "application" = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_resourcegroups_group" "processing" {
@@ -44,6 +48,10 @@ resource "aws_resourcegroups_group" "processing" {
       }
     )
   }
+
+  tags = {
+    "application" = "hydra-telemetry-aws-processing"
+  }
 }
 
 resource "aws_resourcegroups_group" "global" {
@@ -67,6 +75,10 @@ resource "aws_resourcegroups_group" "global" {
         ]
       }
     )
+  }
+
+  tags = {
+    "application" = "hydra-telemetry-aws-global"
   }
 }
 

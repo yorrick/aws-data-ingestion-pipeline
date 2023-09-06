@@ -22,7 +22,8 @@ resource "aws_ssm_parameter" "output_product_name" {
   value = var.product_name
 
   tags = {
-      }
+    application = "hydra-telemetry-aws-global"
+  }
 }
 
 locals {

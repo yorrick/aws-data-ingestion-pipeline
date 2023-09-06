@@ -327,4 +327,8 @@ module "vpc_flow_log" {
 
   vpc_id = aws_vpc.main.id
   resource_prefix = terraform.workspace
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
 }

@@ -524,6 +524,7 @@ def retry_put_records(
         stop=stop_after_delay(kinesis_config["kinesis_retries_stop_after_in_seconds"]),
     )
     def _put_records():
+        # FIXME Each PutRecords request can support up to 500 records. Each record in the request can be as large as 1 MB, up to a limit of 5 MB for the entire request, including partition keys.
         kinesis_response = client.put_records(
             StreamName=kinesis_stream_name(),
             Records=[

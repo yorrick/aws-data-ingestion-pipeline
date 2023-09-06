@@ -23,6 +23,7 @@ resource "aws_sns_topic" "data_notifications" {
 
   # rate is 100% for failures (not configurable)
   sqs_failure_feedback_role_arn = aws_iam_role.sns_role.arn
+  tags = var.tags
 }
 
 resource "aws_kms_key" "sns_key" {
@@ -115,6 +116,7 @@ resource "aws_iam_role" "sns_role" {
       }
     ]
   })
+  tags = var.tags
 }
 
 resource "aws_iam_policy" "sns_role" {
@@ -138,6 +140,7 @@ resource "aws_iam_policy" "sns_role" {
         }
     ]
   })
+  tags = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "sns_role" {

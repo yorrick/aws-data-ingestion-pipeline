@@ -70,5 +70,9 @@ module "log_athena_events" {
     # 1002 happened already for "Cannot check if timestamp(3) is BETWEEN varchar(10) and varchar(10)"
     Environment = "$.detail.workgroupName"
   }
+
+  tags = {
+    application = "hydra-telemetry-aws-processing"
+  }
 }
 

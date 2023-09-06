@@ -1,6 +1,8 @@
 resource "aws_cloudwatch_event_rule" "rule" {
   name        = var.resources_name
   event_pattern = var.event_pattern
+
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_event_target" "log_group" {
@@ -13,9 +15,7 @@ resource "aws_cloudwatch_log_group" "log_group" {
   retention_in_days = 60
   kms_key_id        = var.kms_key_arn
 
-  tags = {
-    environment = terraform.workspace
-  }
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_log_resource_policy" "policy" {

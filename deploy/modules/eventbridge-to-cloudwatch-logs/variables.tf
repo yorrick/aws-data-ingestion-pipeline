@@ -36,3 +36,9 @@ variable "dimensions" {
   type = map(string)
   default = {}
 }
+
+variable "tags" {
+  description = "The tags to apply to the resources"
+  type = map(string)
+  default = {}
+}

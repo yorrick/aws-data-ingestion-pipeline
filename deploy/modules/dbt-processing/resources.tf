@@ -1,5 +1,6 @@
 resource "aws_ecs_cluster" "dbt_cluster" {
   name = "${terraform.workspace}-dbt-cluster"
+  tags = var.tags
 }
 
 locals {
@@ -67,10 +68,9 @@ resource "aws_security_group" "dbt_ecs" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = {
-    environment = terraform.workspace
-    Name         = "${terraform.workspace}-dbt_ecs"
-  }
+  tags = merge(var.tags, {
+    Name = "${terraform.workspace}-dbt_ecs"
+  })
 }
 
 resource "aws_scheduler_schedule" "dbt_one_time" {
@@ -149,6 +149,8 @@ resource "aws_iam_role" "dbt_cron" {
         ]
     }
   )
+
+  tags = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "dbt_cron_pass_roles" {
@@ -191,6 +193,8 @@ resource "aws_iam_policy" "dbt_cron_pass_roles" {
         ]
     }
   )
+
+  tags = var.tags
 }
 
 
@@ -219,9 +223,7 @@ resource "aws_ecs_task_definition" "dbt" {
     operating_system_family = "LINUX"
   }
 
-  tags = {
-    environment = terraform.workspace
-  }
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_log_group" "dbt" {
@@ -229,9 +231,7 @@ resource "aws_cloudwatch_log_group" "dbt" {
   retention_in_days = 60
   kms_key_id        = var.kms_key_arn
 
-  tags = {
-    environment = terraform.workspace
-  }
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_log_metric_filter" "dbt_query_execution_time" {
@@ -279,9 +279,7 @@ resource "aws_iam_role" "dbt_task_role" {
 }
 )
 
-  tags = {
-    environment = terraform.workspace
-  }
+  tags = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "dbt_task_role" {
@@ -307,6 +305,8 @@ resource "aws_iam_role" "dbt_execution_role" {
       ]
     }
   )
+
+  tags = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "dbt_execution_role-AmazonECSTaskExecutionRolePolicy" {
@@ -338,6 +338,8 @@ resource "aws_iam_policy" "read_ssm_parameters" {
         ]
     }
   )
+
+  tags = var.tags
 }
 
 module "log_ecs_task_state_changes" {
@@ -353,6 +355,7 @@ module "log_ecs_task_state_changes" {
 
   resources_name = "${terraform.workspace}-dbt_task_state"
   kms_key_arn = var.kms_key_arn
+  tags = var.tags
 }
 
 
@@ -394,4 +397,6 @@ module "log_ecs_task_state_failures" {
     ClusterArn = "$.detail.clusterArn"
     TaskDefinitionArn = "$.detail.taskDefinitionArn"
   }
+
+  tags = var.tags
 }
