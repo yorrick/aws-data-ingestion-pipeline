@@ -272,8 +272,6 @@ resource "aws_api_gateway_stage" "telemetry" {
       waf_telemetry_api_protection_test = true
     } : {},
   )
-
-  depends_on = [aws_cloudwatch_log_group.telemetry_api_execution_logs]
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
