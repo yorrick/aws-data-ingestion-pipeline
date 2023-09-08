@@ -8,7 +8,7 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 # Dependencies for ingest app
 [tool.poetry.dependencies]
 python = "3.9.*"
-fastapi = "=0.81.0"
+fastapi = "0.96.0"
 mangum = "=0.15.1"
 requests = "==2.28.1"
 cachetools = "^5.3.1"

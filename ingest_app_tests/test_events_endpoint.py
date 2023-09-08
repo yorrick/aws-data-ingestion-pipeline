@@ -484,7 +484,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     save_telemetry_model(model_store, Person, Animal)
 
     # invalid json
-    response = client.post("/v1/events", data="{not json")
+    response = client.post("/v1/events", content="{not json")
     event_response_assertions(
         response,
         422,
@@ -507,7 +507,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     )
 
     # json string (not a list)
-    response = client.post("/v1/events", data='"not json"')
+    response = client.post("/v1/events", content='"not json"')
     event_response_assertions(
         response,
         422,
@@ -517,7 +517,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
     )
 
     # list of string (not a list of dicts)
-    response = client.post("/v1/events", data='["a string"]')
+    response = client.post("/v1/events", content='["a string"]')
     event_response_assertions(
         response,
         422,
