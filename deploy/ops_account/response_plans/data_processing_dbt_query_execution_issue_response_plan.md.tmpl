@@ -1,6 +1,8 @@
 ## Reason
 
-Some DBT queries took longer than usual to run, this could be due to an increase in the amount of data we process (in case everything is ok is increase a more or less linear), or the query changed and is performing poorly (in which case we need to investigate).
+1. DBT run failed (usually because too many requests were made against S3)
+
+2. Some DBT queries took longer than usual to run, this could be due to an increase in the amount of data we process (in case everything is ok is increase a more or less linear), or the query changed and is performing poorly (in which case we need to investigate).
 
 ## Background
 

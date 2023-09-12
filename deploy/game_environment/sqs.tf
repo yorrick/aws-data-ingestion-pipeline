@@ -105,6 +105,7 @@ resource "aws_lambda_event_source_mapping" "glue_partition_manager" {
   function_name    = aws_lambda_function.glue_partition_manager.arn
 
   # max batch size, to improve performance
-  batch_size = 10
+  batch_size = 100
+  maximum_batching_window_in_seconds = 1
   enabled    = true
 }

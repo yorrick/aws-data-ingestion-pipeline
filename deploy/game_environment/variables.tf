@@ -15,6 +15,12 @@ variable "output_prefix" {
   default = "events-partitioned"
 }
 
+variable "error_output_prefix" {
+  type = string
+  description = "Output prefix on S3 bucket for Firehose errors"
+  default = "events-partitioned-errors"
+}
+
 variable "environment_region" {
   description = "Region where environment is deployed"
 }
@@ -402,9 +408,9 @@ locals {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
       response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-processing-failed-response-plan"
     },
-    data_processing_dbt_query_execution_time_anomaly_response_plan_arn = {
+    data_processing_dbt_query_execution_issue_response_plan_arn = {
       for response_plan_type in ["phoenix_facing", "client_facing"]:
-      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-processing-dbt-query-execution-time-anomaly-response-plan"
+      response_plan_type => "arn:aws:ssm-incidents::${var.ops_account_id}:response-plan/${response_plan_type}-data-processing-dbt-query-execution-issue-response-plan"
     },
   }
 }

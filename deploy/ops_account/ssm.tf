@@ -64,18 +64,18 @@ locals {
   }
 }
 
-resource "awscc_ssmincidents_response_plan" "data_processing_dbt_query_execution_time_anomaly_response_plan" {
+resource "awscc_ssmincidents_response_plan" "data_processing_dbt_query_execution_issue_response_plan" {
   for_each = toset(["phoenix_facing", "client_facing"])
 
   incident_template = {
     impact = 4
-    title = "${each.value}-data-processing-dbt-query-execution-time-anomaly-response-plan"
-    summary = templatefile("${path.module}/response_plans/data_processing_dbt_query_execution_time_anomaly_response_plan.md.tmpl", {
+    title = "${each.value}-data-processing-dbt-query-execution-issue-response-plan"
+    summary = templatefile("${path.module}/response_plans/data_processing_dbt_query_execution_issue_response_plan.md.tmpl", {
     })
   }
 
-  display_name = "${each.value} data processing dbt query execution time anomaly"
-  name = "${each.value}-data-processing-dbt-query-execution-time-anomaly-response-plan"
+  display_name = "${each.value} data processing dbt query execution issue"
+  name = "${each.value}-data-processing-dbt-query-execution-issue-response-plan"
 
   chat_channel = {
     chatbot_sns = [local.topic_arn[each.key]]

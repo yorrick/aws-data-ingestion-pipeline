@@ -168,8 +168,8 @@ resource "aws_lambda_function" "glue_partition_manager" {
   role          = aws_iam_role.glue_partition_manager_lambda.arn
   description   = "Creates partitions for Glue tables ${terraform.workspace}"
 
-  memory_size = 128
-  timeout     = 30
+  memory_size = 256
+  timeout     = 60
   handler     = "glue.partition_manager_handler.handler"
   publish     = false
 
@@ -184,14 +184,12 @@ resource "aws_lambda_function" "glue_partition_manager" {
     variables = {
       GLUE_DATABASE_NAME    = aws_athena_database.telemetry.name
       REGION                = var.environment_region
-      LOGGING_LEVEL         = var.log_level
+      LOGGING_LEVEL         = "INFO"
       EVENTS_PARTITIONED_PREFIX = var.output_prefix
     }
   }
 
-  # partition_manager does not support concurrent executions (to make it so, we'd need to make it ignore
-  # partition creation failures when partitions already exist)
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = 5
 
   lifecycle {
     ignore_changes = [s3_bucket, s3_key, layers]

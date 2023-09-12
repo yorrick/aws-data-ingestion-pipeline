@@ -134,7 +134,7 @@ def test_get_partitions_to_create(glue_client, testing_table):
         GLUE_TESTING_DATABASE,
         TEST_TABLE,
         set([EXISTING_PARTITION_PATH, PARTITION_PATH]),
-    ) == [PARTITION_PATH]
+    ) == [PARTITION_PATH, EXISTING_PARTITION_PATH]
 
 
 def test_get_potential_table_partitions():

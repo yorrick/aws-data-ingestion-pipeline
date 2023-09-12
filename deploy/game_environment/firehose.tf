@@ -157,7 +157,7 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     }
 
     prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:timestamp_day}/hour=!{partitionKeyFromQuery:timestamp_hour}/"
-    error_output_prefix = "${var.output_prefix}-errors/"
+    error_output_prefix = "${var.error_output_prefix}/"
 
     processing_configuration {
       enabled = true

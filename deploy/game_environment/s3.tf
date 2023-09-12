@@ -19,6 +19,24 @@ resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   name   = "EntireBucket"
 }
 
+resource "aws_s3_bucket_metric" "events_partitioned" {
+  bucket = aws_s3_bucket.telemetry.id
+  name   = "${terraform.workspace}-events_partitioned"
+
+  filter {
+    prefix = var.output_prefix
+  }
+}
+
+resource "aws_s3_bucket_metric" "firehose_errors" {
+  bucket = aws_s3_bucket.telemetry.id
+  name   = "${terraform.workspace}-firehose_errors"
+
+  filter {
+    prefix = "${var.error_output_prefix}/"
+  }
+}
+
 data "aws_iam_policy_document" "allow_ssl_requests_only" {
   statement {
     sid    = "AllowSSLRequestsOnly"
@@ -59,7 +77,7 @@ data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
     ]
     resources = [
       aws_s3_bucket.telemetry.arn,
-      "${aws_s3_bucket.telemetry.arn}/events-partitioned/*"
+      "${aws_s3_bucket.telemetry.arn}/${var.output_prefix}/*"
     ]
     condition {
       test     = "ArnNotLike"
@@ -385,7 +403,7 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
     id = "events-partitioned"
 
     filter {
-      prefix = "events-partitioned"
+      prefix = var.output_prefix
     }
 
     delete_marker_replication {
