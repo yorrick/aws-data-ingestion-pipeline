@@ -35,6 +35,16 @@ resource "aws_lambda_function" "partition_name_extractor" {
   role             = aws_iam_role.partition_name_extractor.arn
 }
 
+resource "aws_cloudwatch_log_group" "partition_name_extractor" {
+  name              = "/aws/lambda/${aws_lambda_function.partition_name_extractor.function_name}"
+  retention_in_days = 30
+  kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
 resource "aws_iam_role" "partition_name_extractor" {
   name = "${terraform.workspace}-partition_name_extractor"
 
@@ -167,6 +177,17 @@ resource "aws_lambda_function" "data_compactor" {
   source_code_hash = data.archive_file.data_compactor.output_base64sha256
   role             = aws_iam_role.data_compactor.arn
 }
+
+resource "aws_cloudwatch_log_group" "data_compactor" {
+  name              = "/aws/lambda/${aws_lambda_function.data_compactor.function_name}"
+  retention_in_days = 30
+  kms_key_id = aws_kms_alias.cloudwatch_log_group.arn
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
 
 resource "aws_iam_role" "data_compactor" {
   name = "${terraform.workspace}-data_compactor"
