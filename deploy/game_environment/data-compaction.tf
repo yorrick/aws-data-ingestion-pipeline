@@ -6,7 +6,7 @@ data "archive_file" "partition_name_extractor" {
     content  = templatefile("${path.module}/templates/partition_name_extractor.py.tmpl", {
       queue_url = aws_sqs_queue.data_compaction.url
     })
-    filename = "python/apiCanaryBlueprint.py"  # needs to be in "python" for canaries to find it.
+    filename = "partition_name_extractor.py"  # needs to be in "python" for canaries to find it.
   }
 }
 
