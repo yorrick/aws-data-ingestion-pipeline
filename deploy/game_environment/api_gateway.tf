@@ -46,6 +46,13 @@ resource "aws_api_gateway_rest_api" "telemetry" {
   }
 }
 
+module "cors_config" {
+  source = "../modules/api-gateway-preflight-cors-config"
+
+  api_id = aws_api_gateway_rest_api.telemetry.id
+  resource_id = aws_api_gateway_resource.telemetry_proxy.id
+}
+
 
 # /docs
 
@@ -121,54 +128,32 @@ resource "aws_api_gateway_resource" "telemetry_proxy" {
   path_part   = "{proxy+}"
 }
 
-resource "aws_api_gateway_method" "telemetry_proxy_any" {
-  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+module "telemetry_v1_proxy_get" {
+  source = "../modules/api-gateway-lambda-integration"
+
+  api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_resource.telemetry_proxy.id
-
-  authorization = "NONE"
-  api_key_required = true
-
-  http_method = "ANY"
+  http_method = "GET"
+  lambda_invoke_arn = aws_lambda_alias.telemetry.invoke_arn
 }
 
-resource "aws_api_gateway_integration" "telemetry_proxy_integration" {
-  rest_api_id             = aws_api_gateway_rest_api.telemetry.id
-  resource_id             = aws_api_gateway_resource.telemetry_proxy.id
-  http_method             = aws_api_gateway_method.telemetry_proxy_any.http_method
-  integration_http_method = "POST"
-  type                    = "AWS_PROXY"
-  uri                     = aws_lambda_alias.telemetry.invoke_arn
-  passthrough_behavior    = "WHEN_NO_MATCH"
-  content_handling        = "CONVERT_TO_TEXT"
-}
+module "telemetry_v1_proxy_delete" {
+  source = "../modules/api-gateway-lambda-integration"
 
-# The response of the method to the client request
-resource "aws_api_gateway_method_response" "telemetry_proxy" {
-  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+  api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_resource.telemetry_proxy.id
-  http_method = aws_api_gateway_method.telemetry_proxy_any.http_method
-  status_code = "200"
-#  response_models     = {
-#    "application/json" = "Empty"
-#  }
+  http_method = "DELETE"
+  lambda_invoke_arn = aws_lambda_alias.telemetry.invoke_arn
 }
 
-resource "aws_api_gateway_integration_response" "telemetry_proxy" {
-  depends_on  = [aws_api_gateway_integration.telemetry_proxy_integration]
-  rest_api_id = aws_api_gateway_rest_api.telemetry.id
+module "telemetry_v1_proxy_post" {
+  source = "../modules/api-gateway-lambda-integration"
+
+  api_id = aws_api_gateway_rest_api.telemetry.id
   resource_id = aws_api_gateway_resource.telemetry_proxy.id
-  http_method = aws_api_gateway_method.telemetry_proxy_any.http_method
-  status_code = aws_api_gateway_method_response.telemetry_proxy.status_code
-
-  response_templates = {
-    "application/json" = ""
-  }
-
-  response_parameters = {
-  }
+  http_method = "POST"
+  lambda_invoke_arn = aws_lambda_alias.telemetry.invoke_arn
 }
-
-
 
 resource "aws_api_gateway_method" "telemetry_root_get" {
   rest_api_id = aws_api_gateway_rest_api.telemetry.id
@@ -247,7 +232,9 @@ module "any_post_405" {
 
 resource "aws_api_gateway_deployment" "telemetry" {
   depends_on = [
-    aws_api_gateway_method.telemetry_proxy_any,
+    module.telemetry_v1_proxy_get,
+    module.telemetry_v1_proxy_delete,
+    module.telemetry_v1_proxy_post,
     aws_api_gateway_integration.telemetry_root_integration,
   ]
 
@@ -275,10 +262,16 @@ resource "aws_api_gateway_stage" "telemetry" {
 
   xray_tracing_enabled  = true
 
-  tags = var.protect_telemetry_api_with_waf ? {
-    # this tag is used by Firewall manager (in Ops account) to identify which API Gateway stages to protect
-    waf_telemetry_api_protection = true
-  } : {}
+  tags = merge(
+    var.protect_telemetry_api_with_waf ? {
+      # this tag is used by Firewall manager (in Ops account) to identify which API Gateway stages to protect
+      waf_telemetry_api_protection = true
+    } : {},
+    var.protect_telemetry_api_with_waf_test ? {
+      # this tag is used by Firewall manager (in Ops account) to identify which API Gateway stages to protect
+      waf_telemetry_api_protection_test = true
+    } : {},
+  )
 }
 
 resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {

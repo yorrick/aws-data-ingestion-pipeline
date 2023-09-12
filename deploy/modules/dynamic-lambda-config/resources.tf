@@ -118,6 +118,10 @@ resource "aws_iam_role" "app_versions" {
       }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "app_versions" {
@@ -142,6 +146,10 @@ resource "aws_iam_policy" "app_versions" {
         },
     ]
 })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 
@@ -166,6 +174,10 @@ resource "aws_iam_role" "ingest_api_appconfig_retrieval_role" {
       }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "ingest_api_appconfig_retrieval_role" {
@@ -188,6 +200,10 @@ resource "aws_iam_policy" "ingest_api_appconfig_retrieval_role" {
       }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 

@@ -4,7 +4,7 @@ resource "aws_fms_policy" "telemetry_api" {
   remediation_enabled = true
   resource_type       = "AWS::ApiGateway::Stage"
 
-  # protect all API Gateway stages that are tagged with "protected_by_waf = true"
+  # protect all API Gateway stages that are tagged with "waf_telemetry_api_protection = true"
   resource_tags = {
     waf_telemetry_api_protection = true
   }
@@ -89,6 +89,99 @@ resource "aws_fms_policy" "telemetry_api" {
   }
 }
 
+# implement changes here first before applying to the telemetry_api policy so we don't interrupt production traffic
+resource "aws_fms_policy" "telemetry_api_test" {
+  name                = "telemetry_api_test"
+  # indicates if the policy should automatically applied to resources that already exist in the account
+  remediation_enabled = true
+  resource_type       = "AWS::ApiGateway::Stage"
+
+  # protect all API Gateway stages that are tagged with "waf_telemetry_api_protection_test = true"
+  resource_tags = {
+    waf_telemetry_api_protection_test = true
+  }
+
+  exclude_resource_tags = false
+
+  # https://github.com/hashicorp/terraform-provider-aws/issues/17821
+  security_service_policy_data {
+    type = "WAFV2"
+
+    managed_service_data = jsonencode({
+      type = "WAFV2"
+
+      customRequestHandling = null
+      customResponse        = null
+
+      loggingConfiguration = {
+        logDestinationConfigs = [
+          aws_kinesis_firehose_delivery_stream.wafrulesdb.arn
+        ]
+        loggingFilterConfigs = null
+        redactedFields       = []
+      }
+      sampledRequestsEnabledForDefaultActions = null
+
+      # first match stops evaluation (https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-processing-order.html)
+      preProcessRuleGroups = [
+        # custom rule group comes first so we apply rules like 'allow everything from internal IPs'
+        {
+          ruleGroupType  = "RuleGroup"
+          ruleGroupArn   = aws_wafv2_rule_group.telemetry_api_test.arn
+          overrideAction = {
+            type = "NONE"
+          }
+          excludeRules               = []
+          managedRuleGroupIdentifier = null
+          sampledRequestsEnabled     = null
+        },
+#        {
+#          excludeRules               = []
+#          managedRuleGroupIdentifier = {
+#            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
+#            vendorName           = "AWS"
+#            version              = null
+#            versionEnabled       = false
+#          }
+#          overrideAction = {
+#            type = "NONE"
+#          }
+#          ruleGroupArn           = null
+#          ruleGroupType          = "ManagedRuleGroup"
+#          sampledRequestsEnabled = true
+#        },
+        {
+          excludeRules               = []
+          managedRuleGroupIdentifier = {
+            managedRuleGroupName = "AWSManagedRulesKnownBadInputsRuleSet"
+            vendorName           = "AWS"
+            version              = null
+            versionEnabled       = null
+          }
+          overrideAction = {
+            type = "NONE"
+          }
+          ruleGroupArn           = null
+          ruleGroupType          = "ManagedRuleGroup"
+          sampledRequestsEnabled = true
+        },
+      ]
+      postProcessRuleGroups = []
+      defaultAction         = {
+        type = "ALLOW"
+      }
+      overrideCustomerWebACLAssociation = false
+    })
+  }
+
+  delete_unused_fm_managed_resources = true
+  include_map {
+    # all immediate children of the root
+    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+  }
+}
+
+
 resource "aws_wafv2_rule_group" "telemetry_api" {
   name        = "telemetry_api"
   description = "Rule group for telemetry API"
@@ -116,10 +209,41 @@ resource "aws_wafv2_rule_group" "telemetry_api" {
     }
   }
 
+  rule {
+    name     = "allow-options-http-requests"
+    priority = 2
+
+    action {
+      allow {}
+    }
+
+    statement {
+      byte_match_statement {
+        positional_constraint = "EXACTLY"
+        search_string         = "OPTIONS"
+
+        text_transformation {
+            priority = 0
+            type     = "NONE"
+        }
+
+        field_to_match {
+          method {}
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "allow-options-http-requests"
+      sampled_requests_enabled   = false
+    }
+  }
+
   # block requests that do not have an API key. Blocking at WAF level costs $0.60/M requests, doing the same at API Gateway level costs $3.50/M requests
   rule {
     name     = "block-requests-with-no-api-key"
-    priority = 1
+    priority = 5
 
     action {
       block {}
@@ -133,7 +257,210 @@ resource "aws_wafv2_rule_group" "telemetry_api" {
             size                = 0
 
             field_to_match {
+              single_header {
+                name = "x-api-key"
+              }
+            }
 
+            text_transformation {
+              priority = 0
+              type     = "NONE"
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "block-requests-with-no-api-key"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  #  rule {
+  #    name     = "geo-ip-blacklist"
+  #    priority = 10
+  #
+  #    action {
+  #      block {
+  #      }
+  #    }
+  #
+  #    statement {
+  #
+  #      geo_match_statement {
+  #        country_codes = [
+  #          "FR",
+  #        ]
+  #      }
+  #    }
+  #
+  #    visibility_config {
+  #      cloudwatch_metrics_enabled = true
+  #      metric_name                = "geo-ip-blacklist"
+  #      sampled_requests_enabled   = true
+  #    }
+  #  }
+
+  rule {
+    name     = "rate-limit-external-ips"
+    priority = 20
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        aggregate_key_type = "IP"
+        # per 5 minutes => 17 events / second
+        limit              = 5000
+
+        scope_down_statement {
+          not_statement {
+            statement {
+              ip_set_reference_statement {
+                arn = aws_wafv2_ip_set.phoenix_internal.arn
+              }
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "rate-limit-external-ips"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "protect-model-api"
+    priority = 100
+
+    action {
+      block {}
+    }
+
+    statement {
+      and_statement {
+        statement {
+          not_statement {
+            statement {
+              ip_set_reference_statement {
+                arn = aws_wafv2_ip_set.phoenix_internal.arn
+              }
+            }
+          }
+        }
+        statement {
+          byte_match_statement {
+            positional_constraint = "CONTAINS"
+            search_string         = "/v1/model"
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "NONE"
+            }
+          }
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "protect-model-api"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "telemetry_api"
+    sampled_requests_enabled   = true
+  }
+}
+
+# implement changes here first before applying to the telemetry_api policy so we don't interrupt production traffic
+resource "aws_wafv2_rule_group" "telemetry_api_test" {
+  name        = "telemetry_api_test"
+  description = "Rule group for telemetry API - TEST"
+  scope       = "REGIONAL"
+  capacity    = 100
+
+  rule {
+    name     = "allow-internal"
+    priority = 0
+
+    action {
+      allow {}
+    }
+
+    statement {
+      ip_set_reference_statement {
+        arn = aws_wafv2_ip_set.phoenix_internal.arn
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "allow-internal"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  rule {
+    name     = "allow-options-http-requests"
+    priority = 2
+
+    action {
+      allow {}
+    }
+
+    statement {
+      byte_match_statement {
+        positional_constraint = "EXACTLY"
+        search_string         = "OPTIONS"
+
+        text_transformation {
+            priority = 0
+            type     = "NONE"
+        }
+
+        field_to_match {
+          method {}
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "allow-options-http-requests"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  # block requests that do not have an API key. Blocking at WAF level costs $0.60/M requests, doing the same at API Gateway level costs $3.50/M requests
+  rule {
+    name     = "block-requests-with-no-api-key"
+    priority = 5
+
+    action {
+      block {}
+    }
+
+    statement {
+      not_statement {
+        statement {
+          size_constraint_statement {
+            comparison_operator = "GT"
+            size                = 0
+
+            field_to_match {
               single_header {
                 name = "x-api-key"
               }

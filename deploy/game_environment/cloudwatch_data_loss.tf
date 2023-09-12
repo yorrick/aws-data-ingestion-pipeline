@@ -1,65 +1,3 @@
-# TODO should this be moved to account level since there's only one ACL per account?
-resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
-  count             = var.protect_telemetry_api_with_waf ? 1 : 0
-  alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_waf_blocked_requests"
-  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace}  WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
-
-  comparison_operator = "GreaterThanUpperThreshold"
-  evaluation_periods  = 1
-#  metric_name         = "BlockedRequests"
-#  namespace           = "AWS/WAFV2"
-#  period              = 60
-  datapoints_to_alarm = 1
-
-  threshold_metric_id = "anomaly_detection_band"
-
-  metric_query {
-    id          = "blocked_requests"
-    return_data = true
-
-    metric {
-      dimensions = {
-        Region = var.environment_region
-        Rule   = "ALL"
-        WebACL = data.external.telemetry_api_acl_name.result.Name
-      }
-      metric_name = "BlockedRequests"
-      namespace   = "AWS/WAFV2"
-      period      = 3600
-      stat        = "Sum"
-    }
-  }
-  metric_query {
-    expression  = "ANOMALY_DETECTION_BAND(blocked_requests, 6)"
-    id          = "anomaly_detection_band"
-    label       = "BlockedRequests (expected)"
-    return_data = true
-  }
-
-  insufficient_data_actions = []
-  treat_missing_data        = "notBreaching"
-
-  alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
-
-#  dimensions = {
-#    Region = var.environment_region
-#    Rule   = "ALL"
-#    WebACL = data.external.telemetry_api_acl_name.result.Name
-#  }
-
-  tags = {
-    application = "hydra-telemetry-aws-ingest"
-  }
-}
-
-# the aws_wafv2_web_acl data source does not support searching by name prefix so we use an external data source
-data "external" "telemetry_api_acl_name" {
-  program = [
-    "sh", "-c",
-    "aws wafv2 list-web-acls --scope REGIONAL --query 'WebACLs[?starts_with(Name, `FMManagedWebACLV2-telemetry_api-`) == `true`] | [0]'"
-  ]
-}
-
 locals {
   telemetry_api_422_evaluation_periods = 1
   telemetry_api_422_period             = var.default_monitoring_period_in_seconds * 12
@@ -78,7 +16,7 @@ locals {
 
 resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
   alarm_name        = local.alarm_name_422
-  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned too many (>${var.events_api_allowed_422_rate}%) 422 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
   alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
 
@@ -154,6 +92,10 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points_422" {
   dimensions  = local.telemetry_api_422_dimensions
   period      = local.telemetry_api_422_period
   statistic   = "Sum"
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 
@@ -189,7 +131,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
 
 resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
   alarm_name        = "${local.alarm_name_5xx}_internal"
-  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned too many (>${var.events_api_allowed_5xx_rate}%) 5xx error codes (internal error). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
 
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 12
@@ -251,6 +193,10 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
   }
   period    = var.default_monitoring_period_in_seconds
   statistic = "Sum"
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 
@@ -273,4 +219,8 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
   metric_name = "SuccessPercent"
 
   alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }

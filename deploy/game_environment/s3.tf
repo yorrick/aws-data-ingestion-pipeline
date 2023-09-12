@@ -2,7 +2,7 @@ resource "aws_s3_bucket" "telemetry" {
   bucket = "${replace(data.terraform_remote_state.game_account.outputs.account_name, "_", "-")}-${replace(terraform.workspace, "_", "-")}-phxlabs-telemetry"
 
   tags = {
-    application = "hydra-telemetry-aws-ingest"
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -17,6 +17,24 @@ resource "aws_s3_bucket_ownership_controls" "telemetry" {
 resource "aws_s3_bucket_metric" "entire_telemetry_bucket" {
   bucket = aws_s3_bucket.telemetry.id
   name   = "EntireBucket"
+}
+
+resource "aws_s3_bucket_metric" "events_partitioned" {
+  bucket = aws_s3_bucket.telemetry.id
+  name   = "${terraform.workspace}-events_partitioned"
+
+  filter {
+    prefix = var.output_prefix
+  }
+}
+
+resource "aws_s3_bucket_metric" "firehose_errors" {
+  bucket = aws_s3_bucket.telemetry.id
+  name   = "${terraform.workspace}-firehose_errors"
+
+  filter {
+    prefix = "${var.error_output_prefix}/"
+  }
 }
 
 data "aws_iam_policy_document" "allow_ssl_requests_only" {
@@ -59,7 +77,7 @@ data "aws_iam_policy_document" "prevent_deletes_in_events_partitioned" {
     ]
     resources = [
       aws_s3_bucket.telemetry.arn,
-      "${aws_s3_bucket.telemetry.arn}/events-partitioned/*"
+      "${aws_s3_bucket.telemetry.arn}/${var.output_prefix}/*"
     ]
     condition {
       test     = "ArnNotLike"
@@ -194,7 +212,7 @@ resource "aws_s3_bucket" "telemetry_backup" {
   #  object_lock_enabled = true
 
   tags = {
-    application = "hydra-telemetry-aws-ingest"
+    application = "hydra-telemetry-aws-global"
   }
 }
 
@@ -385,7 +403,7 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
     id = "events-partitioned"
 
     filter {
-      prefix = "events-partitioned"
+      prefix = var.output_prefix
     }
 
     delete_marker_replication {

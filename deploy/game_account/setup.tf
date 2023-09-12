@@ -5,6 +5,7 @@ terraform {
       version = ">=4.29.0"
     }
     archive = {}
+    external = {}
   }
 
   backend "s3" {

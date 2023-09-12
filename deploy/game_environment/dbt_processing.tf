@@ -19,6 +19,10 @@ module "dbt_processing" {
   vpc_id = aws_vpc.main.id
   subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
   image = local.image
+
+  tags = {
+    application = "hydra-telemetry-aws-processing"
+  }
 }
 
 locals {
@@ -61,7 +65,11 @@ resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"][var.response_plan_type]] : []
+  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_issue_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_issue_response_plan_arn"][var.response_plan_type]] : []
+
+  tags = {
+    application = "hydra-telemetry-aws-processing"
+  }
 }
 
 resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
@@ -85,7 +93,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
   insufficient_data_actions = []
   treat_missing_data        = "notBreaching"
 
-  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_time_anomaly_response_plan_arn"][var.response_plan_type]] : []
+  alarm_actions = contains(keys(local.response_plans["data_processing_dbt_query_execution_issue_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_processing_dbt_query_execution_issue_response_plan_arn"][var.response_plan_type]] : []
 
   tags = {
     application = "hydra-telemetry-aws-processing"

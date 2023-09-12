@@ -38,3 +38,8 @@ variable "environment_name" {
   description = "Name of environment, used to get the name of packaged app on S3"
   type = string
 }
+
+variable "tags" {
+  description = "Tags to apply to resources"
+  type = map(string)
+}

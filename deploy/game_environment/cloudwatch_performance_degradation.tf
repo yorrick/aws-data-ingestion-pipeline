@@ -4,7 +4,7 @@ module "telemetry_api_429_rate" {
   source = "../modules/api-gateway-status-code-rate-alarm"
 
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_429_rate"
-  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_429_rate}%) 429 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned too many (>${var.events_api_allowed_429_rate}%) 429 error codes (too many requests). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
   alarm_prefix = terraform.workspace
 
   http_status = 429
@@ -115,7 +115,7 @@ module "telemetry_api_500_rate" {
   source = "../modules/api-gateway-status-code-rate-alarm"
 
   alarm_name = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-telemetry_api_500_rate"
-  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned to many (>${var.events_api_allowed_429_rate}%) 500 error codes (invalid data). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
+  alarm_description = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Telemetry API returned too many (>${var.events_api_allowed_429_rate}%) 500 error codes (internal error). See details about errors (with attached logs) in https://${var.environment_region}.console.aws.amazon.com/cloudwatch/home?region=${var.environment_region}#xray:traces/query"
   alarm_prefix = terraform.workspace
 
   http_status = 500

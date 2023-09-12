@@ -17,5 +17,4 @@ The tags `product_name`, `account_type`, `application`, `environment` are used a
 
 A tagging policy is also defined to ensure that all resources are tagged with the above tags. To see account compliance statuses, go to https://us-east-1.console.aws.amazon.com/resource-groups/tag-policies/ in master account.
 
-
-
+To look for resources that do not have any application tag, you can use [Resource groups](https://us-east-1.console.aws.amazon.com/resource-groups/tag-editor/) and look for resources that have the tag "managed_by => hydra-telemetry-aws-ingest_terraform" and do not have the tag "application".

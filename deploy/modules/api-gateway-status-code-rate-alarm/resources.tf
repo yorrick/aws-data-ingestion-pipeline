@@ -39,6 +39,8 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
 
     return_data = "true"
   }
+
+  tags = var.tags
 }
 
 resource "aws_cloudwatch_metric_alarm" "rate" {

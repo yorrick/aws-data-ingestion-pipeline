@@ -28,4 +28,8 @@ resource "aws_cloudwatch_metric_alarm" "lambda_concurrent_execution_quota_almost
   }
 
   alarm_actions = var.account_type == "prod" ? [local.prod_service_degradation_response_plan_arn] : [local.dev_service_degradation_response_plan_arn]
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }

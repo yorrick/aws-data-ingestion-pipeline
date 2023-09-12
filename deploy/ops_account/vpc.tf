@@ -25,4 +25,6 @@ module "vpc_flow_log" {
 
   vpc_id = var.default_vpc_id
   resource_prefix = terraform.workspace
+
+  tags = {}
 }

@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.responses import RedirectResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.encoders import jsonable_encoder
 
 from api.pydantic import pydantic_error_to_api_error
@@ -34,6 +35,14 @@ app = FastAPI(
         "email": "hydra-insights-ops@phxlabs.ca",
     },
     debug=FASTAPI_DEBUG,
+)
+app.add_middleware(
+    CORSMiddleware,
+    # TODO define allowed origins explicitly?
+    allow_origins="*",
+    allow_credentials=False,
+    allow_methods=["POST"],
+    allow_headers=["*"],
 )
 # app.openapi_url = f"/prod/{app.openapi_url.lstrip('/')}"
 app.include_router(router, prefix="/v1")

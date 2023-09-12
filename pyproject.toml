@@ -8,9 +8,9 @@ authors = ["Yorrick Jansen <yjansen@phxlabs.ca>"]
 # Dependencies for ingest app
 [tool.poetry.dependencies]
 python = "3.9.*"
-fastapi = "=0.81.0"
+fastapi = {version = "0.96.0", extras = ["all"]}
 mangum = "=0.15.1"
-requests = "==2.28.1"
+requests = "2.31.0"
 cachetools = "^5.3.1"
 python-json-logger = "^2.0.4"
 tenacity = "^8.0.1"
@@ -23,10 +23,12 @@ pytz = "^2023.3"
 aws-kinesis-agg = "^1.2.3"
 packaging = "21.3"
 smart-open = {extras = ["http", "file"], version = "^6.3.0"}
-cryptography = "^41.0.1"
+cryptography = "41.0.3"
 
 # Dependencies Terraform provisioning
 docker = "^6.1.3"
+certifi = "2023.7.22"
+werkzeug = "2.1.2"
 [tool.poetry.group.dev.dependencies]
 ipython = "*"
 # https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
@@ -43,7 +45,7 @@ uvicorn = "==0.23.0"
 black = "^22.3.0"
 mypy = "^1.3"
 google-cloud-bigquery = "^3.2.0"
-moto = "^3.1.18"
+moto = "3.1.18"
 python-hcl2 = "^4.3.2"
 diskcache = "^5.4.0"
 

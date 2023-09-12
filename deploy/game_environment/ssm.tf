@@ -177,6 +177,20 @@ module "protect_telemetry_api_with_waf" {
   }
 }
 
+module "protect_telemetry_api_with_waf_test" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/protect_telemetry_api_with_waf_test",
+    "/environment/${var.environment_name}/outputs/PROTECT_TELEMETRY_API_WITH_WAF_TEST",
+  ]
+
+  value = var.protect_telemetry_api_with_waf_test
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
 module "dbt_query_execution_monitoring_targets" {
   count = length(var.dbt_query_execution_monitoring_targets) > 0 ? 1 : 0
   source = "../modules/export"

@@ -53,19 +53,26 @@ def get_partitions_to_create(
     logger.info("Table location: %s", table_location)
     logger.info("Potential partitions: %s", potential_partition_paths)
 
-    partitions_to_get = [
-        {"Values": get_partition_values(pp)} for pp in potential_partition_paths
-    ]
+    # partitions_to_get = [
+    #     {"Values": get_partition_values(pp)} for pp in potential_partition_paths
+    # ]
 
-    existing_partitions = get_existing_partitions(
-        glue_client, database_name, table_name, partitions_to_get
-    )
+    # FIXME? is it efficient to get all partitions and then filter them? Why not just try to create all partitions since we ignore AlreadyExistsException already?
+    # existing_partitions = get_existing_partitions(
+    #     glue_client, database_name, table_name, partitions_to_get
+    # )
 
-    result = list(potential_partition_paths - existing_partitions)
+    # result = list(potential_partition_paths - existing_partitions)
+    
+    result = list(potential_partition_paths)
     logger.info("Unfiltered partitions to create: %s", result)
 
     # do not consider potential partitions that are not related to the current version of the table
     return sorted(p for p in result if p.startswith(table_location))
+
+
+def is_already_exists_exception(error):
+    return error["ErrorDetail"]["ErrorCode"] == "AlreadyExistsException"
 
 
 def get_existing_partitions(
@@ -108,9 +115,10 @@ def create_partitions_for_table(
         ],
     )
 
-    if response.get("Errors", []):
+    if any(not is_already_exists_exception(error) for error in response.get("Errors", [])):
         raise Exception(
-            f"Failed to create partitions for table {table_name} and paths {partition_paths}: {response['Errors']}"
+            f"Failed to create partitions for table {table_name} and paths {partition_paths}: {response['Errors']} "
+            f"(AlreadyExistsException is expected and ignored, but other errors are not)"
         )
     return response
 

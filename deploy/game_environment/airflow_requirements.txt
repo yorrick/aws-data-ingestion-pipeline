@@ -3,7 +3,7 @@ minimal-snowplow-tracker==0.0.2
 packaging==20.9
 networkx==2.6.3
 mashumaro==2.5
-sqlparse==0.4.2
+sqlparse==0.4.4
 
 logbook==1.5.3
 agate==1.6.1

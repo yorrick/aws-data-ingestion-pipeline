@@ -67,6 +67,10 @@ resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_destination_error_lo
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [awscc_ssmincidents_response_plan.organization_ops_monitoring_failure_response_plan.arn]
+
+  tags = {
+    application = "hydra-telemetry-aws-operations"
+  }
 }
 
 resource "aws_cloudwatch_log_group" "wafrulesdb_firehose" {
@@ -96,4 +100,8 @@ resource "aws_cloudwatch_metric_alarm" "wafrulesdb_firehose_throttled_records" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [awscc_ssmincidents_response_plan.organization_ops_monitoring_failure_response_plan.arn]
+
+  tags = {
+    application = "hydra-telemetry-aws-operations"
+  }
 }
