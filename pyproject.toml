@@ -22,7 +22,7 @@ log-with-context = "^0.3.0"
 pytz = "^2023.3"
 aws-kinesis-agg = "^1.2.3"
 packaging = "21.3"
-smart-open = {extras = ["http", "file"], version = "^6.3.0"}
+smart-open = {extras = ["http", "s3"], version = "^6.4.0"}
 cryptography = "41.0.3"
 
 # Dependencies Terraform provisioning

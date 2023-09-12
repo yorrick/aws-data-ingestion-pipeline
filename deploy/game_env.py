@@ -6,7 +6,7 @@ from typing import Dict
 import click
 from functools import partial
 from click import ClickException
-
+from smart_open.s3 import MIN_MIN_PART_SIZE
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
@@ -202,6 +202,44 @@ def initialize_terraform_workspace(environment_name, env_variables):
         account_type,
         product_name,
     )
+
+
+@tf.command()
+@click.argument("s3_prefix")
+def compact_data(s3_prefix):
+    import smart_open
+    from smart_open.s3 import _list_bucket
+
+    s3_prefix = s3_prefix.lstrip("/").rstrip("/")
+    compacted_file_name = "compacted.gz"
+
+    output_path = f"s3://{os.environ['BUCKET_NAME']}/{s3_prefix}/{compacted_file_name}"
+    lines = 0
+
+    # TODO limit the resulting file size by limiting the number of input files, and make multiple batches
+    # TODO generate a manifest file so we can know which files were compacted
+    # TODO add a timestamp to the compacted file name
+    # TODO main goal is to be able to restart the compaction process if it fails
+
+    with smart_open.open(
+        output_path,
+        "wb",
+        compression=".gz",
+        # pass parameters to the s3 transport layer
+        transport_params={"min_part_size": MIN_MIN_PART_SIZE * 2},
+    ) as compacted_file:
+        for index, key in enumerate(_list_bucket(
+            os.environ["BUCKET_NAME"],
+            prefix=s3_prefix,
+            accept_key=lambda k: k.endswith(".gz") and not k.endswith(compacted_file_name),
+        )):
+            print(f"Compacting {key} ({index})")
+
+            with smart_open.open(f"s3://{os.environ['BUCKET_NAME']}/{key}", mode="rb") as events:
+                for event in events:
+                    compacted_file.write(event)
+                    lines += 1
+                    print(f"\r{lines} lines", end="")
 
 
 @tf.command()

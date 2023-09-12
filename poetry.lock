@@ -1126,7 +1126,7 @@ faker = ">=15.3.4"
 jsonschema = ">=4.17.3"
 pydantic = ">=1.10.4"
 rstr = ">=3.2.0"
-smart-open = {version = ">=6.3.0", extras = ["http"]}
+smart-open = {version = ">=6.3.0", extras = ["http", "s3"]}
 
 [package.extras]
 cli = ["typer (>=0.7.0)"]
@@ -2099,16 +2099,17 @@ files = [
 
 [[package]]
 name = "smart-open"
-version = "6.3.0"
+version = "6.4.0"
 description = "Utils for streaming large files (S3, HDFS, GCS, Azure Blob Storage, gzip, bz2...)"
 optional = false
 python-versions = ">=3.6,<4.0"
 files = [
-    {file = "smart_open-6.3.0-py3-none-any.whl", hash = "sha256:b4c9ae193ad6d3e7add50944b86afa0d150bd821ab8ec21edb26d9a06b66f6a8"},
-    {file = "smart_open-6.3.0.tar.gz", hash = "sha256:d5238825fe9a9340645fac3d75b287c08fbb99fb2b422477de781c9f5f09e019"},
+    {file = "smart_open-6.4.0-py3-none-any.whl", hash = "sha256:8d3ef7e6997e8e42dd55c74166ed21e6ac70664caa32dd940b26d54a8f6b4142"},
+    {file = "smart_open-6.4.0.tar.gz", hash = "sha256:be3c92c246fbe80ebce8fbacb180494a481a77fcdcb7c1aadb2ea5b9c2bee8b9"},
 ]
 
 [package.dependencies]
+boto3 = {version = "*", optional = true, markers = "extra == \"s3\""}
 requests = {version = "*", optional = true, markers = "extra == \"http\""}
 
 [package.extras]
@@ -2638,4 +2639,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = "3.9.*"
-content-hash = "e88f3eb87cf98d531229cd84576b14418e5a770881f37b68cc6f9c558e91a697"
+content-hash = "fc2292ecb6a2e1c7c99ce1d1f134494386a129530a38408a4a3e203d9eb10eea"

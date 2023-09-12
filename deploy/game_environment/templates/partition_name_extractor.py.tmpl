@@ -1,0 +1,23 @@
+import json
+import boto3
+import os
+import urllib
+
+
+def lambda_handler(event, context):
+    s3_prefixes = set([
+        os.path.dirname(urllib.parse.unquote(y["s3"]["object"]["key"]))
+        for x in event["Records"]
+        for y in json.loads(x["Sns"]["Message"])["Records"]
+    ])
+
+    sqs = boto3.client("sqs")
+
+    for prefix in s3_prefixes:
+        print(f"sending {prefix} to compactor")
+        sqs.send_message(
+            QueueUrl="${queue_url}",
+            MessageGroupId=prefix,
+            MessageDeduplicationId=prefix,
+            MessageBody=json.dumps({"prefix": prefix})
+        )
