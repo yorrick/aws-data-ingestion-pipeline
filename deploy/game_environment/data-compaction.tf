@@ -10,6 +10,20 @@ data "archive_file" "partition_name_extractor" {
   }
 }
 
+resource "aws_sns_topic_subscription" "partition_name_extractor" {
+  topic_arn = module.data_sns_notifications.sns_topic_arn
+  protocol  = "lambda"
+  endpoint  = aws_lambda_function.partition_name_extractor.arn
+}
+
+resource "aws_lambda_permission" "partition_name_extractor" {
+  statement_id  = "${terraform.workspace}-partition_name_extractor"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.partition_name_extractor.function_name
+  principal     = "sns.amazonaws.com"
+  source_arn    = module.data_sns_notifications.sns_topic_arn
+}
+
 resource "aws_lambda_function" "partition_name_extractor" {
   function_name    = "${terraform.workspace}-partition_name_extractor"
   handler          = "partition_name_extractor.lambda_handler"
