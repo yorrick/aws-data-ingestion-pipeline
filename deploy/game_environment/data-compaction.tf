@@ -1,3 +1,5 @@
+# TODO add log groups for all lambdas
+
 data "archive_file" "partition_name_extractor" {
   type        = "zip"
   output_path = "/tmp/partition_name_extractor.zip"
@@ -82,7 +84,7 @@ resource "aws_sqs_queue" "data_compaction" {
 
   fifo_queue = true
   # use a delay do data compaction is not triggered too often
-  delay_seconds = 15 * 60
+  delay_seconds = 6 * 60
   content_based_deduplication = true
   # use message group to limit concurrency to 1 per partition/s3 path we are going to compact)
   deduplication_scope   = "messageGroup"
