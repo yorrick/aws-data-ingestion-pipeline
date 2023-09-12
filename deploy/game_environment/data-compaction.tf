@@ -90,10 +90,9 @@ resource "aws_sqs_queue" "data_compaction" {
 
   message_retention_seconds = 14 * 24 * 60 * 60
 
-  # TODO
   # set the source queue's visibility timeout to at least six times the timeout that you configure on your function.
   # https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
-#  visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
+  visibility_timeout_seconds = local.data_compactor_timeout_in_seconds * 6
 
   redrive_policy = jsonencode({
     "deadLetterTargetArn" : aws_sqs_queue.data_compaction_dlq.arn,
@@ -116,14 +115,118 @@ resource "aws_sqs_queue" "data_compaction_dlq" {
   # 14 days (maximum) for DLQ
   message_retention_seconds = 14 * 24 * 60 * 60
 
-  # TODO
   # set the source queue's visibility timeout to at least six times the timeout that you configure on your function.
   # https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
-#  visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
+  visibility_timeout_seconds = local.data_compactor_timeout_in_seconds * 6
 
   # https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-subscribe-queue-sns-topic.html
   fifo_queue              = true
   sqs_managed_sse_enabled = true
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
+resource "aws_lambda_event_source_mapping" "data_compactor" {
+  event_source_arn = aws_sqs_queue.data_compaction.arn
+  function_name    = aws_lambda_function.data_compactor.arn
+
+  batch_size = 1
+  maximum_batching_window_in_seconds = 0
+  enabled    = true
+
+  depends_on = [aws_iam_role_policy_attachment.data_compactor_sqs]
+}
+
+
+data "archive_file" "data_compactor" {
+  type        = "zip"
+  output_path = "/tmp/data_compactor.zip"
+
+  source {
+    content  = templatefile("${path.module}/templates/data_compactor.py.tmpl", {
+      queue_url = aws_sqs_queue.data_compaction.url
+    })
+    filename = "data_compactor.py"  # needs to be in "python" for canaries to find it.
+  }
+}
+
+locals {
+  data_compactor_timeout_in_seconds = 60 * 15
+}
+
+resource "aws_lambda_function" "data_compactor" {
+  function_name    = "${terraform.workspace}-data_compactor"
+  handler          = "data_compactor.lambda_handler"
+  runtime          = "python3.10"
+  timeout          = local.data_compactor_timeout_in_seconds
+  filename         = data.archive_file.data_compactor.output_path
+  source_code_hash = data.archive_file.data_compactor.output_base64sha256
+  role             = aws_iam_role.data_compactor.arn
+}
+
+resource "aws_iam_role" "data_compactor" {
+  name = "${terraform.workspace}-data_compactor"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "lambda.amazonaws.com"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "data_compactor_cloudwatch" {
+  name = "${terraform.workspace}-data_compactor"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Effect   = "Allow"
+        Resource = "arn:aws:logs:*:*:*"
+      },
+    ]
+  })
+  role   = aws_iam_role.data_compactor.id
+}
+
+resource "aws_iam_role_policy_attachment" "data_compactor_sqs" {
+  role       = aws_iam_role.data_compactor.name
+  policy_arn = aws_iam_policy.data_compactor_sqs.arn
+}
+
+resource "aws_iam_policy" "data_compactor_sqs" {
+  name = "${terraform.workspace}-data_compactor_sqs"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+              "sqs:ReceiveMessage",
+              "sqs:DeleteMessage",
+              "sqs:GetQueueAttributes"
+            ],
+            "Resource": aws_sqs_queue.data_compaction.arn
+        }
+    ]
+}
+)
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
