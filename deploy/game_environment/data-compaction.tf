@@ -1,4 +1,4 @@
-# TODO add log groups for all lambdas
+# TODO add tags to all resources
 
 data "archive_file" "partition_name_extractor" {
   type        = "zip"
@@ -33,6 +33,10 @@ resource "aws_lambda_function" "partition_name_extractor" {
   filename         = data.archive_file.partition_name_extractor.output_path
   source_code_hash = data.archive_file.partition_name_extractor.output_base64sha256
   role             = aws_iam_role.partition_name_extractor.arn
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_cloudwatch_log_group" "partition_name_extractor" {
@@ -60,6 +64,10 @@ resource "aws_iam_role" "partition_name_extractor" {
       }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy" "partition_name_extractor" {
@@ -176,6 +184,10 @@ resource "aws_lambda_function" "data_compactor" {
   filename         = data.archive_file.data_compactor.output_path
   source_code_hash = data.archive_file.data_compactor.output_base64sha256
   role             = aws_iam_role.data_compactor.arn
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_cloudwatch_log_group" "data_compactor" {
@@ -204,6 +216,10 @@ resource "aws_iam_role" "data_compactor" {
       }
     ]
   })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
 }
 
 resource "aws_iam_role_policy" "data_compactor_cloudwatch" {
