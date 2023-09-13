@@ -42,12 +42,23 @@ def lambda_handler(event, context):
     )
     utc_current_timestamp = datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
 
-    already_compacted_objects = get_already_compacted_objects(s3_prefix)
+    already_compacted_objects = get_already_compacted_objects(get_target_path(s3_prefix))
+    # TODO DONE already_compacted_objects have no effect!!! check this with aws logs tail /aws/lambda/$ENVIRONMENT_NAME-data_compactor --filter-pattern '"client_performance/v2023-04-24_19-35-14.775867/day=2023-09-13/hour=20"' --since 15m --follow
+    # TODO compaction is triggered every 5 minutes because it's the deduplication interval that defines this BUT I SEEM TO REMEMBER THAT IT WAS TRIGGERED EVERY 15 MINUTES BEFORE, WHY?
+    # TODO if this is the case, we could maybe consume messages in batches
+    logger.debug(
+        "Already compacted objects under %s",
+        get_target_path(s3_prefix),
+        extra={"already_compacted_objects": sorted(list(already_compacted_objects))},
+    )
 
     s3_objects = list_s3_objects(
         BUCKET_NAME,
         f"{s3_prefix}/",
-        select_predicate=partial(is_not_compaction_result, already_compacted_objects=already_compacted_objects),
+        select_predicate=partial(
+            is_not_compaction_result,
+            already_compacted_objects=already_compacted_objects,
+        ),
     )
 
     for index, batch in enumerate(
@@ -66,10 +77,7 @@ def lambda_handler(event, context):
             f"{COMPACTED_PREFIX}{index:03d}_{utc_current_timestamp}.gz"
         )
         output_path = f"s3://{BUCKET_NAME}/{s3_prefix}/{compacted_file_name}"
-        # TODO remove this line
-        output_path = output_path.replace(
-            "events-partitioned/", "events-partitioned-compacted/", 1
-        )
+        output_path = get_target_path(output_path)
 
         logger.info(
             f"Batch {index} ({len(batch)} files, {sum([f.size for f in batch])} bytes) => {output_path}"
@@ -80,6 +88,13 @@ def lambda_handler(event, context):
         # create metadata file
         compact_objects(output_path, batch)
         create_batch_metadata_file(output_path, source_files)
+
+
+# TODO remove this function
+def get_target_path(path: str) -> str:
+    return path.replace(
+        "events-partitioned/", "events-partitioned-compacted/", 1
+    )
 
 
 def get_already_compacted_objects(s3_prefix: str):
@@ -123,7 +138,10 @@ def create_batch_metadata_file(output_path: str, source_files: List[str]):
 
 
 def is_not_compaction_result(s3_object, already_compacted_objects):
-    return not basename(s3_object.key).startswith(COMPACTED_PREFIX) and s3_object.key not in already_compacted_objects
+    return (
+        not basename(s3_object.key).startswith(COMPACTED_PREFIX)
+        and s3_object.key not in already_compacted_objects
+    )
 
 
 def compact_objects(output_path: str, s3_objects: List[object]):
