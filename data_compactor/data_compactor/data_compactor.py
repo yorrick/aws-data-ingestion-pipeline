@@ -66,7 +66,7 @@ def lambda_handler(event, context):
         )
 
         logger.info(
-            f"Batch {index} ({sum([f.size for f in batch])} bytes) => {output_path}"
+            f"Batch {index} ({len(batch)} files, {sum([f.size for f in batch])} bytes) => {output_path}"
         )
         # TODO generate a manifest file so we can know which files were compacted (check what types of files are ignore by Athena)
         logger.debug("Source object list", extra={"source_files": [o.key for o in batch]})
@@ -91,8 +91,8 @@ def compact_objects(output_path: str, s3_objects: List[object]):
     ) as compacted_file:
         lines = 0
 
-        for index, key in enumerate(s3_objects):
-            with smart_open.open(f"s3://{BUCKET_NAME}/{key}", mode="rb", transport_params={
+        for index, s3_object in enumerate(s3_objects):
+            with smart_open.open(f"s3://{BUCKET_NAME}/{s3_object.key}", mode="rb", transport_params={
                 "client": s3_client,
             }) as events:
                 for event in events:
