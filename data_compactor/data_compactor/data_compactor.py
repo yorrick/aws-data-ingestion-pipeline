@@ -38,21 +38,19 @@ def lambda_handler(event, context):
     :param context:
     :return:
     """
-    print(os.environ["LOGGING_LEVEL"])
-    print(logger.level)
-    logging.INFO
     logger.error("Test error")
     logger.warning("Test warning")
     logger.info("Test info")
     logger.debug("Test debug")
 
+    print(event)
     logger.debug("Received event: %s", event)
 
     s3_prefix = (
         json.loads(event["Records"][0]["body"])["prefix"].lstrip("/").rstrip("/")
     )
     utc_current_timestamp = datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
-    s3_objects = list_s3_objects(os.environ["BUCKET_NAME"], s3_prefix, select_predicate=is_not_compaction_result)
+    s3_objects = list_s3_objects(os.environ["BUCKET_NAME"], f"{s3_prefix}/", select_predicate=is_not_compaction_result)
 
     for index, batch in enumerate(
         generate_batches(
@@ -66,7 +64,7 @@ def lambda_handler(event, context):
             )
             continue
 
-        compacted_file_name = f"{COMPACTED_PREFIX}{index}_{utc_current_timestamp}.gz"
+        compacted_file_name = f"{COMPACTED_PREFIX}{index:03d}_{utc_current_timestamp}.gz"
         output_path = f"s3://{BUCKET_NAME}/{s3_prefix}/{compacted_file_name}"
         # TODO remove this line
         output_path = output_path.replace(
@@ -77,10 +75,9 @@ def lambda_handler(event, context):
             f"Batch {index} ({sum([f.size for f in batch])} bytes) => {output_path}"
         )
         # TODO generate a manifest file so we can know which files were compacted (check what types of files are ignore by Athena)
-        logger.debug("\n".join([f"{f.size} {f.key}" for f in batch]))
+        logger.debug("Source object list", extra={"source_files": [o.key for o in batch]})
 
-        # TODO uncomment this line
-        # compact_objects(output_path, batch)
+        compact_objects(output_path, batch)
 
 
 def is_not_compaction_result(s3_object):
@@ -111,7 +108,7 @@ def compact_objects(output_path: str, s3_objects: List[object]):
     logger.info("Compacted %s lines to %s", lines, output_path)
 
 
-def is_current_batch_complete(max_file_size_in_kb, current_batch, current_element):
+def is_current_batch_complete(current_batch, current_element, max_file_size_in_kb):
     return (
         sum([o.size for o in current_batch]) + current_element.size
     ) > max_file_size_in_kb * 1024
