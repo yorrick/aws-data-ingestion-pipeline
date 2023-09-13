@@ -1,11 +1,12 @@
 import os
 from data_compactor.logging_config import configure_logging
+
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 import logging
 import json
 from functools import partial
 from typing import List, Iterable
-from os.path import basename
+from os.path import basename, dirname
 import boto3
 from datetime import datetime
 import smart_open
@@ -13,12 +14,7 @@ from smart_open.s3 import MIN_MIN_PART_SIZE
 from botocore.config import Config
 
 
-config = Config(
-   retries = {
-      'max_attempts': 10,
-      'mode': 'adaptive'
-   }
-)
+config = Config(retries={"max_attempts": 10, "mode": "adaptive"})
 
 s3_client = boto3.client("s3", config=config)
 
@@ -44,7 +40,11 @@ def lambda_handler(event, context):
         json.loads(event["Records"][0]["body"])["prefix"].lstrip("/").rstrip("/")
     )
     utc_current_timestamp = datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
-    s3_objects = list_s3_objects(os.environ["BUCKET_NAME"], f"{s3_prefix}/", select_predicate=is_not_compaction_result)
+    s3_objects = list_s3_objects(
+        os.environ["BUCKET_NAME"],
+        f"{s3_prefix}/",
+        select_predicate=is_not_compaction_result,
+    )
 
     for index, batch in enumerate(
         generate_batches(
@@ -58,7 +58,9 @@ def lambda_handler(event, context):
             )
             continue
 
-        compacted_file_name = f"{COMPACTED_PREFIX}{index:03d}_{utc_current_timestamp}.gz"
+        compacted_file_name = (
+            f"{COMPACTED_PREFIX}{index:03d}_{utc_current_timestamp}.gz"
+        )
         output_path = f"s3://{BUCKET_NAME}/{s3_prefix}/{compacted_file_name}"
         # TODO remove this line
         output_path = output_path.replace(
@@ -68,10 +70,26 @@ def lambda_handler(event, context):
         logger.info(
             f"Batch {index} ({len(batch)} files, {sum([f.size for f in batch])} bytes) => {output_path}"
         )
-        # TODO generate a manifest file so we can know which files were compacted (check what types of files are ignore by Athena)
-        logger.debug("Source object list", extra={"source_files": [o.key for o in batch]})
 
+        source_files = sorted([o.key for o in batch])
+        logger.debug("Source object list", extra={"source_files": source_files})
+        # create metadata file
+        create_batch_metadata_file(output_path, source_files)
         compact_objects(output_path, batch)
+
+
+def create_batch_metadata_file(output_path: str, source_files: List[str]):
+    compacted_file_name = basename(output_path).replace(".gz", ".json")
+    compacted_file_path = dirname(output_path)
+    metadata_file_path = f"{compacted_file_path}/{compacted_file_name}"
+
+    logger.info("Creating metadata file %s", metadata_file_path)
+
+    s3_client.put_object(
+        Body=json.dumps(source_files).encode("utf-8"),
+        Bucket=BUCKET_NAME,
+        Key=metadata_file_path,
+    )
 
 
 def is_not_compaction_result(s3_object):
@@ -92,9 +110,13 @@ def compact_objects(output_path: str, s3_objects: List[object]):
         lines = 0
 
         for index, s3_object in enumerate(s3_objects):
-            with smart_open.open(f"s3://{BUCKET_NAME}/{s3_object.key}", mode="rb", transport_params={
-                "client": s3_client,
-            }) as events:
+            with smart_open.open(
+                f"s3://{BUCKET_NAME}/{s3_object.key}",
+                mode="rb",
+                transport_params={
+                    "client": s3_client,
+                },
+            ) as events:
                 for event in events:
                     compacted_file.write(event)
                     lines += 1
