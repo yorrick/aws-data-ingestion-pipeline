@@ -25,6 +25,7 @@ def lambda_handler(event, context):
     logger.info("Compacting data from s3://%s/%s/ to %s", BUCKET_NAME, s3_prefix, output_path)
 
     # TODO limit the resulting file size by limiting the number of input files, and make multiple batches
+    # TODO check what types of files are ignore by Athena
     # TODO generate a manifest file so we can know which files were compacted
     # TODO main goal is to be able to restart the compaction process if it fails
     with smart_open.open(

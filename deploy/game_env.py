@@ -206,6 +206,21 @@ def initialize_terraform_workspace(environment_name, env_variables):
 
 @tf.command()
 @click.argument("s3_prefix")
+def generate_file_lists(s3_prefix):
+    from smart_open.s3 import _list_bucket
+
+    files = _list_bucket(
+        os.environ["BUCKET_NAME"],
+        prefix=s3_prefix,
+        accept_key=lambda k: k.endswith(".gz")
+    )
+
+    click.echo("\n".join(files))
+
+
+
+@tf.command()
+@click.argument("s3_prefix")
 def compact_data(s3_prefix):
     import smart_open
     from smart_open.s3 import _list_bucket
