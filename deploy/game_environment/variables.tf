@@ -332,6 +332,11 @@ variable "partition_manager_app_bootstrap_zip_file_name" {
   default = "artifacts/glue_partition_manager/partition_manager-ccc6d6bcf94baabd9cc6c8f6746d708a64f8a265.zip"
 }
 
+variable "data_compactor_bootstrap_zip_file_name" {
+  description = "Name of zip file containing bootstrap code for data compactor app"
+  default = "artifacts/data_compactor/data_compactor-a149a3dcf5e30c54b1ca4fcd27bf56dd1edc6226.zip"
+}
+
 variable "create_canaries" {
   description = "Whether to create canaries"
   default     = false

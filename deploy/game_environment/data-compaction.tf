@@ -152,6 +152,7 @@ resource "aws_lambda_event_source_mapping" "data_compactor" {
   event_source_arn = aws_sqs_queue.data_compaction.arn
   function_name    = aws_lambda_function.data_compactor.arn
 
+  # compact data for a single partition at a time
   batch_size = 1
   maximum_batching_window_in_seconds = 0
   enabled    = true
@@ -160,30 +161,30 @@ resource "aws_lambda_event_source_mapping" "data_compactor" {
 }
 
 
-data "archive_file" "data_compactor" {
-  type        = "zip"
-  output_path = "/tmp/data_compactor.zip"
-
-  source {
-    content  = templatefile("${path.module}/templates/data_compactor.py.tmpl", {
-      queue_url = aws_sqs_queue.data_compaction.url
-    })
-    filename = "data_compactor.py"  # needs to be in "python" for canaries to find it.
-  }
-}
-
 locals {
   data_compactor_timeout_in_seconds = 60 * 15
 }
 
 resource "aws_lambda_function" "data_compactor" {
   function_name    = "${terraform.workspace}-data_compactor"
-  handler          = "data_compactor.lambda_handler"
+  handler          = "data_compactor.data_compactor.lambda_handler"
   runtime          = "python3.10"
   timeout          = local.data_compactor_timeout_in_seconds
-  filename         = data.archive_file.data_compactor.output_path
-  source_code_hash = data.archive_file.data_compactor.output_base64sha256
   role             = aws_iam_role.data_compactor.arn
+
+  s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
+  s3_key     = var.data_compactor_bootstrap_zip_file_name
+
+  environment {
+    variables = {
+      BUCKET_NAME = aws_s3_bucket.telemetry.bucket
+      LOGGING_LEVEL = "INFO"
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [s3_bucket, s3_key]
+  }
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
