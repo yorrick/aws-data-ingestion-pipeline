@@ -116,6 +116,59 @@ resource "aws_ecr_repository_policy" "hydra_telemetry_external_integrations" {
   )
 }
 
+
+
+resource "aws_ecr_repository" "hydra-telemetry-aws-ingest-data_compactor" {
+  name                 = "hydra-telemetry-aws-ingest-data_compactor"
+  image_tag_mutability = "MUTABLE"
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+}
+
+resource "aws_ecr_repository_policy" "hydra-telemetry-aws-ingest-data_compactor" {
+  repository = aws_ecr_repository.hydra-telemetry-aws-ingest-data_compactor.name
+
+  policy = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "*"
+          },
+          "Action": "ecr:*",
+          "Condition": {
+            "StringLike": {
+              "aws:PrincipalARN": "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "*"
+          },
+          "Action": [
+            "ecr:GetAuthorizationToken",
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:GetDownloadUrlForLayer",
+            "ecr:BatchGetImage",
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
+            }
+          }
+        }
+      ]
+    }
+  )
+}
+
+
 resource "aws_ecr_repository" "ingest_app_packaging" {
   name                 = "ingest-app-packaging"
   image_tag_mutability = "MUTABLE"
