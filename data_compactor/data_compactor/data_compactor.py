@@ -35,7 +35,7 @@ def lambda_handler(event, context):
     :param context:
     :return:
     """
-    logger.debug("Received event: %s", event)
+    logger.info("Received event: %s", event)
 
     s3_prefix = (
         json.loads(event["Records"][0]["body"])["prefix"].lstrip("/").rstrip("/")
@@ -91,7 +91,6 @@ def get_already_compacted_objects(s3_prefix: str):
     result = set()
 
     for s3_object in existing_metadata_files:
-        print(s3_object.key)
         with smart_open.open(
             f"s3://{BUCKET_NAME}/{s3_object.key}",
             mode="rb",
@@ -100,7 +99,6 @@ def get_already_compacted_objects(s3_prefix: str):
             },
         ) as metadata_file:
             compacted_object_list = json.load(metadata_file)
-            print(compacted_object_list)
             result.update(compacted_object_list)
 
     return result
