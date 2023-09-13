@@ -158,6 +158,7 @@ resource "aws_lambda_event_source_mapping" "data_compactor" {
   maximum_batching_window_in_seconds = 0
   enabled    = true
 
+  # limit the number of concurrent executions at SQS => Lambda level (better than limiting concurrency at Lambda level which leads to throttling)
   scaling_config {
     maximum_concurrency = 1000
   }
@@ -170,6 +171,7 @@ locals {
   data_compactor_timeout_in_seconds = 60 * 15
 }
 
+# TODO VPC config!!
 resource "aws_lambda_function" "data_compactor" {
   function_name    = "${terraform.workspace}-data_compactor"
   handler          = "data_compactor.data_compactor.lambda_handler"
@@ -185,6 +187,7 @@ resource "aws_lambda_function" "data_compactor" {
     variables = {
       BUCKET_NAME = aws_s3_bucket.telemetry.bucket
       LOGGING_LEVEL = "INFO"
+      MAX_FILE_SIZE_IN_KB = tostring(50 * 1024)
     }
   }
 

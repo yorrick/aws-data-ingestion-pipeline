@@ -1,8 +1,9 @@
 import json
 import os
 import sys
-from typing import Dict
+from typing import Dict, Iterable
 
+import boto3
 import click
 from functools import partial
 from click import ClickException
@@ -204,19 +205,46 @@ def initialize_terraform_workspace(environment_name, env_variables):
     )
 
 
+def is_current_batch_complete(max_file_size_in_kb, current_batch, current_element):
+    return (sum([o.size for o in current_batch]) + current_element.size) > max_file_size_in_kb * 1024
+
+
 @tf.command()
 @click.argument("s3_prefix")
-def generate_file_lists(s3_prefix):
-    from smart_open.s3 import _list_bucket
+def generate_file_lists(s3_prefix, max_file_size_in_kb=10):
+    s3_objects = list_s3_objects(os.environ["BUCKET_NAME"], s3_prefix)
 
-    files = _list_bucket(
-        os.environ["BUCKET_NAME"],
-        prefix=s3_prefix,
-        accept_key=lambda k: k.endswith(".gz")
-    )
+    for index, batch in enumerate(generate_batches(s3_objects, partial(is_current_batch_complete, max_file_size_in_kb))):
+        click.echo(f"Batch {index} ({sum([f.size for f in batch])} bytes):")
+        click.echo("\n".join([f"{f.size} {f.key}" for f in batch]))
 
-    click.echo("\n".join(files))
 
+def generate_batches(iterable, yield_batch_predicate: callable) -> Iterable[list]:
+    current_batch = []
+
+    for element in iterable:
+        if yield_batch_predicate(current_batch, element):
+            yield current_batch
+            current_batch = []
+        current_batch.append(element)
+
+    if current_batch:
+        yield current_batch
+
+
+def list_s3_objects(bucket_name, prefix):
+    """
+    Lists all objects in the given bucket and prefix, sorted (List results are always returned in UTF-8 binary order)
+    (https://docs.aws.amazon.com/AmazonS3/latest/userguide/ListingKeysUsingAPIs.html)
+    :param bucket_name:
+    :param prefix:
+    :return:
+    """
+    s3 = boto3.resource("s3")
+    bucket = s3.Bucket(bucket_name)
+
+    for obj in bucket.objects.filter(Prefix=prefix, Delimiter="/", MaxKeys=10):
+        yield obj
 
 
 @tf.command()
