@@ -116,6 +116,7 @@ resource "aws_sqs_queue" "data_compaction" {
 
   redrive_policy = jsonencode({
     "deadLetterTargetArn" : aws_sqs_queue.data_compaction_dlq.arn,
+    # If the ReceiveCount for a message exceeds the maximum receive count for the queue, Amazon SQS moves the message to the associated DLQ
     "maxReceiveCount" : 10
   })
 
@@ -157,6 +158,10 @@ resource "aws_lambda_event_source_mapping" "data_compactor" {
   maximum_batching_window_in_seconds = 0
   enabled    = true
 
+  scaling_config {
+    maximum_concurrency = 1000
+  }
+
   depends_on = [aws_iam_role_policy_attachment.data_compactor_sqs]
 }
 
@@ -169,6 +174,7 @@ resource "aws_lambda_function" "data_compactor" {
   function_name    = "${terraform.workspace}-data_compactor"
   handler          = "data_compactor.data_compactor.lambda_handler"
   runtime          = "python3.10"
+  memory_size      = 512
   timeout          = local.data_compactor_timeout_in_seconds
   role             = aws_iam_role.data_compactor.arn
 

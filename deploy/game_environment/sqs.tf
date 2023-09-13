@@ -42,6 +42,7 @@ resource "aws_sqs_queue" "glue_partition_manager" {
   # To control parallelism, we use concurrency limit on the lambda function (which can lead to throttling, because
   # SQS => Lambda integration is silly and does not take concurrency limit into account, but this can be avoided by
   # having enough retries in redrive policy)
+  # NOTE: this might not be true anymore, look at  scaling_config {maximum_concurrency = 1000}
   fifo_queue     = false
   redrive_policy = jsonencode({
     "deadLetterTargetArn" : aws_sqs_queue.glue_partition_manager_dlq.arn,
