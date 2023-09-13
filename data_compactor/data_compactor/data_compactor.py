@@ -81,8 +81,9 @@ def lambda_handler(event, context):
 
 def create_batch_metadata_file(output_path: str, source_files: List[str]):
     url = urlparse(output_path)
-    compacted_file_name = basename(url.path).replace(".gz", ".json")
-    compacted_file_path = dirname(url.path)
+    path = url.path.lstrip("/").rstrip("/")
+    compacted_file_name = basename(path).replace(".gz", ".json")
+    compacted_file_path = dirname(path)
     metadata_file_path = f"{compacted_file_path}/.{compacted_file_name}"
     bucket_name = url.netloc
 
