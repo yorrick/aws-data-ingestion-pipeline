@@ -24,20 +24,21 @@ def lambda_handler(event, context):
 
     logger.info("Compacting data from %s to %s", s3_prefix, output_path)
 
-    # with smart_open.open(
-    #     output_path,
-    #     "wb",
-    #     compression=".gz",
-    #     # pass parameters to the s3 transport layer
-    #     transport_params={"min_part_size": MIN_MIN_PART_SIZE * 2},
-    # ) as compacted_file:
-    #     for index, key in enumerate(_list_bucket(
-    #         BUCKET_NAME,
-    #         prefix=s3_prefix,
-    #         accept_key=lambda k: k.endswith(".gz") and not k.endswith(compacted_file_name),
-    #     )):
-    #         with smart_open.open(f"s3://{BUCKET_NAME}/{key}", mode="rb") as events:
-    #             for event in events:
-    #                 compacted_file.write(event)
-    #                 lines += 1
-    #                 # print(f"\r{lines} lines", end="")
+    with smart_open.open(
+        output_path,
+        "wb",
+        compression=".gz",
+        # pass parameters to the s3 transport layer
+        transport_params={"min_part_size": MIN_MIN_PART_SIZE * 2},
+    ) as compacted_file:
+        for index, key in enumerate(_list_bucket(
+            BUCKET_NAME,
+            prefix=s3_prefix,
+            accept_key=lambda k: k.endswith(".gz") and not k.endswith(compacted_file_name),
+        )):
+            with smart_open.open(f"s3://{BUCKET_NAME}/{key}", mode="rb") as events:
+                for event in events:
+                    compacted_file.write(event)
+                    lines += 1
+
+    logger.info("Compacted %s lines from %s to %s", lines, s3_prefix, output_path)

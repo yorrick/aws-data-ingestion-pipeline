@@ -272,3 +272,37 @@ resource "aws_iam_policy" "data_compactor_sqs" {
     application = "hydra-telemetry-aws-ingest"
   }
 }
+
+resource "aws_iam_role_policy_attachment" "data_compactor_s3" {
+  role       = aws_iam_role.data_compactor.name
+  policy_arn = aws_iam_policy.data_compactor_s3.arn
+}
+
+resource "aws_iam_policy" "data_compactor_s3" {
+  name = "${terraform.workspace}-data_compactor_s3"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+              "s3:GetObject",
+              "s3:ListBucket",
+              "s3:CreateMultipartUpload",
+              "s3:PutObject",
+            ],
+            "Resource": [
+                "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}/*",
+                "arn:aws:s3:::${aws_s3_bucket.telemetry.bucket}"
+            ]
+        }
+    ]
+}
+)
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
