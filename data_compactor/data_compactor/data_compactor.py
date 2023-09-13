@@ -81,7 +81,7 @@ def lambda_handler(event, context):
 def create_batch_metadata_file(output_path: str, source_files: List[str]):
     compacted_file_name = basename(output_path).replace(".gz", ".json")
     compacted_file_path = dirname(output_path)
-    metadata_file_path = f"{compacted_file_path}/{compacted_file_name}"
+    metadata_file_path = f"{compacted_file_path}/.{compacted_file_name}"
 
     logger.info("Creating metadata file %s", metadata_file_path)
 
