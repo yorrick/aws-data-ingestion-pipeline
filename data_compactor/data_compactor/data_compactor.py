@@ -38,12 +38,6 @@ def lambda_handler(event, context):
     :param context:
     :return:
     """
-    logger.error("Test error")
-    logger.warning("Test warning")
-    logger.info("Test info")
-    logger.debug("Test debug")
-
-    print(event)
     logger.debug("Received event: %s", event)
 
     s3_prefix = (
