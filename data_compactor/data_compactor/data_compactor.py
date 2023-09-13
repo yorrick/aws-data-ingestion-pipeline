@@ -4,6 +4,7 @@ from data_compactor.logging_config import configure_logging
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 import logging
 import json
+from urllib.parse import urlparse
 from functools import partial
 from typing import List, Iterable
 from os.path import basename, dirname
@@ -74,22 +75,25 @@ def lambda_handler(event, context):
         source_files = sorted([o.key for o in batch])
         logger.debug("Source object list", extra={"source_files": source_files})
         # create metadata file
-        create_batch_metadata_file(output_path, source_files)
         compact_objects(output_path, batch)
+        create_batch_metadata_file(output_path, source_files)
 
 
 def create_batch_metadata_file(output_path: str, source_files: List[str]):
-    compacted_file_name = basename(output_path).replace(".gz", ".json")
-    compacted_file_path = dirname(output_path)
+    url = urlparse(output_path)
+    compacted_file_name = basename(url.path).replace(".gz", ".json")
+    compacted_file_path = dirname(url.path)
     metadata_file_path = f"{compacted_file_path}/.{compacted_file_name}"
+    bucket_name = url.netloc
 
-    logger.info("Creating metadata file %s", metadata_file_path)
+    logger.info("Creating metadata file s3://%s/%s", bucket_name, metadata_file_path)
 
-    s3_client.put_object(
+    response = s3_client.put_object(
         Body=json.dumps(source_files).encode("utf-8"),
-        Bucket=BUCKET_NAME,
+        Bucket=bucket_name,
         Key=metadata_file_path,
     )
+    logger.debug("Metadata file created: %s", response)
 
 
 def is_not_compaction_result(s3_object):
