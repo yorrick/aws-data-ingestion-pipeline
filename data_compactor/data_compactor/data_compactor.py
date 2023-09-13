@@ -1,6 +1,7 @@
+import os
+from data_compactor.logging_config import configure_logging
+configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 import logging
-from data_compactor.logging_config import *
-
 import json
 from functools import partial
 from typing import List, Iterable
@@ -32,10 +33,19 @@ def lambda_handler(event, context):
     """
     Compacts the data from the given S3 prefix into a single file
     Can restart the compaction process if it fails
+    Ignores files that were already compacted
     :param event:
     :param context:
     :return:
     """
+    print(os.environ["LOGGING_LEVEL"])
+    print(logger.level)
+    logging.INFO
+    logger.error("Test error")
+    logger.warning("Test warning")
+    logger.info("Test info")
+    logger.debug("Test debug")
+
     logger.debug("Received event: %s", event)
 
     s3_prefix = (
@@ -50,6 +60,12 @@ def lambda_handler(event, context):
             partial(is_current_batch_complete, max_file_size_in_kb=MAX_FILE_SIZE_IN_KB),
         )
     ):
+        if len(batch) == 1:
+            logger.info(
+                f"Batch {index} contains a single object ({batch[0].key}), ignoring"
+            )
+            continue
+
         compacted_file_name = f"{COMPACTED_PREFIX}{index}_{utc_current_timestamp}.gz"
         output_path = f"s3://{BUCKET_NAME}/{s3_prefix}/{compacted_file_name}"
         # TODO remove this line

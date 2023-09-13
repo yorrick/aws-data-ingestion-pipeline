@@ -171,7 +171,6 @@ locals {
   data_compactor_timeout_in_seconds = 60 * 15
 }
 
-# TODO VPC config!!
 resource "aws_lambda_function" "data_compactor" {
   function_name    = "${terraform.workspace}-data_compactor"
   handler          = "data_compactor.data_compactor.lambda_handler"
@@ -193,6 +192,13 @@ resource "aws_lambda_function" "data_compactor" {
 
   lifecycle {
     ignore_changes = [s3_bucket, s3_key]
+  }
+
+  vpc_config {
+    subnet_ids         = [for subnet in aws_subnet.private_without_internet_access: subnet.id]
+    security_group_ids = [
+      aws_security_group.lambda_sg.id
+    ]
   }
 
   tags = {
@@ -311,6 +317,35 @@ resource "aws_iam_policy" "data_compactor_s3" {
 }
 )
 
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "data_compactor_network" {
+  policy_arn = aws_iam_policy.data_compactor_network.arn
+  role       = aws_iam_role.data_compactor.name
+}
+
+resource "aws_iam_policy" "data_compactor_network" {
+  name = "${terraform.workspace}-data_compactor_network"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:CreateNetworkInterface",
+                "ec2:DeleteNetworkInterface"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
+)
   tags = {
     application = "hydra-telemetry-aws-ingest"
   }
