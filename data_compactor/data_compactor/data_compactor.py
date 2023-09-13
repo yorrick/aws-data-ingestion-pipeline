@@ -41,10 +41,13 @@ def lambda_handler(event, context):
         json.loads(event["Records"][0]["body"])["prefix"].lstrip("/").rstrip("/")
     )
     utc_current_timestamp = datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
+
+    already_compacted_objects = get_already_compacted_objects(s3_prefix)
+
     s3_objects = list_s3_objects(
-        os.environ["BUCKET_NAME"],
+        BUCKET_NAME,
         f"{s3_prefix}/",
-        select_predicate=is_not_compaction_result,
+        select_predicate=partial(is_not_compaction_result, already_compacted_objects=already_compacted_objects),
     )
 
     for index, batch in enumerate(
@@ -79,6 +82,30 @@ def lambda_handler(event, context):
         create_batch_metadata_file(output_path, source_files)
 
 
+def get_already_compacted_objects(s3_prefix: str):
+    existing_metadata_files = list_s3_objects(
+        BUCKET_NAME,
+        f"{s3_prefix}/.",
+    )
+
+    result = set()
+
+    for s3_object in existing_metadata_files:
+        print(s3_object.key)
+        with smart_open.open(
+            f"s3://{BUCKET_NAME}/{s3_object.key}",
+            mode="rb",
+            transport_params={
+                "client": s3_client,
+            },
+        ) as metadata_file:
+            compacted_object_list = json.load(metadata_file)
+            print(compacted_object_list)
+            result.update(compacted_object_list)
+
+    return result
+
+
 def create_batch_metadata_file(output_path: str, source_files: List[str]):
     url = urlparse(output_path)
     path = url.path.lstrip("/").rstrip("/")
@@ -97,8 +124,8 @@ def create_batch_metadata_file(output_path: str, source_files: List[str]):
     logger.debug("Metadata file created: %s", response)
 
 
-def is_not_compaction_result(s3_object):
-    return not basename(s3_object.key).startswith(COMPACTED_PREFIX)
+def is_not_compaction_result(s3_object, already_compacted_objects):
+    return not basename(s3_object.key).startswith(COMPACTED_PREFIX) and s3_object.key not in already_compacted_objects
 
 
 def compact_objects(output_path: str, s3_objects: List[object]):
