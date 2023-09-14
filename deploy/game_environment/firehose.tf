@@ -199,3 +199,64 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     application = "hydra-telemetry-aws-ingest"
   }
 }
+
+
+resource "aws_kinesis_firehose_delivery_stream" "telemetry_by_ingest_timestamp" {
+  count       = var.partition_data_by_ingest_timestamp ? 1 : 0
+  name        = "${terraform.workspace}-telemetry_by_ingest_timestamp"
+  destination = "extended_s3"
+
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.telemetry.arn
+    role_arn = aws_iam_role.telemetry_firehose_role.arn
+  }
+
+  extended_s3_configuration {
+    role_arn   = aws_iam_role.telemetry_firehose_role.arn
+    bucket_arn = aws_s3_bucket.telemetry.arn
+
+    buffering_size     = var.firehose_buffer_size_in_mb
+    buffering_interval = var.firehose_buffer_size_in_seconds
+
+    compression_format = var.data_compression_format
+
+    cloudwatch_logging_options {
+      enabled         = true
+      log_group_name  = aws_cloudwatch_log_group.telemetry.name
+      log_stream_name = aws_cloudwatch_log_stream.telemetry.name
+    }
+
+    # see https://github.com/hashicorp/terraform-provider-aws/issues/22934
+    # https://github.com/hashicorp/terraform-provider-aws/pull/20769
+    dynamic_partitioning_configuration {
+      enabled = true
+      retry_duration = var.firehose_partitioning_retry_duration
+    }
+
+    prefix  = "${var.output_prefix_by_ingest_timestamp}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:ingest_timestamp_day}/hour=!{partitionKeyFromQuery:ingest_timestamp_hour}/"
+    error_output_prefix = "${var.error_output_prefix_by_ingest_timestamp}/"
+
+    processing_configuration {
+      enabled = true
+
+      # dynamic partitioning keys, Inline parsing for JSON  = enabled
+      processors {
+        type = "MetadataExtraction"
+        parameters {
+          parameter_name = "MetadataExtractionQuery"
+          # jq does not support milliseconds, so we need to split ingest_timestamp first to get rid of milliseconds before parsing the ingest_timestamp
+          parameter_value = "{event_name:.event_name,version:.version,ingest_timestamp_day:.ingest_timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y-%m-%d\"),ingest_timestamp_hour:.ingest_timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+        }
+
+        parameters {
+          parameter_name  = "JsonParsingEngine"
+          parameter_value = "JQ-1.6"
+        }
+      }
+    }
+  }
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}

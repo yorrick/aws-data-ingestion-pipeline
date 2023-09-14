@@ -21,6 +21,24 @@ variable "error_output_prefix" {
   default = "events-partitioned-errors"
 }
 
+variable "partition_data_by_ingest_timestamp" {
+  type = bool
+  description = "Whether to partition data by ingest timestamp"
+  default = false
+}
+
+variable "output_prefix_by_ingest_timestamp" {
+  type = string
+  description = "Output prefix on S3 bucket"
+  default = "events-partitioned-by-ingest-timestamp"
+}
+
+variable "error_output_prefix_by_ingest_timestamp" {
+  type = string
+  description = "Output prefix on S3 bucket for Firehose errors"
+  default = "events-partitioned-errors-by-ingest-timestamp"
+}
+
 variable "environment_region" {
   description = "Region where environment is deployed"
 }

@@ -60,6 +60,19 @@ module "create_canaries_output" {
   }
 }
 
+module "partition_data_by_ingest_timestamp" {
+  source = "../modules/export"
+  names = [
+    "/environment/${var.environment_name}/terraform_variables/partition_data_by_ingest_timestamp",
+  ]
+
+  value = var.partition_data_by_ingest_timestamp
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
 module "kms_key_alias_for_data_encryption" {
   source = "../modules/export"
   names = [
