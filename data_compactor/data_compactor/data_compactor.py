@@ -37,15 +37,15 @@ def lambda_handler(event, context):
     """
     logger.info("Received event: %s", event)
 
+    # TODO cleanup errors if a metadata file was created but raw files were not deleted
+    # TODO handle multiple prefixes which should always be the same
     s3_prefix = (
         json.loads(event["Records"][0]["body"])["prefix"].lstrip("/").rstrip("/")
     )
     utc_current_timestamp = datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
 
+    # TODO this will not be necessary once compacted files are deleted, and that compaction results are written to the same location
     already_compacted_objects = get_already_compacted_objects(get_target_path(s3_prefix))
-    # TODO DONE already_compacted_objects have no effect!!! check this with aws logs tail /aws/lambda/$ENVIRONMENT_NAME-data_compactor --filter-pattern '"client_performance/v2023-04-24_19-35-14.775867/day=2023-09-13/hour=20"' --since 15m --follow
-    # TODO compaction is triggered every 5 minutes because it's the deduplication interval that defines this BUT I SEEM TO REMEMBER THAT IT WAS TRIGGERED EVERY 15 MINUTES BEFORE, WHY?
-    # TODO if this is the case, we could maybe consume messages in batches
     logger.debug(
         "Already compacted objects under %s",
         get_target_path(s3_prefix),
@@ -56,7 +56,7 @@ def lambda_handler(event, context):
         BUCKET_NAME,
         f"{s3_prefix}/",
         select_predicate=partial(
-            is_not_compaction_result,
+            consider_for_compaction_predicate,
             already_compacted_objects=already_compacted_objects,
         ),
     )
@@ -87,6 +87,7 @@ def lambda_handler(event, context):
         logger.debug("Source object list", extra={"source_files": source_files})
         # create metadata file
         compact_objects(output_path, batch)
+        # TODO should we create metadata files with temporary names and then rename them to their final name?
         create_batch_metadata_file(output_path, source_files)
 
 
@@ -137,8 +138,12 @@ def create_batch_metadata_file(output_path: str, source_files: List[str]):
     logger.debug("Metadata file created: %s", response)
 
 
-def is_not_compaction_result(s3_object, already_compacted_objects):
+def consider_for_compaction_predicate(s3_object, already_compacted_objects):
     return (
+        # TODO this could be removed so we could re-compact files that are the result of a previous compaction
+        # compaction results that are already of a big enough size will be ignore later on because they will be alone in their batch
+        # TODO make sure metadata files lineage would be correct in this case
+        # TODO metadata file should use previous compaction metadata file as lineage? probably since it complicates things
         not basename(s3_object.key).startswith(COMPACTED_PREFIX)
         and s3_object.key not in already_compacted_objects
     )
@@ -169,7 +174,7 @@ def compact_objects(output_path: str, s3_objects: List[object]):
                     compacted_file.write(event)
                     lines += 1
 
-    logger.info("Compacted %s lines to %s", lines, output_path)
+    logger.info("Compacted %s lines from %d files to %s", lines, len(s3_objects), output_path)
 
 
 def is_current_batch_complete(current_batch, current_element, max_file_size_in_kb):

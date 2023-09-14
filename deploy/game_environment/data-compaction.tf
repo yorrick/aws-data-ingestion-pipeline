@@ -112,7 +112,8 @@ resource "aws_sqs_queue" "data_compaction" {
 
   # set the source queue's visibility timeout to at least six times the timeout that you configure on your function.
   # https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
-  visibility_timeout_seconds = local.data_compactor_timeout_in_seconds * 6
+  # in our case we know that Throttling errors will not happen since we limit concurrency at the SQS => Lambda level and Lambda has reserved concurrency
+  visibility_timeout_seconds = local.maximum_batching_window_in_seconds + local.data_compactor_timeout_in_seconds + 30
 
   redrive_policy = jsonencode({
     "deadLetterTargetArn" : aws_sqs_queue.data_compaction_dlq.arn,
@@ -149,18 +150,24 @@ resource "aws_sqs_queue" "data_compaction_dlq" {
   }
 }
 
+locals {
+  maximum_batching_window_in_seconds = 0
+  data_compactor_reserved_concurrency = 1000
+}
+
 resource "aws_lambda_event_source_mapping" "data_compactor" {
   event_source_arn = aws_sqs_queue.data_compaction.arn
   function_name    = aws_lambda_function.data_compactor.arn
 
   # compact data for a single partition at a time
+#  TODO get multiple messages from SQS at once, since they will all contain the same partition name (this will avoid calling the lambda function multiple times for nothing)
   batch_size = 1
-  maximum_batching_window_in_seconds = 0
+  maximum_batching_window_in_seconds = local.maximum_batching_window_in_seconds
   enabled    = true
 
   # limit the number of concurrent executions at SQS => Lambda level (better than limiting concurrency at Lambda level which leads to throttling)
   scaling_config {
-    maximum_concurrency = 1000
+    maximum_concurrency = local.data_compactor_reserved_concurrency
   }
 
   depends_on = [aws_iam_role_policy_attachment.data_compactor_sqs]
@@ -178,6 +185,7 @@ resource "aws_lambda_function" "data_compactor" {
   memory_size      = 512
   timeout          = local.data_compactor_timeout_in_seconds
   role             = aws_iam_role.data_compactor.arn
+  reserved_concurrent_executions = local.data_compactor_reserved_concurrency
 
   s3_bucket = "${var.artifacts_bucket_prefix}.${data.aws_region.current.name}"
   s3_key     = var.data_compactor_bootstrap_zip_file_name
@@ -186,6 +194,7 @@ resource "aws_lambda_function" "data_compactor" {
     variables = {
       BUCKET_NAME = aws_s3_bucket.telemetry.bucket
       LOGGING_LEVEL = "INFO"
+      # 50 MB
       MAX_FILE_SIZE_IN_KB = tostring(50 * 1024)
     }
   }

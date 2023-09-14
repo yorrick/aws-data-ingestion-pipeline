@@ -173,3 +173,4 @@ deploy/analytics_account/.state/
 deploy/analytics_account/lambda.zip
 
 tmp/**
+data_compactor/tmp/**
