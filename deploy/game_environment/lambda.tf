@@ -169,7 +169,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   description   = "Creates partitions for Glue tables ${terraform.workspace}"
 
   memory_size = 256
-  timeout     = 60
+  timeout     = 300
   handler     = "glue.partition_manager_handler.handler"
   publish     = false
 
