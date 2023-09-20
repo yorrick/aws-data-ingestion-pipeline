@@ -255,6 +255,7 @@ class ApplyInfo:
             "username": self.username,
             "commit_hash": self.git_commit_hash,
             "latest_tag": self.git_latest_tag,
+            "branch": get_git_branch(),
         }
 
 
