@@ -163,7 +163,7 @@ resource "aws_lambda_event_source_mapping" "data_compactor" {
 #  TODO get multiple messages from SQS at once, since they will all contain the same partition name (this will avoid calling the lambda function multiple times for nothing)
   batch_size = 1
   maximum_batching_window_in_seconds = local.maximum_batching_window_in_seconds
-  enabled    = true
+  enabled    = false
 
   # limit the number of concurrent executions at SQS => Lambda level (better than limiting concurrency at Lambda level which leads to throttling)
   scaling_config {
