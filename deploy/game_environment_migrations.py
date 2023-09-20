@@ -3,6 +3,7 @@ import fnmatch
 import json
 import os
 import glob
+from collections import defaultdict
 from typing import List
 
 import boto3
@@ -34,7 +35,7 @@ if __name__ == "__main__":
 
 
 @click.group()
-def tf():
+def group():
     pass
 
 
@@ -54,7 +55,7 @@ RESOURCES_TO_MIGRATE = {
 }
 
 
-@tf.command()
+@group.command()
 @click.argument("environment-alias-name", envvar="ENVIRONMENT_ALIAS_NAME")
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 def migrate_dns_resources(environment_alias_name, environment_name):
@@ -155,7 +156,7 @@ def find_resource(resource_type, resource_name, tf_state):
     return None
 
 
-@tf.command()
+@group.command()
 @click.argument("bq-table")
 @click.option("--since-days", type=int, default=None)
 @click.argument("gcs-prefix")
@@ -348,7 +349,7 @@ def truncate_table(table_name):
                 break
 
 
-@tf.command()
+@group.command()
 @click.argument("s3-path")
 def delete_old_s3_data(s3_path: str):
     """
@@ -405,7 +406,7 @@ def get_all_keys(bucket: str, prefix: str):
     )
 
 
-@tf.command()
+@group.command()
 @click.argument("layer-name-pattern")
 @click.option("--dry-run", type=bool, default=False)
 def delete_all_lambda_layers(layer_name_pattern: str, dry_run: bool):
@@ -430,5 +431,142 @@ def delete_all_lambda_layers(layer_name_pattern: str, dry_run: bool):
                 )
 
 
+@group.command()
+@click.argument("database")
+@click.argument("table")
+def delete_partitions(database, table):
+    """
+    for table in (aws glue get-tables --database-name "$ENVIRONMENT_NAME"_telemetry | jq -r '.TableList[].Name')
+       echo $table
+        ./deploy/game_environment_migrations.py delete-partitions $GLUE_DATABASE_NAME $table
+    end
+
+    :param database:
+    :param table:
+    :return:
+    """
+    batch = 25
+    glue_client = boto3.client(
+        "glue", config=Config(region_name=os.environ["AWS_REGION"])
+    )
+
+    paginator = glue_client.get_paginator('get_partitions')
+    partitions = [partition for page in list(paginator.paginate(
+        DatabaseName=database,
+        TableName=table,
+        PaginationConfig={
+            "PageSize": 1000,
+            # 'MaxItems': 10,
+            "StartingToken": None
+        },
+    )) for partition in page["Partitions"]]
+
+    click.echo(f"Found {len(partitions)} partitions for table {table}")
+
+    for i in range(0, len(partitions), batch):
+        to_delete = [{k: v[k]} for k, v in zip(["Values"] * batch, partitions[i:i + batch])]
+        click.echo(f"Deleting {len(to_delete)} partitions for table {table} (from {i} to {i + batch})")
+        glue_client.batch_delete_partition(
+            DatabaseName=database,
+            TableName=table,
+            PartitionsToDelete=to_delete
+        )
+
+
+
+#
+# ```
+
+@group.command()
+@click.argument(
+    "partition_file_path",
+    type=click.File('r'),
+)
+def create_partitions(partition_file_path):
+    """
+    Compute partition paths
+
+    First, check that events only have a single version (otherwise you'll need to run this command for each version)
+    for table in (aws glue get-tables --database-name "$ENVIRONMENT_NAME"_telemetry | jq -r '.TableList[].Name')
+      echo $table
+      aws s3 ls s3://$BUCKET_NAME/events-partitioned/$table/
+    end
+
+    aws s3 ls --human-readable --rec $BUCKET_NAME/events-partitioned/ | tr -s ' ' | cut -d ' ' -f 5  | xargs -P 30 -I {} dirname {} | sort | uniq > tmp/partitions
+
+    ./deploy/game_environment_migrations.py create-partitions tmp/partitions
+
+    :param partition_file_path:
+    :return:
+    """
+    database_name = os.environ["GLUE_DATABASE_NAME"]
+    partitions_by_table = get_partitions_by_table(partition_file_path)
+
+    glue_client = boto3.client(
+        "glue", config=Config(region_name=os.environ["AWS_REGION"])
+    )
+
+    for table_name, partition_paths in partitions_by_table.items():
+        create_partitions_for_table(
+            glue_client, database_name, table_name, partition_paths
+        )
+        click.echo(f"Created partitions for table {table_name}: {len(partition_paths)}")
+
+
+def create_partitions_for_table(
+    glue_client, database_name: str, table_name: str, partition_paths: List[str]
+):
+    batch = 100
+
+    for i in range(0, len(partition_paths), batch):
+        glue_client.batch_create_partition(
+            DatabaseName=database_name,
+            TableName=table_name,
+            PartitionInputList=[
+                get_partition_input(partition_path, os.environ["BUCKET_NAME"])
+                for partition_path in partition_paths[i:i + batch]
+            ],
+        )
+
+
+def get_partition_input(partition_path: str, bucket_name: str) -> str:
+    return {
+        "Values": get_partition_values(partition_path),
+        "StorageDescriptor": {
+            # s3://ember-prod-cert-phxlabs-telemetry/events-partitioned/ping/v2023-01-13_20-44-18.228275/day=2023-04-26/hour=19/
+            "Location": f"s3://{bucket_name.lstrip('/').rstrip('/')}/{partition_path.lstrip('/').rstrip('/')}/",
+            "InputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+            "OutputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+            "SerdeInfo": {
+                "SerializationLibrary": "org.openx.data.jsonserde.JsonSerDe"
+            },
+        },
+    }
+
+
+def get_partition_values(partition_path: str) -> List[str]:
+    pattern = f".+/day=(?P<day>\\d{{4}}-\\d{{2}}-\\d{{2}})/hour=(?P<hour>\\d{{2}})"
+    m = re.match(pattern, partition_path)
+
+    return [m.group("day"), m.group("hour")]
+
+
+def get_partitions_by_table(partition_file_path):
+    partitions_by_table = defaultdict(list)
+
+    with partition_file_path as f:
+        for index, partition_path in enumerate(f):
+            # events-partitioned-by-ingest-timestamp/character_customized/v2023-04-24_19-35-11.436392/day=2023-09-15/hour=02
+            partition_path = partition_path.rstrip("\n")
+            # print(f"aws glue create-partition --database-name telemetry --table-name events --partition-input 'Values={partition_path}'")
+            table_name = partition_path.split("/")[1]
+            partitions_by_table[table_name].append(partition_path)
+
+    for partition_paths in partitions_by_table.values():
+        partition_paths.sort(reverse=True)
+
+    return partitions_by_table
+
+
 if __name__ == "__main__":
-    tf()
+    group()
