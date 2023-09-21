@@ -189,7 +189,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
     }
   }
 
-  reserved_concurrent_executions = 5
+  reserved_concurrent_executions = var.glue_partition_manager_maximum_concurrency
 
   lifecycle {
     ignore_changes = [s3_bucket, s3_key, layers]

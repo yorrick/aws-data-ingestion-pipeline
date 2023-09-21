@@ -418,3 +418,8 @@ locals {
 output "response_plans" {
   value = local.response_plans
 }
+
+variable "glue_partition_manager_maximum_concurrency" {
+  description = "Maximum concurrency for partition manager"
+  default = 5
+}

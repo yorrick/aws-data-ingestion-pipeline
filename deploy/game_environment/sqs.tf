@@ -36,12 +36,10 @@ resource "aws_sqs_queue" "glue_partition_manager" {
 
   # set the source queue's visibility timeout to at least six times the timeout that you configure on your function.
   # https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
-  visibility_timeout_seconds = aws_lambda_function.glue_partition_manager.timeout * 6
+  # in our case we know that Throttling errors will not happen since we limit concurrency at the SQS => Lambda level and Lambda has reserved concurrency
+  visibility_timeout_seconds = local.maximum_batching_window_in_seconds + aws_lambda_function.glue_partition_manager.timeout + 30
 
   # FIFO queues are not supported for S3 event notifications, so we need to use a standard queue
-  # To control parallelism, we use concurrency limit on the lambda function (which can lead to throttling, because
-  # SQS => Lambda integration is silly and does not take concurrency limit into account, but this can be avoided by
-  # having enough retries in redrive policy)
   fifo_queue     = false
   redrive_policy = jsonencode({
     "deadLetterTargetArn" : aws_sqs_queue.glue_partition_manager_dlq.arn,
@@ -100,12 +98,21 @@ resource "aws_sqs_queue_policy" "glue_partition_manager" {
   )
 }
 
+locals {
+  maximum_batching_window_in_seconds = 1
+}
+
 resource "aws_lambda_event_source_mapping" "glue_partition_manager" {
   event_source_arn = aws_sqs_queue.glue_partition_manager.arn
   function_name    = aws_lambda_function.glue_partition_manager.arn
 
   # max batch size, to improve performance
   batch_size = 100
-  maximum_batching_window_in_seconds = 1
+  maximum_batching_window_in_seconds = local.maximum_batching_window_in_seconds
   enabled    = true
+
+  # limit the number of concurrent executions at SQS => Lambda level (better than limiting concurrency at Lambda level which leads to throttling)
+  scaling_config {
+    maximum_concurrency = var.glue_partition_manager_maximum_concurrency
+  }
 }
