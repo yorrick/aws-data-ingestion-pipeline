@@ -438,7 +438,7 @@ def delete_partitions(database, table):
     """
     for table in (aws glue get-tables --database-name "$ENVIRONMENT_NAME"_telemetry | jq -r '.TableList[].Name')
        echo $table
-        ./deploy/game_environment_migrations.py delete-partitions $GLUE_DATABASE_NAME $table
+       ./deploy/game_environment_migrations.py delete-partitions $GLUE_DATABASE_NAME $table
     end
 
     :param database:
@@ -492,7 +492,7 @@ def create_partitions(partition_file_path):
       aws s3 ls s3://$BUCKET_NAME/events-partitioned/$table/
     end
 
-    aws s3 ls --human-readable --rec $BUCKET_NAME/events-partitioned/ | tr -s ' ' | cut -d ' ' -f 5  | xargs -P 30 -I {} dirname {} | sort | uniq > tmp/partitions
+    aws s3 ls --human-readable --rec $BUCKET_NAME/events-partitioned-by-ingest-timestamp/ | tr -s ' ' | cut -d ' ' -f 5  | xargs -P 30 -I {} dirname {} | sort | uniq > tmp/partitions
 
     ./deploy/game_environment_migrations.py create-partitions tmp/partitions
 

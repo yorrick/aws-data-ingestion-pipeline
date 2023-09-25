@@ -68,7 +68,10 @@ def get_partitions_to_create(
     logger.info("Unfiltered partitions to create: %s", result)
 
     # do not consider potential partitions that are not related to the current version of the table
-    return sorted(p for p in result if p.startswith(table_location))
+    filtered_result = sorted(p for p in result if p.startswith(table_location))
+
+    logger.info("Filtered partitions to create: %s", filtered_result)
+    return filtered_result
 
 
 def is_already_exists_exception(error):

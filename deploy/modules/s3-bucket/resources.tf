@@ -245,8 +245,9 @@ resource "aws_s3_bucket_replication_configuration" "bucket_replication" {
 
     id = "replicate-all-objects"
 
+    # this is not updated when prefix changes, maybe this is a TF bug?
     filter {
-#      prefix = "events-partitioned"
+      prefix = "events-partitioned"
     }
 
     delete_marker_replication {
