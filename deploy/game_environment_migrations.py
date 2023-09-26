@@ -24,7 +24,7 @@ deploy_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, deploy_dir)
 
 
-from utils import subprocess_run, current_aws_account
+from utils import subprocess_run, current_aws_account, no_print_fn
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
@@ -404,6 +404,52 @@ def get_all_keys(bucket: str, prefix: str):
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix)
         for obj in page.get("Contents", [])
     )
+
+
+@group.command()
+@click.argument("s3-path")
+def remove_duplicates(s3_path: str):
+    """
+    ./deploy/game_environment_migrations.py remove-duplicates s3://ember-prod-prod-phxlabs-telemetry/events-partitioned-by-ingest-timestamp/character_customized/v2023-04-24_19-35-11.436392/day=2023-09-09/hour=21/migrated-from-old-firehose.jsonl.gz
+
+    :param s3_path:
+    :return:
+    """
+    import smart_open
+    import json
+    import os
+
+    url = urlparse(s3_path)
+    prefix = url.path[1:]
+    output_path = f"tmp/remove_duplicates/{prefix}"
+    subprocess_run(f"mkdir -p {os.path.dirname(output_path)}", print_fn=no_print_fn)
+
+    if os.path.exists(output_path):
+        print(f"File {output_path} already exists, skipping")
+        return
+
+    print(f"Writing to {output_path}")
+
+    event_ids = set()
+    with smart_open.open(
+            f"file://{output_path}",
+            "wb",
+            compression=".gz",
+            # pass parameters to the s3 transport layer
+            # transport_params={"min_part_size": MIN_MIN_PART_SIZE * 2},
+    ) as local_file:
+        with smart_open.open(s3_path, "rb") as f:
+            for i, line in enumerate(f):
+                print(f"\r{i}", end="", file=sys.stderr)
+                event_id = json.loads(line.decode("utf-8").rstrip())["event_id"]
+                if event_id in event_ids:
+                    print(f"Duplicate event_id: {event_id}")
+                else:
+                    local_file.write(line)
+                    event_ids.add(event_id)
+
+    # write file to s3
+    subprocess_run(f"aws s3 cp {output_path} {s3_path}")
 
 
 @group.command()
