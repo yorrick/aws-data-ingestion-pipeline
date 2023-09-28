@@ -128,20 +128,6 @@ resource "aws_iam_role" "dbt_cron" {
                 "Action": "sts:AssumeRole",
                 "Condition": {
                     "StringEquals": {
-                        "aws:SourceArn": "arn:aws:scheduler:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.schedule_name}",
-                        "aws:SourceAccount": data.aws_caller_identity.current.account_id
-                    }
-                }
-            },
-            {
-                "Effect": "Allow",
-                "Principal": {
-                    "Service": "scheduler.amazonaws.com"
-                },
-                "Action": "sts:AssumeRole",
-                "Condition": {
-                    "StringEquals": {
-                        "aws:SourceArn": "arn:aws:scheduler:${data.aws_region.main_region.name}:${data.aws_caller_identity.current.account_id}:schedule/${local.scheduler_group_name}/${local.one_time_name}",
                         "aws:SourceAccount": data.aws_caller_identity.current.account_id
                     }
                 }

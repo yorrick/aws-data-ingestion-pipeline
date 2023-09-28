@@ -207,6 +207,44 @@ resource "aws_iam_role" "github_actions" {
   )
 }
 
+resource "aws_iam_policy" "github_actions_code_artifact" {
+  name = "github_actions_code_artifact"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "codeartifact:GetAuthorizationToken",
+                "codeartifact:GetRepositoryEndpoint",
+                "codeartifact:ReadFromRepository",
+            ],
+            "Resource": "*"
+        }
+    ]
+})
+}
+
+resource "aws_iam_policy" "github_actions_sts" {
+  name = "github_actions_sts"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "sts:GetServiceBearerToken",
+            ],
+            "Resource": "*"
+        }
+    ]
+})
+}
+
 resource "aws_iam_policy" "github_actions_ecr" {
   name = "github_actions_ecr"
 
@@ -324,6 +362,16 @@ resource "aws_iam_policy" "github_actions_ssm" {
     ]
 }
 )
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_code_artifact" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_code_artifact.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_sts" {
+  role = aws_iam_role.github_actions.name
+  policy_arn = aws_iam_policy.github_actions_sts.arn
 }
 
 resource "aws_iam_role_policy_attachment" "github_actions_ecr" {

@@ -125,8 +125,16 @@ resource "aws_kinesis_stream" "telemetry" {
   }
 }
 
+locals {
+  name = var.partition_data_by_ingest_timestamp ? "${terraform.workspace}-telemetry_by_ingest_timestamp" : "${terraform.workspace}-telemetry"
+
+  prefix = var.partition_data_by_ingest_timestamp ? "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:ingest_timestamp_day}/hour=!{partitionKeyFromQuery:ingest_timestamp_hour}/" : "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:timestamp_day}/hour=!{partitionKeyFromQuery:timestamp_hour}/"
+
+  metadata_extraction_query = var.partition_data_by_ingest_timestamp ? "{event_name:.event_name,version:.version,ingest_timestamp_day:.ingest_timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y-%m-%d\"),ingest_timestamp_hour:.ingest_timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}" : "{event_name:.event_name,version:.version,timestamp_day:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y-%m-%d\"),timestamp_hour:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+}
+
 resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
-  name        = "${terraform.workspace}-telemetry"
+  name        = local.name
   destination = "extended_s3"
 
   kinesis_source_configuration {
@@ -156,35 +164,19 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
       retry_duration = var.firehose_partitioning_retry_duration
     }
 
-    prefix  = "${var.output_prefix}/!{partitionKeyFromQuery:event_name}/!{partitionKeyFromQuery:version}/day=!{partitionKeyFromQuery:timestamp_day}/hour=!{partitionKeyFromQuery:timestamp_hour}/"
+    prefix  = local.prefix
     error_output_prefix = "${var.error_output_prefix}/"
 
     processing_configuration {
       enabled = true
-
-      # TODO test record deaggregation (Open a ticket for support and try to find out whether we could indeed lose messages
-      # by using deaggregation)
-  #    # Multi record deaggregation = enabled, Multi record deaggregation type = JSON
-  #    processors {
-  #      type = "RecordDeAggregation"
-  #      parameters {
-  #        parameter_name  = "SubRecordType"
-  #        parameter_value = "JSON"
-  #      }
-  #    }
-  #
-  #    # New line delimiter = enabled
-  #    processors {
-  #      type = "AppendDelimiterToRecord"
-  #    }
 
       # dynamic partitioning keys, Inline parsing for JSON  = enabled
       processors {
         type = "MetadataExtraction"
         parameters {
           parameter_name = "MetadataExtractionQuery"
-          # jq does not support milliseconds, so we need to split timestamp first to get rid of milliseconds before parsing the timestamp
-          parameter_value = "{event_name:.event_name,version:.version,timestamp_day:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%Y-%m-%d\"),timestamp_hour:.timestamp | split(\".\") | .[0] | strptime(\"%Y-%m-%d %H:%M:%S\") | strftime(\"%H\")}"
+          # jq does not support milliseconds, so we need to split ingest_timestamp first to get rid of milliseconds before parsing the ingest_timestamp
+          parameter_value = local.metadata_extraction_query
         }
 
         parameters {

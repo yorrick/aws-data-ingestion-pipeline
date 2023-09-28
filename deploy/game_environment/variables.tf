@@ -11,14 +11,20 @@ variable "availability_zones" {
 
 variable "output_prefix" {
   type = string
-  description = "Output prefix on S3 bucket"
+  description = "Output prefix on S3 bucket, must start with \"events-partitioned\" so data is backed up"
   default = "events-partitioned"
 }
 
 variable "error_output_prefix" {
   type = string
-  description = "Output prefix on S3 bucket for Firehose errors"
+  description = "Output prefix on S3 bucket for Firehose errors, must start with \"events-partitioned\" so data is backed up"
   default = "events-partitioned-errors"
+}
+
+variable "partition_data_by_ingest_timestamp" {
+  type = bool
+  description = "Whether to partition data by ingest timestamp"
+  default = false
 }
 
 variable "environment_region" {
@@ -417,4 +423,9 @@ locals {
 
 output "response_plans" {
   value = local.response_plans
+}
+
+variable "glue_partition_manager_maximum_concurrency" {
+  description = "Maximum concurrency for partition manager"
+  default = 5
 }

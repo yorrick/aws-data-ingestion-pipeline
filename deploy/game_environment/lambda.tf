@@ -169,7 +169,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
   description   = "Creates partitions for Glue tables ${terraform.workspace}"
 
   memory_size = 256
-  timeout     = 60
+  timeout     = 300
   handler     = "glue.partition_manager_handler.handler"
   publish     = false
 
@@ -189,7 +189,7 @@ resource "aws_lambda_function" "glue_partition_manager" {
     }
   }
 
-  reserved_concurrent_executions = 5
+  reserved_concurrent_executions = var.glue_partition_manager_maximum_concurrency
 
   lifecycle {
     ignore_changes = [s3_bucket, s3_key, layers]

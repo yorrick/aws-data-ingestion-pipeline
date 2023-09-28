@@ -5,4 +5,8 @@ module "adhoc_vpcs_flow_log" {
 
   vpc_id = each.value
   resource_prefix = each.key
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
 }
