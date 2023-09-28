@@ -10,3 +10,9 @@ variable "terraform_backend_region" {
 variable "log_level" {
   default = "INFO"
 }
+
+
+variable "backup_region" {
+  description = "Region that hosts backups"
+  default = "us-west-2"
+}

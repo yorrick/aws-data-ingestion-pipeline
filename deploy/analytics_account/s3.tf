@@ -27,6 +27,16 @@ resource "aws_s3_bucket" "gs_export_bucket" {
 
 }
 
+module "braze_currents_export_bucket" {
+  source               = "../modules/s3-bucket"
+  bucket_name          = "phx-external-integration-braze-export-us-east-1"
+  backups_enabled      = false
+
+  providers = {
+    aws.backup = aws.backup
+  }
+}
+
 
 resource "aws_s3_account_public_access_block" "default" {
   block_public_acls   = true
