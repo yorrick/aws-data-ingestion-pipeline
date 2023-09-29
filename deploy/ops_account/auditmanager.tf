@@ -1,13 +1,18 @@
+# This is a test of the Audit Manager service
+# To finish the setup, please see https://support.console.aws.amazon.com/support/home?region=us-east-1#/case/?displayId=12852563861&language=en
+# and https://support.console.aws.amazon.com/support/home?region=us-east-1#/case/?displayId=12721756821&language=en
+
 resource "aws_auditmanager_assessment" "gdpr" {
+  count = var.enable_audit_manager ? 1 : 0
   name = "gdpr"
   description = "GDPR assessment based on custom framework"
 
   assessment_reports_destination {
-    destination      = "s3://${module.audit_manager_s3_bucket.bucket_name}"
+    destination      = "s3://${module.audit_manager_s3_bucket[0].bucket_name}"
     destination_type = "S3"
   }
 
-  framework_id = aws_auditmanager_framework.gdpr_v1.id
+  framework_id = aws_auditmanager_framework.gdpr_v1[0].id
 
   roles {
     role_arn  = tolist(data.aws_iam_roles.sso_admin.arns)[0]
@@ -43,7 +48,9 @@ resource "aws_auditmanager_assessment" "gdpr" {
   }
 }
 
+
 module "audit_manager_s3_bucket" {
+  count = var.enable_audit_manager ? 1 : 0
   source               = "../modules/s3-bucket"
   bucket_name          = "audit-manager-${data.aws_caller_identity.current.account_id}-${data.aws_region.main.name}"
   backups_enabled      = true
@@ -57,22 +64,24 @@ module "audit_manager_s3_bucket" {
 
 # https://docs.aws.amazon.com/audit-manager/latest/userguide/GDPR.html
 resource "aws_auditmanager_framework" "gdpr_v1" {
+  count = var.enable_audit_manager ? 1 : 0
   name = "gdpr_v1"
 
   control_sets {
     name = "Chapter 4 - Controller and Processor"
 
     controls {
-      id = aws_auditmanager_control.Article_25_Data_protection_by_design_and_by_default_1.id
+      id = aws_auditmanager_control.Article_25_Data_protection_by_design_and_by_default_1[0].id
     }
 
     controls {
-      id = aws_auditmanager_control.Article_25_Data_protection_by_design_and_by_default_2.id
+      id = aws_auditmanager_control.Article_25_Data_protection_by_design_and_by_default_2[0].id
     }
   }
 }
 
 resource "aws_auditmanager_control" "Article_25_Data_protection_by_design_and_by_default_1" {
+  count = var.enable_audit_manager ? 1 : 0
   name = "Article 25 Data protection by design and by default.1"
 
   testing_information = <<-EOT
@@ -125,6 +134,7 @@ resource "aws_auditmanager_control" "Article_25_Data_protection_by_design_and_by
 }
 
 resource "aws_auditmanager_control" "Article_25_Data_protection_by_design_and_by_default_2" {
+  count = var.enable_audit_manager ? 1 : 0
   name = "Article 25 Data protection by design and by default.2"
 
   testing_information = <<-EOT
