@@ -159,7 +159,7 @@ resource "aws_iam_policy" "gs_connector_put" {
                 "Action": [
                     "s3:PutObject"
                 ],
-                "Resource": "${aws_s3_bucket.gs_export_bucket.arn}/*"
+                "Resource": "${module.gs_export_bucket.bucket_arn}/*"
             }
         ]
     }
