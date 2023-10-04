@@ -16,7 +16,7 @@ Click on a trace, scroll down to "Logs" section.
 A log entry with prefix `/aws/lambda/main-telemetry` will contain details about data validation error, that can be sent to product/game team (it is useful to include `build` number so product/game team can know what version of the game caused the error.
 
 
-2. Try to reproduce the error by sending a Ping event with Postman. Use X-Ray traces and Cloudwatch logs to identify bug
+2. Try to reproduce the error by sending a Ping event with Postman. Use X-Ray traces and Cloudwatch logs to identify bug. You can also look at Cloudwatch Canary metrics and logs to see if there's any error.
 
 3. Note: WAF blocked requests alarms are defined at account level, not environment level, so requests may be blocked for any environment hosted in the account.
 To investigate, in Ops account, you can query consolidated Athena table `${athena_schema}.${athena_table}` that contain detail about accepted and blocked queries.
