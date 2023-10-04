@@ -3,6 +3,8 @@ resource "aws_s3_bucket" "telemetry" {
 
   tags = {
     application = "hydra-telemetry-aws-global"
+    # do not update this without updating event bridge rule in ops account for Macie
+    type = "raw-data"
   }
 }
 

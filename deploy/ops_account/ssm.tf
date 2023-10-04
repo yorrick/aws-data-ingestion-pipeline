@@ -9,21 +9,23 @@ resource "aws_ssm_parameter" "extra_whitelisted_ips" {
   }
 }
 
-resource "awscc_ssmincidents_response_plan" "organization_config_compliance_failure_response_plan" {
+resource "awscc_ssmincidents_response_plan" "security_hub_finding_response_plan" {
   incident_template = {
     impact = 4
-    title = "config-compliance-failure-response-plan"
-    summary = templatefile("${path.module}/response_plans/config_compliance_failure_response_plan.md.tmpl", {
+    title = "security-hub-finding-response-plan"
+    summary = templatefile("${path.module}/response_plans/security_hub_finding_response_plan.md.tmpl", {
       region = data.aws_region.main.name
       aggregator_name = aws_config_configuration_aggregator.organization.name
+      macie_athena_schema = aws_athena_database.macie_results.name
+      macie_athena_table = aws_glue_catalog_table.maciedetail_all_jobs.name
     })
     # By default, Incident Manager automatically deduplicates multiple incidents created by the same Amazon CloudWatch alarm or Amazon EventBridge event. You don't have to enter your own deduplication string to prevent duplication for these resource types.
     # https://docs.aws.amazon.com/incident-manager/latest/userguide/response-plans.html
-    # dedupe_string = "config-compliance-failure-response-plan"
+    # dedupe_string = "security-hub-finding-response-plan"
   }
 
-  display_name = "Config compliance failure"
-  name = "config-compliance-failure-response-plan"
+  display_name = "Security hub finding"
+  name = "security-hub-finding-response-plan"
 
   chat_channel = {
     chatbot_sns = [local.topic_arn["operations"]]

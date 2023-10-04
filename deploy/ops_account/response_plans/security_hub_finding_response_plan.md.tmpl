@@ -1,0 +1,59 @@
+## Reason
+
+1. Macie found sensitive data in S3 in clear text
+2. Config rules are non compliant
+
+
+## How to investigate
+
+1. Macie findings can be queried in Athena. The table name is `"${macie_athena_schema}"."${macie_athena_table}"`
+Here is an example query to fetch field names that contain sensitive data, per file:
+
+```sql
+with file_details as (
+    select
+        sensitive_data.category as sensitive_data_category,
+    	detections_data.type as detections_data_type,
+    	's3://' || resourcesaffected.s3bucket.name || '/' || resourcesaffected.s3object.key as s3_path,
+    	classificationdetails,
+    	detections_data
+    from
+        "${macie_athena_schema}"."${macie_athena_table}",
+    	unnest(classificationdetails.result.sensitiveData) as t(sensitive_data),
+    	unnest(sensitive_data.detections) as t(detections_data)
+    where
+        classificationdetails.result.sensitiveData is not null
+        and classificationdetails.result.status.code = 'COMPLETE'
+        and account_id = '<account-id>'
+        -- look at raw data only
+        and resourcesaffected.s3bucket.name like '%-phxlabs-telemetry'
+        and resourcesaffected.s3object.key like 'events-partitioned%'
+        -- for some reason duplicates are created, this filters out lines that don't have any info in detections_data
+        and resourcesaffected.s3object.embeddedfiledetails is not null
+),
+fields_per_file as (
+    select
+        sensitive_data_category,
+        detections_data_type,
+        array_sort(array_agg(distinct split(split(detections_data_records.jsonpath, '[')[1], '$.')[2])) as fields,
+        s3_path
+    from
+        file_details,
+        unnest(detections_data.occurrences.records) as t(detections_data_records)
+    group by sensitive_data_category, detections_data_type, s3_path
+)
+select *
+from fields_per_file
+order by sensitive_data_category, detections_data_type, s3_path
+```
+
+
+
+
+2. AWS config rules are non compliant. Go to https://${region}.console.aws.amazon.com/config/home?region=${region}#/aggregators/rules?aggregatorName=${aggregator_name}&complianceType=NON_COMPLIANT to have more details.
+
+
+
+
+
+
