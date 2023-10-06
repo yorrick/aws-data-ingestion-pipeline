@@ -9,8 +9,10 @@ Note that HTTP response status will be 422 if there's at least one incorrect eve
 ## How to investigate
 
 1. Connect to product account, then use [Cloudwatch console](https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#xray:traces) to fetch samples of error traces (adjust time window if necessary).
-Trace can be filtered using
-```http.status != 200 AND http.method = "POST"```
+Traces can be filtered using
+```service(id(name: "ember.telemetry.phxservices.net/" , type: "AWS::ApiGateway::Stage" )) AND http.status != 200 AND http.status != 201 AND http.method = "POST"```
+
+It's also worth noting that not all requests are sampled by X-Ray (if you are looking for a very uncommon error, it might be necessary to increase X-Ray sampling rate).
 
 Click on a trace, scroll down to "Logs" section.
 A log entry with prefix `/aws/lambda/main-telemetry` will contain details about data validation error, that can be sent to product/game team (it is useful to include `build` number so product/game team can know what version of the game caused the error.
