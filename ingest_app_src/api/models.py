@@ -142,9 +142,13 @@ def serialize_api_model(
             props["type"] = "timestamp"
             del props["format"]
 
-        if is_ip_address_field(props):
+        if is_client_ip_field(props):
             props["type"] = HTTP_HEADER_CLIENT_IP_TYPE
             del props["format"]
+            del props["extra"]
+
+        if is_client_country_field(props):
+            props["type"] = HTTP_HEADER_CLIENT_COUNTRY_TYPE
             del props["extra"]
 
         if is_array_timestamp_field(props):
@@ -278,7 +282,7 @@ def _get_validator(
     if is_timestamp_field(properties):
         return validator(field_name, allow_reuse=True)(timestamp_validator)
 
-    if is_ip_address_field(properties):
+    if is_client_ip_field(properties):
         return validator(field_name, allow_reuse=True)(ip_address_validator)
 
     if is_array_timestamp_field(properties):
@@ -327,7 +331,9 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
     new_properties = copy(properties)
 
     if properties["type"] == HTTP_HEADER_CLIENT_IP_TYPE:
-        new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE}
+        new_properties["extra"] = {
+            "dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE
+        }
 
     if properties["type"] == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
         new_properties["extra"] = {
@@ -463,11 +469,12 @@ def is_timestamp_field(field_properties: Dict) -> bool:
     )
 
 
-def is_ip_address_field(field_properties: Dict) -> bool:
-    return (
-        field_properties.get("type") == "string"
-        and field_properties.get("format") == "ipv4"
-    )
+def is_client_ip_field(field_properties: Dict) -> bool:
+    return field_properties.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_IP_TYPE
+
+
+def is_client_country_field(field_properties: Dict) -> bool:
+    return field_properties.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_COUNTRY_TYPE
 
 
 def is_array_timestamp_field(field_properties: Dict) -> bool:
