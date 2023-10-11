@@ -35,7 +35,7 @@ def test_dynamic_schema_creation():
     # serialize Animal model definition
     animal_json_schema = Animal.schema()
     dynamic_model_schema = deserialize_store_model(
-        animal_json_schema, data_key=None
+        animal_json_schema, data_key=None, field_hash_salts={}
     ).schema()
 
     assert type(dynamic_model_schema) == dict
@@ -78,6 +78,7 @@ def test_data_protection(current_timestamp):
             encrypted=b"AQIDAHik8lwQCs0x+saDZMQiqX4qBzA8rULvhRcGOmlM/4r8pwHLOmfIyGXzyjA4wJKnov1iAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM71std1NQj28B0KhJAgEQgDuiJh5bQGVUozpTaFeN/G76YOnbj5GKp9pFrGLKbv/crpr1Hg+m4eUpDt4u1ayqNgTn/XBTebbTBVUTMA==",
             plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY=",
         ),
+        field_hash_salts={},
     )
     person = PersonModel.parse_obj(
         {
@@ -131,10 +132,11 @@ def test_optional_fields_and_serialization(current_timestamp):
             },
         },
         data_key=None,
+        field_hash_salts={},
     )
 
     DynamicTestModel = deserialize_store_model(
-        serialize_store_model(TestModel), data_key=None
+        serialize_store_model(TestModel), data_key=None, field_hash_salts={}
     )
     obj = DynamicTestModel.parse_obj(
         {
@@ -164,6 +166,7 @@ def test_optional_fields_and_api_serialization(current_timestamp):
             },
         },
         data_key=None,
+        field_hash_salts={},
     )
 
     obj = TestModel.parse_obj(
@@ -233,7 +236,7 @@ def test_optional_fields_and_store_serialization(current_timestamp):
         "additionalProperties": False,
     }
 
-    DynamicTestModel = deserialize_store_model(serialized_model, data_key=None)
+    DynamicTestModel = deserialize_store_model(serialized_model, data_key=None, field_hash_salts={})
     obj = DynamicTestModel.parse_obj(
         {
             "timestamp": current_timestamp,

@@ -88,8 +88,6 @@ async def post_events(
         kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
         if len(kinesis_events) > 0:
-            print("kinesis_events: ", kinesis_events)
-
             kinesis_results = send_events_to_kinesis(
                 kinesis_events,
                 models_versions,

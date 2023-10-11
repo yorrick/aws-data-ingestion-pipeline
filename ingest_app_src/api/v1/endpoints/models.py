@@ -63,7 +63,7 @@ def get_model(model_title: str):
     try:
         raw_model = store.get_model(model_title)
         return serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None)
+            deserialize_store_model(raw_model.json_schema, data_key=None, field_hash_salts={})
         )
     except ModelNotFoundError as e:
         raise HTTPException(
@@ -89,7 +89,7 @@ def delete_model(model_title: str, request: Request):
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None)
+            deserialize_store_model(raw_model.json_schema, data_key=None, field_hash_salts={})
         )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
@@ -161,7 +161,6 @@ async def save_model(model: MetaModel, request: Request):
         version = existing_model.version
         s3_events_location = existing_model.s3_events_location
 
-    print(f"========================body======================== {json.dumps(body)}")
     if secret_arn := os.environ.get("HASH_SALT_SECRET_ARN"):
         create_hash_salts(secret_arn, body["properties"], model_name, version)
     else:
@@ -279,7 +278,7 @@ async def get_model_example_event(model_name: str, n: int = 1):
     :return:
     """
     model = store.get_model(model_name)
-    pydantic_model = deserialize_store_model(model.json_schema, data_key=None)
+    pydantic_model = deserialize_store_model(model.json_schema, data_key=None, field_hash_salts={})
     return generate_testing_events(pydantic_model, n)
 
 
