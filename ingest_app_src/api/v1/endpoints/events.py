@@ -7,7 +7,6 @@ from typing import List, Dict, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
-import boto3
 from starlette.datastructures import Headers
 from starlette.requests import Request
 
@@ -15,6 +14,7 @@ from api.datetime import get_utc_now
 from api.kms import KMSDataKey, create_data_key
 from api.model_store import store
 from api.pydantic import pydantic_error_to_api_error
+from api.v1.endpoints.boto_clients import get_secrets_manager_client
 from api.v1.endpoints.events_api_result import *
 from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError, ErrorWrapper
@@ -25,7 +25,6 @@ from api.models import (
     HTTP_HEADER_CLIENT_IP_TYPE,
     HTTP_HEADER_CLIENT_COUNTRY_TYPE,
 )
-from botocore.config import Config
 from api.logging_config import *
 import logging
 from aws_kinesis_agg.aggregator import RecordAggregator
@@ -88,8 +87,6 @@ async def post_events(
         kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
         if len(kinesis_events) > 0:
-            print("kinesis_events: ", kinesis_events)
-
             kinesis_results = send_events_to_kinesis(
                 kinesis_events,
                 models_versions,
@@ -370,6 +367,9 @@ def send_events_to_kinesis(
         },
     )
 
+    # import here to allow for mocking
+    from api.v1.endpoints.boto_clients import get_kinesis_client
+
     put_records_result = retry_put_records(
         get_kinesis_client(), kinesis_config, serialized_events
     )
@@ -492,9 +492,8 @@ def get_hash_salts() -> Dict[str, Dict[str, Dict[str, str]]]:
     {model_name: {version: {field_name: salt}}}
     :return:
     """
-    # TODO centralize boto3 client creation?
     return json.loads(
-        get_secret_manager_client().get_secret_value(
+        get_secrets_manager_client().get_secret_value(
             SecretId=os.environ["HASH_SALT_SECRET_ARN"]
         )["SecretString"]
     )
@@ -697,35 +696,6 @@ class CustomJSONEncoder(json.JSONEncoder):
 
 def kinesis_stream_name() -> str:
     return os.environ["KINESIS_STREAM_NAME"]
-
-
-kinesis_client = None
-secret_manager_client = None
-
-
-def get_kinesis_client() -> boto3.client:
-    global kinesis_client
-
-    if kinesis_client is None:
-        config = Config(
-            region_name=os.environ["REGION"],
-            retries={"max_attempts": 20, "mode": "standard"},
-        )
-        kinesis_client = boto3.client("kinesis", config=config)
-
-    return kinesis_client
-
-
-def get_secret_manager_client() -> boto3.client:
-    global secret_manager_client
-
-    if secret_manager_client is None:
-        config = Config(
-            region_name=os.environ["REGION"],
-        )
-        secret_manager_client = boto3.client("secretsmanager", config=config)
-
-    return secret_manager_client
 
 
 def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:

@@ -32,7 +32,7 @@ def tim_bit_instance(current_timestamp):
 
 
 def test_create_model(
-    kinesis_client, glue_client, model_store, current_timestamp, tim_bit_instance
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp, tim_bit_instance
 ):
     # we cannot send tim bit before defining tim bit model
     event_response_assertions(
@@ -100,7 +100,7 @@ def test_create_model(
 
 
 def test_create_model_with_custom_timestamp(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     response = client.post(
         "/v1/model",
@@ -135,7 +135,7 @@ def test_create_model_with_custom_timestamp(
 
 
 def test_create_model_with_list_field(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     response = client.post(
         "/v1/model",
@@ -175,7 +175,7 @@ def test_create_model_with_list_field(
 
 
 def test_create_model_with_nullable_fields(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     # default None => nullable
     assert (

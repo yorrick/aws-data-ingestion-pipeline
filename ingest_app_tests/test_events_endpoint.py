@@ -38,7 +38,7 @@ TIM_BIT_MODEL = json.loads(
 TIM_BIT_INSTANCE = [{"event_name": "tim_bit", "size": 12.56, "name": "chocolate tim"}]
 
 
-def test_no_model_registered(kinesis_client, mocker):
+def test_no_model_registered(secrets_manager_client, kinesis_client, mocker):
     """When no model is registered, we cannot send anything to API"""
     store = InMemoryModelStore()
     mocker.patch("api.v1.endpoints.events.store", store)
@@ -56,7 +56,7 @@ def test_no_model_registered(kinesis_client, mocker):
     kinesis_client.put_records.assert_not_called()
 
 
-def test_send_events(kinesis_client, model_store, current_timestamp):
+def test_send_events(secrets_manager_client, kinesis_client, model_store, current_timestamp):
     class User(TelemetryModel):
         event_name = "user"
         id: int
@@ -80,7 +80,7 @@ def test_send_events(kinesis_client, model_store, current_timestamp):
 
 
 def test_send_events_with_kinesis_message_aggregation(
-    mocker, kinesis_client, model_store, current_timestamp
+    mocker, secrets_manager_client, kinesis_client, model_store, current_timestamp
 ):
     class User(TelemetryModel):
         event_name = "user"
@@ -236,7 +236,7 @@ def test_send_events_with_kinesis_message_aggregation(
 
 
 def test_send_put_records_max_events(
-    mocker, kinesis_client, model_store, current_timestamp
+    mocker, secrets_manager_client, kinesis_client, model_store, current_timestamp
 ):
     """
     put_records can only handle 500 events at a time
@@ -402,7 +402,7 @@ def test_send_put_records_max_events(
         assert put_records_metrics["put_records_calls"][0] == 4
 
 
-def test_metrics(mocker, kinesis_client, model_store, current_timestamp):
+def test_metrics(mocker, secrets_manager_client, kinesis_client, model_store, current_timestamp):
     class User(TelemetryModel):
         event_name = "user"
         id: int
@@ -470,7 +470,7 @@ def test_metrics(mocker, kinesis_client, model_store, current_timestamp):
         }
 
 
-def test_send_events_validation_error(kinesis_client, model_store, current_timestamp):
+def test_send_events_validation_error(secrets_manager_client, kinesis_client, model_store, current_timestamp):
     class Person(TelemetryModel):
         event_name = "person"
         id: int
@@ -639,7 +639,7 @@ def test_send_events_validation_error(kinesis_client, model_store, current_times
 
 
 def test_http_header_client_ip_type(
-    kinesis_client, glue_client, model_store, mocker, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, mocker, current_timestamp
 ):
     create_model_response = client.post(
         "/v1/model",
@@ -674,7 +674,8 @@ def test_http_header_client_ip_type(
     mocker.spy(kinesis_client_mock, "put_records")
 
     mocker.patch(
-        "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+        # FIXME patch does not work
+        "api.v1.endpoints.boto_clients.get_kinesis_client", return_value=kinesis_client_mock
     )
 
     event_response_assertions(
@@ -787,7 +788,7 @@ def get_source_from_last_kinesis_call(kinesis_client_mock):
     )["source"]
 
 
-def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
+def test_timestamp_validation(secrets_manager_client, kinesis_client, model_store, current_timestamp):
     class Ping(TelemetryModel):
         event_name = "ping"
         source: str
@@ -822,7 +823,7 @@ def test_timestamp_validation(kinesis_client, model_store, current_timestamp):
 
 
 def test_custom_field_timestamp_validation(
-    kinesis_client, model_store, current_timestamp, mocker
+    secrets_manager_client, kinesis_client, model_store, current_timestamp, mocker
 ):
     class Ping(TelemetryModel):
         event_name = "ping"
@@ -919,7 +920,7 @@ def test_custom_field_timestamp_validation(
 
 
 def test_send_events_validation_implicit_conversions_are_not_allowed(
-    kinesis_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, model_store, current_timestamp
 ):
     class Person(TelemetryModel):
         event_name = "person"
@@ -1119,7 +1120,7 @@ def test_send_events_validation_implicit_conversions_are_not_allowed(
     )
 
 
-def test_send_events_throttled(model_store, kinesis_client, mocker, current_timestamp):
+def test_send_events_throttled(secrets_manager_client, model_store, kinesis_client, mocker, current_timestamp):
     class User(TelemetryModel):
         event_name = "user"
         id: int
@@ -1159,7 +1160,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
     mocker.spy(kinesis_client_mock, "put_records")
 
     mocker.patch(
-        "api.v1.endpoints.events.get_kinesis_client", return_value=kinesis_client_mock
+        "api.v1.endpoints.boto_clients.get_kinesis_client", return_value=kinesis_client_mock
     )
 
     event_response_assertions(
@@ -1219,7 +1220,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
     mocker.spy(kinesis_client_mock, "put_records")
 
     mocker.patch(
-        "api.v1.endpoints.events.get_kinesis_client",
+        "api.v1.endpoints.boto_clients.get_kinesis_client",
         return_value=kinesis_client_mock,
     )
 
@@ -1234,7 +1235,7 @@ def test_send_events_throttled(model_store, kinesis_client, mocker, current_time
     )
 
 
-def test_override_event_id(model_store, kinesis_client, mocker):
+def test_override_event_id(secrets_manager_client, model_store, kinesis_client, mocker):
     class User(TelemetryModel):
         event_name = "user"
         id: int
@@ -1291,7 +1292,7 @@ def test_override_event_id(model_store, kinesis_client, mocker):
     }
 
 
-def test_override_event_id_can_be_disabled(model_store, kinesis_client, mocker):
+def test_override_event_id_can_be_disabled(secrets_manager_client, model_store, kinesis_client, mocker):
     class User(TelemetryModel):
         event_name = "user"
         id: int

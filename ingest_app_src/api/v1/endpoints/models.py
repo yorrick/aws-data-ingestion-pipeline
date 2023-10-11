@@ -33,12 +33,12 @@ from starlette.status import (
     HTTP_403_FORBIDDEN,
 )
 
+from api.v1.endpoints.boto_clients import get_secrets_manager_client
 
 router = APIRouter()
 
 FIREHOSE_OUTPUT_PATH = os.environ.get("FIREHOSE_OUTPUT_PATH")
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
-secrets_manager_client = boto3.client("secretsmanager", region_name=REGION)
 
 logger = get_ingest_app_logger()
 
@@ -248,7 +248,7 @@ def create_hash_salts(
 
     if not salts_to_create == existing_salts:
         logger.info("Updating hash salts secret")
-        secrets_manager_client.put_secret_value(
+        get_secrets_manager_client().put_secret_value(
             SecretId=secret_arn,
             SecretString=json.dumps(salts_to_create, separators=(",", ":")),
         )
@@ -258,7 +258,7 @@ def create_hash_salts(
 
 def read_hash_salt_secret(secret_arn):
     hash_salts = json.loads(
-        secrets_manager_client.get_secret_value(
+        get_secrets_manager_client().get_secret_value(
             SecretId=secret_arn,
         )["SecretString"]
     )
@@ -267,7 +267,7 @@ def read_hash_salt_secret(secret_arn):
 
 
 def get_random_password():
-    return secrets_manager_client.get_random_password(
+    return get_secrets_manager_client().get_random_password(
         PasswordLength=64,
     )["RandomPassword"]
 
