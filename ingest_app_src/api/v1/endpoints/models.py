@@ -229,9 +229,6 @@ def create_hash_salts(secret_arn: str, model_properties: Dict, model_name: str, 
     :return:
     """
     existing_salts = read_hash_salt_secret(secret_arn)
-    print(
-        f"========================existing_salts======================== {existing_salts}"
-    )
 
     fields_with_salts = [
         field_name
@@ -246,10 +243,6 @@ def create_hash_salts(secret_arn: str, model_properties: Dict, model_name: str, 
         salts_to_create.setdefault(model_name, {}).setdefault(version, {})[
             field_name
         ] = get_random_password()
-
-    print(
-        f"========================salts_to_create======================== {salts_to_create}"
-    )
 
     if not salts_to_create == existing_salts:
         logger.info("Updating hash salts secret")
