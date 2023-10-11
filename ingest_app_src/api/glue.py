@@ -4,7 +4,7 @@ import boto3
 from botocore.config import Config
 import os
 from api.logging_config import get_ingest_app_logger
-from api.models import HTTP_HEADER_CLIENT_IP_TYPE
+from api.models import HTTP_HEADER_CLIENT_IP_TYPE, HTTP_HEADER_CLIENT_COUNTRY_TYPE
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 
@@ -19,6 +19,7 @@ SIMPLE_TYPES_MAPPING = {
     "integer": "bigint",
     "boolean": "boolean",
     HTTP_HEADER_CLIENT_IP_TYPE: "string",
+    HTTP_HEADER_CLIENT_COUNTRY_TYPE: "string",
 }
 
 

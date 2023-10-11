@@ -202,7 +202,6 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
 
 # This metric covers all canaries created in the env:
 resource "aws_cloudwatch_metric_alarm" "canary_fail" {
-
   count = var.create_canaries ? 1 : 0
 
   alarm_name        = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-canary-fail"
@@ -216,6 +215,9 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
   statistic           = "Average"
 
   namespace   = "CloudWatchSynthetics"
+  dimensions = {
+    CanaryName = local.canary_name
+  }
   metric_name = "SuccessPercent"
 
   alarm_actions = contains(keys(local.response_plans["data_loss_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_loss_response_plan_arn"][var.response_plan_type]] : []

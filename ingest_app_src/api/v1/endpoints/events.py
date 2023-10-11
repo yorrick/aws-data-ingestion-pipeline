@@ -431,6 +431,11 @@ def send_events_to_kinesis(
 
 model_cache = None
 data_key = None
+"""
+Each lambda instance creates its own data key to encrypt fields flagged with 'data_protection=encryption' in the model.
+Data keys will be different for each lambda instance, but the same for all events processed by that instance.
+This is not an issue since encrypted data key is stored along the encrypted data so decryption can be done.
+"""
 
 
 def get_cached_pydantic_models(

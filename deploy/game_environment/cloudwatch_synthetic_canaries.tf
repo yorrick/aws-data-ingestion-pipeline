@@ -90,6 +90,16 @@ resource "aws_iam_policy" "canary_perms" {
 
         {
             "Effect": "Allow",
+            "Resource": "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_synthetics_canary.api_uptime_check[count.index].name}:*",
+            "Action": [
+              "logs:CreateLogStream",
+              "logs:CreateLogGroup",
+              "logs:PutLogEvents",
+            ]
+        },
+
+        {
+            "Effect": "Allow",
             "Action": [
               "ssm:DescribeParameters",
               "ssm:GetParameter",
@@ -136,13 +146,11 @@ resource "aws_iam_role" "canary_iam" {
   })
 }
 
-
 resource "aws_iam_role_policy_attachment" "canary_role_policy" {
   count      = var.create_canaries ? 1 : 0
   role       = aws_iam_role.canary_iam[count.index].id
   policy_arn = aws_iam_policy.canary_perms[count.index].arn
 }
-
 
 # the actual source of our canary
 data "archive_file" "canary_zip_inline" {
