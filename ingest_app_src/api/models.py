@@ -288,6 +288,7 @@ def _get_validator(
 
     if data_protection is not None:
         if data_protection == "hashing":
+            # TODO fix hash of null value
             return validator(field_name, allow_reuse=True)(hash_string_validator)
         if data_protection == "hashing_with_salt":
             return validator(field_name, allow_reuse=True)(

@@ -41,7 +41,7 @@ from copy import copy
 from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
-from api.xray import xray_subsegment, parse_xray_trace_id
+from api.xray import xray_subsegment
 
 
 logger = get_ingest_app_logger()
@@ -88,6 +88,8 @@ async def post_events(
         kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
         if len(kinesis_events) > 0:
+            print("kinesis_events: ", kinesis_events)
+
             kinesis_results = send_events_to_kinesis(
                 kinesis_events,
                 models_versions,
@@ -456,14 +458,15 @@ def get_cached_pydantic_models(
 
     @cached(cache=model_cache)
     def inner_get_cached_pydantic_models():
-        # Fetch the salts from SecretsManager
+        # Fetch the salts from SecretsManager (they have the same cache lifecycle as the models)
+        logger.info(f"Fetching hash salts from SecretsManager")
         hash_salts = get_hash_salts()
 
         try:
             return {
                 m.name: (
                     deserialize_store_model(
-                        m.json_schema, data_key, hash_salts.get(m.name, {})
+                        m.json_schema, data_key, hash_salts.get(m.name, {}).get(m.version)
                     ),
                     m.version,
                 )
@@ -483,9 +486,18 @@ def get_kms_data_key() -> KMSDataKey:
     )
 
 
-def get_hash_salts() -> Dict[str, str]:
-    # TODO implement this
-    return {"test_data_protection": {"hash_witht_salt": "test_salt"}}
+def get_hash_salts() -> Dict[str, Dict[str, Dict[str, str]]]:
+    """
+    Fetches the hash salts from SecretsManager
+    {model_name: {version: {field_name: salt}}}
+    :return:
+    """
+    # TODO centralize boto3 client creation?
+    return json.loads(
+        get_secret_manager_client().get_secret_value(
+            SecretId=os.environ["HASH_SALT_SECRET_ARN"]
+        )["SecretString"]
+    )
 
 
 def enrich_event(
@@ -688,6 +700,7 @@ def kinesis_stream_name() -> str:
 
 
 kinesis_client = None
+secret_manager_client = None
 
 
 def get_kinesis_client() -> boto3.client:
@@ -701,6 +714,18 @@ def get_kinesis_client() -> boto3.client:
         kinesis_client = boto3.client("kinesis", config=config)
 
     return kinesis_client
+
+
+def get_secret_manager_client() -> boto3.client:
+    global secret_manager_client
+
+    if secret_manager_client is None:
+        config = Config(
+            region_name=os.environ["REGION"],
+        )
+        secret_manager_client = boto3.client("secretsmanager", config=config)
+
+    return secret_manager_client
 
 
 def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:

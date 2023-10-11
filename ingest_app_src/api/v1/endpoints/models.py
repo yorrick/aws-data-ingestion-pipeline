@@ -63,7 +63,9 @@ def get_model(model_title: str):
     try:
         raw_model = store.get_model(model_title)
         return serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None, field_hash_salts={})
+            deserialize_store_model(
+                raw_model.json_schema, data_key=None, field_hash_salts={}
+            )
         )
     except ModelNotFoundError as e:
         raise HTTPException(
@@ -89,7 +91,9 @@ def delete_model(model_title: str, request: Request):
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None, field_hash_salts={})
+            deserialize_store_model(
+                raw_model.json_schema, data_key=None, field_hash_salts={}
+            )
         )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
@@ -161,12 +165,9 @@ async def save_model(model: MetaModel, request: Request):
         version = existing_model.version
         s3_events_location = existing_model.s3_events_location
 
-    if secret_arn := os.environ.get("HASH_SALT_SECRET_ARN"):
-        create_hash_salts(secret_arn, body["properties"], model_name, version)
-    else:
-        logger.warning(
-            "HASH_SALT_SECRET_ARN not set, hash salts will not be generated"
-        )
+    create_hash_salts(
+        os.environ["HASH_SALT_SECRET_ARN"], body["properties"], model_name, version
+    )
 
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
@@ -217,7 +218,9 @@ async def save_model(model: MetaModel, request: Request):
     }
 
 
-def create_hash_salts(secret_arn: str, model_properties: Dict, model_name: str, version: str):
+def create_hash_salts(
+    secret_arn: str, model_properties: Dict, model_name: str, version: str
+):
     """
     Create hash salts for fields that require it
     Ignores concurrent requests handling since all secret versions are stored anyway so in case of race condition, we can still fix things manually, and the probability of having such an issue is very low
@@ -278,7 +281,9 @@ async def get_model_example_event(model_name: str, n: int = 1):
     :return:
     """
     model = store.get_model(model_name)
-    pydantic_model = deserialize_store_model(model.json_schema, data_key=None, field_hash_salts={})
+    pydantic_model = deserialize_store_model(
+        model.json_schema, data_key=None, field_hash_salts={}
+    )
     return generate_testing_events(pydantic_model, n)
 
 
