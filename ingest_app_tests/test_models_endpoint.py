@@ -102,6 +102,12 @@ def test_get_model(secrets_manager_client, model_store, glue_client):
                 "pii": True,
                 "data_protection": "hashing",
             },
+            "hashed_name_with_salt": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+            },
             "optional_field_with_default": {
                 "default": "default-value",
                 "type": "string",
@@ -131,6 +137,12 @@ def test_create_model(secrets_manager_client, glue_client, model_store):
                 "type": "string",
                 "pii": True,
                 "data_protection": "hashing",
+            },
+            "hashed_name_with_salt": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
             },
             "optional_field_with_default": {
                 "default": "default-value",
