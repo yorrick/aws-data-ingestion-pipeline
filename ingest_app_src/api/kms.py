@@ -19,11 +19,11 @@ class KMSDataKey:
     plaintext: bytes = field(repr=False)
 
 
-def create_data_key(key_alias: str, key_spec: str):
+def create_data_key(cmk_key_alias: str, key_spec: str):
     """
     Generates a unique symmetric data key for client-side encryption.
     """
-    response = kms_client.generate_data_key(KeyId=key_alias, KeySpec=key_spec)
+    response = kms_client.generate_data_key(KeyId=cmk_key_alias, KeySpec=key_spec)
 
     return KMSDataKey(
         encrypted=base64.b64encode(response["CiphertextBlob"]),

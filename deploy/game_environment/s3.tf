@@ -210,7 +210,7 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
 resource "aws_s3_bucket" "telemetry_backup" {
   count    = var.s3_backups_enabled ? 1 : 0
   provider = aws.backup
-  bucket   = "${replace(terraform.workspace, "_", "-")}-telemetry-backup-${data.aws_caller_identity.current.account_id}-${var.backup_region}"
+  bucket   = "${replace(terraform.workspace, "_", "-")}-telemetry-backup-${data.aws_caller_identity.current.account_id}-${data.aws_region.backup.name}"
   #  object_lock_enabled = true
 
   tags = {
@@ -369,7 +369,7 @@ resource "aws_iam_policy" "telemetry_replication" {
           "Condition" : {
             "StringLike" : {
               "kms:ViaService" : [
-                "s3.${var.backup_region}.amazonaws.com"
+                "s3.${data.aws_region.backup.name}.amazonaws.com"
               ],
               "kms:EncryptionContext:aws:s3:arn" : [
                 aws_s3_bucket.telemetry_backup[0].arn
@@ -377,7 +377,7 @@ resource "aws_iam_policy" "telemetry_replication" {
             }
           },
           "Resource" : [
-            "arn:aws:kms:${var.backup_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
+            "arn:aws:kms:${data.aws_region.backup.name}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
           ]
         }
       ]
@@ -428,7 +428,7 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
     destination {
       bucket = aws_s3_bucket.telemetry_backup[0].arn
       encryption_configuration {
-        replica_kms_key_id = "arn:aws:kms:${var.backup_region}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
+        replica_kms_key_id = "arn:aws:kms:${data.aws_region.backup.name}:${data.aws_caller_identity.current.account_id}:alias/aws/s3"
       }
       # By default, Amazon S3 uses the storage class of the source object to create the object replica
       storage_class = "DEEP_ARCHIVE"

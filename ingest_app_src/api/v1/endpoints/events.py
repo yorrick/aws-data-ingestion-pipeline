@@ -88,6 +88,8 @@ async def post_events(
         kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
         if len(kinesis_events) > 0:
+            print("kinesis_events: ", kinesis_events)
+
             kinesis_results = send_events_to_kinesis(
                 kinesis_events,
                 models_versions,
@@ -456,9 +458,17 @@ def get_cached_pydantic_models(
 
     @cached(cache=model_cache)
     def inner_get_cached_pydantic_models():
+        # Fetch the salts from SecretsManager
+        hash_salts = get_hash_salts()
+
         try:
             return {
-                m.name: (deserialize_store_model(m.json_schema, data_key), m.version)
+                m.name: (
+                    deserialize_store_model(
+                        m.json_schema, data_key, hash_salts.get(m.name, {})
+                    ),
+                    m.version,
+                )
                 for m in store.get_models_cached()
             }
         except Exception as e:
@@ -470,9 +480,14 @@ def get_cached_pydantic_models(
 
 def get_kms_data_key() -> KMSDataKey:
     return create_data_key(
-        key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
+        cmk_key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
         key_spec="AES_256",
     )
+
+
+def get_hash_salts() -> Dict[str, str]:
+    # TODO implement this
+    return {"test_data_protection": {"hash_witht_salt": "test_salt"}}
 
 
 def enrich_event(

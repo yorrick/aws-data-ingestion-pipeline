@@ -47,13 +47,14 @@ resource "aws_kms_alias" "ingest_app_data_encryption" {
 
 # TODO add alarm for when key is about to be deleted
 # TODO add alarm for when decrypt is called by non-ingest-app
+# TODO check KMS multi-region keys
 resource "aws_kms_key" "ingest_app_data_encryption" {
   description             = "CMK for ingest app data encryption (${terraform.workspace})"
   deletion_window_in_days = 10
   enable_key_rotation     = true
 
   tags = {
-        protects-pii = "true"
+    protects-pii = "true"
     application = "hydra-telemetry-aws-ingest"
   }
 

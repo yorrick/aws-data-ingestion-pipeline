@@ -2,6 +2,14 @@ resource "aws_secretsmanager_secret" "secret" {
   name = var.secret_name
   kms_key_id = var.kms_key_id
   tags = var.tags
+
+  dynamic "replica" {
+    # use dynamic block to avoid creating empty replica
+    for_each = var.replica_region == null ? [] : [1]
+    content {
+      region = var.replica_region
+    }
+  }
 }
 
 # maybe this should just be done through python scripts and not through TF
