@@ -74,7 +74,9 @@ def kinesis_client():
 
 @pytest.fixture(scope="function")
 def secrets_manager_client():
-    with mock.patch.dict(os.environ, {"HASH_SALT_SECRET_ARN": SECRETS_MANAGER_TESTING_SECRET_ARN}):
+    with mock.patch.dict(
+        os.environ, {"HASH_SALT_SECRET_ARN": SECRETS_MANAGER_TESTING_SECRET_ARN}
+    ):
         with mock_secretsmanager():
             client = boto3.client(
                 "secretsmanager", region_name=os.environ["AWS_DEFAULT_REGION"]

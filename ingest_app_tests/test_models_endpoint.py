@@ -33,7 +33,9 @@ def test_model_lock(mocker, model_store, glue_client):
     assert response.status_code == 403, response.json()
 
 
-def test_create_or_update_glue_table_fails(secrets_manager_client, mocker, glue_client, model_store):
+def test_create_or_update_glue_table_fails(
+    secrets_manager_client, mocker, glue_client, model_store
+):
     mock = mocker.patch(
         "api.v1.endpoints.models.create_or_update_glue_table",
         side_effect=Exception("some unexpected error"),
@@ -158,7 +160,9 @@ def test_create_model_field_types(secrets_manager_client, glue_client, model_sto
     assert response.json()["model_registered"] == model_definition
 
 
-def test_create_model_backward_compatible_changes(secrets_manager_client, glue_client, model_store):
+def test_create_model_backward_compatible_changes(
+    secrets_manager_client, glue_client, model_store
+):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
@@ -299,7 +303,12 @@ def test_model_field_names(glue_client, model_store):
 
 
 def test_default_value_for_http_header_client_ip_type(
-    secrets_manager_client, kinesis_client, glue_client, model_store, mocker, current_timestamp
+    secrets_manager_client,
+    kinesis_client,
+    glue_client,
+    model_store,
+    mocker,
+    current_timestamp,
 ):
     """Default value must be null/None for http_header_client_ip_type"""
     create_model_response = client.post(

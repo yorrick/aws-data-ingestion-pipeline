@@ -87,8 +87,6 @@ async def post_events(
         kinesis_events = [e.event_obj for e in validation_results if e.is_success]
 
         if len(kinesis_events) > 0:
-            print("kinesis_events: ", kinesis_events)
-
             kinesis_results = send_events_to_kinesis(
                 kinesis_events,
                 models_versions,
@@ -468,7 +466,9 @@ def get_cached_pydantic_models(
             return {
                 m.name: (
                     deserialize_store_model(
-                        m.json_schema, data_key, hash_salts.get(m.name, {}).get(m.version)
+                        m.json_schema,
+                        data_key,
+                        hash_salts.get(m.name, {}).get(m.version),
                     ),
                     m.version,
                 )

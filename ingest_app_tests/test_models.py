@@ -61,6 +61,14 @@ def test_data_protection(current_timestamp):
                 "data_protection": "hashing",
                 "type": "string",
             },
+            "hashed_name_with_salt": {
+                "title": "Name",
+                "description": "Person's name",
+                "minLength": 1,
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+                "type": "string",
+            },
             "encrypted_name": {
                 "title": "Name",
                 "description": "Person's name",
@@ -78,12 +86,13 @@ def test_data_protection(current_timestamp):
             encrypted=b"AQIDAHik8lwQCs0x+saDZMQiqX4qBzA8rULvhRcGOmlM/4r8pwHLOmfIyGXzyjA4wJKnov1iAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM71std1NQj28B0KhJAgEQgDuiJh5bQGVUozpTaFeN/G76YOnbj5GKp9pFrGLKbv/crpr1Hg+m4eUpDt4u1ayqNgTn/XBTebbTBVUTMA==",
             plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY=",
         ),
-        field_hash_salts={},
+        field_hash_salts={"hashed_name_with_salt": "some-salt"},
     )
     person = PersonModel.parse_obj(
         {
             "timestamp": current_timestamp,
             "hashed_name": "yorrick",
+            "hashed_name_with_salt": "yorrick",
             "encrypted_name": "yorrick",
             "age": 8888,
         }
@@ -94,6 +103,10 @@ def test_data_protection(current_timestamp):
         person.hashed_name
         == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
     )
+    assert (
+        person.hashed_name_with_salt
+        == "d5bd3594ccb26449fd35b46b2baa4968687d1d3429836e02185c9c0c07fae2c7967349e1da4e7c89861d6398bd4a8e74a059f1753c4aa0ff3575bbd4fd8aad5e"
+    )
     assert len(person.encrypted_name) == 349
     assert len(person.encrypted_name.split(":")) == 2
     assert len(person.encrypted_name.split(":")[0]) == 248
@@ -103,6 +116,7 @@ def test_data_protection(current_timestamp):
         {
             "timestamp": current_timestamp,
             "hashed_name": "yorrick",
+            "hashed_name_with_salt": "yorrick",
             "encrypted_name": "yorrick",
             "age": 8888,
         }
@@ -114,6 +128,10 @@ def test_data_protection(current_timestamp):
     assert (
         serialized_person["hashed_name"]
         == "988e1efe6e5da2de624249296e30e803ca18233bd68a6daa427bc30ee3b3970c5ea2c920b00d538778126a0d7b2249857ad24a9e769a07046ff1f9323118af00"
+    )
+    assert (
+        person.hashed_name_with_salt
+        == "d5bd3594ccb26449fd35b46b2baa4968687d1d3429836e02185c9c0c07fae2c7967349e1da4e7c89861d6398bd4a8e74a059f1753c4aa0ff3575bbd4fd8aad5e"
     )
     assert len(serialized_person["encrypted_name"]) == 349
     assert serialized_person["age"] == 8888
@@ -236,7 +254,9 @@ def test_optional_fields_and_store_serialization(current_timestamp):
         "additionalProperties": False,
     }
 
-    DynamicTestModel = deserialize_store_model(serialized_model, data_key=None, field_hash_salts={})
+    DynamicTestModel = deserialize_store_model(
+        serialized_model, data_key=None, field_hash_salts={}
+    )
     obj = DynamicTestModel.parse_obj(
         {
             "timestamp": current_timestamp,

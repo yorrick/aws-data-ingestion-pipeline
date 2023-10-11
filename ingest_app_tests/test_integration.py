@@ -27,12 +27,18 @@ def tim_bit_instance(current_timestamp):
             "event_name": "tim_bit",
             "size": 12.56,
             "name": "chocolate tim",
+            "hashed_name_with_salt": "chocolate tim",
         }
     ]
 
 
 def test_create_model(
-    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp, tim_bit_instance
+    secrets_manager_client,
+    kinesis_client,
+    glue_client,
+    model_store,
+    current_timestamp,
+    tim_bit_instance,
 ):
     # we cannot send tim bit before defining tim bit model
     event_response_assertions(
@@ -53,6 +59,12 @@ def test_create_model(
             "size": {"type": "float"},
             "name": {
                 "data_protection": "hashing",
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+            },
+            "hashed_name_with_salt": {
+                "data_protection": "hashing_with_salt",
                 "description": "name of timbit",
                 "type": "string",
                 "pii": True,
@@ -82,6 +94,7 @@ def test_create_model(
                     "timestamp": current_timestamp,
                     "event_name": "tim_bit",
                     "name": "chocolate tim",
+                    "hashed_name_with_salt": "chocolate tim",
                 }
             ],
         ),

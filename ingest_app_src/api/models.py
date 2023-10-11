@@ -293,6 +293,7 @@ def _get_validator(
             return validator(field_name, allow_reuse=True)(
                 partial(
                     hash_string_with_salt_validator,
+                    field_name=field_name,
                     string_salt=field_hash_salts.get(field_name),
                 )
             )
@@ -375,7 +376,9 @@ def hash_string_validator(cls, string):
     return hash_string(string)
 
 
-def hash_string_with_salt_validator(cls, string, string_salt):
+def hash_string_with_salt_validator(cls, string, field_name, string_salt):
+    if string_salt is None:
+        raise ValueError(f"Missing salt for field '{field_name}'")
     return hash_string(string + string_salt)
 
 
