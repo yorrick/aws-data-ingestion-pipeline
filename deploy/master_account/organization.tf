@@ -50,9 +50,10 @@ resource "aws_organizations_organizational_unit" "operations" {
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
-resource "aws_organizations_policy" "deny_ops_bucket_access" {
-  name = "deny_ops_bucket_access"
-  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet"
+# We can attach 5 policies max to an OU so we need policies that do a bit of everything
+resource "aws_organizations_policy" "global_scp" {
+  name = "global_scp"
+  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet, and prevent KMS key deletion"
   type = "SERVICE_CONTROL_POLICY"
 
   content = jsonencode(
@@ -77,26 +78,36 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
         "arn:aws:s3:::phxlabs-ops-*-us-east-1",
       ],
       "Effect": "Deny"
+    },
+    {
+        "Action": [
+            "kms:ScheduleKeyDeletion",
+        ],
+        "Resource": [
+            "arn:aws:kms:*:*:key/*"
+        ],
+        "Effect": "Deny"
     }
   ]
 }
 )
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_liveops_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
+resource "aws_organizations_policy_attachment" "global_scp_liveops_facing_products" {
+  policy_id = aws_organizations_policy.global_scp.id
   target_id = aws_organizations_organizational_unit.liveops_facing_products.id
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_phoenix_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
+resource "aws_organizations_policy_attachment" "global_scp_phoenix_facing_products" {
+  policy_id = aws_organizations_policy.global_scp.id
   target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_client_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
+resource "aws_organizations_policy_attachment" "global_scp_client_facing_products" {
+  policy_id = aws_organizations_policy.global_scp.id
   target_id = aws_organizations_organizational_unit.client_facing_products.id
 }
+
 
 # this will prevent even root users to create other IAM users
 resource "aws_organizations_policy" "prevent_user_creation" {

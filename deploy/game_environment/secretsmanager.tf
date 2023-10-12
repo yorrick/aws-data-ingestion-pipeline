@@ -54,13 +54,13 @@ module "processing_app_secret" {
   }
 }
 
-# TODO make sure this is only readable by the processing app
+# TODO make sure this is only readable by the processing app and admin
 module "hash_salts_secret" {
   source = "../modules/secret-manager-secret"
   secret_name = "/environment/${var.environment_name}/hash_salts"
   replica_region = data.aws_region.backup.name
 
-  kms_key_id = aws_kms_alias.secrets_manager.arn
+  kms_key_id = aws_kms_alias.ingest_app_data_hashing.arn
   read_roles = [aws_iam_role.telemetry_lambda.arn]
   read_ou_paths = []
   write_roles = [aws_iam_role.telemetry_lambda.arn]

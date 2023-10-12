@@ -75,6 +75,16 @@ resource "aws_iam_policy" "kms_access" {
             "Resource": [
                 aws_kms_key.ingest_app_data_encryption.arn
             ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "kms:Encrypt",
+                "kms:Decrypt",
+            ],
+            "Resource": [
+                aws_kms_key.ingest_app_data_hashing.arn
+            ]
         }
     ]
   })

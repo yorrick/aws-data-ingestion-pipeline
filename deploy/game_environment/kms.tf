@@ -40,6 +40,40 @@ resource "aws_kms_key" "cloudwatch_log_group" {
   )
 }
 
+
+resource "aws_kms_alias" "ingest_app_data_hashing" {
+  target_key_id = aws_kms_key.ingest_app_data_hashing.id
+  name = "alias/ingest-app-data-hashing-${terraform.workspace}"
+}
+
+resource "aws_kms_key" "ingest_app_data_hashing" {
+  description             = "CMK for ingest app data hashing salts (${terraform.workspace})"
+  deletion_window_in_days = 10
+  enable_key_rotation     = true
+
+  tags = {
+    protects-pii = "true"
+    application = "hydra-telemetry-aws-ingest"
+  }
+
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Sid": "Enable IAM User Permissions",
+          "Effect" : "Allow",
+          "Principal" : {
+            "AWS" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+          },
+          "Action" : "kms:*",
+          "Resource" : "*",
+        },
+      ]
+    }
+  )
+}
+
 resource "aws_kms_alias" "ingest_app_data_encryption" {
   target_key_id = aws_kms_key.ingest_app_data_encryption.id
   name = "alias/ingest-app-data-encryption-${terraform.workspace}"
@@ -75,6 +109,9 @@ resource "aws_kms_key" "ingest_app_data_encryption" {
     }
   )
 }
+
+
+
 
 
 
