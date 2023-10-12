@@ -20,6 +20,8 @@ resource "aws_dynamodb_table" "model_version" {
     type = "S"
   }
 
+  # When you delete a table that has point-in-time recovery enabled, DynamoDB automatically creates a backup snapshot called a system backup and retains it for 35 days (at no additional cost).
+  # https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery_Howitworks.html
   point_in_time_recovery {
     enabled = true
   }

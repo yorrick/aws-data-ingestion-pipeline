@@ -81,13 +81,28 @@ resource "aws_organizations_policy" "global_scp" {
     },
     {
         "Action": [
-            "kms:ScheduleKeyDeletion",
+          "kms:ScheduleKeyDeletion",
         ],
         "Resource": [
-            "arn:aws:kms:*:*:key/*"
+          "arn:aws:kms:*:*:key/*"
         ],
         "Effect": "Deny"
-    }
+    },
+    {
+        "Action": [
+          "s3:Delete*",
+          "s3:PutBucketVersioning",
+        ],
+        "Resource": [
+          "*",
+        ],
+        "Effect": "Deny"
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": data.aws_region.us-west-2.name
+          }
+        }
+    },
   ]
 }
 )

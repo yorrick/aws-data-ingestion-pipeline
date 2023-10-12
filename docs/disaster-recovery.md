@@ -3,8 +3,7 @@
 ## Strategy 
 
 Our first implementation of DR (Disaster Recovery) is Backup and Restore.
-We back up raw data in S3 in a different region, with object locks that makes sure the data files will not be deleted/updated.
-Model definition in DynamoDB are not backed up yet, but we will add this in the future (for now we can recreate the models from model definition in Postman, or even reverse engineer model definition from data).
+Data needed for restore is backed up in a different region.
 Data that we generate is easy to re-create with our processing pipeline.
 The infrastructure is also easy to re-create, thanks to Terraform.
 
@@ -21,11 +20,30 @@ RTO=6hours (time to re-create a new environment, restore data and update API end
 
 ### Details
 
- - We only have data in S3 and DynamoDB
- - AWS Backups service is not interesting for S3 (no cold storage option => expensive).
- - The main risk comes from inadvertent deletes in S3
- - Enabling cross region replication with restrictive bucket policy on deletes should be enough as a short term solution
- - Mid term solution: replicate DynamoDB data in cross region too + backups for inadvertent delete protection
+Protects from: 
+ - region failure
+ - accidental data deletion
+
+- Data needed to re-create the environment is stored in 
+  - S3: raw data files 
+    - Region failure: data is replicated in a different region (us-west-2) in a backup bucket
+    - Accidental data deletion: deletes in us-west-2 are not allowed (using an Organization SCP). Data replication could be stopped by someone with high privileges, but we would still have the data in us-west-2
+  - DynamoDB: model definitions 
+    - Region failure: Table is replicated in a different region (us-west-2). 
+    - Accidental data deletion: PITR is enabled but this would not prevent us from loosing data if automated backup (generated when deleting a table that has PITR enabled) was deleted as well. Maybe AWS Backups could help us
+  - KMS: stored encryption keys for data protection
+    - Region failure: Keys are not replicated yet
+    - Accidental data deletion: an SCP prevents deletion of keys, in all accounts of the organization
+  - Secrets Manager (hash salts for data protection)
+    - 
+
+[//]: # ( - AWS Backups service is not interesting for S3 &#40;no cold storage option => expensive&#41;.)
+
+[//]: # ( - The main risk comes from inadvertent deletes in S3)
+
+[//]: # ( - Enabling cross region replication with restrictive bucket policy on deletes should be enough as a short term solution)
+
+[//]: # ( - Mid term solution: replicate DynamoDB data in cross region too + backups for inadvertent delete protection)
 
 
 ### Notes about object locks (could be implemented in the future on backup buckets)

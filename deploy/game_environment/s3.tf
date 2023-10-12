@@ -447,7 +447,6 @@ resource "aws_s3_bucket_replication_configuration" "telemetry_replication" {
   }
 }
 
-# TODO DENY NON SSL ACCESS TO THE BUCKET
 resource "aws_s3_bucket_policy" "telemetry_backup" {
   count    = var.s3_backups_enabled ? 1 : 0
   provider = aws.backup
@@ -471,19 +470,19 @@ resource "aws_s3_bucket_policy" "telemetry_backup" {
             aws_s3_bucket.telemetry_backup[0].arn,
             "${aws_s3_bucket.telemetry_backup[0].arn}/*"
           ],
-          "Condition" : {
-            "ArnNotLike" : {
-              "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns : arn]
-            }
-          }
+#          "Condition" : {
+#            "ArnNotLike" : {
+#              "aws:PrincipalArn" : [for arn in data.aws_iam_roles.sso_admin.arns : arn]
+#            }
+#          }
         },
         {
             "Sid": "AllowSSLRequestsOnly",
             "Action": "s3:*",
             "Effect": "Deny",
             "Resource": [
-                aws_s3_bucket.telemetry_backup[0].arn,
-            "${aws_s3_bucket.telemetry_backup[0].arn}/*"
+              aws_s3_bucket.telemetry_backup[0].arn,
+              "${aws_s3_bucket.telemetry_backup[0].arn}/*"
             ],
             "Condition": {
                 "Bool": {
