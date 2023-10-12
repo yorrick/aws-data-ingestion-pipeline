@@ -27,6 +27,20 @@ provider "aws" {
 }
 
 provider "aws" {
+  region = var.backup_region
+  alias = "backup"
+
+  default_tags {
+    tags = {
+      managed_by = "hydra-telemetry-aws-ingest_terraform"
+      account_type = "prod"
+      application = "hydra-telemetry-aws-analytics"
+    }
+  }
+
+}
+
+provider "aws" {
   region = "us-east-1"
   alias = "us-east-1"
 
