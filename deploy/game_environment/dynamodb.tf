@@ -27,8 +27,6 @@ resource "aws_dynamodb_table" "model_version" {
   stream_enabled = true
   deletion_protection_enabled = true
 
-  # TODO forbid writes to replica as it's only there for backup purposes
-  # TODO forbid deletes to replica using an SCP
   replica {
     point_in_time_recovery = true
     propagate_tags         = true
