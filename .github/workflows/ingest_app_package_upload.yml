@@ -56,11 +56,19 @@ jobs:
           echo "OPS_ACCOUNT_ID=$OPS_ACCOUNT_ID" >> $GITHUB_ENV
           echo "ARTIFACTS_BUCKET_PREFIX=phxlabs-ops-telemetry-artifacts" >> $GITHUB_ENV
 
-      - name: Install poetry
+      - name: Install and configure poetry
         run: |
           curl -sSL https://install.python-poetry.org | python3 - --version 1.5.1
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
           poetry --version
+          
+          echo "Configuring AWS CodeArtifact credentials"
+          POETRY_HTTP_BASIC_LIVEOPS_USERNAME=aws
+          echo "POETRY_HTTP_BASIC_LIVEOPS_USERNAME=$POETRY_HTTP_BASIC_LIVEOPS_USERNAME" >> $GITHUB_ENV
+          POETRY_HTTP_BASIC_LIVEOPS_PASSWORD=$(aws codeartifact get-authorization-token --domain-owner $OPS_ACCOUNT_ID --domain production --query 'authorizationToken' --output text)
+          echo "POETRY_HTTP_BASIC_LIVEOPS_PASSWORD=$POETRY_HTTP_BASIC_LIVEOPS_PASSWORD" >> $GITHUB_ENV
+          poetry config http-basic.liveops $POETRY_HTTP_BASIC_LIVEOPS_USERNAME $POETRY_HTTP_BASIC_LIVEOPS_PASSWORD
+          echo "Installing dependencies and packaging"
 
       - name: Install dev/utility dependencies
         run: poetry install

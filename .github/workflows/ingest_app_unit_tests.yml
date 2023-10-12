@@ -2,6 +2,19 @@ name: tests
 
 on:
   workflow_call:
+    inputs:
+      ENVIRONMENT_REGION:
+        required: false
+        type: string
+        default: us-east-1
+      ROLE:
+        required: true
+        type: string
+
+env:
+  ENVIRONMENT_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_REGION: ${{ inputs.ENVIRONMENT_REGION }}
+  AWS_DEFAULT_REGION: ${{ inputs.TF_VAR_environment_region }}
 
 jobs:
   tests:
@@ -13,11 +26,22 @@ jobs:
         with:
           python-version: 3.9
 
-      - name: Install poetry
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-region: ${{ inputs.ENVIRONMENT_REGION }}
+          role-to-assume: ${{ inputs.ROLE }}
+
+      - name: Install and configure poetry
         run: |
-          pip install poetry==1.4.2
+          curl -sSL https://install.python-poetry.org | python3 - --version 1.5.1
           poetry config cache-dir ${{ github.workspace }}/.cache/pypoetry
-          poetry --version
+          
+          echo "Configuring AWS CodeArtifact credentials"
+          POETRY_HTTP_BASIC_LIVEOPS_USERNAME=aws
+          POETRY_HTTP_BASIC_LIVEOPS_PASSWORD=$(aws codeartifact get-authorization-token --domain-owner 899095441857 --domain production --query 'authorizationToken' --output text)
+          poetry config http-basic.liveops $POETRY_HTTP_BASIC_LIVEOPS_USERNAME $POETRY_HTTP_BASIC_LIVEOPS_PASSWORD
+          echo "Installing dependencies and packaging"
 
       - name: Install dependencies
         run: |

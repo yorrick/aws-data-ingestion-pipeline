@@ -30,7 +30,7 @@ def extract_first_match(file_name, regexp):
 
 
 def get_python_version(poetry_file_path):
-    return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
+    return extract_first_match(poetry_file_path, '^python\s+=\s+"\^?(\d\.\d).*"$')
 
 
 CURRENT_DIR = path.abspath(path.dirname(__file__))
@@ -222,6 +222,8 @@ def publish_function_layer_if_necessary(layer_name):
                 "PYTHON_VERSION": PYTHON_VERSION,
                 "DIST_DIR": DIST_DIR_NAME,
                 "FILE_NAME": file_name,
+                "POETRY_HTTP_BASIC_LIVEOPS_USERNAME": os.environ["POETRY_HTTP_BASIC_LIVEOPS_USERNAME"],
+                "POETRY_HTTP_BASIC_LIVEOPS_PASSWORD": os.environ["POETRY_HTTP_BASIC_LIVEOPS_PASSWORD"],
             },
             platform="linux/amd64",
             command="/app/docker-package-lambda-layer.sh",

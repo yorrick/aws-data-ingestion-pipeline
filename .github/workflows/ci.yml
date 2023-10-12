@@ -50,6 +50,9 @@ jobs:
 
   ingest-app-unit-tests:
     uses: ./.github/workflows/ingest_app_unit_tests.yml
+    with:
+      ROLE: ${{ vars.GH_ACTIONS_OPS_ACCOUNT_ROLE_ARN }}
+      ENVIRONMENT_REGION: us-east-1
 
   ingest-app-package-upload-us-east-1:
     needs: ingest-app-unit-tests
