@@ -159,7 +159,7 @@ resource "aws_iam_policy" "gs_connector_put" {
                 "Action": [
                     "s3:PutObject"
                 ],
-                "Resource": "${aws_s3_bucket.gs_export_bucket.arn}/*"
+                "Resource": "${module.gs_export_bucket.bucket_arn}/*"
             }
         ]
     }
@@ -169,4 +169,65 @@ resource "aws_iam_policy" "gs_connector_put" {
 resource "aws_iam_role_policy_attachment" "gs_connector_put" {
   role       = aws_iam_role.gs_connector.name
   policy_arn = aws_iam_policy.gs_connector_put.arn
+}
+
+
+# Braze export integration:
+# note that Dashboard Data Export will require different permissions if we ever set that up:
+# see: https://www.braze.com/docs/partners/data_and_infrastructure_agility/cloud_storage/amazon_s3/#dashboard-data-export
+resource "aws_iam_role" "braze_connector" {
+  name = "braze_connector"
+  path = "/"
+
+  assume_role_policy = jsonencode(
+
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                    "AWS": "716373062512"
+                },
+                "Condition": {
+                    "StringEquals": {
+                        "sts:ExternalId": "fdda26de-e210-4797-88fb-90c858395d95"
+                    }
+                }
+            }
+        ]
+    }
+
+  )
+
+  tags = {}
+}
+
+
+resource "aws_iam_policy" "braze_connector_policy" {
+  name        = "braze_connector_policy"
+  path        = "/"
+  policy      = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+                "Resource": [module.braze_currents_export_bucket.bucket_arn]
+            },
+            {
+                "Effect": "Allow",
+                "Action": ["s3:PutObject", "s3:GetObject"],
+                "Resource": ["${module.braze_currents_export_bucket.bucket_arn}/*"]
+            }
+        ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy_attachment" "braze_connector_policy" {
+  role       = aws_iam_role.braze_connector.name
+  policy_arn = aws_iam_policy.braze_connector_policy.arn
 }

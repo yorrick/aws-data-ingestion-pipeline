@@ -20,7 +20,7 @@ def extract_first_match(file_name, regexp):
 
 
 def get_python_version(poetry_file_path):
-    return extract_first_match(poetry_file_path, '^python\s+=\s+"(\d\.\d)\.."$')
+    return extract_first_match(poetry_file_path, '^python\s+=\s+"\^?(\d\.\d).*"$')
 
 
 def get_poetry_content_hash(lock_file_path):

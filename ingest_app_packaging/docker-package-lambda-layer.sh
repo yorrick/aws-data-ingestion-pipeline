@@ -15,6 +15,8 @@ mkdir -p "$TARGET_LIBS_PATH"
 
 # install runtime dependencies
 cd /app/
+# configure poetry to be able to install from private repo
+poetry config http-basic.liveops $POETRY_HTTP_BASIC_LIVEOPS_USERNAME $POETRY_HTTP_BASIC_LIVEOPS_PASSWORD
 poetry install --sync --only main
 
 # zip the dependencies
