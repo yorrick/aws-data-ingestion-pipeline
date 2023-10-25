@@ -48,31 +48,6 @@ resource "aws_cloudwatch_event_target" "security_hub_macie_finding_rule_target" 
 
 
 
-
-
-# TODO remove this rule once we have made sure the macie rule is working through security hub
-resource "aws_cloudwatch_event_rule" "config_compliance_failure_rule" {
-  name        = "config_compliance_failure_rule"
-  event_pattern = jsonencode({
-    "source": ["aws.config"],
-    "detail-type": ["Config Rules Compliance Change"],
-    "detail": {
-      "newEvaluationResult": {
-        "complianceType": ["NON_COMPLIANT"]
-      }
-    }
-  })
-}
-# TODO remove this rule target once we have made sure the macie rule is working through security hub
-resource "aws_cloudwatch_event_target" "config_compliance_failure_rule_target" {
-  rule      = aws_cloudwatch_event_rule.config_compliance_failure_rule.name
-  target_id = "config_compliance_failure_rule_target"
-  arn       = awscc_ssmincidents_response_plan.security_hub_finding_response_plan.arn
-  role_arn  = aws_iam_role.event_bridge_role.arn
-}
-
-
-
 resource "aws_cloudwatch_event_rule" "security_hub_config_finding_rule" {
   name        = "security_hub_config_finding_rule"
   event_pattern = jsonencode({
