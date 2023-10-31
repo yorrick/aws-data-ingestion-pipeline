@@ -75,6 +75,32 @@ resource "aws_iam_policy" "kms_access" {
             "Resource": [
                 aws_kms_key.ingest_app_data_encryption.arn
             ]
+        },
+    ]
+  })
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "secretsmanager_access_lambda" {
+  policy_arn = aws_iam_policy.secretsmanager_access.arn
+  role       = aws_iam_role.telemetry_lambda.name
+}
+
+resource "aws_iam_policy" "secretsmanager_access" {
+  name = "${terraform.workspace}-secretsmanager_lambda"
+
+  policy = jsonencode({
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "secretsmanager:GetRandomPassword"
+            ],
+            "Resource": "*"
         }
     ]
   })

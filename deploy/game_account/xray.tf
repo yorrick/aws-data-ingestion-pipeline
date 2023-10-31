@@ -28,4 +28,11 @@ resource "awscc_xray_resource_policy" "default" {
       ]
     }
   )
+
+  # workaround for bug in provider (always triggers change)
+  lifecycle {
+    ignore_changes = [
+      policy_document,
+    ]
+  }
 }

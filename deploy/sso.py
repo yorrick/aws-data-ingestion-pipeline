@@ -21,6 +21,12 @@ from utils import (
     SSO_SQL_CLIENT_ROLE_NAME,
 )
 
+
+SQL_CLIENT_PROFILE_IGNORE_ACCOUNTS = {
+    "it-dev"
+}
+
+
 run_aws_cli = partial(run_aws_cli, print_fn=no_print_fn)
 
 
@@ -55,9 +61,12 @@ def group():
 def get_all_sql_client_profiles(
     role_name, include_ops_account, include_master_account, include_analytics_account
 ):
-    for account_id in cached_get_sso_account_list(
+    for account_name, account_id in cached_get_sso_account_list(
         include_ops_account, include_master_account, include_analytics_account
-    ).values():
+    ).items():
+        if account_name in SQL_CLIENT_PROFILE_IGNORE_ACCOUNTS:
+            continue
+
         click.echo(
             # we always use the same profile name <account-id>_SQLClient no matter what the role is, so that
             # SQL clients do not have to update their connection strings when we change the role name

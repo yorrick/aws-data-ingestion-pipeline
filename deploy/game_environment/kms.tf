@@ -40,6 +40,67 @@ resource "aws_kms_key" "cloudwatch_log_group" {
   )
 }
 
+
+resource "aws_kms_alias" "ingest_app_data_hashing" {
+  target_key_id = aws_kms_key.ingest_app_data_hashing.id
+  name = "alias/ingest-app-data-hashing-${terraform.workspace}"
+}
+
+data "aws_iam_policy_document" "ingest_app_data_hashing" {
+  source_policy_documents = concat([
+      data.aws_iam_policy_document.allow_current_account.json,
+      data.aws_iam_policy_document.allow_secretmanager.json,
+      module.ingest_lambda_access_to_secrets_manager_for_hashing.policy_document
+    ],
+  )
+}
+
+module "ingest_lambda_access_to_secrets_manager_for_hashing" {
+  source = "../modules/kms-policy-for-secrets-manager"
+
+  actions = [
+    "kms:Decrypt",
+    "kms:Encrypt",
+    "kms:GenerateDataKey",
+  ]
+  secret_arn = "arn:aws:secretsmanager:${var.environment_region}:${data.aws_caller_identity.current.account_id}:secret:${module.hash_salts_secret.secret_name}-??????"
+  principals_identifiers = [aws_iam_role.telemetry_lambda.arn]
+}
+
+resource "aws_kms_key" "ingest_app_data_hashing" {
+  description             = "CMK for ingest app data hashing salts (${terraform.workspace})"
+  deletion_window_in_days = 30
+  enable_key_rotation     = true
+
+  tags = {
+    protects-pii = "true"
+    application = "hydra-telemetry-aws-ingest"
+  }
+
+  policy = data.aws_iam_policy_document.ingest_app_data_hashing.json
+  multi_region            = true
+}
+
+
+resource "aws_kms_alias" "ingest_app_data_hashing_backup" {
+  target_key_id = aws_kms_replica_key.ingest_app_data_hashing.id
+  name = "alias/ingest-app-data-hashing-${terraform.workspace}"
+
+  provider = aws.backup
+}
+
+resource "aws_kms_replica_key" "ingest_app_data_hashing" {
+  description             = "CMK for ingest app data hashing salts (${terraform.workspace})"
+  deletion_window_in_days = 30
+  primary_key_arn         = aws_kms_key.ingest_app_data_hashing.arn
+
+  provider = aws.backup
+}
+
+
+
+
+
 resource "aws_kms_alias" "ingest_app_data_encryption" {
   target_key_id = aws_kms_key.ingest_app_data_encryption.id
   name = "alias/ingest-app-data-encryption-${terraform.workspace}"
@@ -47,13 +108,14 @@ resource "aws_kms_alias" "ingest_app_data_encryption" {
 
 # TODO add alarm for when key is about to be deleted
 # TODO add alarm for when decrypt is called by non-ingest-app
+# TODO check KMS multi-region keys
 resource "aws_kms_key" "ingest_app_data_encryption" {
   description             = "CMK for ingest app data encryption (${terraform.workspace})"
-  deletion_window_in_days = 10
+  deletion_window_in_days = 30
   enable_key_rotation     = true
 
   tags = {
-        protects-pii = "true"
+    protects-pii = "true"
     application = "hydra-telemetry-aws-ingest"
   }
 
@@ -74,6 +136,9 @@ resource "aws_kms_key" "ingest_app_data_encryption" {
     }
   )
 }
+
+
+
 
 
 
@@ -100,6 +165,7 @@ data "aws_iam_policy_document" "secrets_manager" {
 data "aws_iam_policy_document" "allow_current_account" {
   statement {
     effect = "Allow"
+    sid    = "Enable IAM access"
     principals {
       identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
       type        = "AWS"

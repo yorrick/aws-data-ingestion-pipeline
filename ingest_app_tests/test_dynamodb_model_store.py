@@ -110,7 +110,7 @@ def test_dynamodb_utils():
     )
 
 
-def test_delete_model():
+def test_delete_model(secrets_manager_client):
     class Ping(TelemetryModel):
         event_name = "ping"
         id: int

@@ -27,12 +27,19 @@ def tim_bit_instance(current_timestamp):
             "event_name": "tim_bit",
             "size": 12.56,
             "name": "chocolate tim",
+            "hashed_name_with_salt": "chocolate tim",
+            "hashed_names_with_salt": ["chocolate tim", "vanilla tim"],
         }
     ]
 
 
 def test_create_model(
-    kinesis_client, glue_client, model_store, current_timestamp, tim_bit_instance
+    secrets_manager_client,
+    kinesis_client,
+    glue_client,
+    model_store,
+    current_timestamp,
+    tim_bit_instance,
 ):
     # we cannot send tim bit before defining tim bit model
     event_response_assertions(
@@ -56,6 +63,18 @@ def test_create_model(
                 "description": "name of timbit",
                 "type": "string",
                 "pii": True,
+            },
+            "hashed_name_with_salt": {
+                "data_protection": "hashing_with_salt",
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+            },
+            "hashed_names_with_salt": {
+                "description": "name of timbit",
+                "type": "array<string>",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
             },
             "optional_field_with_default": {
                 "default": "default-value",
@@ -82,6 +101,8 @@ def test_create_model(
                     "timestamp": current_timestamp,
                     "event_name": "tim_bit",
                     "name": "chocolate tim",
+                    "hashed_name_with_salt": "chocolate tim",
+                    "hashed_names_with_salt": ["chocolate tim"],
                 }
             ],
         ),
@@ -100,7 +121,7 @@ def test_create_model(
 
 
 def test_create_model_with_custom_timestamp(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     response = client.post(
         "/v1/model",
@@ -135,7 +156,7 @@ def test_create_model_with_custom_timestamp(
 
 
 def test_create_model_with_list_field(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     response = client.post(
         "/v1/model",
@@ -175,7 +196,7 @@ def test_create_model_with_list_field(
 
 
 def test_create_model_with_nullable_fields(
-    kinesis_client, glue_client, model_store, current_timestamp
+    secrets_manager_client, kinesis_client, glue_client, model_store, current_timestamp
 ):
     # default None => nullable
     assert (

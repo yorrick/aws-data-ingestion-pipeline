@@ -3,6 +3,12 @@ variable "secret_name" {
   type        = string
 }
 
+variable "replica_region" {
+  description = "Region to replicate to"
+  type        = string
+  default     = null
+}
+
 variable "kms_key_id" {
   description = "ARN of KMS key to use for encryption"
   type = string

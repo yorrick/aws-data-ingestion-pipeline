@@ -1,5 +1,3 @@
-data "aws_region" "current" {}
-
 locals {
   function_name = "${terraform.workspace}-telemetry"
   feature_flags_ssm_parameter_name = "/environment/${var.environment_name}/feature_flags"
@@ -87,6 +85,7 @@ resource "aws_lambda_function" "telemetry" {
 
       # no need to include this in the dynamic config since alias will never change, but underlying key might
       KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION = aws_kms_alias.ingest_app_data_encryption.arn
+      HASH_SALT_SECRET_ARN = module.hash_salts_secret.secret_arn
 
       GIT_COMMIT_HASH       = "unknown"
 

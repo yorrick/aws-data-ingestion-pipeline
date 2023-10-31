@@ -33,7 +33,9 @@ def test_model_lock(mocker, model_store, glue_client):
     assert response.status_code == 403, response.json()
 
 
-def test_create_or_update_glue_table_fails(mocker, glue_client, model_store):
+def test_create_or_update_glue_table_fails(
+    secrets_manager_client, mocker, glue_client, model_store
+):
     mock = mocker.patch(
         "api.v1.endpoints.models.create_or_update_glue_table",
         side_effect=Exception("some unexpected error"),
@@ -51,7 +53,7 @@ def test_create_or_update_glue_table_fails(mocker, glue_client, model_store):
     assert response.status_code == 503, response.json()
 
 
-def test_get_model_list(model_store, glue_client):
+def test_get_model_list(secrets_manager_client, model_store, glue_client):
     response = client.get("/v1/model")
     assert response.status_code == 200
     assert response.json() == []
@@ -64,7 +66,7 @@ def test_get_model_list(model_store, glue_client):
     assert response.json() == ["tim_bit"]
 
 
-def test_get_model_example_event(model_store, glue_client):
+def test_get_model_example_event(secrets_manager_client, model_store, glue_client):
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
@@ -79,7 +81,7 @@ def test_get_model_example_event(model_store, glue_client):
     assert len(response.json()) == 9
 
 
-def test_get_model(model_store, glue_client):
+def test_get_model(secrets_manager_client, model_store, glue_client):
     response = client.get("/v1/model/does-not-exist")
     assert response.status_code == 404
 
@@ -100,6 +102,18 @@ def test_get_model(model_store, glue_client):
                 "pii": True,
                 "data_protection": "hashing",
             },
+            "hashed_name_with_salt": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+            },
+            "hashed_names_with_salt": {
+                "description": "name of timbit",
+                "type": "array<string>",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+            },
             "optional_field_with_default": {
                 "default": "default-value",
                 "type": "string",
@@ -109,7 +123,7 @@ def test_get_model(model_store, glue_client):
     }
 
 
-def test_create_model(glue_client, model_store):
+def test_create_model(secrets_manager_client, glue_client, model_store):
     response = client.post("/v1/model", json=TIM_BIT_MODEL)
     assert response.status_code == 201, response.json()
 
@@ -130,6 +144,18 @@ def test_create_model(glue_client, model_store):
                 "pii": True,
                 "data_protection": "hashing",
             },
+            "hashed_name_with_salt": {
+                "description": "name of timbit",
+                "type": "string",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+            },
+            "hashed_names_with_salt": {
+                "description": "name of timbit",
+                "type": "array<string>",
+                "pii": True,
+                "data_protection": "hashing_with_salt",
+            },
             "optional_field_with_default": {
                 "default": "default-value",
                 "type": "string",
@@ -142,7 +168,7 @@ def test_create_model(glue_client, model_store):
     model_store.save_model.assert_called_once()
 
 
-def test_create_model_field_types(glue_client, model_store):
+def test_create_model_field_types(secrets_manager_client, glue_client, model_store):
     model_definition = {
         "event_name": "test_event",
         "fields": {
@@ -158,7 +184,9 @@ def test_create_model_field_types(glue_client, model_store):
     assert response.json()["model_registered"] == model_definition
 
 
-def test_create_model_backward_compatible_changes(glue_client, model_store):
+def test_create_model_backward_compatible_changes(
+    secrets_manager_client, glue_client, model_store
+):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
@@ -229,7 +257,7 @@ def test_create_model_backward_compatible_changes(glue_client, model_store):
     assert response.status_code == 422, response.json()
 
 
-def test_delete_model(glue_client, model_store):
+def test_delete_model(secrets_manager_client, glue_client, model_store):
     response = client.post(
         "/v1/model",
         json={"event_name": "tim_bit", "fields": {"name": {"type": "string"}}},
@@ -299,7 +327,12 @@ def test_model_field_names(glue_client, model_store):
 
 
 def test_default_value_for_http_header_client_ip_type(
-    kinesis_client, glue_client, model_store, mocker, current_timestamp
+    secrets_manager_client,
+    kinesis_client,
+    glue_client,
+    model_store,
+    mocker,
+    current_timestamp,
 ):
     """Default value must be null/None for http_header_client_ip_type"""
     create_model_response = client.post(

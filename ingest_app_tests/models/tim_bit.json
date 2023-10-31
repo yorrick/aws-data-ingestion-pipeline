@@ -10,6 +10,18 @@
       "data_protection": "hashing",
       "type": "string"
     },
+    "hashed_name_with_salt": {
+        "data_protection": "hashing_with_salt",
+        "description": "name of timbit",
+        "type": "string",
+        "pii": true
+    },
+    "hashed_names_with_salt": {
+        "data_protection": "hashing_with_salt",
+        "description": "name of timbit",
+        "type": "array<string>",
+        "pii": true
+    },
     "optional_field_with_null_default": {
       "type": "string",
       "default": null

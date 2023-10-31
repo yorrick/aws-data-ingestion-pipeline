@@ -12,7 +12,7 @@ from pydantic import (
     Extra,
 )
 from pydantic.fields import FieldInfo
-from typing import Dict, Any, Literal, Optional, Type, Callable, Tuple
+from typing import Dict, Any, Literal, Optional, Type, Callable, Tuple, List, Union
 from datetime import datetime
 import pytz
 from uuid import uuid4
@@ -55,6 +55,7 @@ class TelemetryModel(BaseModel):
 
 
 SIMPLE_TYPES = ("boolean", "float", "integer", "string", "timestamp")
+ALLOWED_TYPES_FOR_DATA_PROTECTION = ("string", "array<string>", HTTP_HEADER_CLIENT_IP_TYPE, HTTP_HEADER_CLIENT_COUNTRY_TYPE)
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
@@ -67,7 +68,7 @@ class MetaField(BaseModel, extra=Extra.forbid):
     ]
     default: Any
     pii: bool = False
-    data_protection: Literal["hashing", "encryption", None] = None
+    data_protection: Literal["hashing", "hashing_with_salt", "encryption", None] = None
 
 
 class MetaModel(BaseModel, extra=Extra.forbid):
@@ -108,6 +109,11 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                 raise ValueError(
                     f"field '{field_name}' type is '{HTTP_HEADER_CLIENT_IP_TYPE}' so default value must be null"
                     f" (field cannot be required)"
+                )
+
+            if field.data_protection is not None and field.type not in ALLOWED_TYPES_FOR_DATA_PROTECTION:
+                raise ValueError(
+                    f"field '{field_name}' data_protection is '{field.data_protection}' so type must be one of {ALLOWED_TYPES_FOR_DATA_PROTECTION}"
                 )
 
         return value
@@ -173,7 +179,9 @@ def serialize_api_model(
     return schema
 
 
-def deserialize_api_model(schema: dict, data_key: KMSDataKey) -> Type[TelemetryModel]:
+def deserialize_api_model(
+    schema: dict, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
+) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string payload that we receive from the API
     :param schema
@@ -202,7 +210,7 @@ def deserialize_api_model(schema: dict, data_key: KMSDataKey) -> Type[TelemetryM
     schema["properties"] = schema["fields"]
     del schema["fields"]
 
-    return _deserialize_model(schema, event_name, data_key)
+    return _deserialize_model(schema, event_name, data_key, field_hash_salts)
 
 
 def serialize_store_model(
@@ -233,19 +241,25 @@ def serialize_store_model(
     return schema
 
 
-def deserialize_store_model(schema: dict, data_key: KMSDataKey) -> Type[TelemetryModel]:
+def deserialize_store_model(
+    schema: dict, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
+) -> Type[TelemetryModel]:
     """
     Creates a Pydantic model using a json string from model store
     :param schema
     :param data_key: KMSDataKey, only necessary for models that are used to parse events
     (and encrypt fields, since encryption happens at parse time)
+    :param field_hash_salts: dict of field name to hash salt, only necessary for models that are used to parse events
     :return: a Pydantic model
     """
-    return _deserialize_model(schema, schema["title"], data_key)
+    return _deserialize_model(schema, schema["title"], data_key, field_hash_salts)
 
 
 def _deserialize_model(
-    schema: dict, event_name: str, data_key: KMSDataKey
+    schema: dict,
+    event_name: str,
+    data_key: KMSDataKey,
+    field_hash_salts: Dict[str, str],
 ) -> Type[TelemetryModel]:
     field_config = {
         field_name: to_field_config(
@@ -257,7 +271,11 @@ def _deserialize_model(
     validators = {
         f"{field_name}_validator": pydantic_validator
         for field_name, properties in schema["properties"].items()
-        if (pydantic_validator := _get_validator(field_name, properties, data_key))
+        if (
+            pydantic_validator := _get_validator(
+                field_name, properties, data_key, field_hash_salts
+            )
+        )
         is not None
     }
 
@@ -267,13 +285,24 @@ def _deserialize_model(
 
 
 def _get_validator(
-    field_name: str, properties: dict, data_key: KMSDataKey
+    field_name: str,
+    properties: dict,
+    data_key: KMSDataKey,
+    field_hash_salts: Dict[str, str],
 ) -> Optional[Callable]:
     data_protection = properties.get("data_protection")
 
     if data_protection is not None:
         if data_protection == "hashing":
             return validator(field_name, allow_reuse=True)(hash_string_validator)
+        if data_protection == "hashing_with_salt":
+            return validator(field_name, allow_reuse=True)(
+                partial(
+                    hash_string_with_salt_validator,
+                    field_name=field_name,
+                    string_salt=field_hash_salts.get(field_name),
+                )
+            )
         if data_protection == "encryption":
             return validator(field_name, allow_reuse=True)(
                 partial(encrypt_string_validator, data_key=data_key)
@@ -331,9 +360,7 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
     new_properties = copy(properties)
 
     if properties["type"] == HTTP_HEADER_CLIENT_IP_TYPE:
-        new_properties["extra"] = {
-            "dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE
-        }
+        new_properties["extra"] = {"dynamic_default_value": HTTP_HEADER_CLIENT_IP_TYPE}
 
     if properties["type"] == HTTP_HEADER_CLIENT_COUNTRY_TYPE:
         new_properties["extra"] = {
@@ -346,13 +373,26 @@ def to_field_config(properties, required: bool) -> Tuple[Type, FieldInfo]:
     return type_, field
 
 
-def hash_string(string):
+def hash_string(string: str):
     # Use a robust hashing technique https://codesigningstore.com/hash-algorithm-comparison
     return hashlib.sha512(string.encode("utf-8")).hexdigest()
 
 
-def hash_string_validator(cls, string):
-    return hash_string(string)
+def hash_string_validator(cls, string: Union[str, List[str]]):
+    if isinstance(string, list):
+        return [hash_string(s) for s in string]
+    else:
+        return hash_string(string)
+
+
+def hash_string_with_salt_validator(cls, string: Union[str, List[str]], field_name, string_salt):
+    if string_salt is None:
+        raise ValueError(f"Missing salt for field '{field_name}'")
+
+    if isinstance(string, list):
+        return [hash_string(s + string_salt) for s in string]
+    else:
+        return hash_string(string + string_salt)
 
 
 def encrypt_string_validator(cls, string, data_key: KMSDataKey):
@@ -470,11 +510,17 @@ def is_timestamp_field(field_properties: Dict) -> bool:
 
 
 def is_client_ip_field(field_properties: Dict) -> bool:
-    return field_properties.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_IP_TYPE
+    return (
+        field_properties.get("extra", {}).get("dynamic_default_value")
+        == HTTP_HEADER_CLIENT_IP_TYPE
+    )
 
 
 def is_client_country_field(field_properties: Dict) -> bool:
-    return field_properties.get("extra", {}).get("dynamic_default_value") == HTTP_HEADER_CLIENT_COUNTRY_TYPE
+    return (
+        field_properties.get("extra", {}).get("dynamic_default_value")
+        == HTTP_HEADER_CLIENT_COUNTRY_TYPE
+    )
 
 
 def is_array_timestamp_field(field_properties: Dict) -> bool:
