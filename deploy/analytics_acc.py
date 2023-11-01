@@ -33,7 +33,7 @@ from utils import (
 ACCOUNT_NAME = os.environ.get("ACCOUNT_NAME")
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 ANALYTICS_ACCOUNT_ID = "699244842232"
-MASTER_SECRET_ARN = f"arn:aws:secretsmanager:{REGION}:{ANALYTICS_ACCOUNT_ID}:secret:product_accounts"
+MASTER_SECRET_ARN = f"arn:aws:secretsmanager:us-east-1:899095441857:secret:product_accounts"
 
 
 subprocess_run = partial(
