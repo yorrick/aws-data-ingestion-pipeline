@@ -1,4 +1,8 @@
+import copy
+import json
 from typing import Type, Dict, List
+
+import boto3
 from fastapi import APIRouter, HTTPException
 from starlette.requests import Request
 
@@ -29,6 +33,7 @@ from starlette.status import (
     HTTP_403_FORBIDDEN,
 )
 
+from api.v1.endpoints.boto_clients import get_secrets_manager_client
 
 router = APIRouter()
 
@@ -56,7 +61,9 @@ def get_model(model_title: str):
     try:
         raw_model = store.get_model(model_title)
         return serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None)
+            deserialize_store_model(
+                raw_model.json_schema, data_key=None, field_hash_salts={}
+            )
         )
     except ModelNotFoundError as e:
         raise HTTPException(
@@ -82,7 +89,9 @@ def delete_model(model_title: str, request: Request):
     try:
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(
-            deserialize_store_model(raw_model.json_schema, data_key=None)
+            deserialize_store_model(
+                raw_model.json_schema, data_key=None, field_hash_salts={}
+            )
         )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
     except ModelNotFoundError as e:
@@ -127,7 +136,7 @@ async def save_model(model: MetaModel, request: Request):
     logger.debug(body)
 
     # create a pydantic model from the json received:
-    pydantic_model = deserialize_api_model(body, data_key=None)
+    pydantic_model = deserialize_api_model(body, data_key=None, field_hash_salts={})
 
     # check for existing models/determine if the new model is backward compatible:
     try:
@@ -136,34 +145,33 @@ async def save_model(model: MetaModel, request: Request):
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Model contains changes that are not backward compatible "
-                   f"(changing field type/data protection type, making an optional "
-                   f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
-                   f"breaking changes in model definition, please delete the model and re-create it (existing data"
-                   f" will be hidden but not lost)",
+            f"(changing field type/data protection type, making an optional "
+            f"field mandatory, removing/renaming a field, or adding a mandatory field): {e.diff}. To force "
+            f"breaking changes in model definition, please delete the model and re-create it (existing data"
+            f" will be hidden but not lost)",
         )
 
     # transform back into json:
     schema = serialize_api_model(pydantic_model, delete_parent_properties=False)
-    table_name = schema["event_name"]
-
-    # versions could be defined as 1.0, 1.1 for compatible versions and 2.x in case of breaking change
-    # s3_events_location path could be decoupled from version, and be used in Firehose dynamic partitioning
-    # s3_events_location would stay the same for compatible versions
-    # in this case, store could be responsible to assign version numbers
-    # (we do not have access to previous versions, store just returns None)
+    model_name = schema["event_name"]
 
     if existing_model is None:
+        # compute new version and s3 location
         version = f"v{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S.%f')}"
-        s3_events_location = f"{FIREHOSE_OUTPUT_PATH}{table_name}/{version}/"
+        s3_events_location = f"{FIREHOSE_OUTPUT_PATH}{model_name}/{version}/"
     else:
         version = existing_model.version
         s3_events_location = existing_model.s3_events_location
+
+    create_hash_salts(
+        os.environ["HASH_SALT_SECRET_ARN"], body["properties"], model_name, version
+    )
 
     try:
         # MetaModel is only used to validate input, then we create a model from json we get
         store.save_model(
             Model(
-                name=table_name,
+                name=model_name,
                 json_schema=serialize_store_model(pydantic_model),
                 s3_events_location=s3_events_location,
                 version=version,
@@ -177,7 +185,7 @@ async def save_model(model: MetaModel, request: Request):
         logger.debug("Creating or updating table in glue for model %s", body)
         response = create_or_update_glue_table(
             glue_database_name(),
-            table_name,
+            model_name,
             s3_events_location,
             schema,
         )
@@ -192,13 +200,13 @@ async def save_model(model: MetaModel, request: Request):
         if not response["ResponseMetadata"]["HTTPStatusCode"] == 200:
             logger.error(
                 "Could not create glue table %s in database %s: %s",
-                table_name,
+                model_name,
                 glue_database_name(),
                 response,
             )
             raise HTTPException(
                 status_code=503,
-                detail=f"Could not create glue table {table_name} in database {glue_database_name()}: {response}",
+                detail=f"Could not create glue table {model_name} in database {glue_database_name()}: {response}",
             )
 
     return {
@@ -206,6 +214,61 @@ async def save_model(model: MetaModel, request: Request):
         "testing_events": generate_testing_events(pydantic_model, 4),
         # "link_to_unreal_plugin_auto_generated_code": "TODO",
     }
+
+
+def create_hash_salts(
+    secret_arn: str, model_properties: Dict, model_name: str, version: str
+):
+    """
+    Create hash salts for fields that require it
+    Ignores concurrent requests handling since all secret versions are stored anyway so in case of race condition, we can still fix things manually, and the probability of having such an issue is very low
+    :param secret_arn:
+    :param model_properties:
+    :param model_name:
+    :param version:
+    :return:
+    """
+    existing_salts = read_hash_salt_secret(secret_arn)
+
+    fields_with_salts = [
+        field_name
+        for field_name, field_properties in model_properties.items()
+        if field_properties.get("data_protection", None) == "hashing_with_salt"
+        and not existing_salts.get(model_name, {}).get(version, {}).get(field_name)
+    ]
+
+    salts_to_create = copy.deepcopy(existing_salts)
+
+    for field_name in fields_with_salts:
+        salts_to_create.setdefault(model_name, {}).setdefault(version, {})[
+            field_name
+        # note: we could also use kms.GenerateRandom
+        ] = get_random_password()
+
+    if not salts_to_create == existing_salts:
+        logger.info("Updating hash salts secret")
+        get_secrets_manager_client().put_secret_value(
+            SecretId=secret_arn,
+            SecretString=json.dumps(salts_to_create, separators=(",", ":")),
+        )
+    else:
+        logger.info("No new hash salt to create")
+
+
+def read_hash_salt_secret(secret_arn):
+    hash_salts = json.loads(
+        get_secrets_manager_client().get_secret_value(
+            SecretId=secret_arn,
+        )["SecretString"]
+    )
+
+    return hash_salts
+
+
+def get_random_password():
+    return get_secrets_manager_client().get_random_password(
+        PasswordLength=64,
+    )["RandomPassword"]
 
 
 @router.get("/model/example/{model_name}", status_code=200)
@@ -217,7 +280,9 @@ async def get_model_example_event(model_name: str, n: int = 1):
     :return:
     """
     model = store.get_model(model_name)
-    pydantic_model = deserialize_store_model(model.json_schema, data_key=None)
+    pydantic_model = deserialize_store_model(
+        model.json_schema, data_key=None, field_hash_salts={}
+    )
     return generate_testing_events(pydantic_model, n)
 
 
@@ -269,7 +334,9 @@ def verify_model_is_backward_compatible(
         logger.debug("No model exist for %s yet", new_pydantic_model.__name__)
         return None
 
-    diff = ModelDifference(old_model.pydantic_model(data_key=None), new_pydantic_model)
+    diff = ModelDifference(
+        old_model.pydantic_model(data_key=None, field_hash_salts={}), new_pydantic_model
+    )
     logger.debug("Diff between models %s", diff)
 
     if not diff.is_backward_compatible:

@@ -646,3 +646,13 @@ module "model_lock_feature_flag_name" {
     application = "hydra-telemetry-aws-global"
   }
 }
+
+module "hash_salt_secret_arn" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/HASH_SALT_SECRET_ARN"]
+  value = module.hash_salts_secret.secret_arn
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}

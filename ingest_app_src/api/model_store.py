@@ -20,8 +20,10 @@ class Model:
     s3_events_location: str
     json_schema: Dict
 
-    def pydantic_model(self, data_key: KMSDataKey) -> Type[TelemetryModel]:
-        return deserialize_store_model(self.json_schema, data_key)
+    def pydantic_model(
+        self, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
+    ) -> Type[TelemetryModel]:
+        return deserialize_store_model(self.json_schema, data_key, field_hash_salts)
 
 
 class ModelNotFoundError(Exception):

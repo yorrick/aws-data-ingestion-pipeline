@@ -82,20 +82,29 @@ def lambda_handler(event, context):
 
     secrets = {}
     for account_name, account_id, env in environments:
+        logger.info(f"Processing {account_name} ({account_id}) {env}")
+
         terraform_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_TERRAFORM_INFO_SECRET_NAME.format(env=env)}"""
         ingest_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_INGEST_APP_INFO_SECRET_NAME.format(env=env)}"""
         processing_app_info_secret_name = f"""arn:aws:secretsmanager:{REGION}:{account_id}:secret:{PRODUCT_ACCOUNTS_PROCESSING_APP_INFO_SECRET_NAME.format(env=env)}"""
 
         ingest_app_config = get_secret(secretsmanager_client, ingest_app_info_secret_name)
-        ingest_app_config[list(ingest_app_config.keys())[0]]["dynamic_config"] = json.dumps(
-            get_appconfig_latest_deployed_config(
-                sts_client,
-                f"arn:aws:iam::{account_id}:role/{env}-app_versions",
-                region=REGION,
-                environment_name=env
-            ),
-            indent=2
+
+        logger.info(
+            f"Found {len(ingest_app_config)} ingest app config: {json.dumps(ingest_app_config, indent=4)}"
         )
+
+        if len(ingest_app_config) > 0:
+            ingest_app_config_key = list(ingest_app_config.keys())[0]
+            ingest_app_config[ingest_app_config_key]["dynamic_config"] = json.dumps(
+                get_appconfig_latest_deployed_config(
+                    sts_client,
+                    f"arn:aws:iam::{account_id}:role/{env}-app_versions",
+                    region=REGION,
+                    environment_name=env
+                ),
+                indent=2
+            )
 
         secrets[account_name, env] = (
             get_secret(secretsmanager_client, terraform_info_secret_name)

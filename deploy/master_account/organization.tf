@@ -50,9 +50,15 @@ resource "aws_organizations_organizational_unit" "operations" {
   parent_id = aws_organizations_organization.phoenix.roots[0].id
 }
 
-resource "aws_organizations_policy" "deny_ops_bucket_access" {
-  name = "deny_ops_bucket_access"
-  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet"
+resource "aws_organizations_organizational_unit" "phoenixlabs_tests" {
+  name      = "PhoenixLabs tests"
+  parent_id = aws_organizations_organization.phoenix.roots[0].id
+}
+
+# We can attach 5 policies max to an OU so we need policies that do a bit of everything
+resource "aws_organizations_policy" "global_scp" {
+  name = "global_scp"
+  description = "Deny access to ops bucket that store Terraform state files, unless you're an Admin or a CloudFormation StackSet, and prevent KMS key deletion"
   type = "SERVICE_CONTROL_POLICY"
 
   content = jsonencode(
@@ -77,26 +83,33 @@ resource "aws_organizations_policy" "deny_ops_bucket_access" {
         "arn:aws:s3:::phxlabs-ops-*-us-east-1",
       ],
       "Effect": "Deny"
+    },
+    {
+        "Action": [
+            "kms:ScheduleKeyDeletion",
+        ],
+        "Resource": [
+            "arn:aws:kms:*:*:key/*"
+        ],
+        "Effect": "Deny"
     }
   ]
 }
 )
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_liveops_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.liveops_facing_products.id
+resource "aws_organizations_policy_attachment" "global_scp" {
+  for_each = toset([
+    aws_organizations_organizational_unit.liveops_facing_products.id,
+    aws_organizations_organizational_unit.phoenix_facing_products.id,
+    aws_organizations_organizational_unit.client_facing_products.id,
+    aws_organizations_organizational_unit.phoenixlabs_tests.id,
+  ])
+
+  policy_id = aws_organizations_policy.global_scp.id
+  target_id = each.value
 }
 
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_phoenix_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
-}
-
-resource "aws_organizations_policy_attachment" "deny_ops_bucket_access_client_facing_products" {
-  policy_id = aws_organizations_policy.deny_ops_bucket_access.id
-  target_id = aws_organizations_organizational_unit.client_facing_products.id
-}
 
 # this will prevent even root users to create other IAM users
 resource "aws_organizations_policy" "prevent_user_creation" {
@@ -123,14 +136,14 @@ resource "aws_organizations_policy" "prevent_user_creation" {
   )
 }
 
-resource "aws_organizations_policy_attachment" "prevent_user_creation_client_facing_products" {
-  policy_id = aws_organizations_policy.prevent_user_creation.id
-  target_id = aws_organizations_organizational_unit.client_facing_products.id
-}
+resource "aws_organizations_policy_attachment" "prevent_user_creation" {
+  for_each = toset([
+    aws_organizations_organizational_unit.phoenix_facing_products.id,
+    aws_organizations_organizational_unit.client_facing_products.id,
+  ])
 
-resource "aws_organizations_policy_attachment" "prevent_user_creation_phoenix_facing_products" {
   policy_id = aws_organizations_policy.prevent_user_creation.id
-  target_id = aws_organizations_organizational_unit.phoenix_facing_products.id
+  target_id = each.value
 }
 
 resource "aws_organizations_policy" "organization_tag_policy" {
@@ -197,9 +210,10 @@ resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
               ],
           },
 		  {
-            "Sid": "protectdataencryptionkeys",
+            "Sid": "protectdataencryptionkeysandsecrets",
 			"Action": [
-				"kms:*"
+				"kms:*",
+                "secretsmanager:*"
 			],
 			"Condition": {
                 # multiple conditions are ANDed together
@@ -217,7 +231,8 @@ resource "aws_organizations_policy" "protect_resources_containing_pii_data" {
 			},
 			"Effect": "Deny",
 			"Resource": [
-				"arn:aws:kms:*:*:key/*"
+				"arn:aws:kms:*:*:key/*",
+                "arn:aws:secretsmanager:*:*:secret:*",
 			]
 		}
       ]

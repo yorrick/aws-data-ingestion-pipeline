@@ -7,7 +7,6 @@ from typing import List, Dict, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Body, Response, status
-import boto3
 from starlette.datastructures import Headers
 from starlette.requests import Request
 
@@ -15,6 +14,7 @@ from api.datetime import get_utc_now
 from api.kms import KMSDataKey, create_data_key
 from api.model_store import store
 from api.pydantic import pydantic_error_to_api_error
+from api.v1.endpoints.boto_clients import get_secrets_manager_client
 from api.v1.endpoints.events_api_result import *
 from pydantic import parse_obj_as
 from pydantic.error_wrappers import ValidationError, ErrorWrapper
@@ -25,7 +25,6 @@ from api.models import (
     HTTP_HEADER_CLIENT_IP_TYPE,
     HTTP_HEADER_CLIENT_COUNTRY_TYPE,
 )
-from botocore.config import Config
 from api.logging_config import *
 import logging
 from aws_kinesis_agg.aggregator import RecordAggregator
@@ -41,7 +40,7 @@ from copy import copy
 from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
-from api.xray import xray_subsegment, parse_xray_trace_id
+from api.xray import xray_subsegment
 
 
 logger = get_ingest_app_logger()
@@ -368,6 +367,9 @@ def send_events_to_kinesis(
         },
     )
 
+    # import here to allow for mocking
+    from api.v1.endpoints.boto_clients import get_kinesis_client
+
     put_records_result = retry_put_records(
         get_kinesis_client(), kinesis_config, serialized_events
     )
@@ -456,9 +458,20 @@ def get_cached_pydantic_models(
 
     @cached(cache=model_cache)
     def inner_get_cached_pydantic_models():
+        # Fetch the salts from SecretsManager (they have the same cache lifecycle as the models)
+        logger.info(f"Fetching hash salts from SecretsManager")
+        hash_salts = get_hash_salts()
+
         try:
             return {
-                m.name: (deserialize_store_model(m.json_schema, data_key), m.version)
+                m.name: (
+                    deserialize_store_model(
+                        m.json_schema,
+                        data_key,
+                        hash_salts.get(m.name, {}).get(m.version),
+                    ),
+                    m.version,
+                )
                 for m in store.get_models_cached()
             }
         except Exception as e:
@@ -470,8 +483,21 @@ def get_cached_pydantic_models(
 
 def get_kms_data_key() -> KMSDataKey:
     return create_data_key(
-        key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
+        cmk_key_alias=os.environ["KMS_KEY_ALIAS_FOR_DATA_ENCRYPTION"],
         key_spec="AES_256",
+    )
+
+
+def get_hash_salts() -> Dict[str, Dict[str, Dict[str, str]]]:
+    """
+    Fetches the hash salts from SecretsManager
+    {model_name: {version: {field_name: salt}}}
+    :return:
+    """
+    return json.loads(
+        get_secrets_manager_client().get_secret_value(
+            SecretId=os.environ["HASH_SALT_SECRET_ARN"]
+        )["SecretString"]
     )
 
 
@@ -672,22 +698,6 @@ class CustomJSONEncoder(json.JSONEncoder):
 
 def kinesis_stream_name() -> str:
     return os.environ["KINESIS_STREAM_NAME"]
-
-
-kinesis_client = None
-
-
-def get_kinesis_client() -> boto3.client:
-    global kinesis_client
-
-    if kinesis_client is None:
-        config = Config(
-            region_name=os.environ["REGION"],
-            retries={"max_attempts": 20, "mode": "standard"},
-        )
-        kinesis_client = boto3.client("kinesis", config=config)
-
-    return kinesis_client
 
 
 def get_client_ip_from_http_headers(headers: Headers) -> Optional[str]:
