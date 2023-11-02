@@ -1,0 +1,198 @@
+{
+  "Records": [
+    {
+      "cf": {
+        "config": {
+          "distributionDomainName": "d3fkp9cy7dm467.cloudfront.net",
+          "distributionId": "EW4WA35CGZ8EW",
+          "eventType": "origin-request",
+          "requestId": "9DLnuFlqudMpv_sbspAlYbl9rTqoFlJ-OUbzy-4o1o8buF7xKbjxMA=="
+        },
+        "request": {
+          "body": {
+            "action": "read-only",
+            "data": "",
+            "encoding": "base64",
+            "inputTruncated": false
+          },
+          "clientIp": "38.15.107.62",
+          "headers": {
+            "host": [
+              {
+                "key": "Host",
+                "value": "payjcntuoxkj2bq3jvqnv3qxjq0oqcye.lambda-url.us-east-1.on.aws"
+              }
+            ],
+            "cloudfront-is-mobile-viewer": [
+              {
+                "key": "CloudFront-Is-Mobile-Viewer",
+                "value": "false"
+              }
+            ],
+            "cloudfront-is-tablet-viewer": [
+              {
+                "key": "CloudFront-Is-Tablet-Viewer",
+                "value": "false"
+              }
+            ],
+            "cloudfront-is-smarttv-viewer": [
+              {
+                "key": "CloudFront-Is-SmartTV-Viewer",
+                "value": "false"
+              }
+            ],
+            "cloudfront-is-desktop-viewer": [
+              {
+                "key": "CloudFront-Is-Desktop-Viewer",
+                "value": "true"
+              }
+            ],
+            "cloudfront-is-ios-viewer": [
+              {
+                "key": "CloudFront-Is-IOS-Viewer",
+                "value": "false"
+              }
+            ],
+            "cloudfront-is-android-viewer": [
+              {
+                "key": "CloudFront-Is-Android-Viewer",
+                "value": "false"
+              }
+            ],
+            "accept": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "cloudfront-forwarded-proto": [
+              {
+                "key": "CloudFront-Forwarded-Proto",
+                "value": "https"
+              }
+            ],
+            "x-forwarded-for": [
+              {
+                "key": "X-Forwarded-For",
+                "value": "38.15.107.62"
+              }
+            ],
+            "user-agent": [
+              {
+                "key": "User-Agent",
+                "value": "HTTPie/3.2.2"
+              }
+            ],
+            "via": [
+              {
+                "key": "Via",
+                "value": "1.1 55d8802712bb43b6f440b3cfd913835c.cloudfront.net (CloudFront)"
+              }
+            ],
+            "accept-encoding": [
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate"
+              }
+            ],
+            "cloudfront-viewer-http-version": [
+              {
+                "key": "CloudFront-Viewer-HTTP-Version",
+                "value": "1.1"
+              }
+            ],
+            "cloudfront-viewer-country": [
+              {
+                "key": "CloudFront-Viewer-Country",
+                "value": "CA"
+              }
+            ],
+            "cloudfront-viewer-country-name": [
+              {
+                "key": "CloudFront-Viewer-Country-Name",
+                "value": "Canada"
+              }
+            ],
+            "cloudfront-viewer-country-region": [
+              {
+                "key": "CloudFront-Viewer-Country-Region",
+                "value": "QC"
+              }
+            ],
+            "cloudfront-viewer-country-region-name": [
+              {
+                "key": "CloudFront-Viewer-Country-Region-Name",
+                "value": "Quebec"
+              }
+            ],
+            "cloudfront-viewer-city": [
+              {
+                "key": "CloudFront-Viewer-City",
+                "value": "Montreal"
+              }
+            ],
+            "cloudfront-viewer-postal-code": [
+              {
+                "key": "CloudFront-Viewer-Postal-Code",
+                "value": "H3H"
+              }
+            ],
+            "cloudfront-viewer-time-zone": [
+              {
+                "key": "CloudFront-Viewer-Time-Zone",
+                "value": "America/Toronto"
+              }
+            ],
+            "cloudfront-viewer-latitude": [
+              {
+                "key": "CloudFront-Viewer-Latitude",
+                "value": "45.50750"
+              }
+            ],
+            "cloudfront-viewer-longitude": [
+              {
+                "key": "CloudFront-Viewer-Longitude",
+                "value": "-73.58870"
+              }
+            ],
+            "cloudfront-viewer-address": [
+              {
+                "key": "CloudFront-Viewer-Address",
+                "value": "38.15.107.62:56518"
+              }
+            ],
+            "cloudfront-viewer-tls": [
+              {
+                "key": "CloudFront-Viewer-TLS",
+                "value": "TLSv1.3:TLS_AES_128_GCM_SHA256:fullHandshake"
+              }
+            ],
+            "cloudfront-viewer-asn": [
+              {
+                "key": "CloudFront-Viewer-ASN",
+                "value": "22423"
+              }
+            ]
+          },
+          "method": "GET",
+          "origin": {
+            "custom": {
+              "customHeaders": {},
+              "domainName": "payjcntuoxkj2bq3jvqnv3qxjq0oqcye.lambda-url.us-east-1.on.aws",
+              "keepaliveTimeout": 5,
+              "path": "",
+              "port": 443,
+              "protocol": "https",
+              "readTimeout": 30,
+              "sslProtocols": [
+                "TLSv1.2"
+              ]
+            }
+          },
+          "querystring": "external_id=test3",
+          "uri": "/"
+        }
+      }
+    }
+  ]
+}
