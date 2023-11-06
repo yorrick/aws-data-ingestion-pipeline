@@ -218,3 +218,55 @@ resource "aws_ecr_repository_policy" "hydra_telemetry_aws_processing" {
     }
   )
 }
+
+
+resource "aws_ecr_repository" "financials_pipelines" {
+  name                 = "financials_pipelines"
+  image_tag_mutability = "MUTABLE"
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+}
+
+
+resource "aws_ecr_repository_policy" "financials_pipelines" {
+  repository = aws_ecr_repository.financials_pipelines.name
+
+  policy = jsonencode(
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "*"
+          },
+          "Action": "ecr:*",
+          "Condition": {
+            "StringLike": {
+              "aws:PrincipalARN": "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "*"
+          },
+          "Action": [
+            "ecr:GetAuthorizationToken",
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:GetDownloadUrlForLayer",
+            "ecr:BatchGetImage",
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:PrincipalOrgID": data.aws_organizations_organization.organization.id
+            }
+          }
+        }
+      ]
+    }
+  )
+}

@@ -201,7 +201,23 @@ resource "aws_iam_role" "github_actions" {
                       "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
                   }
               }
-          }
+          },
+          {
+                "Effect": "Allow",
+                "Principal": {
+                    "Federated": aws_iam_openid_connect_provider.github.arn
+                },
+                "Action": "sts:AssumeRoleWithWebIdentity",
+                "Condition": {
+                    "StringLike": {
+                        "${aws_iam_openid_connect_provider.github.url}:sub": "repo:PhoenixLabsCanada/liveops-financials-pipelines:*"
+                    },
+                    "ForAllValues:StringEquals": {
+                        "${aws_iam_openid_connect_provider.github.url}:aud": "sts.amazonaws.com",
+                        "${aws_iam_openid_connect_provider.github.url}:iss": "http://${aws_iam_openid_connect_provider.github.url}"
+                    }
+                }
+            }
       ]
   }
   )
