@@ -282,7 +282,19 @@ resource "aws_iam_policy" "github_actions_ecr" {
             "ecr:GetDownloadUrlForLayer"
           ],
           "Resource": aws_ecr_repository.ingest_app_packaging.arn
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "ecr:CompleteLayerUpload",
+            "ecr:UploadLayerPart",
+            "ecr:InitiateLayerUpload",
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:PutImage"
+          ],
+          "Resource" : aws_ecr_repository.financials_pipelines.arn
         }
+
     ]
 })
 }
