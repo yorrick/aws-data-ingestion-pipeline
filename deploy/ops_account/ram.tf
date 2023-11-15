@@ -68,3 +68,9 @@ resource "aws_ram_resource_association" "external_integration_failure_response_p
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
   resource_arn       = awscc_ssmincidents_response_plan.external_integration_failure_response_plan[each.value].arn
 }
+
+resource "aws_ram_resource_association" "liveops_integrations_failure_response_plan" {
+  for_each = toset(["internal", "phoenix_facing", "client_facing"])
+  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
+  resource_arn       = awscc_ssmincidents_response_plan.liveops_integrations_failure_response_plan[each.value].arn
+}
