@@ -85,7 +85,12 @@ resource "aws_fms_policy" "liveops_api" {
   delete_unused_fm_managed_resources = true
   include_map {
     # all immediate children of the root
-    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
   }
 }
 
@@ -274,8 +279,12 @@ resource "aws_fms_policy" "telemetry_api" {
 
   delete_unused_fm_managed_resources = true
   include_map {
-    # all immediate children of the root
-    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
   }
 }
 
@@ -367,7 +376,12 @@ resource "aws_fms_policy" "telemetry_api_test" {
   delete_unused_fm_managed_resources = true
   include_map {
     # all immediate children of the root
-    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
   }
 }
 
