@@ -25,6 +25,12 @@ variable "metric_namespace" {
   default = ""
 }
 
+variable "metric_value" {
+  description = "The namespace to use for the metrics"
+  type = string
+  default = "1"
+}
+
 variable "metric_name" {
   description = "The name of the metric to use for the metrics"
   type = string

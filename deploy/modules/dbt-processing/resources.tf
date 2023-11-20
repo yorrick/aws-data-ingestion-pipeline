@@ -15,6 +15,7 @@ locals {
           {"name": "ACCOUNT_NAME", "value": var.account_name},
           {"name": "ENVIRONMENT_NAME", "value": var.environment_name},
           {"name": "DBT_SELECT", "value": var.dbt_select},
+          {"name": "RUN_DBT_TESTS", "value": var.run_dbt_tests},
           {"name": "DBT_TARGET", "value": "prod"}
         ],
         "command": [
@@ -109,7 +110,7 @@ resource "aws_scheduler_schedule" "dbt_one_time" {
       schedule_expression,
       schedule_expression_timezone,
       # NOTE if overrides are updated, it's necessary to comment that line out for a single apply so changes are applied
-      target[0].input,
+#      target[0].input,
     ]
   }
 }
@@ -379,6 +380,8 @@ module "log_ecs_task_state_failures" {
   failure_log_filter_pattern = "{ $.source = \"aws.ecs\" }"
   metric_namespace = "HydraSkynet/TelemetryIngest"
   metric_name = "ECSTaskFailed"
+  metric_value = "1"
+
   dimensions = {
     ClusterArn = "$.detail.clusterArn"
     TaskDefinitionArn = "$.detail.taskDefinitionArn"
