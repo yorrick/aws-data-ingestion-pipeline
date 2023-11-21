@@ -257,6 +257,7 @@ def parse_datetime(str_value: str) -> datetime:
 
 
 @tf.command()
+@click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 @click.option(
     "--environment-region",
@@ -265,21 +266,46 @@ def parse_datetime(str_value: str) -> datetime:
 )
 @click.option(
     "--start-time",
-    default=datetime.utcnow() - timedelta(hours=6),
+    # default=datetime.utcnow() - timedelta(hours=6),
+    default=None,
     help="Start time for the metrics",
     type=parse_datetime,
 )
 @click.option(
     "--end-time",
-    default=datetime.utcnow(),
+    # default=datetime.utcnow(),
+    default=None,
     help="End time for the metrics",
     type=parse_datetime,
 )
-def get_422_errors(environment_name, environment_region, start_time, end_time):
+def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
     import boto3
 
-    # get errors_422_count from Cloudwatch metrics
+    # TODO we could actually get the last time the alarm went into error
+    alarm_name = f"{account_name}-{environment_name}-telemetry_api_422_rate_internal"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
+
+    if not start_time or not end_time:
+        # get last ALARM state from Cloudwatch
+        state_changes_to_alarm = [
+            history_item
+            for history_item in cloudwatch_client.describe_alarm_history(
+                AlarmName=alarm_name,
+                HistoryItemType="StateUpdate",
+                ScanBy="TimestampDescending",
+            )["AlarmHistoryItems"]
+            if history_item["HistorySummary"] == "Alarm updated from OK to ALARM"
+        ]
+
+        if not state_changes_to_alarm:
+            raise ClickException(f"Alarm {alarm_name} has never been in ALARM state")
+
+        last_state_change_to_alarm = state_changes_to_alarm[0]["Timestamp"]
+
+        start_time = last_state_change_to_alarm - timedelta(hours=2)
+        end_time = last_state_change_to_alarm + timedelta(hours=2)
+
+    # get errors_422_count from Cloudwatch metrics
     response = cloudwatch_client.get_metric_data(
         MetricDataQueries=[
             {
@@ -350,9 +376,9 @@ def get_422_errors(environment_name, environment_region, start_time, end_time):
         api_gateway_segment_request_id = segment_details["AWS::ApiGateway::Stage"]["aws"]["api_gateway"]["request_id"]
         lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
 
-        click.echo(f"Trace id: {trace_id}")
-        click.echo(f"Api gateway request id: {api_gateway_segment_request_id}")
-        click.echo(f"Lambda request id: {lambda_segment_request_id}")
+        # click.echo(f"Trace id: {trace_id}")
+        # click.echo(f"Api gateway request id: {api_gateway_segment_request_id}")
+        # click.echo(f"Lambda request id: {lambda_segment_request_id}")
 
         # get logs from Cloudwatch
         logs_client = boto3.client("logs", region_name=environment_region)
@@ -374,10 +400,10 @@ def get_422_errors(environment_name, environment_region, start_time, end_time):
             response = logs_client.get_query_results(queryId=query_id)
             if response["status"] == "Complete":
                 break
-            click.echo(f"Waiting for query to complete... {response['status']}")
-            time.sleep(2)
+            # click.echo(f"Waiting for query to complete... {response['status']}")
+            time.sleep(1)
 
-        click.echo(f"Found {len(response['results'])} log lines")
+        # click.echo(f"Found {len(response['results'])} log lines")
 
         for result in response["results"]:
             result_fields = {field["field"]: field["value"] for field in result}
