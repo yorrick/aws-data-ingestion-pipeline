@@ -1,7 +1,9 @@
 import json
 import os
 import sys
+import time
 from typing import Dict
+from datetime import datetime, timedelta
 
 import click
 from functools import partial
@@ -248,3 +250,138 @@ def destroy(environment_name, environment_region, var_file):
     subprocess_run(
         f"terraform workspace delete {environment_name}", env=no_workspace_env
     )
+
+
+def parse_datetime(str_value: str) -> datetime:
+    return datetime.strptime(str_value, "%Y-%m-%dT%H:%M:%S")
+
+
+@tf.command()
+@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
+@click.option(
+    "--environment-region",
+    default="us-east-1",
+    help="Region where the Terraform states will be stored",
+)
+@click.option(
+    "--start-time",
+    default=datetime.utcnow() - timedelta(hours=6),
+    help="Start time for the metrics",
+    type=parse_datetime,
+)
+@click.option(
+    "--end-time",
+    default=datetime.utcnow(),
+    help="End time for the metrics",
+    type=parse_datetime,
+)
+def get_422_errors(environment_name, environment_region, start_time, end_time):
+    import boto3
+
+    # get errors_422_count from Cloudwatch metrics
+    cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
+    response = cloudwatch_client.get_metric_data(
+        MetricDataQueries=[
+            {
+                "Id": "errors_422_count",
+                "MetricStat": {
+                    "Metric": {
+                        "Namespace": "HydraSkynet/TelemetryIngest",
+                        "MetricName": "422",
+                        "Dimensions": [
+                            {
+                                "Name": "FunctionName",
+                                "Value": f"{environment_name}-telemetry",
+                            }
+                        ],
+                    },
+                    "Period": 60,
+                    "Stat": "Sum",
+                },
+                "ReturnData": True,
+            },
+        ],
+        StartTime=start_time,
+        EndTime=end_time,
+    )
+
+    values = response["MetricDataResults"][0]["Values"]
+    error_sum = sum(values)
+
+    click.echo(f"Found {error_sum} 422 errors between {start_time} and {end_time} UTC")
+
+    if error_sum == 0:
+        click.echo("No 422 errors found")
+        return
+
+    # get trace ids from X-Ray
+    xray_client = boto3.client("xray", region_name=environment_region)
+    filter_expression = (
+        f'service(id(name: "{environment_name}-telemetry" , type: "AWS::Lambda" )) '
+        f'and http.status != 201 and http.status != 200 and http.status != 403'
+    )
+
+    response = xray_client.get_trace_summaries(
+        StartTime=start_time,
+        EndTime=end_time,
+        TimeRangeType="Event",
+        Sampling=False,
+        FilterExpression=filter_expression,
+    )
+
+    click.echo(f"Found {len(response['TraceSummaries'])} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests are returned)")
+
+    for trace_summary in response["TraceSummaries"]:
+        trace_id = trace_summary["Id"]
+        trace_time = trace_summary["MatchedEventTime"]
+
+        # get trace detail
+        response = xray_client.batch_get_traces(
+            TraceIds=[trace_id],
+        )
+
+        segments = response["Traces"][0]["Segments"]
+
+        segment_details = {
+            detail["origin"]: detail
+            for detail in (json.loads(segment["Document"]) for segment in segments)
+        }
+
+        api_gateway_segment_request_id = segment_details["AWS::ApiGateway::Stage"]["aws"]["api_gateway"]["request_id"]
+        lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
+
+        click.echo(f"Trace id: {trace_id}")
+        click.echo(f"Api gateway request id: {api_gateway_segment_request_id}")
+        click.echo(f"Lambda request id: {lambda_segment_request_id}")
+
+        # get logs from Cloudwatch
+        logs_client = boto3.client("logs", region_name=environment_region)
+        query_string = (
+            f'fields @log, @timestamp, @message | filter @message like "{api_gateway_segment_request_id}" or @requestId = "{lambda_segment_request_id}" or @message like "{trace_id}" | sort @timestamp, @message desc'
+        )
+
+        query_id = logs_client.start_query(
+            logGroupName=f"/aws/lambda/{environment_name}-telemetry",
+            # trace time minus 1 minute to make sure we get all logs
+            startTime=int((trace_time - timedelta(minutes=1)).timestamp() * 1000),
+            # trace time plus 1 minute to make sure we get all logs
+            endTime=int((trace_time + timedelta(minutes=1)).timestamp() * 1000),
+            queryString=query_string,
+        )["queryId"]
+
+        # wait until query is done
+        while True:
+            response = logs_client.get_query_results(queryId=query_id)
+            if response["status"] == "Complete":
+                break
+            click.echo(f"Waiting for query to complete... {response['status']}")
+            time.sleep(2)
+
+        click.echo(response)
+
+
+    # aws xray get-trace-summaries --start-time '2023-11-18T03:00:00-05:00' --end-time '2023-11-18T09:00:00-05:00' --filter-expression 'service(id(name: "ember.telemetry.phxservices.net/" , type: "AWS::ApiGateway::Stage" )) and http.status != 201 and http.status != 200 and http.status != 403' | jq '.TraceSummaries[].Id'
+
+    # xray_client = boto3.client("xray")
+    # response = xray_client.get_trace_summaries(
+    #     StartTime=datetime(2023, 11, 18, 3, 0, 0),
