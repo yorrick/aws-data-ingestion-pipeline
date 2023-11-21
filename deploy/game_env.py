@@ -377,7 +377,19 @@ def get_422_errors(environment_name, environment_region, start_time, end_time):
             click.echo(f"Waiting for query to complete... {response['status']}")
             time.sleep(2)
 
-        click.echo(response)
+        click.echo(f"Found {len(response['results'])} log lines")
+
+        for result in response["results"]:
+            result_fields = {field["field"]: field["value"] for field in result}
+
+            try:
+                message = json.loads(result_fields["@message"])
+            except json.decoder.JSONDecodeError:
+                continue
+            else:
+                if message.get("message") == "Invalid data":
+                    click.echo(message["errors"])
+
 
 
     # aws xray get-trace-summaries --start-time '2023-11-18T03:00:00-05:00' --end-time '2023-11-18T09:00:00-05:00' --filter-expression 'service(id(name: "ember.telemetry.phxservices.net/" , type: "AWS::ApiGateway::Stage" )) and http.status != 201 and http.status != 200 and http.status != 403' | jq '.TraceSummaries[].Id'
