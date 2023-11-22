@@ -286,9 +286,10 @@ def get_422_errors(account_name, environment_name, environment_region, start_tim
 
     if not start_time or not end_time:
         start_time, end_time = get_last_422_errors_time_window(alarm_name, cloudwatch_client)
+        click.echo(f"Using time window from latest alarm state: {start_time} to {end_time} UTC")
 
-    error_values = get_422_errors(environment_name, start_time, end_time, cloudwatch_client)
-    error_sum = sum(error_values)
+    error_values = get_422_errors_count(alarm_name, start_time, end_time, cloudwatch_client)
+    error_sum = int(sum(error_values))
 
     click.echo(f"Found {error_sum} 422 errors between {start_time} and {end_time} UTC")
 
@@ -298,10 +299,10 @@ def get_422_errors(account_name, environment_name, environment_region, start_tim
 
     # get trace ids from X-Ray
     xray_client = boto3.client("xray", region_name=environment_region)
-    trace_summaries = get_xray_trace_summaries(environment_name, start_time, end_time, xray_client)
+    trace_summaries = get_xray_trace_summaries(f"{environment_name}-telemetry", start_time, end_time, xray_client)
     trace_event_times = {trace_summary["Id"]: trace_summary["MatchedEventTime"] for trace_summary in trace_summaries}
 
-    click.echo(f"Found {len(trace_summaries)} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests are returned)")
+    click.echo(f"Found {len(trace_summaries)} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests/errors are returned)")
 
     batch_get_traces = xray_client.get_paginator("batch_get_traces")
     traces = {
@@ -339,46 +340,32 @@ def get_last_422_errors_time_window(alarm_name: str, cloudwatch_client) -> (date
 
     last_state_change_to_alarm = state_changes_to_alarm[0]["Timestamp"]
 
-    start_time = last_state_change_to_alarm - timedelta(hours=2)
-    end_time = last_state_change_to_alarm + timedelta(hours=2)
+    alarm_description = cloudwatch_client.describe_alarms(AlarmNames=[alarm_name])["MetricAlarms"][0]
+    period_in_hours = json.loads(alarm_description["StateReasonData"])["period"] / 60 / 60
+
+    start_time = last_state_change_to_alarm - timedelta(hours=period_in_hours * 2)
+    end_time = last_state_change_to_alarm + timedelta(hours=period_in_hours * 2)
 
     return start_time, end_time
 
 
-# TODO metric stats should be extracted from the alarm definition
-def get_422_errors(environment_name: str, start_time: datetime, end_time: datetime, cloudwatch_client) -> List[int]:
+def get_422_errors_count(alarm_name: str, start_time: datetime, end_time: datetime, cloudwatch_client) -> List[int]:
+    alarm_description = cloudwatch_client.describe_alarms(AlarmNames=[alarm_name])["MetricAlarms"][0]
+
     response = cloudwatch_client.get_metric_data(
-        MetricDataQueries=[
-            {
-                "Id": "errors_422_count",
-                "MetricStat": {
-                    "Metric": {
-                        "Namespace": "HydraSkynet/TelemetryIngest",
-                        "MetricName": "422",
-                        "Dimensions": [
-                            {
-                                "Name": "FunctionName",
-                                "Value": f"{environment_name}-telemetry",
-                            }
-                        ],
-                    },
-                    "Period": 60,
-                    "Stat": "Sum",
-                },
-                "ReturnData": True,
-            },
-        ],
+        MetricDataQueries=[metric | {"ReturnData": True} for metric in alarm_description["Metrics"]],
         StartTime=start_time,
         EndTime=end_time,
     )
 
-    values = response["MetricDataResults"][0]["Values"]
+    metrics = {metric["Id"]: metric for metric in response["MetricDataResults"]}
+    values = metrics["errors_422_count"]["Values"]
     return values
 
 
-def get_xray_trace_summaries(environment_name: str, start_time: datetime, end_time: datetime, xray_client) -> List[dict]:
+def get_xray_trace_summaries(lambda_name: str, start_time: datetime, end_time: datetime, xray_client) -> List[dict]:
     filter_expression = (
-        f'service(id(name: "{environment_name}-telemetry" , type: "AWS::Lambda" )) '
+        f'service(id(name: "{lambda_name}" , type: "AWS::Lambda" )) '
         f'and http.status != 201 and http.status != 200 and http.status != 403'
     )
 
