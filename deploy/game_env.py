@@ -2,7 +2,7 @@ import json
 import os
 import sys
 import time
-from typing import Dict
+from typing import Dict, List, Tuple
 from datetime import datetime, timedelta
 
 import click
@@ -281,58 +281,14 @@ def parse_datetime(str_value: str) -> datetime:
 def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
     import boto3
 
-    # TODO we could actually get the last time the alarm went into error
     alarm_name = f"{account_name}-{environment_name}-telemetry_api_422_rate_internal"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
     if not start_time or not end_time:
-        # get last ALARM state from Cloudwatch
-        state_changes_to_alarm = [
-            history_item
-            for history_item in cloudwatch_client.describe_alarm_history(
-                AlarmName=alarm_name,
-                HistoryItemType="StateUpdate",
-                ScanBy="TimestampDescending",
-            )["AlarmHistoryItems"]
-            if history_item["HistorySummary"] == "Alarm updated from OK to ALARM"
-        ]
+        start_time, end_time = get_last_422_errors_time_window(alarm_name, cloudwatch_client)
 
-        if not state_changes_to_alarm:
-            raise ClickException(f"Alarm {alarm_name} has never been in ALARM state")
-
-        last_state_change_to_alarm = state_changes_to_alarm[0]["Timestamp"]
-
-        start_time = last_state_change_to_alarm - timedelta(hours=2)
-        end_time = last_state_change_to_alarm + timedelta(hours=2)
-
-    # get errors_422_count from Cloudwatch metrics
-    response = cloudwatch_client.get_metric_data(
-        MetricDataQueries=[
-            {
-                "Id": "errors_422_count",
-                "MetricStat": {
-                    "Metric": {
-                        "Namespace": "HydraSkynet/TelemetryIngest",
-                        "MetricName": "422",
-                        "Dimensions": [
-                            {
-                                "Name": "FunctionName",
-                                "Value": f"{environment_name}-telemetry",
-                            }
-                        ],
-                    },
-                    "Period": 60,
-                    "Stat": "Sum",
-                },
-                "ReturnData": True,
-            },
-        ],
-        StartTime=start_time,
-        EndTime=end_time,
-    )
-
-    values = response["MetricDataResults"][0]["Values"]
-    error_sum = sum(values)
+    error_values = get_422_errors(environment_name, start_time, end_time, cloudwatch_client)
+    error_sum = sum(error_values)
 
     click.echo(f"Found {error_sum} 422 errors between {start_time} and {end_time} UTC")
 
@@ -342,49 +298,28 @@ def get_422_errors(account_name, environment_name, environment_region, start_tim
 
     # get trace ids from X-Ray
     xray_client = boto3.client("xray", region_name=environment_region)
-    filter_expression = (
-        f'service(id(name: "{environment_name}-telemetry" , type: "AWS::Lambda" )) '
-        f'and http.status != 201 and http.status != 200 and http.status != 403'
-    )
+    trace_summaries = get_xray_trace_summaries(environment_name, start_time, end_time, xray_client)
+    trace_event_times = {trace_summary["Id"]: trace_summary["MatchedEventTime"] for trace_summary in trace_summaries}
 
-    response = xray_client.get_trace_summaries(
-        StartTime=start_time,
-        EndTime=end_time,
-        TimeRangeType="Event",
-        Sampling=False,
-        FilterExpression=filter_expression,
-    )
+    click.echo(f"Found {len(trace_summaries)} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests are returned)")
 
-    click.echo(f"Found {len(response['TraceSummaries'])} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests are returned)")
+    batch_get_traces = xray_client.get_paginator("batch_get_traces")
+    traces = {
+        trace["Id"]: trace
+        for trace_page in batch_get_traces.paginate(TraceIds=list(trace_event_times.keys()))
+        for trace in trace_page["Traces"]
+    }
 
-    for trace_summary in response["TraceSummaries"]:
-        trace_id = trace_summary["Id"]
-        trace_time = trace_summary["MatchedEventTime"]
-
-        # get trace detail
-        response = xray_client.batch_get_traces(
-            TraceIds=[trace_id],
-        )
-
-        segments = response["Traces"][0]["Segments"]
-
-        segment_details = {
-            detail["origin"]: detail
-            for detail in (json.loads(segment["Document"]) for segment in segments)
-        }
-
-        api_gateway_segment_request_id = segment_details["AWS::ApiGateway::Stage"]["aws"]["api_gateway"]["request_id"]
-        lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
-
-        # click.echo(f"Trace id: {trace_id}")
-        # click.echo(f"Api gateway request id: {api_gateway_segment_request_id}")
-        # click.echo(f"Lambda request id: {lambda_segment_request_id}")
+    for trace_id, trace in traces.items():
+        api_gateway_segment_request_id, lambda_segment_request_id = get_ids_from_xray_traces(trace)
 
         # get logs from Cloudwatch
         logs_client = boto3.client("logs", region_name=environment_region)
         query_string = (
             f'fields @log, @timestamp, @message | filter @message like "{api_gateway_segment_request_id}" or @requestId = "{lambda_segment_request_id}" or @message like "{trace_id}" | sort @timestamp, @message desc'
         )
+
+        trace_time = trace_event_times[trace_id]
 
         query_id = logs_client.start_query(
             logGroupName=f"/aws/lambda/{environment_name}-telemetry",
@@ -417,9 +352,86 @@ def get_422_errors(account_name, environment_name, environment_region, start_tim
                     click.echo(message["errors"])
 
 
+def get_last_422_errors_time_window(alarm_name: str, cloudwatch_client) -> (datetime, datetime):
+    # get last ALARM state from Cloudwatch
+    state_changes_to_alarm = [
+        history_item
+        for history_item in cloudwatch_client.describe_alarm_history(
+            AlarmName=alarm_name,
+            HistoryItemType="StateUpdate",
+            ScanBy="TimestampDescending",
+        )["AlarmHistoryItems"]
+        if history_item["HistorySummary"] == "Alarm updated from OK to ALARM"
+    ]
 
-    # aws xray get-trace-summaries --start-time '2023-11-18T03:00:00-05:00' --end-time '2023-11-18T09:00:00-05:00' --filter-expression 'service(id(name: "ember.telemetry.phxservices.net/" , type: "AWS::ApiGateway::Stage" )) and http.status != 201 and http.status != 200 and http.status != 403' | jq '.TraceSummaries[].Id'
+    if not state_changes_to_alarm:
+        raise ClickException(f"Alarm {alarm_name} has never been in ALARM state")
 
-    # xray_client = boto3.client("xray")
-    # response = xray_client.get_trace_summaries(
-    #     StartTime=datetime(2023, 11, 18, 3, 0, 0),
+    last_state_change_to_alarm = state_changes_to_alarm[0]["Timestamp"]
+
+    start_time = last_state_change_to_alarm - timedelta(hours=2)
+    end_time = last_state_change_to_alarm + timedelta(hours=2)
+
+    return start_time, end_time
+
+
+# TODO metric stats should be extracted from the alarm definition
+def get_422_errors(environment_name: str, start_time: datetime, end_time: datetime, cloudwatch_client) -> List[int]:
+    response = cloudwatch_client.get_metric_data(
+        MetricDataQueries=[
+            {
+                "Id": "errors_422_count",
+                "MetricStat": {
+                    "Metric": {
+                        "Namespace": "HydraSkynet/TelemetryIngest",
+                        "MetricName": "422",
+                        "Dimensions": [
+                            {
+                                "Name": "FunctionName",
+                                "Value": f"{environment_name}-telemetry",
+                            }
+                        ],
+                    },
+                    "Period": 60,
+                    "Stat": "Sum",
+                },
+                "ReturnData": True,
+            },
+        ],
+        StartTime=start_time,
+        EndTime=end_time,
+    )
+
+    values = response["MetricDataResults"][0]["Values"]
+    return values
+
+
+def get_xray_trace_summaries(environment_name: str, start_time: datetime, end_time: datetime, xray_client) -> List[dict]:
+    filter_expression = (
+        f'service(id(name: "{environment_name}-telemetry" , type: "AWS::Lambda" )) '
+        f'and http.status != 201 and http.status != 200 and http.status != 403'
+    )
+
+    trace_summaries = xray_client.get_trace_summaries(
+        StartTime=start_time,
+        EndTime=end_time,
+        TimeRangeType="Event",
+        Sampling=False,
+        FilterExpression=filter_expression,
+    )['TraceSummaries']
+
+    return trace_summaries
+
+
+def get_ids_from_xray_traces(trace: dict) -> Tuple[str, str]:
+    segments = trace["Segments"]
+
+    segment_details = {
+        detail["origin"]: detail
+        for detail in (json.loads(segment["Document"]) for segment in segments)
+    }
+
+    api_gateway_segment_request_id = segment_details["AWS::ApiGateway::Stage"]["aws"]["api_gateway"]["request_id"]
+    lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
+
+    return api_gateway_segment_request_id, lambda_segment_request_id
