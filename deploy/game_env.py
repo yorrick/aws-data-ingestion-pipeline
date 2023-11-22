@@ -313,43 +313,13 @@ def get_422_errors(account_name, environment_name, environment_region, start_tim
     for trace_id, trace in traces.items():
         api_gateway_segment_request_id, lambda_segment_request_id = get_ids_from_xray_traces(trace)
 
-        # get logs from Cloudwatch
         logs_client = boto3.client("logs", region_name=environment_region)
-        query_string = (
-            f'fields @log, @timestamp, @message | filter @message like "{api_gateway_segment_request_id}" or @requestId = "{lambda_segment_request_id}" or @message like "{trace_id}" | sort @timestamp, @message desc'
-        )
+        logs = get_logs_from_cloudwatch(f"/aws/lambda/{environment_name}-telemetry", trace_id, api_gateway_segment_request_id, lambda_segment_request_id, trace_event_times[trace_id], logs_client)
 
-        trace_time = trace_event_times[trace_id]
-
-        query_id = logs_client.start_query(
-            logGroupName=f"/aws/lambda/{environment_name}-telemetry",
-            # trace time minus 1 minute to make sure we get all logs
-            startTime=int((trace_time - timedelta(minutes=1)).timestamp() * 1000),
-            # trace time plus 1 minute to make sure we get all logs
-            endTime=int((trace_time + timedelta(minutes=1)).timestamp() * 1000),
-            queryString=query_string,
-        )["queryId"]
-
-        # wait until query is done
-        while True:
-            response = logs_client.get_query_results(queryId=query_id)
-            if response["status"] == "Complete":
-                break
-            # click.echo(f"Waiting for query to complete... {response['status']}")
-            time.sleep(1)
-
-        # click.echo(f"Found {len(response['results'])} log lines")
-
-        for result in response["results"]:
-            result_fields = {field["field"]: field["value"] for field in result}
-
-            try:
-                message = json.loads(result_fields["@message"])
-            except json.decoder.JSONDecodeError:
-                continue
-            else:
-                if message.get("message") == "Invalid data":
-                    click.echo(message["errors"])
+        for log_line in logs:
+            error = get_error_from_lambda_log_line(log_line)
+            if error is not None:
+                click.echo(error)
 
 
 def get_last_422_errors_time_window(alarm_name: str, cloudwatch_client) -> (datetime, datetime):
@@ -435,3 +405,42 @@ def get_ids_from_xray_traces(trace: dict) -> Tuple[str, str]:
     lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
 
     return api_gateway_segment_request_id, lambda_segment_request_id
+
+
+def get_logs_from_cloudwatch(log_group_name: str, trace_id: str, api_gateway_segment_request_id: str, lambda_segment_request_id: str, trace_time: datetime, logs_client):
+    query_string = (
+        f'fields @log, @timestamp, @message | filter @message like "{api_gateway_segment_request_id}" or @requestId = "{lambda_segment_request_id}" or @message like "{trace_id}" | sort @timestamp, @message desc'
+    )
+
+    query_id = logs_client.start_query(
+        logGroupName=log_group_name,
+        # trace time minus 1 minute to make sure we get all logs
+        startTime=int((trace_time - timedelta(minutes=1)).timestamp() * 1000),
+        # trace time plus 1 minute to make sure we get all logs
+        endTime=int((trace_time + timedelta(minutes=1)).timestamp() * 1000),
+        queryString=query_string,
+    )["queryId"]
+
+    # wait until query is done
+    while True:
+        response = logs_client.get_query_results(queryId=query_id)
+        if response["status"] == "Complete":
+            break
+        time.sleep(1)
+
+    return response["results"]
+
+
+def get_error_from_lambda_log_line(log_line: dict) -> str:
+    result_fields = {field["field"]: field["value"] for field in log_line}
+
+    try:
+        message = json.loads(result_fields["@message"])
+    except json.decoder.JSONDecodeError:
+        return None
+    else:
+        if message.get("message") == "Invalid data":
+            return message["errors"]
+        else:
+            return None
+
