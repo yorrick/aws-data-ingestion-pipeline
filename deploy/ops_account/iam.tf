@@ -292,7 +292,7 @@ resource "aws_iam_policy" "github_actions_ecr" {
             "ecr:BatchCheckLayerAvailability",
             "ecr:PutImage"
           ],
-          "Resource" : aws_ecr_repository.financials_pipelines.arn
+          "Resource": aws_ecr_repository.financials_pipelines.arn
         }
 
     ]

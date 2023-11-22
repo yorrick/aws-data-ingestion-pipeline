@@ -656,3 +656,13 @@ module "hash_salt_secret_arn" {
     application = "hydra-telemetry-aws-ingest"
   }
 }
+
+module "run_dbt_tests" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/RUN_DBT_TESTS"]
+  value = var.run_dbt_tests
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}

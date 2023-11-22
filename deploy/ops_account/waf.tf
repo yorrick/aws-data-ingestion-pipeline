@@ -1,3 +1,198 @@
+resource "aws_fms_policy" "liveops_api" {
+  name                = "liveops_api"
+  # indicates if the policy should automatically applied to resources that already exist in the account
+  remediation_enabled = true
+  resource_type       = "AWS::CloudFront::Distribution"
+
+  # protect all API Gateway stages that are tagged with "waf_telemetry_api_protection = true"
+  resource_tags = {
+    waf_liveops_api_protection = true
+  }
+
+  exclude_resource_tags = false
+
+  # https://github.com/hashicorp/terraform-provider-aws/issues/17821
+  security_service_policy_data {
+    type = "WAFV2"
+
+    managed_service_data = jsonencode({
+      type = "WAFV2"
+
+      customRequestHandling = null
+      customResponse        = null
+
+      loggingConfiguration = {
+        logDestinationConfigs = [
+          aws_kinesis_firehose_delivery_stream.wafrulesdb.arn
+        ]
+        loggingFilterConfigs = null
+        redactedFields       = []
+      }
+      sampledRequestsEnabledForDefaultActions = null
+
+      # first match stops evaluation (https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-processing-order.html)
+      preProcessRuleGroups = [
+        # custom rule group comes first so we apply rules like 'allow everything from internal IPs'
+        {
+          ruleGroupType  = "RuleGroup"
+          ruleGroupArn   = aws_wafv2_rule_group.liveops_api.arn
+          overrideAction = {
+            type = "NONE"
+          }
+          excludeRules               = []
+          managedRuleGroupIdentifier = null
+          sampledRequestsEnabled     = null
+        },
+        {
+          excludeRules               = []
+          managedRuleGroupIdentifier = {
+            managedRuleGroupName = "AWSManagedRulesKnownBadInputsRuleSet"
+            vendorName           = "AWS"
+            version              = null
+            versionEnabled       = null
+          }
+          overrideAction = {
+            type = "NONE"
+          }
+          ruleGroupArn           = null
+          ruleGroupType          = "ManagedRuleGroup"
+          sampledRequestsEnabled = true
+        },
+        {
+          excludeRules               = []
+          managedRuleGroupIdentifier = {
+            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
+            vendorName           = "AWS"
+            version              = null
+            versionEnabled       = null
+          }
+          overrideAction = {
+            type = "NONE"
+          }
+          ruleGroupArn           = null
+          ruleGroupType          = "ManagedRuleGroup"
+          sampledRequestsEnabled = true
+        },
+      ]
+      postProcessRuleGroups = []
+      defaultAction         = {
+        type = "ALLOW"
+      }
+      overrideCustomerWebACLAssociation = false
+    })
+  }
+
+  delete_unused_fm_managed_resources = true
+  include_map {
+    # all immediate children of the root
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
+  }
+}
+
+resource "aws_wafv2_rule_group" "liveops_api" {
+  name        = "liveops_api"
+  description = "Rule group for liveops API"
+  scope       = "CLOUDFRONT"
+  capacity    = 100
+
+#  rule {
+#    name     = "allow-internal"
+#    priority = 0
+#
+#    action {
+#      allow {}
+#    }
+#
+#    statement {
+#      ip_set_reference_statement {
+#        arn = aws_wafv2_ip_set.phoenix_internal.arn
+#      }
+#    }
+#
+#    visibility_config {
+#      cloudwatch_metrics_enabled = true
+#      metric_name                = "allow-internal"
+#      sampled_requests_enabled   = false
+#    }
+#  }
+
+  rule {
+    name     = "rate-limit-external-ips"
+    priority = 20
+
+    action {
+      block {}
+    }
+
+    statement {
+      rate_based_statement {
+        aggregate_key_type = "IP"
+        # per 5 minutes => 1 event / second
+        limit              = 100
+
+#        scope_down_statement {
+#          not_statement {
+#            statement {
+#              ip_set_reference_statement {
+#                arn = aws_wafv2_ip_set.phoenix_internal_cloudfront.arn
+#              }
+#            }
+#          }
+#        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "rate-limit-external-ips"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  rule {
+    name     = "allow-options-http-requests"
+    priority = 2
+
+    action {
+      allow {}
+    }
+
+    statement {
+      byte_match_statement {
+        positional_constraint = "EXACTLY"
+        search_string         = "OPTIONS"
+
+        text_transformation {
+          priority = 0
+          type     = "NONE"
+        }
+
+        field_to_match {
+          method {}
+        }
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "allow-options-http-requests"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "telemetry_api"
+    sampled_requests_enabled   = true
+  }
+}
+
+
 resource "aws_fms_policy" "telemetry_api" {
   name                = "telemetry_api"
   # indicates if the policy should automatically applied to resources that already exist in the account
@@ -43,21 +238,21 @@ resource "aws_fms_policy" "telemetry_api" {
           managedRuleGroupIdentifier = null
           sampledRequestsEnabled     = null
         },
-#        {
-#          excludeRules               = []
-#          managedRuleGroupIdentifier = {
-#            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
-#            vendorName           = "AWS"
-#            version              = null
-#            versionEnabled       = false
-#          }
-#          overrideAction = {
-#            type = "NONE"
-#          }
-#          ruleGroupArn           = null
-#          ruleGroupType          = "ManagedRuleGroup"
-#          sampledRequestsEnabled = true
-#        },
+        #        {
+        #          excludeRules               = []
+        #          managedRuleGroupIdentifier = {
+        #            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
+        #            vendorName           = "AWS"
+        #            version              = null
+        #            versionEnabled       = false
+        #          }
+        #          overrideAction = {
+        #            type = "NONE"
+        #          }
+        #          ruleGroupArn           = null
+        #          ruleGroupType          = "ManagedRuleGroup"
+        #          sampledRequestsEnabled = true
+        #        },
         {
           excludeRules               = []
           managedRuleGroupIdentifier = {
@@ -84,8 +279,12 @@ resource "aws_fms_policy" "telemetry_api" {
 
   delete_unused_fm_managed_resources = true
   include_map {
-    # all immediate children of the root
-    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
   }
 }
 
@@ -135,21 +334,21 @@ resource "aws_fms_policy" "telemetry_api_test" {
           managedRuleGroupIdentifier = null
           sampledRequestsEnabled     = null
         },
-#        {
-#          excludeRules               = []
-#          managedRuleGroupIdentifier = {
-#            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
-#            vendorName           = "AWS"
-#            version              = null
-#            versionEnabled       = false
-#          }
-#          overrideAction = {
-#            type = "NONE"
-#          }
-#          ruleGroupArn           = null
-#          ruleGroupType          = "ManagedRuleGroup"
-#          sampledRequestsEnabled = true
-#        },
+        #        {
+        #          excludeRules               = []
+        #          managedRuleGroupIdentifier = {
+        #            managedRuleGroupName = "AWSManagedRulesCommonRuleSet"
+        #            vendorName           = "AWS"
+        #            version              = null
+        #            versionEnabled       = false
+        #          }
+        #          overrideAction = {
+        #            type = "NONE"
+        #          }
+        #          ruleGroupArn           = null
+        #          ruleGroupType          = "ManagedRuleGroup"
+        #          sampledRequestsEnabled = true
+        #        },
         {
           excludeRules               = []
           managedRuleGroupIdentifier = {
@@ -177,7 +376,12 @@ resource "aws_fms_policy" "telemetry_api_test" {
   delete_unused_fm_managed_resources = true
   include_map {
     # all immediate children of the root
-    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+#    orgunit = [for ou in data.aws_organizations_organizational_units.org_units.children : ou.id]
+    orgunit = [
+      local.liveops_facing_ou_id,
+      local.phoenix_facing_ou_id,
+      local.client_facing_ou_id,
+    ]
   }
 }
 
@@ -223,8 +427,8 @@ resource "aws_wafv2_rule_group" "telemetry_api" {
         search_string         = "OPTIONS"
 
         text_transformation {
-            priority = 0
-            type     = "NONE"
+          priority = 0
+          type     = "NONE"
         }
 
         field_to_match {
@@ -427,8 +631,8 @@ resource "aws_wafv2_rule_group" "telemetry_api_test" {
         search_string         = "OPTIONS"
 
         text_transformation {
-            priority = 0
-            type     = "NONE"
+          priority = 0
+          type     = "NONE"
         }
 
         field_to_match {
@@ -587,6 +791,19 @@ resource "aws_wafv2_rule_group" "telemetry_api_test" {
     metric_name                = "telemetry_api"
     sampled_requests_enabled   = true
   }
+}
+
+resource "aws_wafv2_ip_set" "phoenix_internal_cloudfront" {
+  name               = "phoenix_internal"
+  description        = "Phoenix internal IP addresses"
+  scope              = "CLOUDFRONT"
+  ip_address_version = "IPV4"
+  addresses          = [
+    for cidr in concat(
+      values(var.phx_vpn_cidrs),
+      [for ip in var.extra_whitelisted_ips : "${split("#", ip)[1]}/32"]
+    ) : cidr
+  ]
 }
 
 resource "aws_wafv2_ip_set" "phoenix_internal" {

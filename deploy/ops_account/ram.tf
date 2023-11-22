@@ -51,12 +51,6 @@ resource "aws_ram_resource_association" "data_processing_failed_response_plan" {
   resource_arn       = awscc_ssmincidents_response_plan.data_processing_failed_response_plan[each.value].arn
 }
 
-resource "aws_ram_resource_association" "prod_data_processing_failed_response_plan" {
-  for_each = toset(["phoenix_facing", "client_facing"])
-  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
-  resource_arn       = awscc_ssmincidents_response_plan.data_processing_failed_response_plan[each.value].arn
-}
-
 resource "aws_ram_resource_association" "data_processing_dbt_query_execution_issue_response_plan" {
   for_each = toset(["phoenix_facing", "client_facing"])
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
@@ -67,4 +61,10 @@ resource "aws_ram_resource_association" "external_integration_failure_response_p
   for_each = toset(["internal", "phoenix_facing", "client_facing"])
   resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
   resource_arn       = awscc_ssmincidents_response_plan.external_integration_failure_response_plan[each.value].arn
+}
+
+resource "aws_ram_resource_association" "liveops_integrations_failure_response_plan" {
+  for_each = toset(["internal", "phoenix_facing", "client_facing"])
+  resource_share_arn = aws_ram_resource_share.incident_manager_resource_share.arn
+  resource_arn       = awscc_ssmincidents_response_plan.liveops_integrations_failure_response_plan[each.value].arn
 }

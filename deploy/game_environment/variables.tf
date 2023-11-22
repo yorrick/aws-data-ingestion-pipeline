@@ -40,6 +40,12 @@ variable "dbt_whitelabel" {
   default = true
 }
 
+variable "run_dbt_tests" {
+  description = "Whether or not to run DBT tests"
+  type = bool
+  default = true
+}
+
 variable "product_name" {
   description = "Name of product (can be a game, but also a service or other)"
 }

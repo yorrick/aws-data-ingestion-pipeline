@@ -14,6 +14,7 @@ module "dbt_processing" {
   account_name = data.terraform_remote_state.game_account.outputs.account_name
   environment_name = var.environment_name
   dbt_select = local.dbt_select
+  run_dbt_tests = var.run_dbt_tests
   schedule_expression = var.dbt_cron_schedule_expression
 
   vpc_id = aws_vpc.main.id

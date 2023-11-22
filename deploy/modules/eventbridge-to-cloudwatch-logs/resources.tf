@@ -75,7 +75,7 @@ resource "aws_cloudwatch_log_metric_filter" "log_filter" {
   metric_transformation {
     name      = var.metric_name
     namespace = var.metric_namespace
-    value     = 1
+    value     = var.metric_value
     dimensions = var.dimensions
   }
 }

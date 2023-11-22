@@ -21,6 +21,10 @@ variable "dbt_select" {
   description = "Selected models that DBT will run"
 }
 
+variable "run_dbt_tests" {
+  description = "Whether to run DBT tests"
+}
+
 variable "schedule_expression" {
   description = "Cron or rate expression for DBT (PST timezone)"
 }

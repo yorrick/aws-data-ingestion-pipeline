@@ -1,0 +1,14 @@
+## Reason
+
+Liveops integrations return 5xx errors
+
+1. There might be a problem with Lambda edge Cloudfront function that signs the requests
+2. There might be a problem with the Liveops integration lambda itself
+3. There might be a problem with Braze API
+
+
+## How to investigate
+
+1. Get the logs in the correct region using `aws logs tail /aws/lambda/us-east-1.$ENVIRONMENT_NAME-liveops-integration-cf-request-signer --since 5m --follow`
+2. Use X-Ray, check logs with `aws logs tail /aws/lambda/$ENVIRONMENT_NAME-liveops-integration --since 10m --follow --format short`
+3. Use X-Ray, check logs with `aws logs tail /aws/lambda/$ENVIRONMENT_NAME-liveops-integration --since 10m --follow --format short`

@@ -5,11 +5,8 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
   alarm_description = "${var.account_name} WAF blocked some requests. See details in Athena in Operation account where all WAF logs are consolidated"
 
   comparison_operator = "GreaterThanUpperThreshold"
-  evaluation_periods  = 1
-#  metric_name         = "BlockedRequests"
-#  namespace           = "AWS/WAFV2"
-#  period              = 60
-  datapoints_to_alarm = 1
+  datapoints_to_alarm = 2
+  evaluation_periods  = 2
 
   threshold_metric_id = "anomaly_detection_band"
 

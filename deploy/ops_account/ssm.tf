@@ -191,3 +191,23 @@ resource "awscc_ssmincidents_response_plan" "external_integration_failure_respon
 
   engagements = [local.default_escalation_plan]
 }
+
+resource "awscc_ssmincidents_response_plan" "liveops_integrations_failure_response_plan" {
+  for_each = toset(["internal", "phoenix_facing", "client_facing"])
+
+  incident_template = {
+    impact = 4
+    title = "${each.value}-liveops-integrations-failure-response-plan"
+    summary = templatefile("${path.module}/response_plans/liveops-integrations-failure-response-plan.md.tmpl", {
+    })
+  }
+
+  display_name = "${each.value} liveops integrations failure"
+  name = "${each.value}-liveops-integrations-failure-response-plan"
+
+  chat_channel = {
+    chatbot_sns = [local.topic_arn[each.key]]
+  }
+
+  engagements = [local.default_escalation_plan]
+}
