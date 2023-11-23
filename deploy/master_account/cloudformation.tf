@@ -1,4 +1,58 @@
 
+resource "aws_cloudformation_stack_set" "provision_ssm_automation_execution_role" {
+  name          = "provision-ssm-automation-execution-role"
+  template_body = templatefile("${path.module}/provision_ssm_automation_execution_role.yml", {})
+  description = "Provision SSM Automation Execution Role"
+
+  auto_deployment {
+    enabled = true
+    retain_stacks_on_account_removal = true
+  }
+
+  permission_model = "SERVICE_MANAGED"
+
+  operation_preferences {
+    max_concurrent_count = 1
+  }
+
+  parameters = {
+    AdminAccountId = var.ops_account_id
+    OrganizationID = data.aws_organizations_organization.org.id
+  }
+
+  capabilities = [
+    "CAPABILITY_NAMED_IAM",
+  ]
+
+  # workaround for https://github.com/hashicorp/terraform-provider-aws/issues/23464
+  lifecycle {
+    ignore_changes = [
+        administration_role_arn
+    ]
+  }
+}
+
+resource "aws_cloudformation_stack_set_instance" "provision_ssm_automation_execution_role" {
+  deployment_targets {
+    # removing OUs has no effect because of a bug in TF https://github.com/hashicorp/terraform-provider-aws/issues/25253
+    # but this should not affect us since we're not going to remove OUs
+    organizational_unit_ids = [
+      aws_organizations_organizational_unit.operations.id,
+      aws_organizations_organizational_unit.liveops_facing_products.id,
+      aws_organizations_organizational_unit.phoenix_facing_products.id,
+      aws_organizations_organizational_unit.client_facing_products.id
+    ]
+  }
+
+  region         = var.terraform_backend_region
+  stack_set_name = aws_cloudformation_stack_set.provision_ssm_automation_execution_role.name
+}
+
+
+
+
+
+
 
 resource "aws_cloudformation_stack_set" "provision_ops_buckets" {
   name          = "provision-ops-buckets"

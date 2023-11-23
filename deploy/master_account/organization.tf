@@ -21,6 +21,7 @@ resource "aws_organizations_organization" "phoenix" {
     "malware-protection.guardduty.amazonaws.com",
     "macie.amazonaws.com",
     "tagpolicies.tag.amazonaws.com",
+    "ssm.amazonaws.com",
   ]
   enabled_policy_types = [
     "BACKUP_POLICY",
@@ -258,6 +259,11 @@ resource "aws_organizations_delegated_administrator" "firewall_manager" {
 resource "aws_organizations_delegated_administrator" "config" {
   account_id        = local.ops_account_id
   service_principal = "config.amazonaws.com"
+}
+
+resource "aws_organizations_delegated_administrator" "ssm" {
+  account_id        = local.ops_account_id
+  service_principal = "ssm.amazonaws.com"
 }
 
 resource "aws_organizations_delegated_administrator" "config_multiaccountsetup" {

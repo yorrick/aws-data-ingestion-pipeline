@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Configure the AWS-SystemsManager-AutomationExecutionRole-org.'
+Parameters:
+  AdminAccountId:
+    Type: String
+    Description: "The ID of the primary account from which automations will be initiated for your organization."
+    MaxLength: 12
+    MinLength: 12
+  OrganizationID:
+    Type: String
+    Description: AWS Organizations ID.
+    AllowedPattern: "^o-[a-z0-9]{10,32}$"
+Resources:
+  AWSSystemsManagerAutomationExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AWS-SystemsManager-AutomationExecutionRole-org
+      Tags:
+        - Key: access-pii
+          Value: "true"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            AWS:
+              Fn::Sub:
+              - arn:$${AWS::Partition}:iam::$${AdminAccountId}:role/AWS-SystemsManager-AutomationAdministrationRole-org
+              - AdminAccountId:
+                  Ref: AdminAccountId
+          Action: sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:PrincipalOrgID:
+                Ref: OrganizationID
+        - Effect: Allow
+          Principal:
+            Service: ssm.amazonaws.com
+          Action:
+          - sts:AssumeRole
+          Condition:
+            StringEquals:
+              aws:SourceAccount:
+                Fn::Sub: $${AWS::AccountId}
+            ArnLike:
+              aws:SourceArn:
+                Fn::Sub: arn:$${AWS::Partition}:ssm:*:$${AWS::AccountId}:automation-execution/*
+      ManagedPolicyArns:
+      - Fn::Sub: arn:$${AWS::Partition}:iam::aws:policy/service-role/AmazonSSMAutomationRole
+      Path: "/"
+      Policies:
+      - PolicyName: ExecutionPolicy
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - cloudwatch:DescribeAlarmHistory
+            - cloudwatch:DescribeAlarms
+            - cloudwatch:GetMetricData
+            Resource: "*"
+          - Effect: Allow
+            Action:
+            - iam:PassRole
+            Resource:
+              Fn::Sub: arn:$${AWS::Partition}:iam::$${AWS::AccountId}:role/AWS-SystemsManager-AutomationExecutionRole-org
+          - Effect: Allow
+            Action:
+            - xray:GetTraceSummaries
+            - xray:BatchGetTraces
+            Resource: "*"
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:StartQuery
+            - logs:PutLogEvents
+            Resource:
+            - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:*:log-stream:*
+            - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:*
+          - Effect: Allow
+            Action: logs:GetQueryResults
+            Resource: "*"

@@ -539,3 +539,55 @@ data "aws_iam_policy_document" "sqlworkbench" {
     resources = ["*"]
   }
 }
+
+resource "aws_iam_role" "automation_administration" {
+  name = "AWS-SystemsManager-AutomationAdministrationRole-org"
+  assume_role_policy = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {
+                    "Service": "ssm.amazonaws.com"
+                },
+                "Action": "sts:AssumeRole",
+                "Condition": {
+                    "StringEquals": {
+                        "aws:SourceAccount": data.aws_caller_identity.current.account_id
+                    },
+                    "ArnLike": {
+                        "aws:SourceArn": "arn:aws:ssm:*:${data.aws_caller_identity.current.account_id}:automation-execution/*"
+                    }
+                }
+            }
+        ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy" "automation_administration" {
+  name = "AssumeRole-AWSSystemsManagerAutomationExecutionRole-org"
+  role = aws_iam_role.automation_administration.name
+  policy = data.aws_iam_policy_document.automation_administration.json
+}
+
+data "aws_iam_policy_document" "automation_administration" {
+  statement {
+    actions = [
+      "sts:AssumeRole"
+    ]
+    effect    = "Allow"
+    resources = [
+      "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole-org"
+    ]
+  }
+
+  statement {
+    actions = [
+      "organizations:ListAccountsForParent"
+    ]
+    effect    = "Allow"
+    resources = ["*"]
+  }
+}
