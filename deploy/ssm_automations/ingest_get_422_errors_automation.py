@@ -7,15 +7,16 @@ from datetime import datetime, timedelta
 from typing import List, Tuple
 
 
-def script_handler(events, context):
-    print("===========================")
-    print(events)
-    print("===========================")
+MAX_XRAY_TRACES = 10
+CLOUDWATCH_ALARM_SUFFIX = "telemetry_api_422_rate_internal"
 
-    errors = _get_422_errors("dragon-dev", "main", "us-east-1", None, None)
-    return {
-        "errors": list(errors)
-    }
+
+def script_handler(events, context):
+    account_name = events["account_name"]
+    environment_name = events["environment_name"]
+
+    errors = _get_422_errors(account_name, environment_name, "us-east-1", None, None)
+    return {"errors": list(json.dumps(error) for error in errors)}
 
 
 def _get_422_errors(
@@ -26,7 +27,7 @@ def _get_422_errors(
     end_time,
     echo_function=print,
 ):
-    alarm_name = f"{account_name}-{environment_name}-telemetry_api_422_rate_internal"
+    alarm_name = f"{account_name}-{environment_name}-{CLOUDWATCH_ALARM_SUFFIX}"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
     if not start_time or not end_time:
@@ -66,8 +67,9 @@ def _get_422_errors(
 
     traces = {
         trace["Id"]: trace
-        # TODO limit # of traces
-        for trace in get_traces(list(trace_event_times.keys())[:10], xray_client)
+        for trace in get_traces(
+            list(trace_event_times.keys())[:MAX_XRAY_TRACES], xray_client
+        )
     }
 
     for trace_id, trace in traces.items():
@@ -234,8 +236,9 @@ def batch_get_traces_response(trace_ids: List[str], xray_client):
     # window of 5
     for i in range(0, len(trace_ids), 5):
         yield xray_client.batch_get_traces(
-            TraceIds=trace_ids[i:i + 5],
+            TraceIds=trace_ids[i : i + 5],
         )
+
 
 def get_traces(trace_ids: List[str], xray_client):
     for response in batch_get_traces_response(trace_ids, xray_client):

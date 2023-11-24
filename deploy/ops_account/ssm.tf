@@ -1,3 +1,13 @@
+resource "aws_ssm_service_setting" "customer_script_log_destination" {
+  setting_id    = "arn:aws:ssm:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:servicesetting/ssm/automation/customer-script-log-destination"
+  setting_value = "CloudWatch"
+}
+
+resource "aws_ssm_service_setting" "customer_script_log_group_name" {
+  setting_id    = "arn:aws:ssm:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:servicesetting/ssm/automation/customer-script-log-group-name"
+  setting_value = "/aws/ssm/automation/executeScript"
+}
+
 resource "aws_ssm_parameter" "extra_whitelisted_ips" {
   count = length(var.extra_whitelisted_ips) > 0 ? 1 : 0
   name  = "/account/terraform_variables/extra_whitelisted_ips"
@@ -146,6 +156,42 @@ resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
   chat_channel = {
     chatbot_sns = [local.topic_arn[each.key]]
   }
+
+  actions = [
+    {
+      ssm_automation = {
+        # TODO define automation document in TF
+        document_name = "test"
+        # TODO define this role in TF
+        role_arn = "arn:aws:iam::899095441857:role/service-role/im-serv-role-test"
+        document_version = "$DEFAULT"
+        # TODO pass account name and environment name as parameters
+        # https://docs.aws.amazon.com/incident-manager/latest/userguide/runbooks.html#runbooks-parameters
+        dynamic_parameters = [
+          {
+            key = "IncidentARN"
+            value = {
+              variable = "INCIDENT_RECORD_ARN"
+            }
+          },
+#          {
+#            key = "InvolvedResources"
+#            value = {
+               # this does not work
+#              variable = "INVOLVED_RESOURCES"
+#            }
+#          }
+        ]
+        parameters = [
+          {
+            key = "AutomationAssumeRole"
+            values = [aws_iam_role.automation_administration.arn]
+          }
+        ]
+        target_account = "IMPACTED_ACCOUNT"
+      }
+    }
+  ]
 
   engagements = [local.default_escalation_plan]
 }

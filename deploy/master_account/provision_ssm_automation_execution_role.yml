@@ -64,6 +64,25 @@ Resources:
           Statement:
           - Effect: Allow
             Action:
+            - ssm-incidents:GetIncidentRecord
+            Resource:
+            - Fn::Sub: arn:$${AWS::Partition}:ssm-incidents:*:$${AdminAccountId}:incident-record/*
+          - Effect: Allow
+            Action:
+            - logs:CreateLogGroup
+            - logs:DescribeLogGroups
+            - logs:DescribeLogStreams
+            Resource:
+            - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:*
+          - Effect: Allow
+            Action:
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+            Resource:
+            - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:/aws/ssm/automation/executeScript:*
+
+          - Effect: Allow
+            Action:
             - cloudwatch:DescribeAlarmHistory
             - cloudwatch:DescribeAlarms
             - cloudwatch:GetMetricData
