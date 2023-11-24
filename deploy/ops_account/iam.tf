@@ -541,7 +541,7 @@ data "aws_iam_policy_document" "sqlworkbench" {
 }
 
 resource "aws_iam_role" "automation_administration" {
-  name = "AWS-SystemsManager-AutomationAdministrationRole-org"
+  name = "AWS-SystemsManager-AutomationAdministrationRole"
   assume_role_policy = jsonencode(
     {
         "Version": "2012-10-17",
@@ -567,7 +567,7 @@ resource "aws_iam_role" "automation_administration" {
 }
 
 resource "aws_iam_role_policy" "automation_administration" {
-  name = "AssumeRole-AWSSystemsManagerAutomationExecutionRole-org"
+  name = "AssumeRole-AWSSystemsManagerAutomationExecutionRole"
   role = aws_iam_role.automation_administration.name
   policy = data.aws_iam_policy_document.automation_administration.json
 }
@@ -579,7 +579,7 @@ data "aws_iam_policy_document" "automation_administration" {
     ]
     effect    = "Allow"
     resources = [
-      "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole-org"
+      "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole"
     ]
   }
 
@@ -591,3 +591,50 @@ data "aws_iam_policy_document" "automation_administration" {
     resources = ["*"]
   }
 }
+
+resource "aws_iam_role" "automation_administration_read_only" {
+  name = "AWS-SystemsManager-AutomationReadOnlyAdministrationRole"
+  assume_role_policy = jsonencode(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {
+                    "Service": "ssm.amazonaws.com"
+                },
+                "Action": "sts:AssumeRole",
+            }
+        ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy" "automation_administration_read_only" {
+  name = "AssumeRole-AWSSystemsManagerAutomationReadOnlyRole"
+  role = aws_iam_role.automation_administration_read_only.name
+  policy = data.aws_iam_policy_document.automation_administration_read_only.json
+}
+
+data "aws_iam_policy_document" "automation_administration_read_only" {
+  statement {
+    actions = [
+      "sts:AssumeRole"
+    ]
+    effect    = "Allow"
+    resources = [
+      "arn:aws:iam::*:role/AWS-SystemsManager-AutomationReadOnlyRole"
+    ]
+  }
+
+  statement {
+    actions = [
+      "organizations:ListAccountsForParent"
+    ]
+    effect    = "Allow"
+    resources = ["*"]
+  }
+}
+
+
+# TODO create role https://us-east-1.console.aws.amazon.com/iam/home?region=us-west-2#/roles/details/im-serv-role-test?section=permissions used by response plan

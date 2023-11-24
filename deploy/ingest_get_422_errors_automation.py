@@ -11,7 +11,11 @@ def script_handler(events, context):
     print("===========================")
     print(events)
     print("===========================")
-    _get_422_errors("dragon-dev", "main", "us-east-1", None, None)
+
+    errors = _get_422_errors("dragon-dev", "main", "us-east-1", None, None)
+    return {
+        "errors": list(errors)
+    }
 
 
 def _get_422_errors(
@@ -62,7 +66,8 @@ def _get_422_errors(
 
     traces = {
         trace["Id"]: trace
-        for trace in get_traces(list(trace_event_times.keys()), xray_client)
+        # TODO limit # of traces
+        for trace in get_traces(list(trace_event_times.keys())[:10], xray_client)
     }
 
     for trace_id, trace in traces.items():
@@ -85,6 +90,7 @@ def _get_422_errors(
             error = get_error_from_lambda_log_line(log_line)
             if error is not None:
                 echo_function(error)
+                yield error
 
 
 def get_last_422_errors_time_window(
