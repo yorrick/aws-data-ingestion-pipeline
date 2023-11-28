@@ -1,6 +1,7 @@
 
 resource "aws_cloudformation_stack_set" "provision_ssm_automation_read_only_role" {
   name          = "provision-ssm-automation-read-only-role"
+  # copied from https://docs.aws.amazon.com/incident-manager/latest/userguide/incident-manager-cross-account-cross-region.html
   template_body = templatefile("${path.module}/provision_ssm_automation_read_only_role.json", {})
   description = "Provision SSM Automation Read Only Role"
 
@@ -56,6 +57,7 @@ resource "aws_cloudformation_stack_set_instance" "provision_ssm_automation_read_
 
 resource "aws_cloudformation_stack_set" "provision_ssm_automation_execution_role" {
   name          = "provision-ssm-automation-execution-role"
+  # copied from https://docs.aws.amazon.com/incident-manager/latest/userguide/incident-manager-cross-account-cross-region.html
   template_body = templatefile("${path.module}/provision_ssm_automation_execution_role.yml", {})
   description = "Provision SSM Automation Execution Role"
 

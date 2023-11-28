@@ -540,6 +540,7 @@ data "aws_iam_policy_document" "sqlworkbench" {
   }
 }
 
+# inspired of https://docs.aws.amazon.com/incident-manager/latest/userguide/incident-manager-cross-account-cross-region.html
 resource "aws_iam_role" "automation_administration" {
   name = "AWS-SystemsManager-AutomationAdministrationRole"
   assume_role_policy = jsonencode(
@@ -592,6 +593,7 @@ data "aws_iam_policy_document" "automation_administration" {
   }
 }
 
+# inspired of https://docs.aws.amazon.com/incident-manager/latest/userguide/incident-manager-cross-account-cross-region.html
 resource "aws_iam_role" "automation_administration_read_only" {
   name = "AWS-SystemsManager-AutomationReadOnlyAdministrationRole"
   assume_role_policy = jsonencode(
