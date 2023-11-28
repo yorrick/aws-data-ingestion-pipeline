@@ -635,6 +635,3 @@ data "aws_iam_policy_document" "automation_administration_read_only" {
     resources = ["*"]
   }
 }
-
-
-# TODO create role https://us-east-1.console.aws.amazon.com/iam/home?region=us-west-2#/roles/details/im-serv-role-test?section=permissions used by response plan
