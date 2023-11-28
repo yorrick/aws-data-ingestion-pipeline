@@ -5,14 +5,16 @@ import time
 from typing import Dict, List, Tuple
 from datetime import datetime, timedelta
 
+from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import _get_422_errors
+
 import click
 from functools import partial
 from click import ClickException
 
-from ingest_get_422_errors_automation import _get_422_errors
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
+sys.path.insert(0, f"{ROOT_DIR}/deploy/ops_account/response_plans_automations/data_loss")
 
 
 from click_utils import TerraformVarType, read_tf_var_file
@@ -280,4 +282,11 @@ def parse_datetime(str_value: str) -> datetime:
     type=parse_datetime,
 )
 def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
-    _get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo)
+    errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
+    result = {
+        "errors": list(
+            json.dumps({"error": error, "build_number": build_number})
+            for error, build_number in errors
+        )
+    }
+    click.echo(result)

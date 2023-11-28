@@ -4,8 +4,7 @@ import json
 import time
 import boto3
 from datetime import datetime, timedelta
-from typing import List, Tuple
-
+from typing import List, Tuple, Optional
 
 MAX_XRAY_TRACES = 10
 CLOUDWATCH_ALARM_SUFFIX = "telemetry_api_422_rate_internal"
@@ -16,7 +15,12 @@ def script_handler(events, context):
     environment_name = events["environment_name"]
 
     errors = _get_422_errors(account_name, environment_name, "us-east-1", None, None)
-    return {"errors": list(json.dumps(error) for error in errors)}
+    return {
+        "errors": list(
+            json.dumps({"error": error, "build_number": build_number})
+            for error, build_number in errors
+        )
+    }
 
 
 def _get_422_errors(
@@ -89,10 +93,10 @@ def _get_422_errors(
         )
 
         for log_line in logs:
-            error = get_error_from_lambda_log_line(log_line)
+            error, build_number = get_error_from_lambda_log_line(log_line)
             if error is not None:
                 echo_function(error)
-                yield error
+                yield error, build_number
 
 
 def get_last_422_errors_time_window(
@@ -214,18 +218,18 @@ def get_logs_from_cloudwatch(
     return response["results"]
 
 
-def get_error_from_lambda_log_line(log_line: dict) -> str:
+def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str]:
     result_fields = {field["field"]: field["value"] for field in log_line}
 
     try:
         message = json.loads(result_fields["@message"])
     except json.decoder.JSONDecodeError:
-        return None
+        return None, None
     else:
         if message.get("message") == "Invalid data":
-            return message["errors"]
+            return message["errors"], message["data"].get("build")
         else:
-            return None
+            return None, None
 
 
 def parse_datetime(str_value: str) -> datetime:
