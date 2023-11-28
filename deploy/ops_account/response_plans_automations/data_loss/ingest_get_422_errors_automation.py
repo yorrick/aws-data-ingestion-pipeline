@@ -1,4 +1,5 @@
 # python 3.8
+# nothing but standard library must be used in this file as we don't package any libs in SSM automations yet
 
 import json
 import time
