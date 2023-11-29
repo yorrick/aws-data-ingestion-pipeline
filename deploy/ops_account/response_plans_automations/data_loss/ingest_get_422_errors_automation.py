@@ -4,7 +4,7 @@
 import json
 import time
 import boto3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Tuple, Optional
 
 MAX_XRAY_TRACES = 10
@@ -129,7 +129,8 @@ def get_last_422_errors_time_window(
     start_time = last_state_change_to_alarm - timedelta(hours=period_in_hours * 2)
     end_time = last_state_change_to_alarm + timedelta(hours=period_in_hours * 2)
 
-    return start_time, end_time
+    now = datetime.utcnow().replace(tzinfo=timezone.utc)
+    return start_time, min(now, end_time)
 
 
 def get_422_errors_count(
