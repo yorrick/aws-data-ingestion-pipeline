@@ -29,4 +29,5 @@ def script_handler(events, context):
     return {
         "account_name": match.group(1),
         "environment_name": match.group(2),
+        "alarm_suffix": CLOUDWATCH_ALARM_SUFFIX,
     }

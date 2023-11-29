@@ -146,8 +146,11 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
       "description": templatefile("${path.module}/response_plans_automations/data_loss/doc.md", {}),
       "schemaVersion": "0.3",
       "assumeRole" : "{{AutomationAssumeRole}}",
-        "parameters" : {
+      "parameters" : {
         "AutomationAssumeRole" : {
+          "type" : "String"
+        },
+        "ExecutionRoleName" : {
           "type" : "String"
         },
         "IncidentARN" : {
@@ -158,6 +161,7 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
         {
           "name" : "get_incident_context",
           "action" : "aws:executeScript",
+          "isEnd": false,
           "inputs" : {
             "Runtime" : "python3.8",
             "Handler" : "script_handler",
@@ -176,6 +180,11 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
               "Name": "environment_name",
               "Selector": "$.Payload.environment_name",
               "Type": "String"
+            },
+            {
+              "Name": "alarm_suffix",
+              "Selector": "$.Payload.alarm_suffix",
+              "Type": "String"
             }
           ],
           "description": "Extract account name and environment name from incident record / Clouwatch alarm name"
@@ -183,21 +192,23 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
         {
           "name": "select_matching_step",
           "action": "aws:branch",
+          "isEnd": true,
           "inputs": {
             "Choices": [
               {
                 "NextStep": "get_422_errors_from_logs",
-                "Variable": "{{ get_incident_context.account_name }}",
-                "StringEquals": "xxxx"
+                "Variable": "{{ get_incident_context.alarm_suffix }}",
+                "StringEquals": "telemetry_api_422_rate"
               }
             ],
-            "Default": "get_422_errors_from_logs"
+#            "Default": "get_422_errors_from_logs"
           },
           "description": "Select appropriate step depending on the alarm that triggered the incident"
         },
         {
           "name": "get_422_errors_from_logs",
           "action": "aws:executeScript",
+          "isEnd": true,
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "script_handler",
@@ -338,6 +349,12 @@ resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
           {
             key = "AutomationAssumeRole"
             values = [aws_iam_role.automation_administration.arn]
+          },
+          {
+            key = "ExecutionRoleName"
+            # TODO define a local for this value?
+            # TODO create multiple roles for each for each automation document?
+            values = ["AWS-SystemsManager-AutomationExecutionRole-DOES_NOT_EXIST"]
           }
         ]
         target_account = "IMPACTED_ACCOUNT"
