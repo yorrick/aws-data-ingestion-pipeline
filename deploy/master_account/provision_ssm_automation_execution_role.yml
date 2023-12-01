@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'Configure the AWS-SystemsManager-AutomationExecutionRole.'
+Description: 'Configure the AWS-SystemsManager-AutomationExecutionRole, used by all automation documents run by incident manager (specific role cannot be given in multi account/multi region mode).'
 Parameters:
   AdminAccountId:
     Type: String
