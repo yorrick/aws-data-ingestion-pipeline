@@ -5,7 +5,7 @@ import time
 from typing import Dict, List, Tuple
 from datetime import datetime, timedelta
 
-from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import _get_422_errors
+from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import _get_422_errors, to_dict
 
 import click
 from functools import partial
@@ -283,10 +283,6 @@ def parse_datetime(str_value: str) -> datetime:
 )
 def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
     errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
-    result = {
-        "errors": list(
-            json.dumps({"error": error, "build_number": build_number})
-            for error, build_number in errors
-        )
-    }
-    click.echo(result)
+
+    for event_name, error, build_number in errors:
+        click.echo(json.dumps(to_dict(event_name, error, build_number)))

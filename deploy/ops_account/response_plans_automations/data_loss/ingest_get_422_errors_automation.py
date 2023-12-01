@@ -3,6 +3,8 @@
 
 import json
 import time
+from os import getenv
+
 import boto3
 from datetime import datetime, timedelta, timezone
 from typing import List, Tuple, Optional
@@ -15,12 +17,20 @@ def script_handler(events, context):
     account_name = events["account_name"]
     environment_name = events["environment_name"]
 
-    errors = _get_422_errors(account_name, environment_name, "us-east-1", None, None)
+    errors = _get_422_errors(account_name, environment_name, getenv("AWS_REGION"), None, None)
     return {
         "errors": list(
-            json.dumps({"error": error, "build_number": build_number})
-            for error, build_number in errors
+            json.dumps(to_dict(event_name, error, build_number))
+            for event_name, error, build_number in errors
         )
+    }
+
+
+def to_dict(event_name, error, build_number):
+    return {
+        "event_name": event_name,
+        "error": error,
+        "build_number": build_number,
     }
 
 
@@ -94,10 +104,10 @@ def _get_422_errors(
         )
 
         for log_line in logs:
-            error, build_number = get_error_from_lambda_log_line(log_line)
+            event_name, error, build_number = get_error_from_lambda_log_line(log_line)
             if error is not None:
-                echo_function(error)
-                yield error, build_number
+                # echo_function(event_name, error)
+                yield event_name, error, build_number
 
 
 def get_last_422_errors_time_window(
@@ -220,18 +230,18 @@ def get_logs_from_cloudwatch(
     return response["results"]
 
 
-def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str]:
+def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str, str]:
     result_fields = {field["field"]: field["value"] for field in log_line}
 
     try:
         message = json.loads(result_fields["@message"])
     except json.decoder.JSONDecodeError:
-        return None, None
+        return None, None, None
     else:
         if message.get("message") == "Invalid data":
-            return message["errors"], message["data"].get("build")
+            return message["data"]["event_name"], message["errors"], message["data"].get("build")
         else:
-            return None, None
+            return None, None, None
 
 
 def parse_datetime(str_value: str) -> datetime:
