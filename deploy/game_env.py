@@ -14,7 +14,6 @@ from click import ClickException
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
-sys.path.insert(0, f"{ROOT_DIR}/deploy/ops_account/response_plans_automations/data_loss")
 
 
 from click_utils import TerraformVarType, read_tf_var_file
