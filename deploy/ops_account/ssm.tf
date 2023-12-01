@@ -150,9 +150,6 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
         "AutomationAssumeRole" : {
           "type" : "String"
         },
-        "ExecutionRoleName" : {
-          "type" : "String"
-        },
         "IncidentARN" : {
           "type" : "String"
         }
@@ -350,12 +347,12 @@ resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
             key = "AutomationAssumeRole"
             values = [aws_iam_role.automation_administration.arn]
           },
-          {
-            key = "ExecutionRoleName"
-            # TODO define a local for this value?
-            # TODO create multiple roles for each for each automation document?
-            values = ["AWS-SystemsManager-AutomationExecutionRole-DOES_NOT_EXIST"]
-          }
+          # ExecutionRoleName is only used for Target Locations (Multi-Region Mode), when you need to specify a Target Location (AWS Region, Account,OU). By default when you insert the Automation Document into incident Manager Runbook, only Simple Mode is supported, as you cannot specify the Target Locations (Where you can specify the ExecutionRoleName Parameter).
+          # AWS-SystemsManager-AutomationExecutionRole role is used by default
+#          {
+#            key = "ExecutionRoleName"
+#            values = ["AWS-SystemsManager-AutomationExecutionRole"]
+#          }
         ]
         target_account = "IMPACTED_ACCOUNT"
       }
