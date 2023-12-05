@@ -26,7 +26,10 @@ def get_config() -> Dict[str, Any]:
                 "enabled": os.environ["LOCK_TELEMETRY_MODELS"].lower()
                 in ["1", "true", "yes"]
             },
-            "logging": {"log_level": os.environ["LOGGING_LEVEL"]},
+            "logging": {
+                "log_level": os.environ["LOGGING_LEVEL"],
+                "error_logging_mode": os.environ["ERROR_LOGGING_MODE"],
+            },
             "models_ttl_in_seconds": int(os.environ["MODELS_TTL_IN_SECONDS"]),
             "allow_event_id_override": os.environ["ALLOW_EVENT_ID_OVERRIDE"].lower() in ["1", "true", "yes"],
             "kinesis_config": {

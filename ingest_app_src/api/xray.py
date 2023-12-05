@@ -30,22 +30,36 @@ class xray_subsegment(object):
             xray_recorder.end_subsegment()
 
 
-def get_context_from_request(request: Request) -> Dict[str, Any]:
-    parsed_xray_trace_id = parse_xray_trace_id(os.environ.get("_X_AMZN_TRACE_ID"))
+@dataclass
+class XRayContext:
+    aws_request_id: Optional[str]
+    xray_trace_id: Optional[str]
+    xray_sampled: bool
 
-    return {
-        "aws_request_id": (
-            request.scope["aws.context"].aws_request_id
-            if "aws.context" in request.scope
-            else None
-        ),
-        "xray_trace_id": parsed_xray_trace_id.get(
-            "Root"
-        ),
-        "xray_sampled": parsed_xray_trace_id.get(
-            "Sampled"
-        ),
-    }
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "aws_request_id": self.aws_request_id,
+            "xray_trace_id": self.xray_trace_id,
+            "xray_sampled": self.xray_sampled,
+        }
+
+    @classmethod
+    def from_request(cls, request: Request) -> "XRayContext":
+        parsed_xray_trace_id = parse_xray_trace_id(os.environ.get("_X_AMZN_TRACE_ID"))
+
+        return XRayContext(
+            aws_request_id=(
+                request.scope["aws.context"].aws_request_id
+                if "aws.context" in request.scope
+                else None
+            ),
+            xray_trace_id=parsed_xray_trace_id.get(
+                "Root"
+            ),
+            xray_sampled=parsed_xray_trace_id.get(
+                "Sampled", False
+            ),
+        )
 
 
 def parse_xray_trace_id(raw_context: Optional[str]) -> Dict[str, Union[str, Any]]:

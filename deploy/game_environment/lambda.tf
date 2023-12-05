@@ -30,7 +30,8 @@ module "feature_flags" {
       "enabled": var.lock_telemetry_models
     },
     "logging": {
-      "log_level": var.log_level
+      "log_level": var.log_level,
+      "error_logging_mode": var.error_logging_mode
     },
     "models_ttl_in_seconds": var.models_client_caching_ttl_in_seconds,
     "allow_event_id_override": var.allow_event_id_override,
@@ -99,6 +100,7 @@ resource "aws_lambda_function" "telemetry" {
     } : {
       LOGGING_LEVEL         = var.log_level
       LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
+      ERROR_LOGGING_MODE    = var.error_logging_mode
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override
 
