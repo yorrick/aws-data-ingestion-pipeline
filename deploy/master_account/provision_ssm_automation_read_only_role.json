@@ -1,0 +1,62 @@
+{
+    "Parameters": {
+        "OrganizationAccountIds": {
+            "Type": "CommaDelimitedList",
+            "Description": "List of AWS Account IDs of the organization (this can be the Management account or the various Application accounts where the AWS Systems Manager Automation will execute in)."
+        }
+    },
+    "Resources": {
+        "AWSSystemsManagerAutomationReadOnlyRole": {
+            "Type": "AWS::IAM::Role",
+            "Properties": {
+                "RoleName": "AWS-SystemsManager-AutomationReadOnlyRole",
+                "Description": "This role is assumed by another account (in the OrganizationAccountIds list) to get the status of an automation executing in this account",
+                "AssumeRolePolicyDocument": {
+                    "Version": "2012-10-17",
+                    "Statement": [
+                        {
+                            "Effect": "Allow",
+                            "Principal": {
+                                "AWS": {
+                                    "Ref": "OrganizationAccountIds"
+                                }
+                            },
+                            "Action": [
+                                "sts:AssumeRole"
+                            ]
+                        },
+                        {
+                            "Effect": "Allow",
+                            "Principal": {
+                                "Service": "ssm.amazonaws.com"
+                            },
+                            "Action": [
+                                "sts:AssumeRole"
+                            ]
+                        }
+                    ]
+                },
+                "Path": "/",
+                "Policies": [
+                    {
+                        "PolicyName": "ReadOnlyPolicy",
+                        "PolicyDocument": {
+                            "Version": "2012-10-17",
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Action": [
+                                        "ssm:GetAutomationExecution",
+                                        "ssm:GetDocument",
+                                        "ssm:DescribeAutomationStepExecutions"
+                                    ],
+                                    "Resource": "*"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

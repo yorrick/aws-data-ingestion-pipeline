@@ -2,7 +2,7 @@ import time
 import json
 from typing import Dict, Tuple
 
-from api.xray import is_running_in_aws
+from api.xray import is_running_in_aws, XRayContext
 
 
 class MetricsSender(object):
@@ -11,14 +11,14 @@ class MetricsSender(object):
 
     @classmethod
     def from_environment(
-        cls, function_name: str, xray_context: dict
+        cls, function_name: str, xray_context: XRayContext
     ):
         if is_running_in_aws():
             return CWEmbeddedMetricsSender(
                 function_name,
-                xray_context["aws_request_id"],
-                xray_context["xray_trace_id"],
-                xray_context["xray_sampled"],
+                xray_context.aws_request_id,
+                xray_context.xray_trace_id,
+                xray_context.xray_sampled,
             )
         else:
             return NoOpMetricsSender()

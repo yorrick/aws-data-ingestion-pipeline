@@ -1,3 +1,13 @@
+resource "aws_ssm_service_setting" "customer_script_log_destination" {
+  setting_id    = "arn:aws:ssm:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:servicesetting/ssm/automation/customer-script-log-destination"
+  setting_value = "CloudWatch"
+}
+
+resource "aws_ssm_service_setting" "customer_script_log_group_name" {
+  setting_id    = "arn:aws:ssm:${data.aws_region.main.name}:${data.aws_caller_identity.current.account_id}:servicesetting/ssm/automation/customer-script-log-group-name"
+  setting_value = "/aws/ssm/automation/executeScript"
+}
+
 resource "aws_ssm_parameter" "extra_whitelisted_ips" {
   count = length(var.extra_whitelisted_ips) > 0 ? 1 : 0
   name  = "/account/terraform_variables/extra_whitelisted_ips"
@@ -127,6 +137,168 @@ resource "awscc_ssmincidents_response_plan" "service_degradation_response_plan" 
   engagements = [local.default_escalation_plan]
 }
 
+resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
+  name          = "data_loss_response_plan_automation_document"
+  document_type = "Automation"
+
+  content = jsonencode(
+    {
+      "description": templatefile("${path.module}/response_plans_automations/data_loss/doc.md", {}),
+      "schemaVersion": "0.3",
+      "assumeRole" : "{{AutomationAssumeRole}}",
+      "parameters" : {
+        "AutomationAssumeRole" : {
+          "type" : "String"
+        },
+        "IncidentARN" : {
+          "type" : "String"
+        }
+      }
+      "mainSteps" : [
+        {
+          "name" : "get_incident_context",
+          "action" : "aws:executeScript",
+          "isEnd": false,
+          "inputs" : {
+            "Runtime" : "python3.8",
+            "Handler" : "script_handler",
+            "Script" : templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_incident_context.py", {}),
+            "InputPayload": {
+              "incident_arn": "{{ IncidentARN }}"
+            }
+          },
+          "outputs": [
+            {
+              "Name": "account_name",
+              "Selector": "$.Payload.account_name",
+              "Type": "String"
+            },
+            {
+              "Name": "environment_name",
+              "Selector": "$.Payload.environment_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_suffix",
+              "Selector": "$.Payload.alarm_suffix",
+              "Type": "String"
+            }
+          ],
+          "description": "Extract account name and environment name from incident record / Clouwatch alarm name"
+        },
+        {
+          "name": "select_matching_step",
+          "action": "aws:branch",
+          "isEnd": true,
+          "inputs": {
+            "Choices": [
+              {
+                "NextStep": "get_422_errors_from_logs",
+                "Variable": "{{ get_incident_context.alarm_suffix }}",
+                "StringEquals": "telemetry_api_422_rate"
+              }
+            ],
+#            "Default": "get_422_errors_from_logs"
+          },
+          "description": "Select appropriate step depending on the alarm that triggered the incident"
+        },
+        {
+          "name": "get_422_errors_from_logs",
+          "action": "aws:executeScript",
+          "isEnd": true,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_422_errors_automation.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+            }
+          },
+          "description": "Fetch latest 422 errors from Lambda logs, using X-Ray traces",
+          "outputs": [
+            {
+              "Name": "errors",
+              "Selector": "$.Payload.errors",
+              "Type": "StringList"
+            }
+          ]
+        }
+
+      ]
+    }
+)
+}
+
+
+resource "aws_iam_role" "incident_manager_run_automation_role" {
+  assume_role_policy = jsonencode(
+    {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Service": "ssm-incidents.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole",
+            "Condition": {
+                "ArnEquals": {
+                    "aws:SourceArn": "arn:aws:ssm-incidents:*:${data.aws_caller_identity.current.account_id}:incident-record/*"
+                }
+            }
+        }
+    ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy_attachment" "incident_manager_run_automation_role" {
+  role       = aws_iam_role.incident_manager_run_automation_role.name
+  policy_arn = aws_iam_policy.incident_manager_run_automation_policy.arn
+}
+
+resource "aws_iam_policy" "incident_manager_run_automation_policy" {
+  name        = "incident_manager_run_automation_policy"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "ssm:StartAutomationExecution",
+            "Resource": [
+                "arn:aws:ssm:*:899095441857:automation-definition/*:*",
+                "arn:aws:ssm:*:899095441857:document/*:*",
+                "arn:aws:ssm:*::automation-definition/*:*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": aws_iam_role.automation_administration.arn,
+            "Condition": {
+                "StringEquals": {
+                    "iam:PassedToService": "ssm.amazonaws.com"
+                }
+            }
+        },
+        {
+            "Effect": "Allow",
+            "Action": "sts:AssumeRole",
+            "Resource": "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole",
+            "Condition": {
+                "StringEquals": {
+                    "aws:CalledViaLast": "ssm.amazonaws.com"
+                }
+            }
+        }
+    ]
+}
+  )
+}
+
 
 resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
   for_each = toset(["internal", "phoenix_facing", "client_facing"])
@@ -146,6 +318,46 @@ resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
   chat_channel = {
     chatbot_sns = [local.topic_arn[each.key]]
   }
+
+  actions = [
+    {
+      ssm_automation = {
+        document_name = aws_ssm_document.data_loss_response_plan_automation_document.name
+        role_arn = aws_iam_role.incident_manager_run_automation_role.arn
+        document_version = "$DEFAULT"
+        # https://docs.aws.amazon.com/incident-manager/latest/userguide/runbooks.html#runbooks-parameters
+        dynamic_parameters = [
+          {
+            key = "IncidentARN"
+            value = {
+              variable = "INCIDENT_RECORD_ARN"
+            }
+          },
+          # InvolvedResources key does not work/is not supported
+#          {
+#            key = "InvolvedResources"
+#            value = {
+               # this does not work
+#              variable = "INVOLVED_RESOURCES"
+#            }
+#          }
+        ]
+        parameters = [
+          {
+            key = "AutomationAssumeRole"
+            values = [aws_iam_role.automation_administration.arn]
+          },
+          # ExecutionRoleName is only used for Target Locations (Multi-Region Mode), when you need to specify a Target Location (AWS Region, Account,OU). By default when you insert the Automation Document into incident Manager Runbook, only Simple Mode is supported, as you cannot specify the Target Locations (Where you can specify the ExecutionRoleName Parameter).
+          # AWS-SystemsManager-AutomationExecutionRole role is used by default
+#          {
+#            key = "ExecutionRoleName"
+#            values = ["AWS-SystemsManager-AutomationExecutionRole"]
+#          }
+        ]
+        target_account = "IMPACTED_ACCOUNT"
+      }
+    }
+  ]
 
   engagements = [local.default_escalation_plan]
 }

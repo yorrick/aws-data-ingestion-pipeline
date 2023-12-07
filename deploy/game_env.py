@@ -1,7 +1,11 @@
 import json
 import os
 import sys
-from typing import Dict
+import time
+from typing import Dict, List, Tuple
+from datetime import datetime, timedelta
+
+from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import _get_422_errors, to_dict
 
 import click
 from functools import partial
@@ -248,3 +252,36 @@ def destroy(environment_name, environment_region, var_file):
     subprocess_run(
         f"terraform workspace delete {environment_name}", env=no_workspace_env
     )
+
+
+def parse_datetime(str_value: str) -> datetime:
+    return datetime.strptime(str_value, "%Y-%m-%dT%H:%M:%S")
+
+
+@tf.command()
+@click.argument("account-name", envvar="ACCOUNT_NAME")
+@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
+@click.option(
+    "--environment-region",
+    default="us-east-1",
+    help="Region where the Terraform states will be stored",
+)
+@click.option(
+    "--start-time",
+    # default=datetime.utcnow() - timedelta(hours=6),
+    default=None,
+    help="Start time for the metrics",
+    type=parse_datetime,
+)
+@click.option(
+    "--end-time",
+    # default=datetime.utcnow(),
+    default=None,
+    help="End time for the metrics",
+    type=parse_datetime,
+)
+def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
+    errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
+
+    for event_name, error, build_number in errors:
+        click.echo(json.dumps(to_dict(event_name, error, build_number)))

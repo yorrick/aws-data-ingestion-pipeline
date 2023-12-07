@@ -36,3 +36,35 @@ resource "awscc_xray_resource_policy" "default" {
     ]
   }
 }
+
+resource "awscc_xray_sampling_rule" "custom" {
+  sampling_rule = {
+    rule_name = "Custom"
+    resource_arn = "*"
+    priority = 5000
+    fixed_rate = 0.05
+    reservoir_size = 2
+    service_name = "*"
+    service_type = "*"
+    host = "*"
+    http_method = "*"
+    url_path = "*"
+    version = 1
+  }
+#   {
+#      "SamplingRule": {
+#        "RuleName": "Default",
+#        "RuleARN": "arn:aws:xray:us-east-1:944396068684:sampling-rule/Default",
+#        "ResourceARN": "*",
+#        "Priority": 10000,
+#        "FixedRate": 0.05,
+#        "ReservoirSize": 1,
+#        "ServiceName": "*",
+#        "ServiceType": "*",
+#        "Host": "*",
+#        "HTTPMethod": "*",
+#        "URLPath": "*",
+#        "Version": 1,
+#        "Attributes": {}
+#      },
+}

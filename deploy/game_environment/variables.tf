@@ -127,6 +127,16 @@ variable "lock_telemetry_models" {
   type        = bool
 }
 
+variable "error_logging_mode" {
+  description = "Logging mode for errors, can be \"ALWAYS\" or \"ONLY_IF_XRAY_SAMPLED\""
+  default     = "ONLY_IF_XRAY_SAMPLED"
+  type        = string
+  validation {
+    condition     = contains(["ALWAYS", "ONLY_IF_XRAY_SAMPLED"], var.error_logging_mode)
+    error_message = "error_logging_mode must be ALWAYS or ONLY_IF_XRAY_SAMPLED."
+  }
+}
+
 variable "aggregated_record_max_size_in_bytes" {
   description = "Maximum size of a Kinesis aggregated record in bytes, 0 to disable record aggregation. See https://docs.aws.amazon.com/streams/latest/dev/kpl-with-firehose.html"
   default     = 0
