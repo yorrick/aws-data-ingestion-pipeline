@@ -145,9 +145,10 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
     {
       "description": templatefile("${path.module}/response_plans_automations/data_loss/doc.md", {}),
       "schemaVersion": "0.3",
-      "assumeRole" : "{{AutomationAssumeRole}}",
+#      "assumeRole" : "global:AWS_PARTITION{{global:ACCOUNT_ID}}{{AutomationAssumeRoleName}}",
+      "assumeRole" : "arn:{{global:AWS_PARTITION}}:iam::{{global:ACCOUNT_ID}}:role/{{AutomationAssumeRoleName}}",
       "parameters" : {
-        "AutomationAssumeRole" : {
+        "AutomationAssumeRoleName" : {
           "type" : "String"
         },
         "IncidentARN" : {
@@ -232,6 +233,8 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
 
 
 resource "aws_iam_role" "incident_manager_run_automation_role" {
+  name = "incident_manager_run_automation_role"
+
   assume_role_policy = jsonencode(
     {
     "Version": "2012-10-17",
@@ -277,7 +280,10 @@ resource "aws_iam_policy" "incident_manager_run_automation_policy" {
         {
             "Effect": "Allow",
             "Action": "iam:PassRole",
-            "Resource": aws_iam_role.automation_administration.arn,
+            "Resource": [
+              aws_iam_role.automation_administration.arn,
+              "arn:aws:iam::*:role/${local.automation_execution_role_name}",
+            ],
             "Condition": {
                 "StringEquals": {
                     "iam:PassedToService": "ssm.amazonaws.com"
@@ -344,15 +350,12 @@ resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
         ]
         parameters = [
           {
-            key = "AutomationAssumeRole"
-            values = [aws_iam_role.automation_administration.arn]
+            key = "AutomationAssumeRoleName"
+#            values = [aws_iam_role.automation_administration.arn]
+#            values = ["AWS-SystemsManager-AutomationAdministrationRole"]
+            values = [local.automation_execution_role_name]
           },
           # ExecutionRoleName is only used for Target Locations (Multi-Region Mode), when you need to specify a Target Location (AWS Region, Account,OU). By default when you insert the Automation Document into incident Manager Runbook, only Simple Mode is supported, as you cannot specify the Target Locations (Where you can specify the ExecutionRoleName Parameter).
-          # AWS-SystemsManager-AutomationExecutionRole role is used by default
-#          {
-#            key = "ExecutionRoleName"
-#            values = ["AWS-SystemsManager-AutomationExecutionRole"]
-#          }
         ]
         target_account = "IMPACTED_ACCOUNT"
       }

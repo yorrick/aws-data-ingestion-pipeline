@@ -33,15 +33,15 @@ Resources:
             StringEquals:
               aws:PrincipalOrgID:
                 Ref: OrganizationID
-        - Effect: Allow
-          Principal:
-            AWS:
-              "*"
-          Action: sts:AssumeRole
-          Condition:
-            StringEquals:
-              aws:PrincipalOrgID:
-                Ref: OrganizationID
+#        - Effect: Allow
+#          Principal:
+#            AWS:
+#              "*"
+#          Action: sts:AssumeRole
+#          Condition:
+#            StringEquals:
+#              aws:PrincipalOrgID:
+#                Ref: OrganizationID
         - Effect: Allow
           Principal:
             Service: ssm.amazonaws.com
@@ -91,7 +91,8 @@ Resources:
             Action:
             - iam:PassRole
             Resource:
-              Fn::Sub: arn:$${AWS::Partition}:iam::$${AWS::AccountId}:role/AWS-SystemsManager-AutomationExecutionRole
+              - Fn::Sub: arn:$${AWS::Partition}:iam::$${AWS::AccountId}:role/AWS-SystemsManager-AutomationExecutionRole
+#              - Fn::Sub: arn:$${AWS::Partition}:iam::$${AWS::AccountId}:role/AWS-SystemsManager-AutomationAdministrationRole
           - Effect: Allow
             Action:
             - xray:GetTraceSummaries

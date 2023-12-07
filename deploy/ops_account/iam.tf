@@ -541,6 +541,11 @@ data "aws_iam_policy_document" "sqlworkbench" {
 }
 
 # inspired of https://docs.aws.amazon.com/incident-manager/latest/userguide/incident-manager-cross-account-cross-region.html
+# From https://support.console.aws.amazon.com/support/home?region=us-east-1#/case/?displayId=170127644301569&language=en
+# With Incident Manager it switches back and forth between both, based on the following scenarios.
+#
+#- To Start the Automation the RunBook Role is Required.
+#- If you do not Specify the AutomationAssumeRole, The automation will assume the RunBook Role to execute all the actions on the document. If the RunBook Role does not the required permissions to execute the actions in the document, the RunBook Role will try to Pass-role to the Role specified on the policy, and if that role is not found then the automation fails.
 resource "aws_iam_role" "automation_administration" {
   name = "AWS-SystemsManager-AutomationAdministrationRole"
   assume_role_policy = jsonencode(
@@ -573,6 +578,10 @@ resource "aws_iam_role_policy" "automation_administration" {
   policy = data.aws_iam_policy_document.automation_administration.json
 }
 
+locals {
+  automation_execution_role_name = "AWS-SystemsManager-AutomationExecutionRole"
+}
+
 data "aws_iam_policy_document" "automation_administration" {
   statement {
     actions = [
@@ -580,7 +589,8 @@ data "aws_iam_policy_document" "automation_administration" {
     ]
     effect    = "Allow"
     resources = [
-      "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole"
+#      "arn:aws:iam::*:role/${local.automation_execution_role_name}-data-loss"
+      "arn:aws:iam::*:role/${local.automation_execution_role_name}"
     ]
   }
 
