@@ -33,15 +33,15 @@ Resources:
             StringEquals:
               aws:PrincipalOrgID:
                 Ref: OrganizationID
-        - Effect: Allow
-          Principal:
-            AWS:
-              "*"
-          Action: sts:AssumeRole
-          Condition:
-            StringEquals:
-              aws:PrincipalOrgID:
-                Ref: OrganizationID
+#        - Effect: Allow
+#          Principal:
+#            AWS:
+#              "*"
+#          Action: sts:AssumeRole
+#          Condition:
+#            StringEquals:
+#              aws:PrincipalOrgID:
+#                Ref: OrganizationID
         - Effect: Allow
           Principal:
             Service: ssm.amazonaws.com
