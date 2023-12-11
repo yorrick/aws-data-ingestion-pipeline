@@ -33,15 +33,14 @@ Resources:
             StringEquals:
               aws:PrincipalOrgID:
                 Ref: OrganizationID
-#        - Effect: Allow
-#          Principal:
-#            AWS:
-#              "*"
-#          Action: sts:AssumeRole
-#          Condition:
-#            StringEquals:
-#              aws:PrincipalOrgID:
-#                Ref: OrganizationID
+        - Effect: Allow
+          Principal:
+            AWS:
+              Fn::Sub:
+              - $${AdminAccountId}
+              - AdminAccountId:
+                  Ref: AdminAccountId
+          Action: sts:AssumeRole
         - Effect: Allow
           Principal:
             Service: ssm.amazonaws.com
@@ -58,7 +57,7 @@ Resources:
       - Fn::Sub: arn:$${AWS::Partition}:iam::aws:policy/service-role/AmazonSSMAutomationRole
       Path: "/"
       Policies:
-      - PolicyName: ExecutionPolicy
+      - PolicyName: ExecutionPolicy-for-data_loss_automation_document
         PolicyDocument:
           Version: '2012-10-17'
           Statement:
@@ -80,7 +79,6 @@ Resources:
             - logs:PutLogEvents
             Resource:
             - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:/aws/ssm/automation/executeScript:*
-
           - Effect: Allow
             Action:
             - cloudwatch:DescribeAlarmHistory
