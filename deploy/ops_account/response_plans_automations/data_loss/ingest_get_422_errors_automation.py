@@ -17,12 +17,15 @@ def script_handler(events, context):
     account_name = events["account_name"]
     environment_name = events["environment_name"]
 
-    errors = _get_422_errors(account_name, environment_name, getenv("AWS_REGION"), None, None)
+    errors = list(_get_422_errors(account_name, environment_name, getenv("AWS_REGION"), None, None))
+    xray_traces = {trace_id for trace_id, event_name, error, build_number in errors}
+
     return {
-        "errors": list(
+        "errors": [
             json.dumps(to_dict(event_name, error, build_number))
-            for event_name, error, build_number in errors
-        )
+            for trace_id, event_name, error, build_number in errors
+        ],
+        "xray_traces": list(xray_traces),
     }
 
 
@@ -107,7 +110,7 @@ def _get_422_errors(
             event_name, error, build_number = get_error_from_lambda_log_line(log_line)
             if error is not None:
                 # echo_function(event_name, error)
-                yield event_name, error, build_number
+                yield trace_id, event_name, error, build_number
 
 
 def get_last_422_errors_time_window(

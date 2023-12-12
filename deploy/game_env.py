@@ -283,5 +283,5 @@ def parse_datetime(str_value: str) -> datetime:
 def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
     errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
 
-    for event_name, error, build_number in errors:
+    for trace_id, event_name, error, build_number in errors:
         click.echo(json.dumps(to_dict(event_name, error, build_number)))

@@ -182,6 +182,11 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
               "Name": "alarm_suffix",
               "Selector": "$.Payload.alarm_suffix",
               "Type": "String"
+            },
+            {
+              "Name": "sns_topic_arn",
+              "Selector": "$.Payload.sns_topic_arn",
+              "Type": "String"
             }
           ],
           "description": "Extract account name and environment name from incident record / Clouwatch alarm name"
@@ -189,6 +194,7 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
         {
           "name": "select_matching_step",
           "action": "aws:branch",
+          # setting this to true allows to end the DAG if no match is found (no need for a Default)
           "isEnd": true,
           "inputs": {
             "Choices": [
@@ -205,7 +211,7 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
         {
           "name": "get_422_errors_from_logs",
           "action": "aws:executeScript",
-          "isEnd": true,
+          "isEnd": false,
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "script_handler",
@@ -221,8 +227,31 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
               "Name": "errors",
               "Selector": "$.Payload.errors",
               "Type": "StringList"
+            },
+            {
+              "Name": "xray_traces",
+              "Selector": "$.Payload.xray_traces",
+              "Type": "StringList"
             }
           ]
+        },
+        {
+          "name": "publish_422_errors_to_slack",
+          "action": "aws:executeScript",
+          "isEnd": true,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_publish_422_errors_to_slack.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "errors": "{{ get_422_errors_from_logs.errors }}"
+              "xray_traces": "{{ get_422_errors_from_logs.xray_traces }}"
+            }
+          },
+          "description": "Push errors to Slack channel",
         }
 
       ]

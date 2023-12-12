@@ -106,3 +106,9 @@ Resources:
           - Effect: Allow
             Action: logs:GetQueryResults
             Resource: "*"
+          - Effect: Allow
+            Action:
+            - sns:Publish
+            Resource:
+              # all sns topics are in us-east-1 for Chatbot
+              Fn::Sub: arn:aws:sns:us-east-1:$${AdminAccountId}:liveops-*-alerts

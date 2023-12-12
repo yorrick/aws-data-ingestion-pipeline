@@ -18,6 +18,8 @@ def script_handler(events, context):
     ]
     cloudwatch_alarm_name = cloudwatch_alarm_arn.split(":")[-1]
 
+    sns_topic_arn = incident_record["incidentRecord"]["chatChannel"]["chatbotSns"][0]
+
     # extract account name and environment name from cloudwatch alarm name
     match = re.match(rf"^(.+)-(.+)-{CLOUDWATCH_ALARM_SUFFIX}$", cloudwatch_alarm_name)
 
@@ -30,4 +32,5 @@ def script_handler(events, context):
         "account_name": match.group(1),
         "environment_name": match.group(2),
         "alarm_suffix": CLOUDWATCH_ALARM_SUFFIX,
+        "sns_topic_arn": sns_topic_arn,
     }
