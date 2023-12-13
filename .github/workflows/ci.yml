@@ -197,3 +197,12 @@ jobs:
       ACCOUNT_NUMBER: "092769585707"
       TF_WORKSPACE: main
 
+  deploy_test_dauntless_dev_dev:
+    needs:
+      - glue-partition-manager-package-upload
+      - ingest-app-package-upload-us-east-1
+    if: ${{ github.ref_name == vars.DAUNTLESS_DEV_BRANCH_NAME }}
+    uses: ./.github/workflows/ingest_app_glue_partition_manager_deploy_and_integration_tests.yml
+    with:
+      ACCOUNT_NUMBER: "810027586289"
+      TF_WORKSPACE: main

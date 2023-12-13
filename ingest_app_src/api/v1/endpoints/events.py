@@ -40,8 +40,7 @@ from copy import copy
 from cachetools import cached, TTLCache
 
 from api.metrics import MetricsSender
-from api.xray import xray_subsegment
-
+from api.xray import xray_subsegment, XRayContext
 
 logger = get_ingest_app_logger()
 router = APIRouter()
@@ -76,6 +75,7 @@ async def post_events(
             request,
             models,
             request.state.config["allow_event_id_override"],
+            request.state.config["logging"].get("error_logging_mode", "ONLY_IF_XRAY_SAMPLED"),
             request.state.xray_context,
         )
 
@@ -148,7 +148,8 @@ def validate_events(
     request: Request,
     models: Dict[str, Tuple[TelemetryModel, str]],
     allow_event_id_override: bool,
-    xray_context: dict,
+    error_logging_mode: str,
+    xray_context: XRayContext,
 ) -> List[Dict]:
     events = []
 
@@ -216,14 +217,16 @@ def validate_events(
                     # log the event data in warning level if the trace is sampled
                     errors = [pydantic_error_to_api_error(e) for e in e.errors()]
 
-                    extra = (
-                        {
+                    if error_logging_mode == "ALWAYS" or (
+                        error_logging_mode == "ONLY_IF_XRAY_SAMPLED"
+                        and xray_context.xray_sampled
+                    ):
+                        extra = {
                             "data": event,
                             "errors": errors,
                         }
-                        if xray_context.get("xray_sampled", False)
-                        else {}
-                    )
+                    else:
+                        extra = {}
 
                     logger.warning("Invalid data", extra=extra)
                     events.append(

@@ -239,6 +239,13 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "error_logging_mode": {
+              "type": "string",
+              "enum": [
+                "ALWAYS",
+                "ONLY_IF_XRAY_SAMPLED",
+              ]
+            },
             "log_level": {
               "type": "string",
               "enum": [

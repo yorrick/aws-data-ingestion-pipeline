@@ -1,13 +1,15 @@
 # Those imports MUST be at the top of the file so logging is configured before any other code is run
 from api.logging_config import configure_logging, get_ingest_app_logger
 import os
+
+from api.xray import XRayContext
+
 configure_logging(os.environ.get("LOGGING_LEVEL", "WARNING"))
 
 
 import logging
 from log_with_context import add_logging_context
 from api.config import get_config
-from api.xray import get_context_from_request
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -65,11 +67,11 @@ async def load_config_and_setup_logging(request: Request, call_next):
     if not logging_level == logging.getLevelName(root_logger.base_logger.getEffectiveLevel()):
         root_logger.base_logger.setLevel(logging_level)
 
-    xray_context = get_context_from_request(request)
+    xray_context = XRayContext.from_request(request)
     request.state.xray_context = xray_context
 
     # adding these to log context helps retrieve logs associated to X-Ray trace
-    with add_logging_context(**xray_context):
+    with add_logging_context(**xray_context.to_dict()):
         return await call_next(request)
 
 

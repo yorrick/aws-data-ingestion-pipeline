@@ -29,8 +29,9 @@ resource "aws_cloudwatch_event_rule" "security_hub_macie_finding_rule" {
         "FindingProviderFields": {
           "Severity": {
             "Normalized": [{
-              # 40 => MEDIUM
-              "numeric": [">=", 40]
+              # 90 => CRITICAL
+              # https://docs.aws.amazon.com/securityhub/1.0/APIReference/API_Severity.html
+              "numeric": [">=", 90]
             }]
           }
         }
@@ -62,8 +63,9 @@ resource "aws_cloudwatch_event_rule" "security_hub_config_finding_rule" {
         "FindingProviderFields": {
           "Severity": {
             "Normalized": [{
-              # 40 => MEDIUM
-              "numeric": [">=", 40]
+              # 90 => CRITICAL
+              # https://docs.aws.amazon.com/securityhub/1.0/APIReference/API_Severity.html
+              "numeric": [">=", 90]
             }]
           }
         }

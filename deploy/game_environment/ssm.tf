@@ -295,6 +295,16 @@ module "lock_telemetry_models" {
   }
 }
 
+module "error_logging_mode" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/error_logging_mode"]
+  value = var.error_logging_mode
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
 
 resource "aws_ssm_parameter" "airflow_log_level" {
   name  = "/environment/${var.environment_name}/terraform_variables/airflow_log_level"
