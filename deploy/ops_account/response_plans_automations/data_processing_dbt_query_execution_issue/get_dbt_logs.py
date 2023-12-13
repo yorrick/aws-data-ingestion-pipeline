@@ -36,17 +36,31 @@ def _get_dbt_logs(account_name, environment_name, environment_region):
 
     ecs_eventbridge_log_group_name = f"/eventbridge/{environment_name}-dbt_task_state"
 
-    ecs_task_arn = get_failed_ecs_task_arns(
+    ecs_task_arns = get_failed_ecs_task_arns(
         ecs_eventbridge_log_group_name, last_state_change_to_alarm
-    )[0]
+    )
+
+    if not ecs_task_arns:
+        return {"errors": []}
+
+    ecs_task_arn = ecs_task_arns[0]
 
     task_info = get_ecs_taks_info(
         ecs_eventbridge_log_group_name, ecs_task_arn, last_state_change_to_alarm
     )
 
     return {
-        "errors": list(get_errors_from_cloudwatch(f"/ecs/{environment_name}-dbt", task_info)),
+        "errors": [
+            json.dumps(error, cls=DateTimeEncoder)
+            for error in get_errors_from_cloudwatch(f"/ecs/{environment_name}-dbt", task_info)]
     }
+
+
+class DateTimeEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return obj.strftime("%Y-%m-%d %H:%M:%S.%f")
+        return super().default(obj)
 
 
 def get_failed_ecs_task_arns(
@@ -109,7 +123,7 @@ def get_errors_from_cloudwatch(
     logs_client = boto3.client("logs")
     task_id = ecs_task_info.task_arn.split("/")[-1]
 
-    query_string = f'fields @message | filter @logStream = "ecs/python/{task_id}" | filter info.level = "error" | sort @timestamp desc | limit {MAX_LOG_EVENTS}'
+    query_string = f'fields @timestamp, @message | filter @logStream = "ecs/python/{task_id}" | filter info.level = "error" | sort @timestamp desc | limit {MAX_LOG_EVENTS}'
 
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
@@ -119,9 +133,15 @@ def get_errors_from_cloudwatch(
     )["queryId"]
 
     results = _wait_for_query(query_id)["results"]
+    results.reverse()
 
     for event in results:
-        yield json.loads(event[0]["value"])["info"]["msg"]
+        timestamp = event[0]["value"]
+        message = json.loads(event[1]["value"])["info"]["msg"]
+        yield {
+            "timestamp": datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S.%f"),
+            "message": message,
+        }
 
 
 def get_log_time_window(alarm_name):
@@ -150,10 +170,10 @@ def get_log_time_window(alarm_name):
         json.loads(alarm_description["StateReasonData"])["period"] / 60 / 60
     )
 
-    # TODO remove this test
-    last_state_change_to_alarm = datetime.strptime(
-        "2023-12-11 09:10:48", "%Y-%m-%d %H:%M:%S"
-    ).replace(tzinfo=timezone.utc)
+    # # TODO remove this test
+    # last_state_change_to_alarm = datetime.strptime(
+    #     "2023-12-11 09:10:48", "%Y-%m-%d %H:%M:%S"
+    # ).replace(tzinfo=timezone.utc)
 
     start_time = last_state_change_to_alarm - timedelta(hours=period_in_hours)
     end_time = last_state_change_to_alarm + timedelta(hours=period_in_hours)

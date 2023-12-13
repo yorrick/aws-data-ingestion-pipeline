@@ -301,4 +301,5 @@ def get_incident_context(incident_arn: str):
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 def get_dbt_logs(account_name, environment_name):
     for error in _get_dbt_logs(account_name, environment_name, os.environ["AWS_REGION"])["errors"]:
-        click.echo(error)
+        error = json.loads(error)
+        click.echo(f"{error['timestamp']} - {error['message']}")

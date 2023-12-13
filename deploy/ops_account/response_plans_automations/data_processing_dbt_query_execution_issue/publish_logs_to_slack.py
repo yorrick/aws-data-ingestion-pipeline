@@ -23,7 +23,7 @@ def script_handler(events, context):
 f"""
 Errors found in DBT logs `(/ecs/{events['environment_name']}-dbt)`
               
-{new_line.join(to_md_bullet_point(error) for error in events.get('errors', []))}
+{new_line.join(to_md_bullet_point(json.loads(error)) for error in events.get('errors', []))}
 """,
           }
         }),
@@ -31,4 +31,4 @@ Errors found in DBT logs `(/ecs/{events['environment_name']}-dbt)`
 
 
 def to_md_bullet_point(error):
-    return f" - {error}"
+    return f" - {error['timestamp']} - `{error['message']}`"
