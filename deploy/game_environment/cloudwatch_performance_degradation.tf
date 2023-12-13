@@ -75,6 +75,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_events_429_rate" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type = "telemetry_api_events_429_rate"
   }
 }
 
@@ -102,6 +103,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_backend_429_rate" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_backend_429_rate"
   }
 
   depends_on = [
@@ -178,6 +180,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_lambda_throttle_rate" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type = "telemetry_api_lambda_throttle_rate"
   }
 }
 
@@ -207,5 +210,6 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_latency" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type = "telemetry_api_latency"
   }
 }

@@ -23,6 +23,7 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_falling_behind" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "glue_partition_manager_falling_behind"
   }
 }
 
@@ -49,6 +50,7 @@ resource "aws_cloudwatch_metric_alarm" "glue_partition_manager_dlq" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "glue_partition_manager_dlq"
   }
 }
 
@@ -75,6 +77,7 @@ resource "aws_cloudwatch_metric_alarm" "data_notifications_failed" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "data_notifications_failed"
   }
 }
 
@@ -129,6 +132,7 @@ resource "aws_cloudwatch_metric_alarm" "firehose_error_files" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "firehose_error_files"
   }
 }
 
@@ -182,5 +186,6 @@ resource "aws_cloudwatch_metric_alarm" "athena_data_error" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "athena_data_error"
   }
 }

@@ -19,12 +19,11 @@ def script_handler(events, context):
           "content": {
               "textType": "client-markdown",
               "title": f":warning: 422 Errors in {events['account_name']} / {events['environment_name']}",
-              # f"Found {len(trace_summaries)} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests/errors are returned)"
               "description":
 f"""
-Errors found in ingest Telemetry API for 422 errors.
+422 ingest errors in Telemetry API
               
-Those errors were extracted from {len(events.get('xray_traces', []))} traces and logs (requests are sampled by X-Ray so not all requests/errors are returned).
+Those errors were extracted from Lambda logs (if `error_logging_mode=ALWAYS` errors are always logged, otherwise errors are logged only when requests are sampled by X-Ray).
 
 {new_line.join(to_md_bullet_point(json.loads(error)) for error in events.get('errors', []))}
 """,

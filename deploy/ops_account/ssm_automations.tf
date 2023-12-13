@@ -1,0 +1,307 @@
+resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_plan_automation_document" {
+  name          = "data_processing_dbt_query_execution_issue_response_plan_automation_document"
+  document_type = "Automation"
+
+  content = jsonencode({
+    "description": templatefile("${path.module}/response_plans_automations/data_processing_dbt_query_execution_issue/doc.md", {}),
+      "schemaVersion": "0.3",
+      "assumeRole" : "{{AutomationAssumeRole}}",
+      "parameters" : {
+        "AutomationAssumeRole" : {
+          "type" : "String"
+        },
+        "IncidentARN" : {
+          "type" : "String"
+        }
+      }
+      "mainSteps" : [
+        {
+          "name" : "get_incident_context",
+          "action" : "aws:executeScript",
+          "isEnd": false,
+          "inputs" : {
+            "Runtime" : "python3.8",
+            "Handler" : "script_handler",
+            # TODO do not use the data_loss script?
+            "Script" : templatefile("${path.module}/response_plans_automations/get_incident_context.py", {}),
+            "InputPayload": {
+              "incident_arn": "{{ IncidentARN }}"
+            }
+          },
+          "outputs": [
+            {
+              "Name": "account_name",
+              "Selector": "$.Payload.account_name",
+              "Type": "String"
+            },
+            {
+              "Name": "environment_name",
+              "Selector": "$.Payload.environment_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_name",
+              "Selector": "$.Payload.alarm_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_type",
+              "Selector": "$.Payload.alarm_type",
+              "Type": "String"
+            },
+            {
+              "Name": "sns_topic_arn",
+              "Selector": "$.Payload.sns_topic_arn",
+              "Type": "String"
+            }
+          ],
+          "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
+        },
+        {
+          "name": "select_matching_step",
+          "action": "aws:branch",
+          # setting this to true allows to end the DAG if no match is found (no need for a Default)
+          "isEnd": true,
+          "inputs": {
+            "Choices": [
+              {
+                "NextStep": "get_dbt_logs",
+                "Variable": "{{ get_incident_context.alarm_type }}",
+                "StringEquals": "dbt_failed_task"
+              }
+            ],
+          },
+          "description": "Select appropriate step depending on the alarm that triggered the incident"
+        },
+        {
+          "name": "get_dbt_logs",
+          "action": "aws:executeScript",
+          "isEnd": false,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_processing_dbt_query_execution_issue/get_dbt_logs.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+            }
+          },
+          "description": "Fetch DBT logs from Cloudwatch",
+          "outputs": [
+            {
+              "Name": "errors",
+              "Selector": "$.Payload.errors",
+              "Type": "StringList"
+            },
+          ]
+        },
+        {
+          "name": "publish_logs_to_slack",
+          "action": "aws:executeScript",
+          "isEnd": true,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_processing_dbt_query_execution_issue/publish_logs_to_slack.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "errors": "{{ get_dbt_logs.errors }}"
+            }
+          },
+          "description": "Push errors to Slack channel",
+        }
+      ]
+  })
+}
+
+resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
+  name          = "data_loss_response_plan_automation_document"
+  document_type = "Automation"
+
+  content = jsonencode(
+    {
+      "description": templatefile("${path.module}/response_plans_automations/data_loss/doc.md", {}),
+      "schemaVersion": "0.3",
+      "assumeRole" : "{{AutomationAssumeRole}}",
+      "parameters" : {
+        "AutomationAssumeRole" : {
+          "type" : "String"
+        },
+        "IncidentARN" : {
+          "type" : "String"
+        }
+      }
+      "mainSteps" : [
+        {
+          "name" : "get_incident_context",
+          "action" : "aws:executeScript",
+          "isEnd": false,
+          "inputs" : {
+            "Runtime" : "python3.8",
+            "Handler" : "script_handler",
+            "Script" : templatefile("${path.module}/response_plans_automations/get_incident_context.py", {}),
+            "InputPayload": {
+              "incident_arn": "{{ IncidentARN }}"
+            }
+          },
+          "outputs": [
+            {
+              "Name": "account_name",
+              "Selector": "$.Payload.account_name",
+              "Type": "String"
+            },
+            {
+              "Name": "environment_name",
+              "Selector": "$.Payload.environment_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_name",
+              "Selector": "$.Payload.alarm_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_type",
+              "Selector": "$.Payload.alarm_type",
+              "Type": "String"
+            },
+            {
+              "Name": "sns_topic_arn",
+              "Selector": "$.Payload.sns_topic_arn",
+              "Type": "String"
+            }
+          ],
+          "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
+        },
+        {
+          "name": "select_matching_step",
+          "action": "aws:branch",
+          # setting this to true allows to end the DAG if no match is found (no need for a Default)
+          "isEnd": true,
+          "inputs": {
+            "Choices": [
+              {
+                "NextStep": "get_422_errors_from_logs",
+                "Variable": "{{ get_incident_context.alarm_type }}",
+                "StringEquals": "telemetry_api_422_rate"
+              }
+            ],
+#            "Default": "get_422_errors_from_logs"
+          },
+          "description": "Select appropriate step depending on the alarm that triggered the incident"
+        },
+        {
+          "name": "get_422_errors_from_logs",
+          "action": "aws:executeScript",
+          "isEnd": false,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_422_errors_automation.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+            }
+          },
+          "description": "Fetch latest 422 errors from Lambda logs",
+          "outputs": [
+            {
+              "Name": "errors",
+              "Selector": "$.Payload.errors",
+              "Type": "StringList"
+            },
+          ]
+        },
+        {
+          "name": "publish_422_errors_to_slack",
+          "action": "aws:executeScript",
+          "isEnd": true,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_publish_422_errors_to_slack.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "errors": "{{ get_422_errors_from_logs.errors }}"
+            }
+          },
+          "description": "Push errors to Slack channel",
+        }
+
+      ]
+    }
+)
+}
+
+
+resource "aws_iam_role" "incident_manager_run_automation_role" {
+  assume_role_policy = jsonencode(
+    {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Service": "ssm-incidents.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole",
+            "Condition": {
+                "ArnEquals": {
+                    "aws:SourceArn": "arn:aws:ssm-incidents:*:${data.aws_caller_identity.current.account_id}:incident-record/*"
+                }
+            }
+        }
+    ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy_attachment" "incident_manager_run_automation_role" {
+  role       = aws_iam_role.incident_manager_run_automation_role.name
+  policy_arn = aws_iam_policy.incident_manager_run_automation_policy.arn
+}
+
+resource "aws_iam_policy" "incident_manager_run_automation_policy" {
+  name        = "incident_manager_run_automation_policy"
+
+  policy = jsonencode(
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "ssm:StartAutomationExecution",
+            "Resource": [
+                "arn:aws:ssm:*:899095441857:automation-definition/*:*",
+                "arn:aws:ssm:*:899095441857:document/*:*",
+                "arn:aws:ssm:*::automation-definition/*:*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": aws_iam_role.automation_administration.arn,
+            "Condition": {
+                "StringEquals": {
+                    "iam:PassedToService": "ssm.amazonaws.com"
+                }
+            }
+        },
+        {
+            "Effect": "Allow",
+            "Action": "sts:AssumeRole",
+            "Resource": "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole",
+            "Condition": {
+                "StringEquals": {
+                    "aws:CalledViaLast": "ssm.amazonaws.com"
+                }
+            }
+        }
+    ]
+}
+  )
+}

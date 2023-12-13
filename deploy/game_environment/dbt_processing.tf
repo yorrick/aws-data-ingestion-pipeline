@@ -70,6 +70,7 @@ resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
 
   tags = {
     application = "hydra-telemetry-aws-processing"
+    alarm_type  = "dbt_query_execution_time_anomaly__table__${each.value}"
   }
 }
 
@@ -98,6 +99,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
 
   tags = {
     application = "hydra-telemetry-aws-processing"
+    alarm_type  = "dbt_failed_task"
   }
 }
 

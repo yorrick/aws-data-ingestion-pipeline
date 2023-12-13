@@ -24,6 +24,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_422_rate" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_422_rate"
   }
 
   depends_on = [
@@ -76,6 +77,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_422_rate_internal" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_422_rate_internal"
   }
 }
 
@@ -95,6 +97,7 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points_422" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_422_rate-too_few_data_points"
   }
 }
 
@@ -120,6 +123,7 @@ resource "aws_cloudwatch_composite_alarm" "telemetry_api_5xx_rate" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_5xx_rate"
   }
 
   depends_on = [
@@ -175,6 +179,7 @@ resource "aws_cloudwatch_metric_alarm" "telemetry_api_5xx_rate_internal" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_5xx_rate_internal"
   }
 }
 
@@ -196,6 +201,7 @@ resource "aws_cloudwatch_metric_alarm" "too_few_data_points" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "telemetry_api_5xx_rate-too_few_data_points"
   }
 }
 
@@ -224,5 +230,6 @@ resource "aws_cloudwatch_metric_alarm" "canary_fail" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type  = "canary-fail"
   }
 }

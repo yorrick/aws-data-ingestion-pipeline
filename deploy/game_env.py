@@ -11,6 +11,9 @@ import click
 from functools import partial
 from click import ClickException
 
+from ops_account.response_plans_automations.data_processing_dbt_query_execution_issue.get_dbt_logs import _get_dbt_logs
+from ops_account.response_plans_automations.get_incident_context import \
+    _get_incident_context
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
@@ -283,5 +286,19 @@ def parse_datetime(str_value: str) -> datetime:
 def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
     errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
 
-    for trace_id, event_name, error, build_number in errors:
+    for event_name, error, build_number in errors:
         click.echo(json.dumps(to_dict(event_name, error, build_number)))
+
+
+@tf.command()
+@click.argument("incident-arn")
+def get_incident_context(incident_arn: str):
+    _get_incident_context(incident_arn)
+
+
+@tf.command()
+@click.argument("account-name", envvar="ACCOUNT_NAME")
+@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
+def get_dbt_logs(account_name, environment_name):
+    for error in _get_dbt_logs(account_name, environment_name, os.environ["AWS_REGION"])["errors"]:
+        click.echo(error)

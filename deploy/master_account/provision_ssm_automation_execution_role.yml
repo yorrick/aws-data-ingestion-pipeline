@@ -57,7 +57,7 @@ Resources:
       - Fn::Sub: arn:$${AWS::Partition}:iam::aws:policy/service-role/AmazonSSMAutomationRole
       Path: "/"
       Policies:
-      - PolicyName: ExecutionPolicy-for-data_loss_automation_document
+      - PolicyName: ExecutionPolicy-for-all_automation_documents
         PolicyDocument:
           Version: '2012-10-17'
           Statement:
@@ -65,7 +65,25 @@ Resources:
             Action:
             - ssm-incidents:GetIncidentRecord
             Resource:
-            - Fn::Sub: arn:$${AWS::Partition}:ssm-incidents:*:$${AdminAccountId}:incident-record/*
+              - Fn::Sub: arn:$${AWS::Partition}:ssm-incidents:*:$${AdminAccountId}:incident-record/*
+          - Effect: Allow
+            Action:
+            - cloudwatch:ListTagsForResource
+            Resource:
+            - Fn::Sub: arn:$${AWS::Partition}:cloudwatch:*:$${AWS::AccountId}:alarm:*
+      - PolicyName: ExecutionPolicy-for-data_processing_dbt_query_execution_issue_response_plan_automation_document
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - logs:FilterLogEvents
+              Resource:
+                - Fn::Sub: arn:$${AWS::Partition}:logs:*:$${AWS::AccountId}:log-group:/ecs/*-dbt:*
+      - PolicyName: ExecutionPolicy-for-data_loss_automation_document
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
           - Effect: Allow
             Action:
             - logs:CreateLogGroup
