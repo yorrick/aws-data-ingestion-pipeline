@@ -22,7 +22,9 @@ def _get_incident_context(incident_arn: str):
     cloudwatch_client = boto3.client("cloudwatch")
     tags = {
         tag["Key"]: tag["Value"]
-        for tag in cloudwatch_client.list_tags_for_resource(ResourceARN=cloudwatch_alarm_arn)["Tags"]
+        for tag in cloudwatch_client.list_tags_for_resource(
+            ResourceARN=cloudwatch_alarm_arn
+        )["Tags"]
     }
 
     print(tags)

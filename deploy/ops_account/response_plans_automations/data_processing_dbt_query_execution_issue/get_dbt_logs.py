@@ -8,7 +8,7 @@ from os import getenv
 
 import boto3
 from datetime import datetime, timedelta, timezone
-from typing import List, Tuple, Optional
+from typing import List
 
 
 MAX_LOG_EVENTS = 20
@@ -52,7 +52,10 @@ def _get_dbt_logs(account_name, environment_name, environment_region):
     return {
         "errors": [
             json.dumps(error, cls=DateTimeEncoder)
-            for error in get_errors_from_cloudwatch(f"/ecs/{environment_name}-dbt", task_info)]
+            for error in get_errors_from_cloudwatch(
+                f"/ecs/{environment_name}-dbt", task_info
+            )
+        ]
     }
 
 
@@ -112,8 +115,12 @@ def get_ecs_taks_info(
 
     return ECSTaskInfo(
         task_arn,
-        datetime.strptime(started_at, "%Y-%m-%d %H:%M:%S.%f").replace(tzinfo=timezone.utc),
-        datetime.strptime(stopped_at, "%Y-%m-%d %H:%M:%S.%f").replace(tzinfo=timezone.utc),
+        datetime.strptime(started_at, "%Y-%m-%d %H:%M:%S.%f").replace(
+            tzinfo=timezone.utc
+        ),
+        datetime.strptime(stopped_at, "%Y-%m-%d %H:%M:%S.%f").replace(
+            tzinfo=timezone.utc
+        ),
     )
 
 
@@ -127,8 +134,12 @@ def get_errors_from_cloudwatch(
 
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
-        startTime=int((ecs_task_info.started_at - timedelta(minutes=10)).timestamp() * 1000),
-        endTime=int((ecs_task_info.stopped_at + timedelta(minutes=10)).timestamp() * 1000),
+        startTime=int(
+            (ecs_task_info.started_at - timedelta(minutes=10)).timestamp() * 1000
+        ),
+        endTime=int(
+            (ecs_task_info.stopped_at + timedelta(minutes=10)).timestamp() * 1000
+        ),
         queryString=query_string,
     )["queryId"]
 

@@ -9,7 +9,7 @@ import boto3
 from datetime import datetime, timedelta, timezone
 from typing import List, Tuple, Optional
 
-MAX_XRAY_TRACES = 10
+
 CLOUDWATCH_ALARM_SUFFIX = "telemetry_api_422_rate_internal"
 
 
@@ -17,7 +17,11 @@ def script_handler(events, context):
     account_name = events["account_name"]
     environment_name = events["environment_name"]
 
-    errors = list(_get_422_errors(account_name, environment_name, getenv("AWS_REGION"), None, None))
+    errors = list(
+        _get_422_errors(
+            account_name, environment_name, getenv("AWS_REGION"), None, None
+        )
+    )
 
     return {
         "errors": [
@@ -172,7 +176,11 @@ def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str, str]:
         return None, None, None
     else:
         if message.get("message") == "Invalid data":
-            return message["data"]["event_name"], message["errors"], message["data"].get("build")
+            return (
+                message["data"]["event_name"],
+                message["errors"],
+                message["data"].get("build"),
+            )
         else:
             return None, None, None
 
