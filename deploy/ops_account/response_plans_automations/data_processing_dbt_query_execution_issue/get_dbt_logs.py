@@ -8,8 +8,7 @@ from os import getenv
 
 import boto3
 from datetime import datetime, timedelta, timezone
-from typing import List
-
+from typing import List, Tuple
 
 MAX_LOG_EVENTS = 20
 CLOUDWATCH_ALARM_SUFFIX = "dbt_failed_task"
@@ -29,11 +28,10 @@ def script_handler(events, context):
     return _get_dbt_logs(account_name, environment_name, getenv("AWS_REGION"))
 
 
-def _get_dbt_logs(account_name, environment_name, environment_region):
+def _get_dbt_logs(account_name, environment_name, environment_region) -> dict:
     alarm_name = f"{account_name}-{environment_name}-{CLOUDWATCH_ALARM_SUFFIX}"
 
     start_time, end_time, last_state_change_to_alarm = get_log_time_window(alarm_name)
-
     ecs_eventbridge_log_group_name = f"/eventbridge/{environment_name}-dbt_task_state"
 
     ecs_task_arns = get_failed_ecs_task_arns(
@@ -49,21 +47,9 @@ def _get_dbt_logs(account_name, environment_name, environment_region):
         ecs_eventbridge_log_group_name, ecs_task_arn, last_state_change_to_alarm
     )
 
-    return {
-        "errors": [
-            json.dumps(error, cls=DateTimeEncoder)
-            for error in get_errors_from_cloudwatch(
-                f"/ecs/{environment_name}-dbt", task_info
-            )
-        ]
-    }
-
-
-class DateTimeEncoder(json.JSONEncoder):
-    def default(self, obj):
-        if isinstance(obj, datetime):
-            return obj.strftime("%Y-%m-%d %H:%M:%S.%f")
-        return super().default(obj)
+    return get_errors_from_cloudwatch(
+        f"/ecs/{environment_name}-dbt", task_info
+    ).to_dict()
 
 
 def get_failed_ecs_task_arns(
@@ -124,35 +110,64 @@ def get_ecs_taks_info(
     )
 
 
+@dataclass
+class LogErrors:
+    logs_start_time: datetime
+    logs_end_time: datetime
+    errors: List[Tuple[datetime, str]]
+    ecs_task_arn: str = None
+
+    def to_dict(self):
+        return {
+            "logs_start_time": self.logs_start_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "logs_end_time": self.logs_end_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "errors": [
+                json.dumps(
+                    {
+                        "timestamp": timestamp.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3],
+                        "message": message,
+                    }
+                )
+                for timestamp, message in self.errors
+            ],
+            "ecs_task_arn": self.ecs_task_arn,
+        }
+
+
 def get_errors_from_cloudwatch(
     log_group_name: str, ecs_task_info: ECSTaskInfo
-) -> List[str]:
+) -> LogErrors:
     logs_client = boto3.client("logs")
     task_id = ecs_task_info.task_arn.split("/")[-1]
 
     query_string = f'fields @timestamp, @message | filter @logStream = "ecs/python/{task_id}" | filter info.level = "error" | sort @timestamp desc | limit {MAX_LOG_EVENTS}'
 
+    start_time = ecs_task_info.started_at - timedelta(minutes=10)
+    end_time = ecs_task_info.stopped_at + timedelta(minutes=10)
+
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
-        startTime=int(
-            (ecs_task_info.started_at - timedelta(minutes=10)).timestamp() * 1000
-        ),
-        endTime=int(
-            (ecs_task_info.stopped_at + timedelta(minutes=10)).timestamp() * 1000
-        ),
+        startTime=int(start_time.timestamp() * 1000),
+        endTime=int(end_time.timestamp() * 1000),
         queryString=query_string,
     )["queryId"]
 
     results = _wait_for_query(query_id)["results"]
     results.reverse()
 
+    errors = []
+
     for event in results:
         timestamp = event[0]["value"]
         message = json.loads(event[1]["value"])["info"]["msg"]
-        yield {
-            "timestamp": datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S.%f"),
-            "message": message,
-        }
+        errors.append((datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S.%f"), message))
+
+    return LogErrors(
+        start_time,
+        end_time,
+        errors,
+        ecs_task_arn=ecs_task_info.task_arn,
+    )
 
 
 def get_log_time_window(alarm_name):

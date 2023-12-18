@@ -21,7 +21,7 @@ def script_handler(events, context):
                     "textType": "client-markdown",
                     "title": f":warning: DBT errors in {events['account_name']} / {events['environment_name']}",
                     "description": f"""
-Errors found in DBT logs `(/ecs/{events['environment_name']}-dbt)`
+Errors found in DBT logs (`/ecs/{events['environment_name']}-dbt`) from `{events['logs_start_time']}` to `{events['logs_end_time']}` (ECS task ARN: `{events['ecs_task_arn']}`)
               
 {new_line.join(to_md_bullet_point(json.loads(error)) for error in events.get('errors', []))}
 """,

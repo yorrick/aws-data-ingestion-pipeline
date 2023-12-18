@@ -89,6 +89,21 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "description": "Fetch DBT logs from Cloudwatch",
           "outputs": [
             {
+              "Name": "logs_start_time",
+              "Selector": "$.Payload.logs_start_time",
+              "Type": "String"
+            },
+            {
+              "Name": "logs_end_time",
+              "Selector": "$.Payload.logs_end_time",
+              "Type": "String"
+            },
+            {
+              "Name": "ecs_task_arn",
+              "Selector": "$.Payload.ecs_task_arn",
+              "Type": "String"
+            },
+            {
               "Name": "errors",
               "Selector": "$.Payload.errors",
               "Type": "StringList"
@@ -107,6 +122,9 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
               "account_name": "{{ get_incident_context.account_name }}",
               "environment_name": "{{ get_incident_context.environment_name }}"
               "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "logs_start_time": "{{ get_dbt_logs.logs_start_time }}"
+              "logs_end_time": "{{ get_dbt_logs.logs_end_time }}"
+              "ecs_task_arn": "{{ get_dbt_logs.ecs_task_arn }}"
               "errors": "{{ get_dbt_logs.errors }}"
             }
           },

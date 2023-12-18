@@ -300,6 +300,10 @@ def get_incident_context(incident_arn: str):
 @click.argument("account-name", envvar="ACCOUNT_NAME")
 @click.argument("environment-name", envvar="ENVIRONMENT_NAME")
 def get_dbt_logs(account_name, environment_name):
-    for error in _get_dbt_logs(account_name, environment_name, os.environ["AWS_REGION"])["errors"]:
+    logs = _get_dbt_logs(account_name, environment_name, os.environ["AWS_REGION"])
+    click.echo(f"DBT logs from {logs['logs_start_time']} to {logs['logs_end_time']}")
+    click.echo(f"Task ARN: {logs['ecs_task_arn']}")
+
+    for error in logs["errors"]:
         error = json.loads(error)
         click.echo(f"{error['timestamp']} - {error['message']}")
