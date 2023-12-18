@@ -3,6 +3,8 @@
 
 import json
 import time
+from collections import Counter
+from dataclasses import dataclass
 from os import getenv
 
 import boto3
@@ -17,18 +19,9 @@ def script_handler(events, context):
     account_name = events["account_name"]
     environment_name = events["environment_name"]
 
-    errors = list(
-        _get_422_errors(
-            account_name, environment_name, getenv("AWS_REGION"), None, None
-        )
+    return _get_422_errors(
+        account_name, environment_name, getenv("AWS_REGION"), None, None
     )
-
-    return {
-        "errors": [
-            json.dumps(to_dict(event_name, error, build_number))
-            for event_name, error, build_number in errors
-        ],
-    }
 
 
 def to_dict(event_name, error, build_number):
@@ -39,14 +32,56 @@ def to_dict(event_name, error, build_number):
     }
 
 
+@dataclass
+class LogError:
+    event_name: str
+    error: str
+    build_number: Optional[str]
+
+    def to_dict(self):
+        return {
+            "event_name": self.event_name,
+            "error": self.error,
+            "build_number": self.build_number,
+        }
+
+    def to_str(self):
+        return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+
+
+@dataclass
+class LogErrors:
+    logs_start_time: datetime
+    logs_end_time: datetime
+    errors: List[LogError]
+    total_422_errors: int
+    log_group_name: str
+
+    def to_dict(self):
+        error_counts = Counter()
+        for error in self.errors:
+            error_counts[error.to_str()] += 1
+
+        return {
+            "logs_start_time": self.logs_start_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "logs_end_time": self.logs_end_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "total_error_logs": len(self.errors),
+            "total_422_errors": self.total_422_errors,
+            "log_group_name": self.log_group_name,
+            "error_counts": [
+                json.dumps({"error": error, "count": count})
+                for error, count in sorted(error_counts.items(), key=lambda x: x[1], reverse=True)
+            ],
+        }
+
+
 def _get_422_errors(
     account_name,
     environment_name,
     environment_region,
     start_time,
     end_time,
-    echo_function=print,
-):
+) -> dict:
     alarm_name = f"{account_name}-{environment_name}-{CLOUDWATCH_ALARM_SUFFIX}"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
@@ -54,36 +89,32 @@ def _get_422_errors(
         start_time, end_time = get_last_422_errors_time_window(
             alarm_name, cloudwatch_client
         )
-        echo_function(
-            f"Using time window from latest alarm state: {start_time} to {end_time} UTC"
-        )
 
     error_values = get_422_errors_count(
         alarm_name, start_time, end_time, cloudwatch_client
     )
     error_sum = int(sum(error_values))
 
-    echo_function(
-        f"Found {error_sum} 422 errors between {start_time} and {end_time} UTC"
-    )
-
     if error_sum == 0:
-        echo_function("No 422 errors found")
         return
 
+    log_group_name = f"/aws/lambda/{environment_name}-telemetry"
     logs_client = boto3.client("logs", region_name=environment_region)
     logs = get_logs_from_cloudwatch(
-        f"/aws/lambda/{environment_name}-telemetry",
+        log_group_name,
         start_time,
         end_time,
         logs_client,
     )
 
+    errors = []
+
     for log_line in logs:
         event_name, error, build_number = get_error_from_lambda_log_line(log_line)
         if error is not None:
-            # echo_function(event_name, error)
-            yield event_name, error, build_number
+            errors.append(LogError(event_name, error, build_number))
+
+    return LogErrors(start_time, end_time, errors, error_sum, log_group_name).to_dict()
 
 
 def get_last_422_errors_time_window(

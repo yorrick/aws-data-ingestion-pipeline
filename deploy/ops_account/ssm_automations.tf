@@ -226,8 +226,33 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
           "description": "Fetch latest 422 errors from Lambda logs",
           "outputs": [
             {
-              "Name": "errors",
-              "Selector": "$.Payload.errors",
+              "Name": "logs_start_time",
+              "Selector": "$.Payload.logs_start_time",
+              "Type": "String"
+            },
+            {
+              "Name": "logs_end_time",
+              "Selector": "$.Payload.logs_end_time",
+              "Type": "String"
+            },
+            {
+              "Name": "total_error_logs",
+              "Selector": "$.Payload.total_error_logs",
+              "Type": "Integer"
+            },
+            {
+              "Name": "total_422_errors",
+              "Selector": "$.Payload.total_422_errors",
+              "Type": "Integer"
+            },
+            {
+              "Name": "log_group_name",
+              "Selector": "$.Payload.log_group_name",
+              "Type": "String"
+            },
+            {
+              "Name": "error_counts",
+              "Selector": "$.Payload.error_counts",
               "Type": "StringList"
             },
           ]
@@ -244,7 +269,12 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
               "account_name": "{{ get_incident_context.account_name }}",
               "environment_name": "{{ get_incident_context.environment_name }}"
               "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
-              "errors": "{{ get_422_errors_from_logs.errors }}"
+              "logs_start_time": "{{ get_422_errors_from_logs.logs_start_time }}"
+              "logs_end_time": "{{ get_422_errors_from_logs.logs_end_time }}"
+              "total_error_logs": "{{ get_422_errors_from_logs.total_error_logs }}"
+              "total_422_errors": "{{ get_422_errors_from_logs.total_422_errors }}"
+              "log_group_name": "{{ get_422_errors_from_logs.log_group_name }}"
+              "error_counts": "{{ get_422_errors_from_logs.error_counts }}"
             }
           },
           "description": "Push errors to Slack channel",
