@@ -9,7 +9,6 @@ aggregated_record_max_size_in_bytes   = 512000
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 300
 allow_event_id_override               = false
-airflow_log_level                     = "WARNING"
 
 # in prod, bad formatted events should not happen
 events_api_allowed_422_rate = 0

@@ -129,6 +129,7 @@ resource "aws_lambda_function" "telemetry" {
   ]
 
   vpc_config {
+    # TODO rename subnet to private_with_internet_access
     subnet_ids         = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
     security_group_ids = [
       aws_security_group.lambda_sg.id

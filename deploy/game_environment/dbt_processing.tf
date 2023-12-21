@@ -18,6 +18,7 @@ module "dbt_processing" {
   schedule_expression = var.dbt_cron_schedule_expression
 
   vpc_id = aws_vpc.main.id
+  # TODO rename subnet to private_with_internet_access
   subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
   image = local.image
 

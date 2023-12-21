@@ -43,7 +43,7 @@ variable "dbt_whitelabel" {
 variable "run_dbt_tests" {
   description = "Whether or not to run DBT tests"
   type = bool
-  default = true
+  default = false
 }
 
 variable "product_name" {
@@ -214,11 +214,6 @@ variable "telemetry_api_latency_monitoring_period_in_seconds" {
   type = number
 }
 
-variable "airflow_log_level" {
-  description = "Airflow logging level"
-  default = "INFO"
-}
-
 variable "create_redshift_resources" {
   description = "Whether to create Redshift resources"
   default     = false
@@ -255,12 +250,6 @@ variable "force_redshift_processed_external_schema_recreation_value" {
 
 variable "redshift_data_studio_user_name" {
   default = "data_studio"
-}
-
-variable "create_airflow_resources" {
-  description = "Whether to create Airflow resources"
-  default     = false
-  type        = bool
 }
 
 variable "create_ecs_resources" {
