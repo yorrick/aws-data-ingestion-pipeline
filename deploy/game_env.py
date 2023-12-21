@@ -5,12 +5,21 @@ import time
 from typing import Dict, List, Tuple
 from datetime import datetime, timedelta
 
-from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import _get_422_errors, to_dict
+from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import (
+    _get_422_errors,
+    to_dict,
+)
 
 import click
 from functools import partial
 from click import ClickException
 
+from ops_account.response_plans_automations.data_processing_dbt_query_execution_issue.get_dbt_logs import (
+    _get_dbt_logs,
+)
+from ops_account.response_plans_automations.get_incident_context import (
+    _get_incident_context,
+)
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 sys.path.insert(0, ROOT_DIR)
@@ -268,20 +277,48 @@ def parse_datetime(str_value: str) -> datetime:
 )
 @click.option(
     "--start-time",
-    # default=datetime.utcnow() - timedelta(hours=6),
     default=None,
     help="Start time for the metrics",
     type=parse_datetime,
 )
 @click.option(
     "--end-time",
-    # default=datetime.utcnow(),
     default=None,
     help="End time for the metrics",
     type=parse_datetime,
 )
-def get_422_errors(account_name, environment_name, environment_region, start_time, end_time):
-    errors = list(_get_422_errors(account_name, environment_name, environment_region, start_time, end_time, click.echo))
+def get_422_errors(
+    account_name, environment_name, environment_region, start_time, end_time
+):
+    log_errors = _get_422_errors(
+        account_name, environment_name, environment_region, start_time, end_time
+    )
+    click.echo(
+        f"422 errors from {log_errors['logs_start_time']} to {log_errors['logs_end_time']} UTC in log group {log_errors['log_group_name']} (metric indicates {log_errors['total_422_errors']} errors, {log_errors['total_error_logs']} errors were found in logs)"
+    )
 
-    for trace_id, event_name, error, build_number in errors:
-        click.echo(json.dumps(to_dict(event_name, error, build_number)))
+    # sorted by count desc
+    for error_count in log_errors["error_counts"]:
+        error_count = json.loads(error_count)
+        click.echo(f"{error_count['count']}x {error_count['error']}")
+
+
+@tf.command()
+@click.argument("incident-arn")
+def get_incident_context(incident_arn: str):
+    _get_incident_context(incident_arn)
+
+
+@tf.command()
+@click.argument("account-name", envvar="ACCOUNT_NAME")
+@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
+def get_dbt_logs(account_name, environment_name):
+    logs = _get_dbt_logs(account_name, environment_name, os.environ["AWS_REGION"])
+    click.echo(
+        f"DBT logs from {logs['logs_start_time']} to {logs['logs_end_time']} UTC"
+    )
+    click.echo(f"Task ARN: {logs['ecs_task_arn']}")
+
+    for error in logs["errors"]:
+        error = json.loads(error)
+        click.echo(f"{error['timestamp']} - {error['message']}")

@@ -3,13 +3,15 @@
 
 import json
 import time
+from collections import Counter
+from dataclasses import dataclass
 from os import getenv
 
 import boto3
 from datetime import datetime, timedelta, timezone
 from typing import List, Tuple, Optional
 
-MAX_XRAY_TRACES = 10
+
 CLOUDWATCH_ALARM_SUFFIX = "telemetry_api_422_rate_internal"
 
 
@@ -17,16 +19,9 @@ def script_handler(events, context):
     account_name = events["account_name"]
     environment_name = events["environment_name"]
 
-    errors = list(_get_422_errors(account_name, environment_name, getenv("AWS_REGION"), None, None))
-    xray_traces = {trace_id for trace_id, event_name, error, build_number in errors}
-
-    return {
-        "errors": [
-            json.dumps(to_dict(event_name, error, build_number))
-            for trace_id, event_name, error, build_number in errors
-        ],
-        "xray_traces": list(xray_traces),
-    }
+    return _get_422_errors(
+        account_name, environment_name, getenv("AWS_REGION"), None, None
+    )
 
 
 def to_dict(event_name, error, build_number):
@@ -37,14 +32,56 @@ def to_dict(event_name, error, build_number):
     }
 
 
+@dataclass
+class LogError:
+    event_name: str
+    error: str
+    build_number: Optional[str]
+
+    def to_dict(self):
+        return {
+            "event_name": self.event_name,
+            "error": self.error,
+            "build_number": self.build_number,
+        }
+
+    def to_str(self):
+        return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+
+
+@dataclass
+class LogErrors:
+    logs_start_time: datetime
+    logs_end_time: datetime
+    errors: List[LogError]
+    total_422_errors: int
+    log_group_name: str
+
+    def to_dict(self):
+        error_counts = Counter()
+        for error in self.errors:
+            error_counts[error.to_str()] += 1
+
+        return {
+            "logs_start_time": self.logs_start_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "logs_end_time": self.logs_end_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "total_error_logs": len(self.errors),
+            "total_422_errors": self.total_422_errors,
+            "log_group_name": self.log_group_name,
+            "error_counts": [
+                json.dumps({"error": error, "count": count})
+                for error, count in sorted(error_counts.items(), key=lambda x: x[1], reverse=True)
+            ],
+        }
+
+
 def _get_422_errors(
     account_name,
     environment_name,
     environment_region,
     start_time,
     end_time,
-    echo_function=print,
-):
+) -> dict:
     alarm_name = f"{account_name}-{environment_name}-{CLOUDWATCH_ALARM_SUFFIX}"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
@@ -52,65 +89,32 @@ def _get_422_errors(
         start_time, end_time = get_last_422_errors_time_window(
             alarm_name, cloudwatch_client
         )
-        echo_function(
-            f"Using time window from latest alarm state: {start_time} to {end_time} UTC"
-        )
 
     error_values = get_422_errors_count(
         alarm_name, start_time, end_time, cloudwatch_client
     )
     error_sum = int(sum(error_values))
 
-    echo_function(
-        f"Found {error_sum} 422 errors between {start_time} and {end_time} UTC"
-    )
-
     if error_sum == 0:
-        echo_function("No 422 errors found")
         return
 
-    # get trace ids from X-Ray
-    xray_client = boto3.client("xray", region_name=environment_region)
-    trace_summaries = get_xray_trace_summaries(
-        f"{environment_name}-telemetry", start_time, end_time, xray_client
-    )
-    trace_event_times = {
-        trace_summary["Id"]: trace_summary["MatchedEventTime"]
-        for trace_summary in trace_summaries
-    }
-
-    echo_function(
-        f"Found {len(trace_summaries)} http requests/traces with 422 errors (requests are sampled by X-Ray so not all requests/errors are returned)"
+    log_group_name = f"/aws/lambda/{environment_name}-telemetry"
+    logs_client = boto3.client("logs", region_name=environment_region)
+    logs = get_logs_from_cloudwatch(
+        log_group_name,
+        start_time,
+        end_time,
+        logs_client,
     )
 
-    traces = {
-        trace["Id"]: trace
-        for trace in get_traces(
-            list(trace_event_times.keys())[:MAX_XRAY_TRACES], xray_client
-        )
-    }
+    errors = []
 
-    for trace_id, trace in traces.items():
-        (
-            api_gateway_segment_request_id,
-            lambda_segment_request_id,
-        ) = get_ids_from_xray_traces(trace)
+    for log_line in logs:
+        event_name, error, build_number = get_error_from_lambda_log_line(log_line)
+        if error is not None:
+            errors.append(LogError(event_name, error, build_number))
 
-        logs_client = boto3.client("logs", region_name=environment_region)
-        logs = get_logs_from_cloudwatch(
-            f"/aws/lambda/{environment_name}-telemetry",
-            trace_id,
-            api_gateway_segment_request_id,
-            lambda_segment_request_id,
-            trace_event_times[trace_id],
-            logs_client,
-        )
-
-        for log_line in logs:
-            event_name, error, build_number = get_error_from_lambda_log_line(log_line)
-            if error is not None:
-                # echo_function(event_name, error)
-                yield trace_id, event_name, error, build_number
+    return LogErrors(start_time, end_time, errors, error_sum, log_group_name).to_dict()
 
 
 def get_last_422_errors_time_window(
@@ -169,58 +173,18 @@ def get_422_errors_count(
     return values
 
 
-def get_xray_trace_summaries(
-    lambda_name: str, start_time: datetime, end_time: datetime, xray_client
-) -> List[dict]:
-    filter_expression = (
-        f'service(id(name: "{lambda_name}" , type: "AWS::Lambda" )) '
-        # f"and http.status != 201 and http.status != 200 and http.status != 403"
-        f"and http.status = 207 or http.status = 422"
-    )
-
-    trace_summaries = xray_client.get_trace_summaries(
-        StartTime=start_time,
-        EndTime=end_time,
-        TimeRangeType="Event",
-        Sampling=False,
-        FilterExpression=filter_expression,
-    )["TraceSummaries"]
-
-    return trace_summaries
-
-
-def get_ids_from_xray_traces(trace: dict) -> Tuple[str, str]:
-    segments = trace["Segments"]
-
-    segment_details = {
-        detail["origin"]: detail
-        for detail in (json.loads(segment["Document"]) for segment in segments)
-    }
-
-    api_gateway_segment_request_id = segment_details["AWS::ApiGateway::Stage"]["aws"][
-        "api_gateway"
-    ]["request_id"]
-    lambda_segment_request_id = segment_details["AWS::Lambda"]["aws"]["request_id"]
-
-    return api_gateway_segment_request_id, lambda_segment_request_id
-
-
 def get_logs_from_cloudwatch(
     log_group_name: str,
-    trace_id: str,
-    api_gateway_segment_request_id: str,
-    lambda_segment_request_id: str,
-    trace_time: datetime,
+    start_time: datetime,
+    end_time: datetime,
     logs_client,
 ):
-    query_string = f'fields @log, @timestamp, @message | filter @message like "{api_gateway_segment_request_id}" or @requestId = "{lambda_segment_request_id}" or @message like "{trace_id}" | sort @timestamp, @message desc'
+    query_string = f'fields @log, @timestamp, @message | filter message = "Invalid data" | sort @timestamp'
 
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
-        # trace time minus 1 minute to make sure we get all logs
-        startTime=int((trace_time - timedelta(minutes=1)).timestamp() * 1000),
-        # trace time plus 1 minute to make sure we get all logs
-        endTime=int((trace_time + timedelta(minutes=1)).timestamp() * 1000),
+        startTime=int(start_time.timestamp() * 1000),
+        endTime=int(end_time.timestamp() * 1000),
         queryString=query_string,
     )["queryId"]
 
@@ -243,24 +207,14 @@ def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str, str]:
         return None, None, None
     else:
         if message.get("message") == "Invalid data":
-            return message["data"]["event_name"], message["errors"], message["data"].get("build")
+            return (
+                message["data"]["event_name"],
+                message["errors"],
+                message["data"].get("build"),
+            )
         else:
             return None, None, None
 
 
 def parse_datetime(str_value: str) -> datetime:
     return datetime.strptime(str_value, "%Y-%m-%dT%H:%M:%S")
-
-
-def batch_get_traces_response(trace_ids: List[str], xray_client):
-    # window of 5
-    for i in range(0, len(trace_ids), 5):
-        yield xray_client.batch_get_traces(
-            TraceIds=trace_ids[i : i + 5],
-        )
-
-
-def get_traces(trace_ids: List[str], xray_client):
-    for response in batch_get_traces_response(trace_ids, xray_client):
-        for trace in response["Traces"]:
-            yield trace

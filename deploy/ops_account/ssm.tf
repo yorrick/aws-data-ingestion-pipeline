@@ -86,6 +86,32 @@ resource "awscc_ssmincidents_response_plan" "data_processing_dbt_query_execution
     })
   }
 
+  actions = [
+    {
+      ssm_automation = {
+        document_name = aws_ssm_document.data_processing_dbt_query_execution_issue_response_plan_automation_document.name
+        role_arn = aws_iam_role.incident_manager_run_automation_role.arn
+        document_version = "$DEFAULT"
+        # https://docs.aws.amazon.com/incident-manager/latest/userguide/runbooks.html#runbooks-parameters
+        dynamic_parameters = [
+          {
+            key = "IncidentARN"
+            value = {
+              variable = "INCIDENT_RECORD_ARN"
+            }
+          },
+        ]
+        parameters = [
+          {
+            key = "AutomationAssumeRole"
+            values = [aws_iam_role.automation_administration.arn]
+          },
+        ]
+        target_account = "IMPACTED_ACCOUNT"
+      }
+    }
+  ]
+
   display_name = "${each.value} data processing dbt query execution issue"
   name = "${each.value}-data-processing-dbt-query-execution-issue-response-plan"
 
@@ -136,198 +162,6 @@ resource "awscc_ssmincidents_response_plan" "service_degradation_response_plan" 
 
   engagements = [local.default_escalation_plan]
 }
-
-resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
-  name          = "data_loss_response_plan_automation_document"
-  document_type = "Automation"
-
-  content = jsonencode(
-    {
-      "description": templatefile("${path.module}/response_plans_automations/data_loss/doc.md", {}),
-      "schemaVersion": "0.3",
-      "assumeRole" : "{{AutomationAssumeRole}}",
-      "parameters" : {
-        "AutomationAssumeRole" : {
-          "type" : "String"
-        },
-        "IncidentARN" : {
-          "type" : "String"
-        }
-      }
-      "mainSteps" : [
-        {
-          "name" : "get_incident_context",
-          "action" : "aws:executeScript",
-          "isEnd": false,
-          "inputs" : {
-            "Runtime" : "python3.8",
-            "Handler" : "script_handler",
-            "Script" : templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_incident_context.py", {}),
-            "InputPayload": {
-              "incident_arn": "{{ IncidentARN }}"
-            }
-          },
-          "outputs": [
-            {
-              "Name": "account_name",
-              "Selector": "$.Payload.account_name",
-              "Type": "String"
-            },
-            {
-              "Name": "environment_name",
-              "Selector": "$.Payload.environment_name",
-              "Type": "String"
-            },
-            {
-              "Name": "alarm_suffix",
-              "Selector": "$.Payload.alarm_suffix",
-              "Type": "String"
-            },
-            {
-              "Name": "sns_topic_arn",
-              "Selector": "$.Payload.sns_topic_arn",
-              "Type": "String"
-            }
-          ],
-          "description": "Extract account name and environment name from incident record / Clouwatch alarm name"
-        },
-        {
-          "name": "select_matching_step",
-          "action": "aws:branch",
-          # setting this to true allows to end the DAG if no match is found (no need for a Default)
-          "isEnd": true,
-          "inputs": {
-            "Choices": [
-              {
-                "NextStep": "get_422_errors_from_logs",
-                "Variable": "{{ get_incident_context.alarm_suffix }}",
-                "StringEquals": "telemetry_api_422_rate"
-              }
-            ],
-#            "Default": "get_422_errors_from_logs"
-          },
-          "description": "Select appropriate step depending on the alarm that triggered the incident"
-        },
-        {
-          "name": "get_422_errors_from_logs",
-          "action": "aws:executeScript",
-          "isEnd": false,
-          "inputs": {
-            "Runtime": "python3.8",
-            "Handler": "script_handler",
-            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_422_errors_automation.py", {}),
-            "InputPayload": {
-              "account_name": "{{ get_incident_context.account_name }}",
-              "environment_name": "{{ get_incident_context.environment_name }}"
-            }
-          },
-          "description": "Fetch latest 422 errors from Lambda logs, using X-Ray traces",
-          "outputs": [
-            {
-              "Name": "errors",
-              "Selector": "$.Payload.errors",
-              "Type": "StringList"
-            },
-            {
-              "Name": "xray_traces",
-              "Selector": "$.Payload.xray_traces",
-              "Type": "StringList"
-            }
-          ]
-        },
-        {
-          "name": "publish_422_errors_to_slack",
-          "action": "aws:executeScript",
-          "isEnd": true,
-          "inputs": {
-            "Runtime": "python3.8",
-            "Handler": "script_handler",
-            "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_publish_422_errors_to_slack.py", {}),
-            "InputPayload": {
-              "account_name": "{{ get_incident_context.account_name }}",
-              "environment_name": "{{ get_incident_context.environment_name }}"
-              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
-              "errors": "{{ get_422_errors_from_logs.errors }}"
-              "xray_traces": "{{ get_422_errors_from_logs.xray_traces }}"
-            }
-          },
-          "description": "Push errors to Slack channel",
-        }
-
-      ]
-    }
-)
-}
-
-
-resource "aws_iam_role" "incident_manager_run_automation_role" {
-  assume_role_policy = jsonencode(
-    {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Principal": {
-                "Service": "ssm-incidents.amazonaws.com"
-            },
-            "Action": "sts:AssumeRole",
-            "Condition": {
-                "ArnEquals": {
-                    "aws:SourceArn": "arn:aws:ssm-incidents:*:${data.aws_caller_identity.current.account_id}:incident-record/*"
-                }
-            }
-        }
-    ]
-    }
-  )
-}
-
-resource "aws_iam_role_policy_attachment" "incident_manager_run_automation_role" {
-  role       = aws_iam_role.incident_manager_run_automation_role.name
-  policy_arn = aws_iam_policy.incident_manager_run_automation_policy.arn
-}
-
-resource "aws_iam_policy" "incident_manager_run_automation_policy" {
-  name        = "incident_manager_run_automation_policy"
-
-  policy = jsonencode(
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Action": "ssm:StartAutomationExecution",
-            "Resource": [
-                "arn:aws:ssm:*:899095441857:automation-definition/*:*",
-                "arn:aws:ssm:*:899095441857:document/*:*",
-                "arn:aws:ssm:*::automation-definition/*:*"
-            ]
-        },
-        {
-            "Effect": "Allow",
-            "Action": "iam:PassRole",
-            "Resource": aws_iam_role.automation_administration.arn,
-            "Condition": {
-                "StringEquals": {
-                    "iam:PassedToService": "ssm.amazonaws.com"
-                }
-            }
-        },
-        {
-            "Effect": "Allow",
-            "Action": "sts:AssumeRole",
-            "Resource": "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole",
-            "Condition": {
-                "StringEquals": {
-                    "aws:CalledViaLast": "ssm.amazonaws.com"
-                }
-            }
-        }
-    ]
-}
-  )
-}
-
 
 resource "awscc_ssmincidents_response_plan" "data_loss_response_plan" {
   for_each = toset(["internal", "phoenix_facing", "client_facing"])

@@ -67,4 +67,10 @@ resource "awscc_xray_sampling_rule" "custom" {
 #        "Version": 1,
 #        "Attributes": {}
 #      },
+
+  lifecycle {
+    ignore_changes = [
+      sampling_rule
+    ]
+  }
 }
