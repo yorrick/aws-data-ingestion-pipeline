@@ -87,8 +87,8 @@ resource "aws_vpc_endpoint" "vpc_s3_endpoint" {
   # for S3 we can use gateway endpoints that are free of charge
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
-    [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
-    [for route_table in aws_route_table.airflow_private_with_internet_access_subnet: route_table.id],
+    [for route_table in aws_route_table.public_subnet: route_table.id],
+    [for route_table in aws_route_table.private_with_internet_access_subnet: route_table.id],
     [for route_table in aws_route_table.private_without_internet_access_subnet: route_table.id]
   )
 
@@ -104,8 +104,8 @@ resource "aws_vpc_endpoint" "vpc_dynamodb_endpoint" {
   # for DynamoDB we can use gateway endpoints that are free of charge
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(
-    [for route_table in aws_route_table.airflow_public_subnet: route_table.id],
-    [for route_table in aws_route_table.airflow_private_with_internet_access_subnet: route_table.id],
+    [for route_table in aws_route_table.public_subnet: route_table.id],
+    [for route_table in aws_route_table.private_with_internet_access_subnet: route_table.id],
     [for route_table in aws_route_table.private_without_internet_access_subnet: route_table.id]
   )
 

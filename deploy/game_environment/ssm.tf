@@ -306,16 +306,6 @@ module "error_logging_mode" {
 }
 
 
-resource "aws_ssm_parameter" "airflow_log_level" {
-  name  = "/environment/${var.environment_name}/terraform_variables/airflow_log_level"
-  type  = "String"
-  value = var.airflow_log_level
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
 resource "aws_ssm_parameter" "s3_backups_enabled" {
   name  = "/environment/${var.environment_name}/terraform_variables/s3_backups_enabled"
   type  = "String"
@@ -420,6 +410,19 @@ resource "aws_ssm_parameter" "telemetry_api_latency_monitoring_period_in_seconds
   name  = "/environment/${var.environment_name}/terraform_variables/telemetry_api_latency_monitoring_period_in_seconds"
   type  = "String"
   value = var.telemetry_api_latency_monitoring_period_in_seconds
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
+module "run_dbt_tests" {
+  source = "../modules/export"
+  names  = [
+    "/environment/${var.environment_name}/outputs/RUN_DBT_TESTS",
+    "/environment/${var.environment_name}/terraform_variables/run_dbt_tests",
+  ]
+  value = var.run_dbt_tests
 
   tags = {
     application = "hydra-telemetry-aws-global"

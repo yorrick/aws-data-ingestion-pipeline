@@ -110,18 +110,6 @@ resource "aws_security_group" "redshift_serverless" {
     ): cidr]
   }
 
-  # only adds the rule if Airflow resources are created
-  dynamic "ingress" {
-    for_each = range(0, var.create_airflow_resources ? 1 : 0)
-    content {
-      description = "Allow traffic on port 5439 for Redshift from Airflow"
-      from_port   = 5439
-      to_port     = 5439
-      protocol    = "tcp"
-      security_groups = [aws_security_group.telemetry_airflow[0].id]
-    }
-  }
-
   egress {
     from_port   = 0
     to_port     = 0
@@ -151,7 +139,7 @@ resource "aws_redshiftserverless_workgroup" "telemetry" {
   }
 
   security_group_ids = [aws_security_group.redshift_serverless[0].id]
-  subnet_ids = [for subnet in aws_subnet.airflow_public: subnet.id]
+  subnet_ids = [for subnet in aws_subnet.public: subnet.id]
 
   lifecycle {
     ignore_changes = [config_parameter]

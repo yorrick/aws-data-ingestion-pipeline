@@ -53,7 +53,9 @@ output "vpc_main_cidr_block" {
   value = aws_vpc.main.cidr_block
 }
 
-resource "aws_subnet" "airflow_private_with_internet_access" {
+
+
+resource "aws_subnet" "private_with_internet_access" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
   availability_zone       = "${var.environment_region}${each.value}"
@@ -61,7 +63,7 @@ resource "aws_subnet" "airflow_private_with_internet_access" {
   map_public_ip_on_launch = false
 
   tags = {
-    Name = "${terraform.workspace}-airflow_private_with_internet_access-${each.value}"
+    Name = "${terraform.workspace}-private_with_internet_access-${each.value}"
     application = "hydra-telemetry-aws-global"
   }
 }
@@ -79,7 +81,7 @@ resource "aws_subnet" "private_without_internet_access" {
   }
 }
 
-resource "aws_subnet" "airflow_public" {
+resource "aws_subnet" "public" {
   for_each = toset(var.availability_zones)
   vpc_id                  = aws_vpc.main.id
   availability_zone       = "${var.environment_region}${each.value}"
@@ -94,7 +96,7 @@ resource "aws_subnet" "airflow_public" {
 
 resource "aws_nat_gateway" "nat_gateway" {
   for_each = toset(var.availability_zones)
-  subnet_id     = aws_subnet.airflow_public[each.value].id
+  subnet_id     = aws_subnet.public[each.value].id
   allocation_id = aws_eip.nat_gateway_eip[each.value].id
 
   tags = {
@@ -115,7 +117,7 @@ resource "aws_eip" "nat_gateway_eip" {
   }
 }
 
-resource "aws_route_table" "airflow_private_with_internet_access_subnet" {
+resource "aws_route_table" "private_with_internet_access_subnet" {
   for_each = toset(var.availability_zones)
   vpc_id = aws_vpc.main.id
 
@@ -140,7 +142,7 @@ resource "aws_route_table" "private_without_internet_access_subnet" {
   }
 }
 
-resource "aws_route_table" "airflow_public_subnet" {
+resource "aws_route_table" "public_subnet" {
   for_each = toset(var.availability_zones)
   vpc_id = aws_vpc.main.id
 
@@ -155,10 +157,10 @@ resource "aws_route_table" "airflow_public_subnet" {
   }
 }
 
-resource "aws_route_table_association" "airflow_private_with_internet_access" {
+resource "aws_route_table_association" "private_with_internet_access" {
   for_each = toset(var.availability_zones)
-  subnet_id      = aws_subnet.airflow_private_with_internet_access[each.value].id
-  route_table_id = aws_route_table.airflow_private_with_internet_access_subnet[each.value].id
+  subnet_id      = aws_subnet.private_with_internet_access[each.value].id
+  route_table_id = aws_route_table.private_with_internet_access_subnet[each.value].id
 }
 
 resource "aws_route_table_association" "private_without_internet_access" {
@@ -167,10 +169,10 @@ resource "aws_route_table_association" "private_without_internet_access" {
   route_table_id = aws_route_table.private_without_internet_access_subnet[each.value].id
 }
 
-resource "aws_route_table_association" "airflow_public" {
+resource "aws_route_table_association" "public" {
   for_each = toset(var.availability_zones)
-  subnet_id      = aws_subnet.airflow_public[each.value].id
-  route_table_id = aws_route_table.airflow_public_subnet[each.value].id
+  subnet_id      = aws_subnet.public[each.value].id
+  route_table_id = aws_route_table.public_subnet[each.value].id
 }
 
 resource "aws_network_acl" "private_without_internet_access_subnet_acls" {
@@ -193,7 +195,7 @@ resource "aws_network_acl" "private_without_internet_access_subnet_acls" {
       rule_no    = 10 + index(var.availability_zones, ingress.value)
       protocol   = "tcp"
       action     = "allow"
-      cidr_block = aws_subnet.airflow_public[ingress.value].cidr_block
+      cidr_block = aws_subnet.public[ingress.value].cidr_block
       from_port  = 22
       to_port    = 22
     }
@@ -214,11 +216,11 @@ resource "aws_network_acl" "private_without_internet_access_subnet_acls" {
   }
 }
 
-resource "aws_network_acl" "airflow_subnet_acls" {
+resource "aws_network_acl" "subnet_acls" {
   vpc_id     = aws_vpc.main.id
   subnet_ids = concat(
-    [for subnet in aws_subnet.airflow_public: subnet.id],
-    [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id],
+    [for subnet in aws_subnet.public: subnet.id],
+    [for subnet in aws_subnet.private_with_internet_access: subnet.id],
   )
 
   ingress {
@@ -286,41 +288,6 @@ resource "aws_security_group" "lambda_sg" {
     application = "hydra-telemetry-aws-global"
   }
 }
-
-resource "aws_security_group" "telemetry_airflow" {
-  count = var.create_airflow_resources ? 1 : 0
-  name        = "${terraform.workspace}-telemetry_airflow"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "Allow all HTTPS traffic on port 5432 for the Amazon Aurora PostgreSQL metadata database (owned by Amazon MWAA)"
-    from_port   = 5432
-    to_port     = 5432
-    protocol    = "tcp"
-    self        = true
-  }
-
-  ingress {
-    description = "Allow all TCP traffic on port 443 for the Apache Airflow Web server"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    self        = true
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-    Name = "${terraform.workspace}-telemetry_airflow"
-  }
-}
-
 
 module "vpc_flow_log" {
   source = "../modules/vpc-flow-log"

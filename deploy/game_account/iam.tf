@@ -295,38 +295,6 @@ resource "aws_iam_policy" "github_actions_athena_glue_access" {
 )
 }
 
-resource "aws_iam_policy" "github_actions_airflow_access" {
-  name = "github_actions_airflow_access"
-
-  policy = jsonencode(
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Action": [
-              "airflow:UpdateEnvironment",
-              "airflow:GetEnvironment"
-            ],
-            "Effect": "Allow",
-            "Resource": [
-                "*"
-            ]
-        },
-        {
-            "Effect": "Allow",
-            "Action": [
-                "s3:*"
-            ],
-            "Resource": [
-                "arn:aws:s3:::*airflow*-phxlabs-telemetry",
-                "arn:aws:s3:::*airflow*-phxlabs-telemetry/*"
-            ]
-        },
-    ]
-}
-)
-}
-
 resource "aws_iam_policy" "github_actions_ssm" {
   name = "github_actions_ssm"
 
@@ -404,11 +372,6 @@ resource "aws_iam_role_policy_attachment" "github_actions_lambda" {
 resource "aws_iam_role_policy_attachment" "github_actions_athena_glue_access" {
   role = aws_iam_role.github_actions.name
   policy_arn = aws_iam_policy.github_actions_athena_glue_access.arn
-}
-
-resource "aws_iam_role_policy_attachment" "github_actions_airflow_access" {
-  role = aws_iam_role.github_actions.name
-  policy_arn = aws_iam_policy.github_actions_airflow_access.arn
 }
 
 # this is necessary because apparently, to update a MWAA environment, one needs to read info about subnets

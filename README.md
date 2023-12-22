@@ -185,10 +185,10 @@ http POST $RAW_API_ENDPOINT/v1/model "x-api-key:$API_KEY" @ingest_app_tests/mode
 ```
 
 
-#### Conditional creation of resources for Airflow and Redshift
+#### Conditional creation of resources for Redshift
 
-Airflow and Redshift are not deployed by default, to minimize the cost of environments.
-We can create those resources if needed on a environment basis, with
+Redshift is not provisioned by default, to minimize the cost of environments.
+We can create those resources if needed on an environment basis, with
 
 ```
 game_env apply $ENVIRONMENT_NAME --var-file=deploy/[dev|prod]-template.tfvars --var create_ecs_resources=true
@@ -409,12 +409,3 @@ poetry add pytest="==7.1.1" --dev
 ```
 
 This will update `pyproject.toml`, `poetry.lock` and the virtualenv.
-
-
-### Airflow
-
-You can fetch Airflow's logs with
-
-```
-aws logs tail airflow-$ENVIRONMENT_NAME-telemetry_airflow-[DAGProcessing|Scheduler|Task|WebServer|Worker]--since=5m --follow
-```

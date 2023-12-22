@@ -15,21 +15,6 @@ module "create_redshift_resources_output" {
   }
 }
 
-module "create_airflow_resources_output" {
-  source = "../modules/export"
-  names = [
-    "/environment/${var.environment_name}/provisioned/CREATE_AIRFLOW_RESOURCES",
-    "/environment/${var.environment_name}/outputs/CREATE_AIRFLOW_RESOURCES",
-    "/environment/${var.environment_name}/terraform_variables/create_airflow_resources",
-  ]
-
-  value = var.create_airflow_resources
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
 module "create_ecs_resources_output" {
   source = "../modules/export"
   names = [

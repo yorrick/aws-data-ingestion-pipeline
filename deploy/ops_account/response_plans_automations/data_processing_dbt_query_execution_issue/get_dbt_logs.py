@@ -43,7 +43,7 @@ def _get_dbt_logs(account_name, environment_name, environment_region) -> dict:
 
     ecs_task_arn = ecs_task_arns[0]
 
-    task_info = get_ecs_taks_info(
+    task_info = get_ecs_task_info(
         ecs_eventbridge_log_group_name, ecs_task_arn, last_state_change_to_alarm
     )
 
@@ -77,7 +77,7 @@ def get_failed_ecs_task_arns(
     ]
 
 
-def get_ecs_taks_info(
+def get_ecs_task_info(
     log_group_name: str, task_arn: str, last_state_change_to_alarm: datetime
 ) -> ECSTaskInfo:
     logs_client = boto3.client("logs")

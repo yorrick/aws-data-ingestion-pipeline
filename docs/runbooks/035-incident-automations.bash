@@ -4,14 +4,14 @@ set -e
 
 # NOTE that account names and environment names can also be dynamically fetched
 declare -a environments=(
-  "insights-dev dev"
+#  "insights-dev dev"
   "insights-dev da_1"
 
   "bismuth-dev main"
   "infrapackman-dev main"
   "dragon-dev main"
   "falcon-dev main"
-  "ember-dev main"
+#  "ember-dev main"
   "dauntless-dev main"
   "dauntless-dev transfer"
   "dauntless-dev tsfr"
