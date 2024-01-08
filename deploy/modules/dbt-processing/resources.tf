@@ -14,6 +14,7 @@ locals {
         "environment": [
           {"name": "ACCOUNT_NAME", "value": var.account_name},
           {"name": "ENVIRONMENT_NAME", "value": var.environment_name},
+          {"name": "DBT_OPTIONS", "value": "--log-format json --no-use-colors-file"},
           {"name": "DBT_SELECT", "value": var.dbt_select},
           {"name": "RUN_DBT_TESTS", "value": var.run_dbt_tests},
           {"name": "DBT_TARGET", "value": "prod"}
