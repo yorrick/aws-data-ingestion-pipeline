@@ -65,13 +65,22 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "inputs": {
             "Choices": [
               {
-                "NextStep": "get_dbt_logs",
+                "NextStep": "get_dbt_logs_delay",
                 "Variable": "{{ get_incident_context.alarm_type }}",
                 "StringEquals": "dbt_failed_task"
               }
             ],
           },
           "description": "Select appropriate step depending on the alarm that triggered the incident"
+        },
+        {
+          "name": "get_dbt_logs_delay",
+          "action": "aws:sleep",
+          "isEnd": false,
+          "inputs": {
+              "Duration":"PT5M"
+          },
+          "description": "Wait 5 minutes to allow all logs to be available in Cloudwatch logs Insights",
         },
         {
           "name": "get_dbt_logs",
