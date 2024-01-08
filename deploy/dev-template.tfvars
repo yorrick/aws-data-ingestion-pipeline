@@ -9,7 +9,6 @@ aggregated_record_max_size_in_bytes   = 512000
 firehose_buffer_size_in_mb            = 64
 firehose_buffer_size_in_seconds       = 60
 allow_event_id_override               = true
-airflow_log_level                     = "INFO"
 
 # in dev / integration phase, products often send bad data, so we need to have some tolerance
 events_api_allowed_422_rate = 10

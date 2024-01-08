@@ -18,7 +18,7 @@ module "dbt_processing" {
   schedule_expression = var.dbt_cron_schedule_expression
 
   vpc_id = aws_vpc.main.id
-  subnets = [for subnet in aws_subnet.airflow_private_with_internet_access: subnet.id]
+  subnets = [for subnet in aws_subnet.private_with_internet_access: subnet.id]
   image = local.image
 
   tags = {
@@ -70,6 +70,7 @@ resource "aws_cloudwatch_metric_alarm" "dbt_query_execution_time_anomaly" {
 
   tags = {
     application = "hydra-telemetry-aws-processing"
+    alarm_type  = "dbt_query_execution_time_anomaly__table__${each.value}"
   }
 }
 
@@ -98,6 +99,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm_failed_task" {
 
   tags = {
     application = "hydra-telemetry-aws-processing"
+    alarm_type  = "dbt_failed_task"
   }
 }
 

@@ -15,7 +15,7 @@
                     "value": "${REGION}"
                 },
                 {
-                    "name": "AIRFLOW__CORE__DBT_TARGET_PATH",
+                    "name": "DBT_TARGET_PATH",
                     "value": "target"
                 },
                 {
@@ -31,19 +31,19 @@
                     "valueFrom": "arn:aws:secretsmanager:${REGION}:${ACCOUNT_ID}:secret:/environment/${ENVIRONMENT_NAME}/PROCESSING_APP_INFO"
                 },
                 {
-                    "name": "AIRFLOW__CORE__BUCKET_NAME",
+                    "name": "BUCKET_NAME",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/BUCKET_NAME"
                 },
                 {
-                    "name": "AIRFLOW__CORE__PRODUCT_NAME",
+                    "name": "PRODUCT_NAME",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/account/outputs/PRODUCT_NAME"
                 },
                 {
-                    "name": "AIRFLOW__CORE__WHITELABEL",
+                    "name": "WHITELABEL",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/DBT_WHITELABEL"
                 },
                 {
-                    "name": "AIRFLOW__CORE__ATHENA_SCHEMA",
+                    "name": "ATHENA_SCHEMA",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ATHENA_SCHEMA"
                 },
                 {
@@ -51,11 +51,11 @@
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ARTIFACTS_BUCKET_PREFIX"
                 },
                 {
-                    "name": "AIRFLOW__CORE__ATHENA_WORKGROUP",
+                    "name": "ATHENA_WORKGROUP",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ATHENA_WORKGROUP"
                 },
                 {
-                    "name": "AIRFLOW__CORE__ATHENA_SOURCE_SCHEMA",
+                    "name": "ATHENA_SOURCE_SCHEMA",
                     "valueFrom": "arn:aws:ssm:${REGION}:${ACCOUNT_ID}:parameter/environment/${ENVIRONMENT_NAME}/outputs/ATHENA_SOURCE_SCHEMA"
                 }
             ],

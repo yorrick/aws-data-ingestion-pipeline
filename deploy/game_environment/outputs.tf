@@ -313,74 +313,6 @@ output "create_ecs_resources" {
   value = var.create_ecs_resources
 }
 
-output "create_airflow_resources" {
-  value = var.create_airflow_resources
-}
-
-output "airflow_bucket_name" {
-  value = var.create_airflow_resources ? aws_s3_bucket.telemetry_airflow[0].bucket: ""
-}
-
-resource "aws_ssm_parameter" "airflow_bucket_name" {
-  count = var.create_airflow_resources ? 1 : 0
-  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_BUCKET_NAME"
-  type  = "String"
-  value = aws_s3_bucket.telemetry_airflow[0].bucket
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
-
-output "airflow_dag_path" {
-  value = var.create_airflow_resources ? "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}" : ""
-}
-
-resource "aws_ssm_parameter" "airflow_dag_path" {
-  count = var.create_airflow_resources ? 1 : 0
-  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_DAG_PATH"
-  type  = "String"
-  value = "s3://${aws_s3_bucket.telemetry_airflow[0].bucket}/${aws_mwaa_environment.telemetry_airflow[0].dag_s3_path}"
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
-
-output "airflow_webserver_url" {
-  value = var.create_airflow_resources ? "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}" : ""
-}
-
-resource "aws_ssm_parameter" "airflow_webserver_url" {
-  count = var.create_airflow_resources ? 1 : 0
-  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_WEBSERVER_URL"
-  type  = "String"
-  value = "https://${aws_mwaa_environment.telemetry_airflow[0].webserver_url}"
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
-
-output "airflow_environment_name" {
-  value = var.create_airflow_resources ? aws_mwaa_environment.telemetry_airflow[0].name : ""
-}
-
-resource "aws_ssm_parameter" "airflow_environment_name" {
-  count = var.create_airflow_resources ? 1 : 0
-  name  = "/environment/${var.environment_name}/outputs/AIRFLOW_ENVIRONMENT_NAME"
-  type  = "String"
-  value = aws_mwaa_environment.telemetry_airflow[0].name
-
-  tags = {
-    application = "hydra-telemetry-aws-global"
-  }
-}
-
-
 output "raw_api_endpoint" {
   value = "https://${aws_api_gateway_rest_api.telemetry.id}.execute-api.${var.environment_region}.amazonaws.com/${aws_api_gateway_stage.telemetry.stage_name}"
 }
@@ -651,16 +583,6 @@ module "hash_salt_secret_arn" {
   source = "../modules/export"
   names  = ["/environment/${var.environment_name}/outputs/HASH_SALT_SECRET_ARN"]
   value = module.hash_salts_secret.secret_arn
-
-  tags = {
-    application = "hydra-telemetry-aws-ingest"
-  }
-}
-
-module "run_dbt_tests" {
-  source = "../modules/export"
-  names  = ["/environment/${var.environment_name}/outputs/RUN_DBT_TESTS"]
-  value = var.run_dbt_tests
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
