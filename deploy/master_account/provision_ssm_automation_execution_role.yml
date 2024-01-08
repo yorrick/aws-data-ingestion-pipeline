@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'Configure the AWS-SystemsManager-AutomationExecutionRole, used by all automation documents run by incident manager (specific role cannot be given in multi account/multi region mode).'
+Description: 'Configure the AWS-SystemsManager-AutomationExecutionRole, used by all automation documents run by incident manager (specific role cannot be given in multi account/multi region mode). See https://support.console.aws.amazon.com/support/home#/case/?displayId=170127644301569&language=en for more information.'
 Parameters:
   AdminAccountId:
     Type: String
@@ -11,6 +11,7 @@ Parameters:
     Description: AWS Organizations ID.
     AllowedPattern: "^o-[a-z0-9]{10,32}$"
 Resources:
+  # this role is used by all automation documents run by incident manager
   AWSSystemsManagerAutomationExecutionRole:
     Type: AWS::IAM::Role
     Properties:
