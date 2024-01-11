@@ -57,6 +57,11 @@ resource "aws_iam_role_policy_attachment" "chatbot_role_policy_attachment" {
   policy_arn = aws_iam_policy.chatbot_policy.arn
 }
 
+resource "aws_iam_role_policy_attachment" "chatbot_role_policy_attachment_AWSIncidentManagerResolverAccess" {
+  role       = aws_iam_role.chatbot_role.name
+  policy_arn = data.aws_iam_policy.AWSIncidentManagerResolverAccess.arn
+}
+
 resource "aws_iam_policy" "chatbot_policy" {
   name        = "chatbot_policy"
   policy = jsonencode(
@@ -68,13 +73,6 @@ resource "aws_iam_policy" "chatbot_policy" {
                   "cloudwatch:Describe*",
                   "cloudwatch:Get*",
                   "cloudwatch:List*"
-              ],
-              "Effect": "Allow",
-              "Resource": "*"
-          },
-          {
-              "Action": [
-                  "ssm-incidents:*",
               ],
               "Effect": "Allow",
               "Resource": "*"
