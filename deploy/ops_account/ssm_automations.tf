@@ -22,7 +22,6 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "inputs" : {
             "Runtime" : "python3.8",
             "Handler" : "script_handler",
-            # TODO do not use the data_loss script?
             "Script" : templatefile("${path.module}/response_plans_automations/get_incident_context.py", {}),
             "InputPayload": {
               "incident_arn": "{{ IncidentARN }}"
