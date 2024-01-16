@@ -236,10 +236,10 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
     days        = 365
   }
 
-  tiering {
-    access_tier = "DEEP_ARCHIVE_ACCESS"
-    days        = 730
-  }
+#  tiering {
+#    access_tier = "DEEP_ARCHIVE_ACCESS"
+#    days        = 730
+#  }
 }
 
 
