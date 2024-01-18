@@ -13,16 +13,26 @@ Liveops integrations return 5xx errors
 Consolidated Cloudfront logs are stored in s3 under `s3://$ACCOUNT_ID-$AWS_REGION-$ENVIRONMENT_NAME-liveops-integration-cloudfront-logs/$ENVIRONMENT_NAME-liveops-integration/`
 
 Data is not partitioned (CF does not support it) but logs older than 30 days are deleted automatically by an S3 lifecycle policy.
-An Athena table has been created manually (Pulumi/TF don't support it) on top of the logs for ember-prod and can be queried using the following command:
+Logs can be queried using the following command:
+
 ```
-SELECT c_ip, sc_status, count(*) as count, min(time), max(time)
-FROM "default"."prod_liveops_integration_cloudfront_logs"
-where
-    sc_status <> 200
-    and "date" = DATE('2024-01-17')
-GROUP BY c_ip, sc_status
-ORDER BY count desc;
+WITH stats_by_ip AS (
+    SELECT c_ip as ip, sc_status as status, count(*) as count
+    FROM "<environment-name>-liveops-integration-database"."<environment-name>-liveops-integration-cloudfront_logs"
+    WHERE
+        "date" >= date_add('day', -1, current_date)
+    GROUP BY c_ip, sc_status
+),
+activity_per_ip AS (
+    select ip, sum(count) as total_activity
+    from stats_by_ip
+    group by ip
+)
+select ip, stats_by_ip.*
+from stats_by_ip join activity_per_ip using (ip)
+order by total_activity desc, status desc;
 ```
+
 
 2. Use X-Ray, check logs with `aws logs tail /aws/lambda/$ENVIRONMENT_NAME-liveops-integration --since 10m --follow --format short`
 3. Use X-Ray, check logs with `aws logs tail /aws/lambda/$ENVIRONMENT_NAME-liveops-integration --since 10m --follow --format short`
