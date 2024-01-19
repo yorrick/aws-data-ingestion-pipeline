@@ -187,9 +187,45 @@ resource "aws_s3_bucket_public_access_block" "telemetry" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "intelligent_tiering" {
+  bucket = aws_s3_bucket.telemetry.bucket
+
+  dynamic "rule" {
+    for_each = toset([
+      "${var.output_prefix}/",
+      "${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/",
+    ])
+    content {
+      id = "${var.output_prefix}-${rule.value}"
+
+      filter {
+        prefix = rule.value
+      }
+
+      transition {
+        days          = 1
+        storage_class = "INTELLIGENT_TIERING"
+      }
+
+      noncurrent_version_transition {
+        noncurrent_days = 1
+        storage_class   = "INTELLIGENT_TIERING"
+      }
+
+      abort_incomplete_multipart_upload {
+        days_after_initiation = 7
+      }
+
+      status = "Enabled"
+    }
+  }
+
+  provider = aws
+}
+
 resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
   bucket = aws_s3_bucket.telemetry.bucket
-  name   = "event-transition-to-intelligent-tiering"
+  name   = "intelligent-tiering-configuration"
 
   filter {
     prefix = "${var.output_prefix}/"
@@ -200,10 +236,10 @@ resource "aws_s3_bucket_intelligent_tiering_configuration" "telemetry" {
     days        = 365
   }
 
-  tiering {
-    access_tier = "DEEP_ARCHIVE_ACCESS"
-    days        = 730
-  }
+#  tiering {
+#    access_tier = "DEEP_ARCHIVE_ACCESS"
+#    days        = 730
+#  }
 }
 
 
