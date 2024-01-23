@@ -22,7 +22,6 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "inputs" : {
             "Runtime" : "python3.8",
             "Handler" : "script_handler",
-            # TODO do not use the data_loss script?
             "Script" : templatefile("${path.module}/response_plans_automations/get_incident_context.py", {}),
             "InputPayload": {
               "incident_arn": "{{ IncidentARN }}"
@@ -78,9 +77,9 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "action": "aws:sleep",
           "isEnd": false,
           "inputs": {
-              "Duration":"PT5M"
+              "Duration":"PT10M"
           },
-          "description": "Wait 5 minutes to allow all logs to be available in Cloudwatch logs Insights",
+          "description": "Wait 10 minutes to allow all logs to be available in Cloudwatch logs Insights",
         },
         {
           "name": "get_dbt_logs",

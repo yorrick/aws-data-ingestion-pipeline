@@ -11,7 +11,10 @@ resource "awscc_chatbot_slack_channel_configuration" "slack_channel_configuratio
   iam_role_arn = aws_iam_role.chatbot_role.arn
 
   logging_level = "INFO"
-  guardrail_policies = [data.aws_iam_policy.ReadOnlyAccess.arn]
+  guardrail_policies = [
+    data.aws_iam_policy.ReadOnlyAccess.arn,
+    data.aws_iam_policy.AWSIncidentManagerResolverAccess.arn,
+  ]
 }
 
 module "sns_topic" {
@@ -25,6 +28,10 @@ module "sns_topic" {
 
 data "aws_iam_policy" "ReadOnlyAccess" {
   name = "ReadOnlyAccess"
+}
+
+data "aws_iam_policy" "AWSIncidentManagerResolverAccess" {
+  name = "AWSIncidentManagerResolverAccess"
 }
 
 resource "aws_iam_role" "chatbot_role" {
@@ -48,6 +55,11 @@ resource "aws_iam_role" "chatbot_role" {
 resource "aws_iam_role_policy_attachment" "chatbot_role_policy_attachment" {
   role       = aws_iam_role.chatbot_role.name
   policy_arn = aws_iam_policy.chatbot_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "chatbot_role_policy_attachment_AWSIncidentManagerResolverAccess" {
+  role       = aws_iam_role.chatbot_role.name
+  policy_arn = data.aws_iam_policy.AWSIncidentManagerResolverAccess.arn
 }
 
 resource "aws_iam_policy" "chatbot_policy" {

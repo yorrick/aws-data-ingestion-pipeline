@@ -22,6 +22,8 @@ GLUE_DATABASE_NAME = os.environ["GLUE_DATABASE_NAME"]
 EVENTS_PARTITIONED_PREFIX = os.environ["EVENTS_PARTITIONED_PREFIX"].rstrip("/") + "/"
 
 
+# TODO this could probably be replaced by a Glue crawler with "Ignore the change and don't update the table in the data catalog" that would just update the table's partitions (New partitions are added, but existing partitions are not updated)
+# We'd need to validate whether we can use a single crawler for all tables or if we need one crawler per table
 def handler(event, context):
     logger.debug("Received event: %s", event)
 
