@@ -12,7 +12,7 @@ variable "availability_zones" {
 variable "exports_output_prefix" {
   type = string
   description = "Output prefix on S3 bucket for exports"
-  default = "athena-results/prod/tables/exports/"
+  default = "athena-results/prod/tables/exports"
 }
 
 variable "output_prefix" {
