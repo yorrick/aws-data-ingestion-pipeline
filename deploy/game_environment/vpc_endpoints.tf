@@ -52,6 +52,30 @@ resource "aws_vpc_endpoint_subnet_association" "vpc_sqs_endpoint" {
   subnet_id       = local.subnet_ids[count.index]
 }
 
+resource "aws_vpc_endpoint" "vpc_athena_endpoint" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.environment_region}.athena"
+  private_dns_enabled = true
+  vpc_endpoint_type = "Interface"
+
+  security_group_ids = [aws_security_group.allow_all.id]
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+    Name = "${terraform.workspace} endpoint for Athena"
+  }
+}
+
+# VPC endpoint subnets should be in different availability zones supported by the VPC endpoint service.
+# So we only associate private_without_internet_access_x network to endpoints
+# For other subnets, traffic will go through private_without_internet_access_x networks to reach endpoint
+# Using aws_vpc_endpoint_subnet_association instead of subnet_ids in aws_vpc_endpoint makes TF cleanup resources in correct order during destroy
+resource "aws_vpc_endpoint_subnet_association" "vpc_athena_endpoint" {
+  count = length(local.subnet_ids)
+  vpc_endpoint_id = aws_vpc_endpoint.vpc_athena_endpoint.id
+  subnet_id       = local.subnet_ids[count.index]
+}
+
 resource "aws_vpc_endpoint" "vpc_cloudwatch_endpoint" {
   # this is needed for Lambda Insights only, because Lambda Insight extension makes calls to CW API through the network
   # (which is not the way logs are collected for regular logs that go through AWS internal data pane)
