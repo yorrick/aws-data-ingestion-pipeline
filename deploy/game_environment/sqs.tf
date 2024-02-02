@@ -3,7 +3,10 @@ module "data_sns_notifications" {
   source = "../modules/s3-notifications"
 
   bucket = aws_s3_bucket.telemetry.id
-  notification_prefix      = "${var.output_prefix}/"
+  notification_prefixes = [
+    "${var.output_prefix}/",
+    "${var.exports_output_prefix}/",
+  ]
   tags = {
     application = "hydra-telemetry-aws-ingest"
   }

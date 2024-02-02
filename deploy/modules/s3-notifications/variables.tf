@@ -4,9 +4,9 @@ variable "bucket" {
   description = "S3 bucket to trigger the notification"
 }
 
-variable "notification_prefix" {
-  type        = string
-  description = "Prefix for S3 notifications"
+variable "notification_prefixes" {
+  type        = list(string)
+  description = "Prefixes for S3 notifications"
 }
 
 variable "s3_events_type" {

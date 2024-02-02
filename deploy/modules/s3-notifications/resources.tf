@@ -1,11 +1,14 @@
 resource "aws_s3_bucket_notification" "glue_partition_manager" {
   bucket = var.bucket
 
-  topic {
-    topic_arn     = aws_sns_topic.data_notifications.arn
-    events        = var.s3_events_type
-    filter_prefix = var.notification_prefix
-    #    filter_suffix = ".gz"
+  dynamic "topic" {
+    for_each = var.notification_prefixes
+    content {
+      topic_arn     = aws_sns_topic.data_notifications.arn
+      events        = var.s3_events_type
+      filter_prefix = topic.value
+      #    filter_suffix = ".gz"
+    }
   }
 
   eventbridge = true
