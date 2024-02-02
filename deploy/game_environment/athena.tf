@@ -18,9 +18,16 @@ resource "aws_athena_database" "processed_dev" {
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_database" "braze_exports" {
-  name   = "${terraform.workspace}_processed_braze_exports"
+resource "aws_athena_database" "braze_exports_contents" {
+  name   = "${terraform.workspace}_processed_braze_export_contents"
   bucket = aws_s3_bucket.telemetry.bucket
+#  location = "s3://${aws_s3_bucket.telemetry.bucket}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/${terraform.workspace}_processed_braze_export_contents/"
+}
+
+resource "aws_athena_database" "braze_exports_metadata" {
+  name   = "${terraform.workspace}_processed_braze_export_metadata"
+  bucket = aws_s3_bucket.telemetry.bucket
+#    location = "s3://${aws_s3_bucket.telemetry.bucket}/${data.terraform_remote_state.game_account.outputs.athena_result_prefix}/${terraform.workspace}_processed_braze_export_metadata/"
 }
 
 resource "aws_athena_workgroup" "telemetry" {
