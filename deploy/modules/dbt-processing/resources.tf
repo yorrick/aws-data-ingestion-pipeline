@@ -16,6 +16,7 @@ locals {
           {"name": "ENVIRONMENT_NAME", "value": var.environment_name},
           {"name": "DBT_OPTIONS", "value": "--log-format json --no-use-colors-file"},
           {"name": "DBT_SELECT", "value": var.dbt_select},
+          {"name": "DBT_EXPORTS_ENABLED", "value": var.dbt_exports_enabled},
           {"name": "RUN_DBT_TESTS", "value": var.run_dbt_tests},
           {"name": "DBT_TARGET", "value": "prod"}
         ],

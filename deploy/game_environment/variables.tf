@@ -46,6 +46,12 @@ variable "dbt_whitelabel" {
   default = true
 }
 
+variable "dbt_exports_enabled" {
+  description = "Whether to enable external integration DBT exports"
+  type = bool
+  default = false
+}
+
 variable "run_dbt_tests" {
   description = "Whether or not to run DBT tests"
   type = bool

@@ -44,6 +44,21 @@ resource "aws_ssm_parameter" "dbt_select" {
   }
 }
 
+output "dbt_exports_enabled" {
+  value = var.dbt_exports_enabled
+}
+
+module "dbt_exports_enabled" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/DBT_EXPORTS_ENABLED"]
+  value = var.dbt_exports_enabled
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
+
+
 resource "aws_ssm_parameter" "dbt_whitelabel_output" {
   name  = "/environment/${var.environment_name}/outputs/DBT_WHITELABEL"
   type  = "String"
