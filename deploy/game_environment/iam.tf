@@ -269,6 +269,8 @@ resource "aws_iam_policy" "athena_glue_access" {
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.processed_ci_cd.name}",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.processed_dev.name}",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.exports_contents.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.exports_metadata.name}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed.name}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed_ci_cd.name}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed_dev.name}/*",
