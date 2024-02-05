@@ -218,6 +218,10 @@ resource "aws_lambda_permission" "telemetry_api_lambda_alias_permission" {
   source_arn = "${aws_api_gateway_rest_api.telemetry.execution_arn}/*/*/*"
 }
 
+locals {
+  external_integration_schemas_prefix = "exports"
+}
+
 # used by API lambda, partition manager lambda and DBT on ECS
 resource "aws_iam_policy" "athena_glue_access" {
   name = "${terraform.workspace}-athena_glue_access"
@@ -265,12 +269,12 @@ resource "aws_iam_policy" "athena_glue_access" {
             ],
             "Resource": [
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.telemetry.name}",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${local.external_integration_schemas_prefix}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.processed.name}",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.processed_ci_cd.name}",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:database/${aws_athena_database.processed_dev.name}",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.telemetry.name}/*",
-                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.exports_contents.name}/*",
-                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.exports_metadata.name}/*",
+                "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${local.external_integration_schemas_prefix}/*/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed.name}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed_ci_cd.name}/*",
                 "arn:aws:glue:${var.environment_region}:${data.aws_caller_identity.current.account_id}:table/${aws_athena_database.processed_dev.name}/*",

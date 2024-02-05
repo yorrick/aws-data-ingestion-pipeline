@@ -18,16 +18,6 @@ resource "aws_athena_database" "processed_dev" {
   bucket = aws_s3_bucket.telemetry.bucket
 }
 
-resource "aws_athena_database" "exports_contents" {
-  name   = "${terraform.workspace}_processed_export_contents"
-  bucket = aws_s3_bucket.telemetry.bucket
-}
-
-resource "aws_athena_database" "exports_metadata" {
-  name   = "${terraform.workspace}_processed_export_metadata"
-  bucket = aws_s3_bucket.telemetry.bucket
-}
-
 resource "aws_athena_workgroup" "telemetry" {
   name = "${terraform.workspace}-telemetry"
   description = "Workgroup for ${terraform.workspace} environment"
