@@ -428,3 +428,16 @@ module "run_dbt_tests" {
     application = "hydra-telemetry-aws-global"
   }
 }
+
+module "dbt_exports_enabled" {
+  source = "../modules/export"
+  names  = [
+    "/environment/${var.environment_name}/outputs/DBT_EXPORTS_ENABLED",
+    "/environment/${var.environment_name}/terraform_variables/dbt_exports_enabled",
+  ]
+  value = var.dbt_exports_enabled
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+  }
+}
