@@ -1,14 +1,18 @@
 ## Reason
 
-External integration Lambda could not process messages.
+External integration app could not process messages.
 
 1. There might be a problem with the external service
-2. The lambda function can fail to process messages due to a bug
+2. The lambda function[s] can fail to process messages due to a bug
 3. There might be too many messages to process and lag is increasing
+
+Please note that
+ - in "live" mode, a single lambda is provisioned (SNS => SQS (file names) => Lambda => external API)
+ - in "batch" mode, 2 lambdas are provisioned (SNS => SQS (export metadata file names) => Lambda => SQS (file names) => Lambda => external API)
 
 
 ## How to investigate
 
-1. As long as the messages do not stay too long in the queue no data is lost (check the SQS queue retention period)
-2. Check the lambda function logs for errors
-3. Increase the Lambda function concurrency limit
+1. As long as the messages do not stay too long in the queue[s] no data is lost (check the SQS queue[s] retention period)
+2. Check the lambda function[s] logs for errors
+3. Increase the Lambda function[s] concurrency limit

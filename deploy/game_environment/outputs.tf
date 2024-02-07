@@ -44,6 +44,10 @@ resource "aws_ssm_parameter" "dbt_select" {
   }
 }
 
+output "dbt_exports_enabled" {
+  value = var.dbt_exports_enabled
+}
+
 resource "aws_ssm_parameter" "dbt_whitelabel_output" {
   name  = "/environment/${var.environment_name}/outputs/DBT_WHITELABEL"
   type  = "String"

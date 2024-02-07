@@ -21,6 +21,10 @@ variable "dbt_select" {
   description = "Selected models that DBT will run"
 }
 
+variable "dbt_exports_enabled" {
+  description = "Whether to enable external integration DBT exports"
+}
+
 variable "run_dbt_tests" {
   description = "Whether to run DBT tests"
 }

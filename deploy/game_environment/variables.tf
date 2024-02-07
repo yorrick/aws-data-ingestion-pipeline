@@ -9,6 +9,12 @@ variable "availability_zones" {
   }
 }
 
+variable "exports_output_prefix" {
+  type = string
+  description = "Output prefix on S3 bucket for exports"
+  default = "athena-results/prod/tables/exports"
+}
+
 variable "output_prefix" {
   type = string
   description = "Output prefix on S3 bucket, must start with \"events-partitioned\" so data is backed up"
@@ -38,6 +44,12 @@ variable "environment_name" {
 variable "dbt_whitelabel" {
   description = "Whether or not to run whitelabels in DBT"
   default = true
+}
+
+variable "dbt_exports_enabled" {
+  description = "Whether to enable external integration DBT exports"
+  type = bool
+  default = false
 }
 
 variable "run_dbt_tests" {
