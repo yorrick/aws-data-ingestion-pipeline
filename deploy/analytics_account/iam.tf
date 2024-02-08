@@ -37,6 +37,7 @@ resource "aws_iam_policy" "gcp_athena_connector_athena_access" {
           "glue:CreateTable",
           "glue:CreatePartition",
           "glue:CreateDatabase",
+          "glue:TagResource",
           "glue:BatchGetPartition",
           "glue:BatchDeleteTable",
           "glue:BatchDeletePartition",
