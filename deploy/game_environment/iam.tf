@@ -246,6 +246,7 @@ resource "aws_iam_policy" "athena_glue_access" {
               "glue:BatchDeletePartition",
               "glue:BatchGetPartition",
               "glue:CreateDatabase",
+              "glue:TagResource",
               "glue:CreateTable",
               "glue:CreateUserDefinedFunction",
               "glue:DeleteDatabase",
