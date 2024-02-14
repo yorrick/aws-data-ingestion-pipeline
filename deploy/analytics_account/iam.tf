@@ -189,11 +189,11 @@ resource "aws_iam_role" "braze_connector" {
                 "Effect": "Allow",
                 "Action": "sts:AssumeRole",
                 "Principal": {
-                    "AWS": "716373062512"
+                    "AWS": "arn:aws:iam::716373062512:root"
                 },
                 "Condition": {
                     "StringEquals": {
-                        "sts:ExternalId": "fdda26de-e210-4797-88fb-90c858395d95"
+                        "sts:ExternalId": "9dc842c7-9a6e-4977-8150-8ddde3cecc3e"
                     }
                 }
             }
@@ -231,4 +231,68 @@ resource "aws_iam_policy" "braze_connector_policy" {
 resource "aws_iam_role_policy_attachment" "braze_connector_policy" {
   role       = aws_iam_role.braze_connector.name
   policy_arn = aws_iam_policy.braze_connector_policy.arn
+}
+
+
+# hex integration user:
+resource "aws_iam_user" "hex_user" {
+  name = "HexUser"
+}
+
+resource "aws_iam_user_policy" "hex_user_policy" {
+
+  name        = "AthenaQueryPolicy"
+  user        = aws_iam_user.hex_user.name
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+
+      {
+        Effect = "Allow",
+        Action = [
+          "s3:PutObject",
+          "s3:ListMultipartUploadParts",
+          "s3:ListBucketMultipartUploads",
+          "s3:ListBucket",
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:GetBucketLocation",
+          "s3:AbortMultipartUpload"
+        ],
+        Resource = [
+          "*"
+        ]
+      },
+
+      {
+        Effect = "Allow",
+        Action = [
+          "glue:*"
+        ],
+        Resource = [
+          "*"
+        ]
+      },
+
+      {
+        Effect = "Allow",
+        Action = [
+          "kms:*"
+        ],
+        Resource = [
+          "arn:aws:s3:::aws-athena-query-results-analytics-us-east-1",
+          "arn:aws:s3:::aws-athena-query-results-analytics-us-east-1/*",
+          "arn:aws:s3:::gsheets-sync-analytics-us-east-1",
+          "arn:aws:s3:::gsheets-sync-analytics-us-east-1/*"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_policy_attachment" "hex_user_athena_attachment" {
+  name       = "hexUser-AmazonAthenaFullAccess"
+  policy_arn = "arn:aws:iam::aws:policy/AmazonAthenaFullAccess"
+  users      = [aws_iam_user.hex_user.name]
 }

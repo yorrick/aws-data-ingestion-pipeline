@@ -407,6 +407,7 @@ locals {
   operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 
   analytics_qs_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/service-role/aws-quicksight-service-role-v0"
+  hex_user_arn = "arn:aws:iam::${var.analytics_account_id}:user/HexUser"
   analytics_sso_admin_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_4c11a3897e121a37"
   analytics_power_user_role_arn = "arn:aws:iam::${var.analytics_account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSPowerUserAccess_a090743f984f55cf"
 
