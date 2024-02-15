@@ -13,7 +13,8 @@ resource "aws_glue_resource_policy" "allow_analytics_catalog_access" {
           "AWS": [
             local.analytics_qs_role_arn,
             local.analytics_power_user_role_arn,
-            local.analytics_sso_admin_role_arn
+            local.analytics_sso_admin_role_arn,
+            local.hex_user_arn
           ]
         },
 
