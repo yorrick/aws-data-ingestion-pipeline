@@ -280,7 +280,7 @@ resource "aws_cloudwatch_log_group" "telemetry_api_execution_logs" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    contains-pii = "true"
+    contains-pii = var.telemetry_contains_pii ? "true" : "false"
     application = "hydra-telemetry-aws-ingest"
   }
 }
@@ -291,7 +291,7 @@ resource "aws_cloudwatch_log_group" "telemetry_api_access_logs" {
   kms_key_id        = aws_kms_alias.cloudwatch_log_group.arn
 
   tags = {
-    contains-pii = "true"
+    contains-pii = var.telemetry_contains_pii ? "true" : "false"
     application = "hydra-telemetry-aws-ingest"
   }
 }
