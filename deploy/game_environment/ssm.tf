@@ -441,3 +441,13 @@ module "dbt_exports_enabled" {
     application = "hydra-telemetry-aws-ingest"
   }
 }
+
+resource "aws_ssm_parameter" "telemetry_contains_pii" {
+  name  = "/environment/${var.environment_name}/terraform_variables/telemetry_contains_pii"
+  type  = "String"
+  value = var.telemetry_contains_pii
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}

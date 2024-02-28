@@ -403,6 +403,12 @@ variable "use_dynamic_configuration_for_telemetry_api" {
   type        = bool
 }
 
+variable "telemetry_contains_pii" {
+  description = "Determines whether to tag telemetry resources as containing pii, excluding access by non-Admins"
+  default     = true
+  type        = bool
+}
+
 locals {
   operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 
