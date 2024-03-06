@@ -451,3 +451,23 @@ resource "aws_ssm_parameter" "telemetry_contains_pii" {
     application = "hydra-telemetry-aws-global"
   }
 }
+
+resource "aws_ssm_parameter" "create_gcp_connection" {
+  name  = "/environment/${var.environment_name}/terraform_variables/create_gcp_connection"
+  type  = "String"
+  value = var.create_gcp_connection
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
+resource "aws_ssm_parameter" "google_aud" {
+  name  = "/environment/${var.environment_name}/terraform_variables/google_aud"
+  type  = "String"
+  value = var.google_aud
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}

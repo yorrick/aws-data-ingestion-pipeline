@@ -409,6 +409,19 @@ variable "telemetry_contains_pii" {
   type        = bool
 }
 
+variable "create_gcp_connection" {
+  description = "Should we create a connection to GCP?"
+  default     = false
+  type        = bool
+}
+
+variable "google_aud" {
+  description = "Audience value for GCP connection"
+  default     = "999999999999999"
+  type        = string
+}
+
+
 locals {
   operations_ou_path = "${data.aws_organizations_organization.current.id}/*/${var.operation_ou_id}/*"
 

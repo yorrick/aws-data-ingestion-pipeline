@@ -468,3 +468,14 @@ resource "aws_iam_policy" "sqs_glue_partition_manager_lambda" {
     application = "hydra-telemetry-aws-ingest"
   }
 }
+
+module "gcp_connector" {
+
+  count = var.create_gcp_connection ? 1 : 0
+  source = "../modules/gcp-connector-role"
+
+  # todo: should this be a variable?
+  read_s3_bucket_arn = aws_s3_bucket.telemetry.arn
+  google_aud = var.google_aud
+
+}
