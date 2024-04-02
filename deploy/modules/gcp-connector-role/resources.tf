@@ -90,43 +90,38 @@ resource "aws_iam_policy" "gcp_athena_connector_s3_access" {
 
 }
 
+
+data "aws_iam_policy_document" "allows_audiences" {
+  dynamic "statement" {
+
+    for_each = var.google_auds
+
+    content {
+      actions = ["sts:AssumeRoleWithWebIdentity"]
+      effect  = "Allow"
+
+      condition {
+        test     = "StringEquals"
+        variable = "accounts.google.com:aud"
+        values   = [statement.value]
+      }
+
+      principals {
+        identifiers = ["accounts.google.com"]
+        type        = "Federated"
+      }
+    }
+  }
+}
+
 resource "aws_iam_role" "gcp_athena_connector" {
 
-  # todo: something here will probably need the "access-pii" resource tag for prod to work.
+  # this does not require "access-pii" tag because it accesses data via Athena.
 
   name = "gcp_athena_connector"
   path = "/"
 
-  assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = {
-        Federated = "accounts.google.com"
-      }
-      Action    = "sts:AssumeRoleWithWebIdentity"
-      Condition = {
-        StringEquals = {
-          "accounts.google.com:aud" = var.google_aud
-        }
-      }
-    },
-
-      #todo: remove hard-coded local aud.
-    {
-      Effect    = "Allow"
-      Principal = {
-        Federated = "accounts.google.com"
-      }
-      Action    = "sts:AssumeRoleWithWebIdentity"
-      Condition = {
-        StringEquals = {
-          "accounts.google.com:aud" = "32555940559.apps.googleusercontent.com"
-        }
-      }
-
-    }]
-  })
+  assume_role_policy = data.aws_iam_policy_document.allows_audiences.json
 
 }
 

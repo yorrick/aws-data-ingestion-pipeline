@@ -415,10 +415,10 @@ variable "create_gcp_connection" {
   type        = bool
 }
 
-variable "google_aud" {
-  description = "Audience value for GCP connection"
-  default     = "999999999999999"
-  type        = string
+variable "google_auds" {
+  description = "Audience values for GCP connection"
+  default     = ["999999999999999"]
+  type        = list(string)
 }
 
 

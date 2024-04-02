@@ -1,7 +1,7 @@
 
-variable "google_aud" {
-  description = "Google Audience Value for AssumeRoleWithWebIdentity"
-  type        = string
+variable "google_auds" {
+  description = "Google Audience Values for AssumeRoleWithWebIdentity"
+  type        = list(string)
 }
 
 variable "read_s3_bucket_arn" {

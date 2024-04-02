@@ -476,6 +476,6 @@ module "gcp_connector" {
 
   # todo: should this be a variable?
   read_s3_bucket_arn = aws_s3_bucket.telemetry.arn
-  google_aud = var.google_aud
+  google_auds = var.google_auds
 
 }

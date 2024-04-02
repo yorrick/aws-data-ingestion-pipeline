@@ -462,10 +462,10 @@ resource "aws_ssm_parameter" "create_gcp_connection" {
   }
 }
 
-resource "aws_ssm_parameter" "google_aud" {
-  name  = "/environment/${var.environment_name}/terraform_variables/google_aud"
-  type  = "String"
-  value = var.google_aud
+resource "aws_ssm_parameter" "google_auds" {
+  name  = "/environment/${var.environment_name}/terraform_variables/google_auds"
+  type  = "StringList"
+  value = join(",", var.google_auds)
 
   tags = {
     application = "hydra-telemetry-aws-global"
