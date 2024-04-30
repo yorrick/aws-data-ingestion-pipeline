@@ -31,12 +31,25 @@ def get_config() -> Dict[str, Any]:
                 "error_logging_mode": os.environ["ERROR_LOGGING_MODE"],
             },
             "models_ttl_in_seconds": int(os.environ["MODELS_TTL_IN_SECONDS"]),
-            "allow_event_id_override": os.environ["ALLOW_EVENT_ID_OVERRIDE"].lower() in ["1", "true", "yes"],
+            "allow_event_id_override": os.environ["ALLOW_EVENT_ID_OVERRIDE"].lower()
+            in ["1", "true", "yes"],
             "kinesis_config": {
-                "kinesis_retries_stop_after_in_seconds": int(os.environ["KINESIS_RETRIES_STOP_AFTER_IN_SECONDS"]),
-                "kinesis_max_records_per_put": int(os.environ["KINESIS_MAX_RECORDS_PER_PUT"]),
-                "aggregated_record_max_size_in_bytes": int(os.environ["AGGREGATED_RECORD_MAX_SIZE_IN_BYTES"])
-            }
+                "kinesis_retries_stop_after_in_seconds": int(
+                    os.environ["KINESIS_RETRIES_STOP_AFTER_IN_SECONDS"]
+                ),
+                "kinesis_max_records_per_put": int(
+                    os.environ["KINESIS_MAX_RECORDS_PER_PUT"]
+                ),
+                "aggregated_record_max_size_in_bytes": int(
+                    os.environ["AGGREGATED_RECORD_MAX_SIZE_IN_BYTES"]
+                ),
+            },
+            "model_validation": {
+                "allow_extra_fields": os.environ.get(
+                    "MODEL_VALIDATION_ALLOW_EXTRA_FIELDS", "false"
+                ).lower()
+                == "true"
+            },
         }
     # True => use AppConfig
     elif use_dynamic_configuration_for_telemetry_api is True:
@@ -62,3 +75,12 @@ def get_lock_telemetry_models(config) -> bool:
     return config[os.environ.get("MODEL_LOCK_FEATURE_FLAG_NAME", "model_lock")][
         "enabled"
     ]
+
+
+def get_model_validation_allow_extra_fields(config) -> bool:
+    return config[
+        os.environ.get(
+            "MODEL_VALIDATION_FEATURE_FLAG_NAME",
+            "model_validation",
+        )
+    ]["allow_extra_fields"]

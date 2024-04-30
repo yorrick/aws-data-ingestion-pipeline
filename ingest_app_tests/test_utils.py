@@ -1,7 +1,7 @@
 from typing import Dict
 
 from api.model_store import ModelStore, Model
-from api.models import TelemetryModel, serialize_store_model
+from api.models import TelemetryModel, serialize_store_model, BaseTelemetryModel
 
 
 def event_response_assertions(
@@ -51,7 +51,7 @@ class AnyValue(object):
 any_value = AnyValue()
 
 
-def save_telemetry_model(model_store: ModelStore, *models: TelemetryModel):
+def save_telemetry_model(model_store: ModelStore, *models: BaseTelemetryModel):
     for model in models:
         model_store.save_model(
             Model(

@@ -103,6 +103,7 @@ def test_send_events_with_kinesis_message_aggregation(
                 "kinesis_max_records_per_put": 500,
                 "aggregated_record_max_size_in_bytes": 300,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
 
@@ -167,6 +168,7 @@ def test_send_events_with_kinesis_message_aggregation(
                 "kinesis_max_records_per_put": 500,
                 "aggregated_record_max_size_in_bytes": 1000,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
 
@@ -202,6 +204,7 @@ def test_send_events_with_kinesis_message_aggregation(
                 "kinesis_max_records_per_put": 500,
                 "aggregated_record_max_size_in_bytes": 750,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     event_response_assertions(
@@ -268,6 +271,7 @@ def test_send_put_records_max_events(
                 "kinesis_max_records_per_put": 2,
                 "aggregated_record_max_size_in_bytes": 0,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     event_response_assertions(
@@ -303,6 +307,7 @@ def test_send_put_records_max_events(
                 "kinesis_max_records_per_put": 2,
                 "aggregated_record_max_size_in_bytes": 0,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     event_response_assertions(
@@ -332,6 +337,7 @@ def test_send_put_records_max_events(
                 "kinesis_max_records_per_put": 2,
                 "aggregated_record_max_size_in_bytes": 1000,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     event_response_assertions(
@@ -374,6 +380,7 @@ def test_send_put_records_max_events(
                 "kinesis_max_records_per_put": 2,
                 "aggregated_record_max_size_in_bytes": 1000,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
@@ -395,8 +402,11 @@ def test_send_put_records_max_events(
             ),
         )
 
-        assert metrics_sender.send_metric.call_count == 2
-        put_records_metrics = metrics_sender.send_metric.call_args_list[0].args[0]
+        expected_call_count = 3
+        assert metrics_sender.send_metric.call_count == expected_call_count
+        put_records_metrics = metrics_sender.send_metric.call_args_list[
+            expected_call_count - 2
+        ].args[0]
         assert put_records_metrics["non_aggregated_records_number"][0] == 20
         assert put_records_metrics["aggregated_records_number"][0] == 7
         assert put_records_metrics["boto_retry_attempts"][0] == 0
@@ -426,6 +436,7 @@ def test_metrics(
                 "kinesis_max_records_per_put": 1,
                 "aggregated_record_max_size_in_bytes": 0,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
     metrics_sender = mock.Mock(wraps=NoOpMetricsSender())
@@ -464,14 +475,132 @@ def test_metrics(
             ],
         )
 
-        assert metrics_sender.send_metric.call_count == 2
-        api_response_metrics = metrics_sender.send_metric.call_args_list[1].args[0]
+        expected_call_count = 3
+        assert metrics_sender.send_metric.call_count == expected_call_count
+        api_response_metrics = metrics_sender.send_metric.call_args_list[
+            expected_call_count - 1
+        ].args[0]
         assert api_response_metrics == {
             "201": (1, "Count"),
             "429": (1, "Count"),
             "422": (1, "Count"),
             "total": (3, "Count"),
+            # TODO test extra_fields metric value
         }
+
+
+def test_send_events_allow_extra_fields(
+    mocker, secrets_manager_client, kinesis_client, model_store, current_timestamp
+):
+    mocker.patch(
+        "api.config.read_from_endpoint",
+        return_value={
+            # "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
+            "models_ttl_in_seconds": 0,
+            "allow_event_id_override": True,
+            "kinesis_config": {
+                "kinesis_retries_stop_after_in_seconds": 0,
+                "kinesis_max_records_per_put": 500,
+                # disable aggregation
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+            "model_validation": {"allow_extra_fields": False},
+        },
+    )
+
+    kinesis_response = {
+        "FailedRecordCount": 0,
+        "Records": [
+            {
+                "SequenceNumber": "string",
+                "ShardId": "string",
+            },
+        ],
+        "EncryptionType": "NONE",
+        # this payload is not complete
+        "ResponseMetadata": {"RetryAttempts": 0},
+    }
+    kinesis_client_mock = KinesisClientMock(kinesis_response)
+    mocker.spy(kinesis_client_mock, "put_records")
+
+    mocker.patch(
+        "api.v1.endpoints.boto_clients.get_kinesis_client",
+        return_value=kinesis_client_mock,
+    )
+
+    class Person(TelemetryModel):
+        event_name = "person"
+        name: str
+
+    save_telemetry_model(model_store, Person)
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "person",
+                    "name": "a name",
+                    "unknown_field": "a name",
+                }
+            ],
+        ),
+        422,
+        422,
+        event_error_message=[
+            {
+                "location": ["unknown_field"],
+                "message": "extra fields not permitted",
+                "type": "value_error.extra",
+            },
+        ],
+    )
+
+    kinesis_client_mock.put_records.assert_not_called()
+
+    mocker.patch(
+        "api.config.read_from_endpoint",
+        return_value={
+            # "model_lock": {"enabled": True},
+            "logging": {"log_level": "DEBUG"},
+            "models_ttl_in_seconds": 0,
+            "allow_event_id_override": True,
+            "kinesis_config": {
+                "kinesis_retries_stop_after_in_seconds": 0,
+                "kinesis_max_records_per_put": 500,
+                # disable aggregation
+                "aggregated_record_max_size_in_bytes": 0,
+            },
+            "model_validation": {"allow_extra_fields": True},
+        },
+    )
+
+    event_response_assertions(
+        client.post(
+            "/v1/events",
+            json=[
+                {
+                    "timestamp": current_timestamp,
+                    "event_name": "person",
+                    "name": "a name",
+                    "unknown_extra_field": "a name",
+                },
+            ],
+        ),
+    )
+
+    kinesis_client_mock.put_records.assert_called_once()
+    assert get_last_kinesis_call(kinesis_client_mock) == {
+        "timestamp": current_timestamp,
+        "ingest_timestamp": any_value,
+        "event_id": any_value,
+        "event_name": "person",
+        "version": "vvv",
+        "name": "a name",
+        "extra_fields": {"unknown_extra_field": "a name"},
+    }
 
 
 def test_send_events_validation_error(
@@ -801,12 +930,16 @@ def test_http_header_client_ip_type(
     assert get_source_from_last_kinesis_call(kinesis_client_mock) == "192.0.0.3"
 
 
-def get_source_from_last_kinesis_call(kinesis_client_mock):
+def get_last_kinesis_call(kinesis_client_mock):
     return json.loads(
         kinesis_client_mock.put_records.call_args[1]["Records"][0]["Data"].decode(
             "utf-8"
         )
-    )["source"]
+    )
+
+
+def get_source_from_last_kinesis_call(kinesis_client_mock):
+    return get_last_kinesis_call(kinesis_client_mock)["source"]
 
 
 def test_timestamp_validation(
@@ -1226,6 +1359,7 @@ def test_send_events_throttled(
                 "kinesis_max_records_per_put": 500,
                 "aggregated_record_max_size_in_bytes": 300,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
 
@@ -1281,6 +1415,7 @@ def test_override_event_id(secrets_manager_client, model_store, kinesis_client, 
                 "kinesis_max_records_per_put": 500,
                 "aggregated_record_max_size_in_bytes": 0,
             },
+            "model_validation": {"allow_extra_fields": False},
         },
     )
 
@@ -1335,6 +1470,7 @@ def test_override_event_id_can_be_disabled(
             "allow_event_id_override": False,
             "models_ttl_in_seconds": 60,
             "logging": {"log_level": "DEBUG"},
+            "model_validation": {"allow_extra_fields": False},
         },
     )
 

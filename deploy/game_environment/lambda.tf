@@ -2,6 +2,7 @@ locals {
   function_name = "${terraform.workspace}-telemetry"
   feature_flags_ssm_parameter_name = "/environment/${var.environment_name}/feature_flags"
   model_lock_feature_flag_name = "model_lock"
+  model_validation_feature_flag_name = "model_validation"
   appconfig_application_name = "${terraform.workspace}-ingest_api"
   appconfig_environment_name = "${terraform.workspace}-ingest_api_main"
   appconfig_configuration_name = "${terraform.workspace}-ingest_api"
@@ -39,6 +40,9 @@ module "feature_flags" {
       "kinesis_retries_stop_after_in_seconds": var.kinesis_retries_stop_after_in_seconds,
       "kinesis_max_records_per_put": var.kinesis_max_records_per_put,
       "aggregated_record_max_size_in_bytes": var.aggregated_record_max_size_in_bytes,
+    },
+    "model_validation": {
+      "allow_extra_fields": var.model_validation_allow_extra_fields
     }
   })
 
@@ -97,9 +101,12 @@ resource "aws_lambda_function" "telemetry" {
       AWS_APPCONFIG_EXTENSION_POLL_INTERVAL_SECONDS = var.config_caching_ttl_in_seconds
       CONFIG_ENDPOINT = "http://localhost:2772/applications/${local.appconfig_application_name}/environments/${local.appconfig_environment_name}/configurations/${local.appconfig_configuration_name}"
       MODEL_LOCK_FEATURE_FLAG_NAME = local.model_lock_feature_flag_name
+        MODEL_VALIDATION_FEATURE_FLAG_NAME = local.model_validation_feature_flag_name
     } : {
       LOGGING_LEVEL         = var.log_level
       LOCK_TELEMETRY_MODELS = var.lock_telemetry_models
+      MODEL_VALIDATION_ALLOW_EXTRA_FIELDS = var.model_validation_allow_extra_fields
+
       ERROR_LOGGING_MODE    = var.error_logging_mode
       MODELS_TTL_IN_SECONDS = var.models_client_caching_ttl_in_seconds
       ALLOW_EVENT_ID_OVERRIDE = var.allow_event_id_override

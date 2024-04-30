@@ -139,6 +139,12 @@ variable "lock_telemetry_models" {
   type        = bool
 }
 
+variable "model_validation_allow_extra_fields" {
+  description = "Whether we allow extra fields in models"
+  default     = false
+  type        = bool
+}
+
 variable "error_logging_mode" {
   description = "Logging mode for errors, can be \"ALWAYS\" or \"ONLY_IF_XRAY_SAMPLED\""
   default     = "ONLY_IF_XRAY_SAMPLED"

@@ -27,13 +27,20 @@ TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 # kept for backwards compatibility on infrapackman-dev sync_end table, remove this once fix is deployed in packman
 ALTERNATE_TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
 FIELD_NAME_RE = r"^[a-z][a-z;A-Z;\d_]+$"
-RESERVED_FIELD_NAMES = ("timestamp", "event_name", "event_id", "ingest_timestamp")
+RESERVED_FIELD_NAMES = (
+    "timestamp",
+    "event_name",
+    "event_id",
+    "ingest_timestamp",
+    "version",
+    "extra_fields",
+)
 PYDANTIC_DATE_TIME_TYPE = "date-time"
 HTTP_HEADER_CLIENT_IP_TYPE = "#http_header_client_ip"
 HTTP_HEADER_CLIENT_COUNTRY_TYPE = "#http_header_client_country"
 
 
-class TelemetryModel(BaseModel):
+class BaseTelemetryModel(BaseModel):
     timestamp: datetime = Field(
         description="The UTC timestamp of the event (defaults to time this event was received)"
     )
@@ -50,12 +57,26 @@ class TelemetryModel(BaseModel):
         return _timestamp_validator_function(value)
 
     class Config:
-        extra = "forbid"
         allow_mutation = False
 
 
+class TelemetryModel(BaseTelemetryModel):
+    class Config:
+        extra = Extra.forbid
+
+
+class AllowExtraFieldsTelemetryModel(BaseTelemetryModel):
+    class Config:
+        extra = Extra.allow
+
+
 SIMPLE_TYPES = ("boolean", "float", "integer", "string", "timestamp")
-ALLOWED_TYPES_FOR_DATA_PROTECTION = ("string", "array<string>", HTTP_HEADER_CLIENT_IP_TYPE, HTTP_HEADER_CLIENT_COUNTRY_TYPE)
+ALLOWED_TYPES_FOR_DATA_PROTECTION = (
+    "string",
+    "array<string>",
+    HTTP_HEADER_CLIENT_IP_TYPE,
+    HTTP_HEADER_CLIENT_COUNTRY_TYPE,
+)
 
 
 class MetaField(BaseModel, extra=Extra.forbid):
@@ -111,7 +132,10 @@ class MetaModel(BaseModel, extra=Extra.forbid):
                     f" (field cannot be required)"
                 )
 
-            if field.data_protection is not None and field.type not in ALLOWED_TYPES_FOR_DATA_PROTECTION:
+            if (
+                field.data_protection is not None
+                and field.type not in ALLOWED_TYPES_FOR_DATA_PROTECTION
+            ):
                 raise ValueError(
                     f"field '{field_name}' data_protection is '{field.data_protection}' so type must be one of {ALLOWED_TYPES_FOR_DATA_PROTECTION}"
                 )
@@ -120,7 +144,7 @@ class MetaModel(BaseModel, extra=Extra.forbid):
 
 
 def serialize_api_model(
-    model: Type[TelemetryModel], delete_parent_properties: bool = True
+    model: Type[BaseTelemetryModel], delete_parent_properties: bool = True
 ) -> dict:
     """
     Transforms a pydantic model into a dict to be returned by the API
@@ -168,7 +192,9 @@ def serialize_api_model(
         del property_values["title"]
 
     del schema["type"]
-    del schema["additionalProperties"]
+
+    if "additionalProperties" in schema:
+        del schema["additionalProperties"]
     schema.pop("required", None)
 
     schema["event_name"] = schema.pop("title")
@@ -180,11 +206,17 @@ def serialize_api_model(
 
 
 def deserialize_api_model(
-    schema: dict, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
-) -> Type[TelemetryModel]:
+    schema: dict,
+    data_key: KMSDataKey,
+    field_hash_salts: Dict[str, str],
+    model_validation_allow_extra_fields: bool,
+) -> Type[BaseTelemetryModel]:
     """
     Creates a Pydantic model using a json string payload that we receive from the API
     :param schema
+    :param data_key: KMSDataKey, only necessary for models that are used to parse events
+    :param field_hash_salts: dict of field name to hash salt, only necessary for models that are used to parse events
+    :param model_validation_allow_extra_fields: whether to allow extra fields in the model, only used for models that are used to parse events
     :return: a Pydantic model
     """
     event_name = schema["event_name"]
@@ -210,11 +242,17 @@ def deserialize_api_model(
     schema["properties"] = schema["fields"]
     del schema["fields"]
 
-    return _deserialize_model(schema, event_name, data_key, field_hash_salts)
+    return _deserialize_model(
+        schema,
+        event_name,
+        data_key,
+        field_hash_salts,
+        model_validation_allow_extra_fields,
+    )
 
 
 def serialize_store_model(
-    model: TelemetryModel, remove_timestamp_field: bool = True
+    model: BaseTelemetryModel, remove_timestamp_field: bool = True
 ) -> dict:
     """
     Transforms a pydantic model into a dict to be stored in the model store
@@ -223,7 +261,7 @@ def serialize_store_model(
     when generating test events
     :return: a dict representation of that model
     """
-    properties_to_remove = set(TelemetryModel.schema()["properties"].keys())
+    properties_to_remove = set(BaseTelemetryModel.schema()["properties"].keys())
     properties_to_remove.discard("event_name")
 
     if not remove_timestamp_field:
@@ -242,17 +280,27 @@ def serialize_store_model(
 
 
 def deserialize_store_model(
-    schema: dict, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
-) -> Type[TelemetryModel]:
+    schema: dict,
+    data_key: KMSDataKey,
+    field_hash_salts: Dict[str, str],
+    model_validation_allow_extra_fields: bool,
+) -> Type[BaseTelemetryModel]:
     """
     Creates a Pydantic model using a json string from model store
     :param schema
     :param data_key: KMSDataKey, only necessary for models that are used to parse events
     (and encrypt fields, since encryption happens at parse time)
     :param field_hash_salts: dict of field name to hash salt, only necessary for models that are used to parse events
+    :param model_validation_allow_extra_fields: whether to allow extra fields in the model, only used for models that are used to parse events
     :return: a Pydantic model
     """
-    return _deserialize_model(schema, schema["title"], data_key, field_hash_salts)
+    return _deserialize_model(
+        schema,
+        schema["title"],
+        data_key,
+        field_hash_salts,
+        model_validation_allow_extra_fields,
+    )
 
 
 def _deserialize_model(
@@ -260,7 +308,8 @@ def _deserialize_model(
     event_name: str,
     data_key: KMSDataKey,
     field_hash_salts: Dict[str, str],
-) -> Type[TelemetryModel]:
+    model_validation_allow_extra_fields: bool,
+) -> Type[BaseTelemetryModel]:
     field_config = {
         field_name: to_field_config(
             properties, field_name in schema.get("required", [])
@@ -279,8 +328,14 @@ def _deserialize_model(
         is not None
     }
 
+    base_model = (
+        AllowExtraFieldsTelemetryModel
+        if model_validation_allow_extra_fields
+        else TelemetryModel
+    )
+
     return create_model(
-        event_name, __base__=TelemetryModel, __validators__=validators, **field_config
+        event_name, __base__=base_model, __validators__=validators, **field_config
     )
 
 
@@ -385,7 +440,9 @@ def hash_string_validator(cls, string: Union[str, List[str]]):
         return hash_string(string)
 
 
-def hash_string_with_salt_validator(cls, string: Union[str, List[str]], field_name, string_salt):
+def hash_string_with_salt_validator(
+    cls, string: Union[str, List[str]], field_name, string_salt
+):
     if string_salt is None:
         raise ValueError(f"Missing salt for field '{field_name}'")
 
@@ -436,7 +493,7 @@ def ip_address_validator(cls, string):
 
 class ModelDifference(object):
     def __init__(
-        self, old_model: Type[TelemetryModel], new_model: Type[TelemetryModel]
+        self, old_model: Type[BaseTelemetryModel], new_model: Type[BaseTelemetryModel]
     ):
         old_schema = serialize_api_model(old_model)["fields"]
         new_schema = serialize_api_model(new_model)["fields"]

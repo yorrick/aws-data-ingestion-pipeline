@@ -64,6 +64,14 @@ def to_glue_columns(pydantic_schema: Dict) -> List:
         )
     )
 
+    columns.append(
+        glue_column(
+            "extra_fields",
+            "string",
+            "Additional fields that are not part of the schema when model validation allows it",
+        )
+    )
+
     return columns
 
 

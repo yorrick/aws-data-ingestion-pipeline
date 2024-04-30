@@ -11,5 +11,8 @@
     "kinesis_retries_stop_after_in_seconds": 0,
     "kinesis_max_records_per_put": 500,
     "aggregated_record_max_size_in_bytes": 0
+  },
+  "model_validation": {
+    "allow_extra_fields": false
   }
 }

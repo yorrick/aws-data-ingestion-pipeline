@@ -295,6 +295,16 @@ module "lock_telemetry_models" {
   }
 }
 
+module "model_validation_allow_extra_fields" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/terraform_variables/model_validation_allow_extra_fields"]
+  value = var.model_validation_allow_extra_fields
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
 module "error_logging_mode" {
   source = "../modules/export"
   names  = ["/environment/${var.environment_name}/terraform_variables/error_logging_mode"]

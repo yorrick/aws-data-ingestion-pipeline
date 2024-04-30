@@ -6,8 +6,7 @@ from dataclasses import dataclass
 
 from api.kms import KMSDataKey
 from api.logging_config import get_ingest_app_logger
-from api.models import TelemetryModel, deserialize_store_model
-
+from api.models import TelemetryModel, deserialize_store_model, BaseTelemetryModel
 
 REGION = os.environ.get("REGION", "NOT-A-REAL-REGION")
 logger = get_ingest_app_logger()
@@ -21,9 +20,17 @@ class Model:
     json_schema: Dict
 
     def pydantic_model(
-        self, data_key: KMSDataKey, field_hash_salts: Dict[str, str]
-    ) -> Type[TelemetryModel]:
-        return deserialize_store_model(self.json_schema, data_key, field_hash_salts)
+        self,
+        data_key: KMSDataKey,
+        field_hash_salts: Dict[str, str],
+        model_validation_allow_extra_fields: bool,
+    ) -> Type[BaseTelemetryModel]:
+        return deserialize_store_model(
+            self.json_schema,
+            data_key,
+            field_hash_salts,
+            model_validation_allow_extra_fields,
+        )
 
 
 class ModelNotFoundError(Exception):

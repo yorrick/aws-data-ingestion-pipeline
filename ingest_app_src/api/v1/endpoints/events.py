@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Body, Response, status
 from starlette.datastructures import Headers
 from starlette.requests import Request
 
+from api.config import get_model_validation_allow_extra_fields
 from api.datetime import get_utc_now
 from api.kms import KMSDataKey, create_data_key
 from api.model_store import store
@@ -24,6 +25,8 @@ from api.models import (
     TIMESTAMP_FORMAT,
     HTTP_HEADER_CLIENT_IP_TYPE,
     HTTP_HEADER_CLIENT_COUNTRY_TYPE,
+    BaseTelemetryModel,
+    RESERVED_FIELD_NAMES,
 )
 from api.logging_config import *
 import logging
@@ -65,9 +68,7 @@ async def post_events(
     logger.info("Receiving events payload", extra={"body": body})
 
     with xray_subsegment("models_loading"):
-        models = get_cached_pydantic_models(
-            request.state.config["models_ttl_in_seconds"]
-        )
+        models = get_cached_pydantic_models(request.state.config)
 
     with xray_subsegment("event_validation"):
         validation_results = validate_events(
@@ -75,7 +76,9 @@ async def post_events(
             request,
             models,
             request.state.config["allow_event_id_override"],
-            request.state.config["logging"].get("error_logging_mode", "ONLY_IF_XRAY_SAMPLED"),
+            request.state.config["logging"].get(
+                "error_logging_mode", "ONLY_IF_XRAY_SAMPLED"
+            ),
             request.state.xray_context,
         )
 
@@ -91,6 +94,7 @@ async def post_events(
                 kinesis_events,
                 models_versions,
                 request.state.config["kinesis_config"],
+                request.state.config["model_validation"]["allow_extra_fields"],
                 metrics_sender,
             )
         else:
@@ -345,10 +349,13 @@ def send_events_to_kinesis(
     events: List[Dict],
     models_versions: Dict[str, str],
     kinesis_config: Dict[str, Any],
+    model_validation_allow_extra_fields: bool,
     metrics_sender: MetricsSender,
 ) -> List[APIResult]:
     logger.debug("Parsed events", extra={"count": len(events)})
     ingest_timestamp = get_utc_now()
+
+    extra_fields_metrics = defaultdict(int)
 
     serialized_events = [
         SerializedRecord(
@@ -357,9 +364,25 @@ def send_events_to_kinesis(
             partition_key=str(event["event_id"]),
         )
         for event in map(
-            partial(enrich_event, models_versions, ingest_timestamp), events
+            partial(
+                enrich_and_prepare_event,
+                models_versions,
+                ingest_timestamp,
+                model_validation_allow_extra_fields,
+                extra_fields_metrics,
+            ),
+            events,
         )
     ]
+
+    metrics_sender.send_metric(
+        {
+            "events_with_extra_fields": (
+                extra_fields_metrics["events_with_extra_fields"],
+                "Count",
+            ),
+        }
+    )
 
     kinesis_data_size_in_bytes = sum(len(event.data) for event in serialized_events)
     logger.info(
@@ -444,10 +467,12 @@ This is not an issue since encrypted data key is stored along the encrypted data
 
 
 def get_cached_pydantic_models(
-    models_ttl_in_seconds: int,
+    config: Dict[str, Any]
 ) -> Dict[str, Tuple[TelemetryModel, str]]:
     global model_cache
     global data_key
+
+    models_ttl_in_seconds = config["models_ttl_in_seconds"]
 
     if data_key is None:
         data_key = get_kms_data_key()
@@ -472,6 +497,7 @@ def get_cached_pydantic_models(
                         m.json_schema,
                         data_key,
                         hash_salts.get(m.name, {}).get(m.version),
+                        get_model_validation_allow_extra_fields(config),
                     ),
                     m.version,
                 )
@@ -504,13 +530,36 @@ def get_hash_salts() -> Dict[str, Dict[str, Dict[str, str]]]:
     )
 
 
-def enrich_event(
-    models_versions: Dict[str, str], ingest_timestamp: datetime, event: TelemetryModel
+def enrich_and_prepare_event(
+    models_versions: Dict[str, str],
+    ingest_timestamp: datetime,
+    model_validation_allow_extra_fields: bool,
+    extra_fields_metrics: Dict[str, int],
+    event: BaseTelemetryModel,
 ) -> dict[str, ...]:
     event_dict = event.dict()
+
+    if model_validation_allow_extra_fields:
+        extra_fields = {
+            # key: event[key] for key in event.extra_fields
+            key: value
+            for key, value in event_dict.items()
+            if key not in event.schema()["properties"]
+            and key not in RESERVED_FIELD_NAMES
+        }
+
+        if extra_fields:
+            extra_fields_metrics["events_with_extra_fields"] += 1
+
+        event_dict["extra_fields"] = extra_fields
+
+        for extra_fields_name in extra_fields:
+            event_dict.pop(extra_fields_name)
+
     event_dict["event_id"] = str(event_dict["event_id"])
     event_dict["version"] = models_versions[event_dict["event_name"]]
     event_dict["ingest_timestamp"] = ingest_timestamp
+
     return event_dict
 
 

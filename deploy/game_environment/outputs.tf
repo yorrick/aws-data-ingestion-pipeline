@@ -583,6 +583,16 @@ module "model_lock_feature_flag_name" {
   }
 }
 
+module "model_validation_feature_flag_name" {
+  source = "../modules/export"
+  names  = ["/environment/${var.environment_name}/outputs/MODEL_VALIDATION_FEATURE_FLAG_NAME"]
+  value = local.model_validation_feature_flag_name
+
+  tags = {
+    application = "hydra-telemetry-aws-global"
+  }
+}
+
 module "hash_salt_secret_arn" {
   source = "../modules/export"
   names  = ["/environment/${var.environment_name}/outputs/HASH_SALT_SECRET_ARN"]

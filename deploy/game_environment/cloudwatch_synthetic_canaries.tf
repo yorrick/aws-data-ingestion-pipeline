@@ -179,7 +179,7 @@ resource "aws_synthetics_canary" "api_uptime_check" {
   handler              = "apiCanaryBlueprint.handler"
   start_canary         = true
   zip_file             = "/tmp/canary_zip_inline.zip"
-  runtime_version      = "syn-python-selenium-1.3"
+  runtime_version      = "syn-python-selenium-3.0"
 
   # VPC Config
   # vpc_config {

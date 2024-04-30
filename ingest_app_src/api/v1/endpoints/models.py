@@ -20,6 +20,7 @@ from api.models import (
     TIMESTAMP_FORMAT,
     is_timestamp_field,
     is_array_timestamp_field,
+    BaseTelemetryModel,
 )
 from datetime import datetime, timezone
 from api.model_store import store, ModelNotFoundError, Model
@@ -62,7 +63,10 @@ def get_model(model_title: str):
         raw_model = store.get_model(model_title)
         return serialize_api_model(
             deserialize_store_model(
-                raw_model.json_schema, data_key=None, field_hash_salts={}
+                raw_model.json_schema,
+                data_key=None,
+                field_hash_salts={},
+                model_validation_allow_extra_fields=False,
             )
         )
     except ModelNotFoundError as e:
@@ -90,7 +94,10 @@ def delete_model(model_title: str, request: Request):
         raw_model = store.delete_model(model_title)
         model = serialize_api_model(
             deserialize_store_model(
-                raw_model.json_schema, data_key=None, field_hash_salts={}
+                raw_model.json_schema,
+                data_key=None,
+                field_hash_salts={},
+                model_validation_allow_extra_fields=False,
             )
         )
         response = delete_glue_table(glue_database_name(), table_name=model_title)
@@ -136,7 +143,12 @@ async def save_model(model: MetaModel, request: Request):
     logger.debug(body)
 
     # create a pydantic model from the json received:
-    pydantic_model = deserialize_api_model(body, data_key=None, field_hash_salts={})
+    pydantic_model = deserialize_api_model(
+        body,
+        data_key=None,
+        field_hash_salts={},
+        model_validation_allow_extra_fields=False,
+    )
 
     # check for existing models/determine if the new model is backward compatible:
     try:
@@ -242,7 +254,7 @@ def create_hash_salts(
     for field_name in fields_with_salts:
         salts_to_create.setdefault(model_name, {}).setdefault(version, {})[
             field_name
-        # note: we could also use kms.GenerateRandom
+            # note: we could also use kms.GenerateRandom
         ] = get_random_password()
 
     if not salts_to_create == existing_salts:
@@ -281,13 +293,16 @@ async def get_model_example_event(model_name: str, n: int = 1):
     """
     model = store.get_model(model_name)
     pydantic_model = deserialize_store_model(
-        model.json_schema, data_key=None, field_hash_salts={}
+        model.json_schema,
+        data_key=None,
+        field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     )
     return generate_testing_events(pydantic_model, n)
 
 
 def generate_testing_events(
-    model: Type[TelemetryModel], number_of_events: int
+    model: Type[BaseTelemetryModel], number_of_events: int
 ) -> List[Dict]:
     store_model = serialize_store_model(model, remove_timestamp_field=False)
 
@@ -322,7 +337,7 @@ def generate_testing_events(
 
 
 def verify_model_is_backward_compatible(
-    new_pydantic_model: Type[TelemetryModel],
+    new_pydantic_model: Type[BaseTelemetryModel],
 ) -> Model:
     try:
         old_model = store.get_model(new_pydantic_model.__name__)
@@ -335,7 +350,12 @@ def verify_model_is_backward_compatible(
         return None
 
     diff = ModelDifference(
-        old_model.pydantic_model(data_key=None, field_hash_salts={}), new_pydantic_model
+        old_model.pydantic_model(
+            data_key=None,
+            field_hash_salts={},
+            model_validation_allow_extra_fields=False,
+        ),
+        new_pydantic_model,
     )
     logger.debug("Diff between models %s", diff)
 

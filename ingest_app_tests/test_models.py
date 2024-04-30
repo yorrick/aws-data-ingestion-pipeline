@@ -35,7 +35,10 @@ def test_dynamic_schema_creation():
     # serialize Animal model definition
     animal_json_schema = Animal.schema()
     dynamic_model_schema = deserialize_store_model(
-        animal_json_schema, data_key=None, field_hash_salts={}
+        animal_json_schema,
+        data_key=None,
+        field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     ).schema()
 
     assert type(dynamic_model_schema) == dict
@@ -87,6 +90,7 @@ def test_data_protection(current_timestamp):
             plaintext=b"cIi6KuGE/fKCgykBZhOHQnIE9w9gZZ5STP1gkrM6AkY=",
         ),
         field_hash_salts={"hashed_name_with_salt": "some-salt"},
+        model_validation_allow_extra_fields=False,
     )
     person = PersonModel.parse_obj(
         {
@@ -151,10 +155,14 @@ def test_optional_fields_and_serialization(current_timestamp):
         },
         data_key=None,
         field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     )
 
     DynamicTestModel = deserialize_store_model(
-        serialize_store_model(TestModel), data_key=None, field_hash_salts={}
+        serialize_store_model(TestModel),
+        data_key=None,
+        field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     )
     obj = DynamicTestModel.parse_obj(
         {
@@ -185,6 +193,7 @@ def test_optional_fields_and_api_serialization(current_timestamp):
         },
         data_key=None,
         field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     )
 
     obj = TestModel.parse_obj(
@@ -255,7 +264,10 @@ def test_optional_fields_and_store_serialization(current_timestamp):
     }
 
     DynamicTestModel = deserialize_store_model(
-        serialized_model, data_key=None, field_hash_salts={}
+        serialized_model,
+        data_key=None,
+        field_hash_salts={},
+        model_validation_allow_extra_fields=False,
     )
     obj = DynamicTestModel.parse_obj(
         {

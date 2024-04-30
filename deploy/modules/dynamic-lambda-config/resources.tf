@@ -235,6 +235,18 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
             "enabled"
           ]
         },
+        "model_validation" : {
+          "type" : "object",
+          "additionalProperties" : false,
+          "properties" : {
+            "allow_extra_fields" : {
+              "type" : "boolean"
+            }
+          },
+          "required" : [
+            "allow_extra_fields"
+          ]
+        },
         "logging": {
           "type": "object",
           "additionalProperties": false,
@@ -297,6 +309,7 @@ resource "aws_appconfig_configuration_profile" "ingest_api" {
         "models_ttl_in_seconds",
         "allow_event_id_override",
         "kinesis_config",
+        "model_validation",
       ]
     })
   }
