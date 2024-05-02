@@ -550,6 +550,14 @@ def enrich_and_prepare_event(
 
         if extra_fields:
             extra_fields_metrics["events_with_extra_fields"] += 1
+            logger.warning(
+                "Extra fields",
+                extra={
+                    "model": event.event_name,
+                    "count": len(extra_fields),
+                    "fields": sorted(list(extra_fields.keys())),
+                },
+            )
 
         event_dict["extra_fields"] = extra_fields
 

@@ -6,6 +6,7 @@ Data can't be queried in Athena/Redshift but has been captured because
 2. Glue partition manager fails or falls behind
 3. Data is corrupted on S3
 4. SNS could not deliver data to SQS
+5. If extra fields are allowed (model_validation_allow_extra_fields=true), extra fields will be written in a json column `extra_fields` in the table
 
 ## How to investigate and fix issue
 
@@ -27,4 +28,6 @@ You can also try to decrease the number of active partitions by decrease the buf
 
 3. Use [the confluence documentation](https://phxlabs.atlassian.net/wiki/spaces/PC/pages/3525246995/Athena+data+corruption) to investigate
 
-4. Check the SQS DLQs defined in SNS subscriptions if there are any, and replay the messages from there. If no DLQ is defined, S3 files can be replayed by running a copy command on itself with the cli. 
+4. Check the SQS DLQs defined in SNS subscriptions if there are any, and replay the messages from there. If no DLQ is defined, S3 files can be replayed by running a copy command on itself with the cli.
+
+5. Check the logs with ```aws logs tail /aws/lambda/$ENVIRONMENT_NAME-telemetry --format short --since 3m --follow --filter '{ $.message = "Extra fields" }'``` to get the name of the model[s] that have the extra fields. Then, query the data in Athena to see the extra fields values.

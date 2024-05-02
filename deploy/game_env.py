@@ -14,11 +14,15 @@ import click
 from functools import partial
 from click import ClickException
 
+from ops_account.response_plans_automations.data_not_ready_for_processing.get_extra_fields_logs import (
+    _get_extra_fields_logs,
+    ALARM_TYPE as EXTRA_FIELDS_ALARM_TYPE,
+)
 from ops_account.response_plans_automations.data_processing_dbt_query_execution_issue.get_dbt_logs import (
     _get_dbt_logs,
 )
 from ops_account.response_plans_automations.get_incident_context import (
-    _get_incident_context,
+    _get_incident_context
 )
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -305,7 +309,10 @@ def get_422_errors(
 @tf.command()
 @click.argument("incident-arn")
 def get_incident_context(incident_arn: str):
-    _get_incident_context(incident_arn)
+    context = _get_incident_context(incident_arn)
+    click.echo(
+        f"Context for incident {incident_arn}:\n {json.dumps(context, indent=2)}"
+    )
 
 
 @tf.command()
@@ -317,6 +324,29 @@ def get_dbt_logs(account_name, environment_name):
         f"DBT logs from {logs['logs_start_time']} to {logs['logs_end_time']} UTC"
     )
     click.echo(f"Task ARN: {logs['ecs_task_arn']}")
+
+    for error in logs["errors"]:
+        error = json.loads(error)
+        click.echo(f"{error['timestamp']} - {error['message']}")
+
+
+@tf.command()
+@click.argument("incident-arn")
+def get_extra_fields_logs(incident_arn: str):
+    incident_context = _get_incident_context(incident_arn)
+    print(incident_context)
+
+    logs = _get_extra_fields_logs(
+        incident_context["alarm_name"],
+        incident_context["account_name"],
+        incident_context["environment_name"],
+        incident_context["latest_alarm_state_change"],
+        os.environ["AWS_REGION"],
+    )
+
+    # click.echo(
+    #     f"Extra fields logs from {logs['logs_start_time']} to {logs['logs_end_time']} UTC"
+    # )
 
     for error in logs["errors"]:
         error = json.loads(error)

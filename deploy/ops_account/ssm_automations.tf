@@ -60,7 +60,7 @@ resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_
           "name": "select_matching_step",
           "action": "aws:branch",
           # setting this to true allows to end the DAG if no match is found (no need for a Default)
-          "isEnd": true,
+          "isEnd": false,
           "inputs": {
             "Choices": [
               {
@@ -205,7 +205,7 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
           "name": "select_matching_step",
           "action": "aws:branch",
           # setting this to true allows to end the DAG if no match is found (no need for a Default)
-          "isEnd": true,
+          "isEnd": false,
           "inputs": {
             "Choices": [
               {
@@ -360,4 +360,125 @@ resource "aws_iam_policy" "incident_manager_run_automation_policy" {
     ]
 }
   )
+}
+
+
+# Test me manually with
+# game_env get-incident-context 'arn:aws:ssm-incidents::899095441857:incident-record/phoenix_facing-data-not-ready-for-processing-response-plan/f8c79d1f-8ec3-dfd6-a05b-a835cc407cc0'
+# and then
+# aws ssm start-automation-execution --document-name data_not_ready_for_processing_response_plan_automation_document --target-locations Accounts=787838529362,Regions=us-east-1,ExecutionRoleName=AWS-SystemsManager-AutomationExecutionRole --parameters AutomationAssumeRole=arn:aws:iam::899095441857:role/AWS-SystemsManager-AutomationAdministrationRole,IncidentARN=arn:aws:ssm-incidents::899095441857:incident-record/phoenix_facing-data-not-ready-for-processing-response-plan/f8c79d1f-8ec3-dfd6-a05b-a835cc407cc0
+resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automation_document" {
+  name          = "data_not_ready_for_processing_response_plan_automation_document"
+  document_type = "Automation"
+
+  content = jsonencode({
+    "description": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/doc.md", {}),
+      "schemaVersion": "0.3",
+      "assumeRole" : "{{AutomationAssumeRole}}",
+      "parameters" : {
+        "AutomationAssumeRole" : {
+          "type" : "String"
+        },
+        "IncidentARN" : {
+          "type" : "String"
+        }
+      }
+      "mainSteps" : [
+        {
+          "name" : "get_incident_context",
+          "action" : "aws:executeScript",
+          "isEnd": false,
+          "inputs" : {
+            "Runtime" : "python3.8",
+            "Handler" : "script_handler",
+            "Script" : templatefile("${path.module}/response_plans_automations/get_incident_context.py", {}),
+            "InputPayload": {
+              "incident_arn": "{{ IncidentARN }}"
+            }
+          },
+          "outputs": [
+            {
+              "Name": "account_name",
+              "Selector": "$.Payload.account_name",
+              "Type": "String"
+            },
+            {
+              "Name": "environment_name",
+              "Selector": "$.Payload.environment_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_name",
+              "Selector": "$.Payload.alarm_name",
+              "Type": "String"
+            },
+            {
+              "Name": "alarm_type",
+              "Selector": "$.Payload.alarm_type",
+              "Type": "String"
+            },
+            {
+              "Name": "sns_topic_arn",
+              "Selector": "$.Payload.sns_topic_arn",
+              "Type": "String"
+            },
+            {
+              "Name": "latest_alarm_state_change",
+              "Selector": "$.Payload.latest_alarm_state_change",
+              "Type": "StringMap"
+            }
+          ],
+          "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
+        },
+        {
+          "name": "select_matching_step",
+          "action": "aws:branch",
+          # setting this to true allows to end the DAG if no match is found (no need for a Default)
+          "isEnd": false,
+          "inputs": {
+            "Choices": [
+              {
+                "NextStep": "get_extra_fields_logs_delay",
+                "Variable": "{{ get_incident_context.alarm_type }}",
+                "StringEquals": "unknown_extra_fields_saved"
+              }
+            ],
+          },
+          "description": "Select appropriate step depending on the alarm that triggered the incident"
+        },
+        {
+          "name": "get_extra_fields_logs_delay",
+          "action": "aws:sleep",
+          "isEnd": false,
+          "inputs": {
+              # TODO this could depend on Firehose buffer time
+              "Duration":"PT1M"
+          },
+          "description": "Wait 1 minutes",
+        },
+        {
+          "name": "get_extra_fields_logs",
+          "action": "aws:executeScript",
+          "isEnd": false,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/get_extra_fields_logs.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
+            }
+          },
+          "description": "Fetch Cloudwatch logs",
+          "outputs": [
+            {
+              "Name": "errors",
+              "Selector": "$.Payload.errors",
+              "Type": "StringList"
+            },
+          ]
+        }
+      ]
+  })
 }

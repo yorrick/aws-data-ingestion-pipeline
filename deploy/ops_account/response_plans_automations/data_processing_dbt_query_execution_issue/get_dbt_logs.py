@@ -170,6 +170,7 @@ def get_errors_from_cloudwatch(
     )
 
 
+# TODO use alarm context to get the time window for the logs
 def get_log_time_window(alarm_name):
     cloudwatch_client = boto3.client("cloudwatch")
 

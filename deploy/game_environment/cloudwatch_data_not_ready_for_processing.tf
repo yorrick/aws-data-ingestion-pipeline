@@ -189,3 +189,32 @@ resource "aws_cloudwatch_metric_alarm" "athena_data_error" {
     alarm_type  = "athena_data_error"
   }
 }
+
+
+resource "aws_cloudwatch_metric_alarm" "unknown_extra_fields_saved" {
+  alarm_name          = "${data.terraform_remote_state.game_account.outputs.account_name}-${terraform.workspace}-unknown_extra_fields_saved"
+  alarm_description   = "${data.terraform_remote_state.game_account.outputs.account_name} ${terraform.workspace} Unknwon extra fields were saved to S3/Athena. Please check the data and model"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = "1"
+
+  namespace   = "HydraSkynet/TelemetryIngest"
+  metric_name = "events_with_extra_fields"
+
+  dimensions = {
+    FunctionName = aws_lambda_function.telemetry.function_name
+  }
+
+  period                    = 60 * 60  # 1 hour
+  statistic                 = "Sum"
+  threshold                 = 0
+  insufficient_data_actions = []
+  treat_missing_data        = "notBreaching"
+
+  alarm_actions = contains(keys(local.response_plans["data_not_ready_for_processing_response_plan_arn"]), var.response_plan_type) ? [local.response_plans["data_not_ready_for_processing_response_plan_arn"][var.response_plan_type]] : []
+
+  tags = {
+    application = "hydra-telemetry-aws-ingest"
+    # this is used by response plans to trigger the appropriate response
+    alarm_type  = "unknow_extra_fields_saved"
+  }
+}
