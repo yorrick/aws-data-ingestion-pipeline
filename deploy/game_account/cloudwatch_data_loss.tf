@@ -40,6 +40,7 @@ resource "aws_cloudwatch_metric_alarm" "waf_blocked_requests" {
 
   tags = {
     application = "hydra-telemetry-aws-ingest"
+    alarm_type = "waf_blocked_requests"
   }
 }
 

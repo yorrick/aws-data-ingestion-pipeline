@@ -16,7 +16,6 @@ def _get_incident_context(incident_arn: str):
     ssm_incidents_client = boto3.client("ssm-incidents")
     incident_record = ssm_incidents_client.get_incident_record(arn=incident_arn)
 
-    # "arn:aws:cloudwatch:us-east-1:787838529362:alarm:dragon-dev-main-telemetry_api_422_rate"
     cloudwatch_alarm_arn = incident_record["incidentRecord"]["incidentRecordSource"][
         "resourceArn"
     ]
@@ -36,7 +35,7 @@ def _get_incident_context(incident_arn: str):
 
     return {
         "account_name": f"{tags['product_name']}-{tags['account_type']}",
-        "environment_name": tags["environment"],
+        "environment_name": tags["environment"] if "environment" in tags else None,
         "alarm_name": cloudwatch_alarm_name,
         "alarm_type": tags["alarm_type"],
         "sns_topic_arn": sns_topic_arn,
@@ -53,6 +52,7 @@ def get_alarm_state_changes(alarm_name):
             AlarmName=alarm_name,
             HistoryItemType="StateUpdate",
             ScanBy="TimestampDescending",
+            AlarmTypes=["MetricAlarm", "CompositeAlarm"],
         )["AlarmHistoryItems"]
         if history_item["HistorySummary"] == "Alarm updated from OK to ALARM"
     ]
@@ -61,12 +61,7 @@ def get_alarm_state_changes(alarm_name):
         return []
         # raise ValueError(f"Alarm {alarm_name} has never been in ALARM state")
 
-    alarm_description = cloudwatch_client.describe_alarms(AlarmNames=[alarm_name])[
-        "MetricAlarms"
-    ][0]
-    period_in_hours = (
-        json.loads(alarm_description["StateReasonData"])["period"] / 60 / 60
-    )
+    period_in_hours = get_alarm_period_in_seconds(alarm_name) / 60 / 60
     now = datetime.utcnow().replace(tzinfo=timezone.utc)
 
     result = []
@@ -81,10 +76,31 @@ def get_alarm_state_changes(alarm_name):
             {
                 "start_time": start_time.strftime(TS_FORMAT),
                 "end_time": min(now, end_time).strftime(TS_FORMAT),
-                "last_state_change_to_alarm": state_change_to_alarm.strftime(
-                    TS_FORMAT
-                ),
+                "last_state_change_to_alarm": state_change_to_alarm.strftime(TS_FORMAT),
             }
         )
 
     return result
+
+
+def get_alarm_period_in_seconds(alarm_name: str) -> int:
+    cloudwatch_client = boto3.client("cloudwatch")
+    alarm_descriptions = cloudwatch_client.describe_alarms(
+        AlarmNames=[alarm_name], AlarmTypes=["MetricAlarm", "CompositeAlarm"]
+    )
+
+    if alarm_descriptions["MetricAlarms"]:
+        alarm_description = alarm_descriptions["MetricAlarms"][0]
+        return json.loads(alarm_description["StateReasonData"])["period"]
+    else:
+        children = cloudwatch_client.describe_alarms(
+            ChildrenOfAlarmName=alarm_name,
+        )
+        children_alarm_names = [
+            a["AlarmName"]
+            for a in (children["CompositeAlarms"] + children["MetricAlarms"])
+        ]
+        return max(
+            get_alarm_period_in_seconds(alarm_name)
+            for alarm_name in children_alarm_names
+        )

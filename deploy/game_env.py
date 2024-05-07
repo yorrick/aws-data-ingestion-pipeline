@@ -22,7 +22,7 @@ from ops_account.response_plans_automations.data_processing_dbt_query_execution_
     _get_dbt_logs,
 )
 from ops_account.response_plans_automations.get_incident_context import (
-    _get_incident_context
+    _get_incident_context,
 )
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
@@ -271,30 +271,16 @@ def parse_datetime(str_value: str) -> datetime:
 
 
 @tf.command()
-@click.argument("account-name", envvar="ACCOUNT_NAME")
-@click.argument("environment-name", envvar="ENVIRONMENT_NAME")
-@click.option(
-    "--environment-region",
-    default="us-east-1",
-    help="Region where the Terraform states will be stored",
-)
-@click.option(
-    "--start-time",
-    default=None,
-    help="Start time for the metrics",
-    type=parse_datetime,
-)
-@click.option(
-    "--end-time",
-    default=None,
-    help="End time for the metrics",
-    type=parse_datetime,
-)
-def get_422_errors(
-    account_name, environment_name, environment_region, start_time, end_time
-):
+@click.argument("incident-arn")
+def get_422_errors(incident_arn: str):
+    incident_context = _get_incident_context(incident_arn)
+    print(incident_context)
+
     log_errors = _get_422_errors(
-        account_name, environment_name, environment_region, start_time, end_time
+        incident_context["alarm_name"],
+        incident_context["environment_name"],
+        os.environ["AWS_REGION"],
+        incident_context["latest_alarm_state_change"],
     )
     click.echo(
         f"422 errors from {log_errors['logs_start_time']} to {log_errors['logs_end_time']} UTC in log group {log_errors['log_group_name']} (metric indicates {log_errors['total_422_errors']} errors, {log_errors['total_error_logs']} errors were found in logs)"
@@ -349,5 +335,7 @@ def get_extra_fields_logs(incident_arn: str):
     # )
 
     for error in logs["errors"]:
-        error = json.loads(error)
-        click.echo(f"{error['timestamp']} - {error['message']}")
+        click.echo(f"{error['timestamp']} - {error['model']} - {error['fields']}")
+
+    for model, fields in logs["counts_by_model"].items():
+        click.echo(f"{model} - {fields}")

@@ -12,15 +12,15 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Tuple, Optional
 
 
-CLOUDWATCH_ALARM_SUFFIX = "telemetry_api_422_rate_internal"
+TS_FORMAT = "%Y-%m-%d %H:%M:%S+00:00"
 
 
 def script_handler(events, context):
-    account_name = events["account_name"]
-    environment_name = events["environment_name"]
-
     return _get_422_errors(
-        account_name, environment_name, getenv("AWS_REGION"), None, None
+        events["alarm_name"],
+        events["environment_name"],
+        getenv("AWS_REGION"),
+        events["latest_alarm_state_change"],
     )
 
 
@@ -70,25 +70,23 @@ class LogErrors:
             "log_group_name": self.log_group_name,
             "error_counts": [
                 json.dumps({"error": error, "count": count})
-                for error, count in sorted(error_counts.items(), key=lambda x: x[1], reverse=True)
+                for error, count in sorted(
+                    error_counts.items(), key=lambda x: x[1], reverse=True
+                )
             ],
         }
 
 
 def _get_422_errors(
-    account_name,
+    alarm_name,
     environment_name,
     environment_region,
-    start_time,
-    end_time,
+    latest_alarm_state_change,
 ) -> dict:
-    alarm_name = f"{account_name}-{environment_name}-{CLOUDWATCH_ALARM_SUFFIX}"
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
-    if not start_time or not end_time:
-        start_time, end_time = get_last_422_errors_time_window(
-            alarm_name, cloudwatch_client
-        )
+    start_time = datetime.strptime(latest_alarm_state_change["start_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    end_time = datetime.strptime(latest_alarm_state_change["end_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
 
     error_values = get_422_errors_count(
         alarm_name, start_time, end_time, cloudwatch_client
@@ -117,45 +115,12 @@ def _get_422_errors(
     return LogErrors(start_time, end_time, errors, error_sum, log_group_name).to_dict()
 
 
-def get_last_422_errors_time_window(
-    alarm_name: str, cloudwatch_client
-) -> (datetime, datetime):
-    # get last ALARM state from Cloudwatch
-    state_changes_to_alarm = [
-        history_item
-        for history_item in cloudwatch_client.describe_alarm_history(
-            AlarmName=alarm_name,
-            HistoryItemType="StateUpdate",
-            ScanBy="TimestampDescending",
-        )["AlarmHistoryItems"]
-        if history_item["HistorySummary"] == "Alarm updated from OK to ALARM"
-    ]
-
-    if not state_changes_to_alarm:
-        raise ValueError(f"Alarm {alarm_name} has never been in ALARM state")
-
-    last_state_change_to_alarm = state_changes_to_alarm[0]["Timestamp"]
-
-    alarm_description = cloudwatch_client.describe_alarms(AlarmNames=[alarm_name])[
-        "MetricAlarms"
-    ][0]
-    period_in_hours = (
-        json.loads(alarm_description["StateReasonData"])["period"] / 60 / 60
-    )
-
-    start_time = last_state_change_to_alarm - timedelta(hours=period_in_hours * 2)
-    end_time = last_state_change_to_alarm + timedelta(hours=period_in_hours * 2)
-
-    now = datetime.utcnow().replace(tzinfo=timezone.utc)
-    return start_time, min(now, end_time)
-
-
 def get_422_errors_count(
     alarm_name: str, start_time: datetime, end_time: datetime, cloudwatch_client
 ) -> List[int]:
-    alarm_description = cloudwatch_client.describe_alarms(AlarmNames=[alarm_name])[
-        "MetricAlarms"
-    ][0]
+    alarm_description = cloudwatch_client.describe_alarms(
+        AlarmNames=[f"{alarm_name}_internal"]
+    )["MetricAlarms"][0]
 
     response = cloudwatch_client.get_metric_data(
         # merge dicts in python 3.8
@@ -206,7 +171,10 @@ def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str, str]:
     except json.decoder.JSONDecodeError:
         return None, None, None
     else:
-        if message.get("message") == "Invalid data":
+        if message.get("message") == "Invalid data" and message.get("data") is not None:
+            print("=========================")
+            print(message)
+
             return (
                 message["data"]["event_name"],
                 message["errors"],

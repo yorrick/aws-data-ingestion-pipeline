@@ -553,6 +553,7 @@ def enrich_and_prepare_event(
             logger.warning(
                 "Extra fields",
                 extra={
+                    "ingest_timestamp": ingest_timestamp.strftime(TIMESTAMP_FORMAT),
                     "model": event.event_name,
                     "count": len(extra_fields),
                     "fields": sorted(list(extra_fields.keys())),

@@ -465,6 +465,7 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
             "Handler": "script_handler",
             "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/get_extra_fields_logs.py", {}),
             "InputPayload": {
+              "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",
               "environment_name": "{{ get_incident_context.environment_name }}"
               "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
