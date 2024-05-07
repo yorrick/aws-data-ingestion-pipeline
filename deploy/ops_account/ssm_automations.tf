@@ -197,6 +197,11 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
               "Name": "sns_topic_arn",
               "Selector": "$.Payload.sns_topic_arn",
               "Type": "String"
+            },
+            {
+              "Name": "latest_alarm_state_change",
+              "Selector": "$.Payload.latest_alarm_state_change",
+              "Type": "StringMap"
             }
           ],
           "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
@@ -227,8 +232,10 @@ resource "aws_ssm_document" "data_loss_response_plan_automation_document" {
             "Handler": "script_handler",
             "Script": templatefile("${path.module}/response_plans_automations/data_loss/ingest_get_422_errors_automation.py", {}),
             "InputPayload": {
+              "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",
               "environment_name": "{{ get_incident_context.environment_name }}"
+              "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
             }
           },
           "description": "Fetch latest 422 errors from Lambda logs",

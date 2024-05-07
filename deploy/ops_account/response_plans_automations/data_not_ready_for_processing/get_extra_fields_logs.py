@@ -91,9 +91,13 @@ class ExtraFieldsLogError:
     @classmethod
     def from_cw_insights_log_result(cls, log_line) -> "ExtraFieldsLogError":
         message = json.loads(log_line[1]["value"])
-        ingest_timestamp_utc = message["ingest_timestamp"].strptime(
+        # ingest_timestamp_utc = message["ingest_timestamp"].strptime(
+        #     log_line[0]["value"], "%Y-%m-%d %H:%M:%S.%f"
+        # )
+        ingest_timestamp_utc = datetime.strptime(
             log_line[0]["value"], "%Y-%m-%d %H:%M:%S.%f"
-        )
+        ).replace(tzinfo=timezone.utc)
+
         return cls(ingest_timestamp_utc, message["model"], set(message["fields"]))
 
 

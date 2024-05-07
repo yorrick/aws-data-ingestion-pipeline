@@ -320,7 +320,6 @@ def get_dbt_logs(account_name, environment_name):
 @click.argument("incident-arn")
 def get_extra_fields_logs(incident_arn: str):
     incident_context = _get_incident_context(incident_arn)
-    print(incident_context)
 
     logs = _get_extra_fields_logs(
         incident_context["alarm_name"],
@@ -330,12 +329,9 @@ def get_extra_fields_logs(incident_arn: str):
         os.environ["AWS_REGION"],
     )
 
-    # click.echo(
-    #     f"Extra fields logs from {logs['logs_start_time']} to {logs['logs_end_time']} UTC"
-    # )
-
     for error in logs["errors"]:
-        click.echo(f"{error['timestamp']} - {error['model']} - {error['fields']}")
+        error = json.loads(error)
+        click.echo(f"{error['ingest_timestamp']} - {error['model']} - {error['fields']}")
 
     for model, fields in logs["counts_by_model"].items():
         click.echo(f"{model} - {fields}")

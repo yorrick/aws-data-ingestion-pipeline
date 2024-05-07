@@ -172,9 +172,6 @@ def get_error_from_lambda_log_line(log_line: dict) -> Tuple[str, str, str]:
         return None, None, None
     else:
         if message.get("message") == "Invalid data" and message.get("data") is not None:
-            print("=========================")
-            print(message)
-
             return (
                 message["data"]["event_name"],
                 message["errors"],
