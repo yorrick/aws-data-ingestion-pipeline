@@ -1,22 +1,24 @@
 import json
 import os
 import sys
-import time
-from typing import Dict, List, Tuple
-from datetime import datetime, timedelta
+from typing import Dict
+from datetime import datetime
 
 from ops_account.response_plans_automations.data_loss.ingest_get_422_errors_automation import (
     _get_422_errors,
-    to_dict,
 )
 
 import click
 from functools import partial
 from click import ClickException
 
-from ops_account.response_plans_automations.data_not_ready_for_processing.get_extra_fields_logs import (
+from ops_account.response_plans_automations.data_not_ready_for_processing.ingest_get_extra_fields_logs import (
     _get_extra_fields_logs,
-    ALARM_TYPE as EXTRA_FIELDS_ALARM_TYPE,
+)
+
+
+from ops_account.response_plans_automations.data_not_ready_for_processing.ingest_publish_extra_field_errors_to_slack import (
+    _publish_extra_field_errors_to_slack,
 )
 from ops_account.response_plans_automations.data_processing_dbt_query_execution_issue.get_dbt_logs import (
     _get_dbt_logs,
@@ -331,7 +333,23 @@ def get_extra_fields_logs(incident_arn: str):
 
     for error in logs["errors"]:
         error = json.loads(error)
-        click.echo(f"{error['ingest_timestamp']} - {error['model']} - {error['fields']}")
+        click.echo(
+            f"{error['ingest_timestamp']} - {error['model']} - {error['fields']}"
+        )
 
     for model, fields in logs["counts_by_model"].items():
         click.echo(f"{model} - {fields}")
+
+
+@tf.command()
+@click.argument("sns-topic-arn")
+def publish_extra_fields_logs_to_slack(
+    sns_topic_arn: str,
+    counts_by_model=json.dumps({"fake_model_from_test_script": {"fake_field": 1}}),
+):
+    _publish_extra_field_errors_to_slack(
+        os.environ["ACCOUNT_NAME"],
+        os.environ["ENVIRONMENT_NAME"],
+        sns_topic_arn,
+        counts_by_model,
+    )

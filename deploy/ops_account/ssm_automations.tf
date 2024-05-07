@@ -445,7 +445,7 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "inputs": {
             "Choices": [
               {
-                "NextStep": "get_extra_fields_logs_delay",
+                "NextStep": "ingest_get_extra_fields_logs_delay",
                 "Variable": "{{ get_incident_context.alarm_type }}",
                 "StringEquals": "unknown_extra_fields_saved"
               }
@@ -454,7 +454,7 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "description": "Select appropriate step depending on the alarm that triggered the incident"
         },
         {
-          "name": "get_extra_fields_logs_delay",
+          "name": "ingest_get_extra_fields_logs_delay",
           "action": "aws:sleep",
           "isEnd": false,
           "inputs": {
@@ -464,13 +464,13 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "description": "Wait 1 minutes",
         },
         {
-          "name": "get_extra_fields_logs",
+          "name": "ingest_get_extra_fields_logs",
           "action": "aws:executeScript",
           "isEnd": false,
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "script_handler",
-            "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/get_extra_fields_logs.py", {}),
+            "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py", {}),
             "InputPayload": {
               "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",
@@ -481,12 +481,30 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "description": "Fetch Cloudwatch logs",
           "outputs": [
             {
-              "Name": "errors",
-              "Selector": "$.Payload.errors",
-              "Type": "StringList"
+              "Name": "counts_by_model",
+              "Selector": "$.Payload.counts_by_model",
+              "Type": "String"
             },
           ]
+        },
+        {
+          "name": "ingest_publish_extra_field_errors_to_slack",
+          "action": "aws:executeScript",
+          "isEnd": true,
+          "inputs": {
+            "Runtime": "python3.8",
+            "Handler": "script_handler",
+            "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_publish_extra_field_errors_to_slack.py", {}),
+            "InputPayload": {
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "counts_by_model": "{{ ingest_get_extra_fields_logs.counts_by_model }}"
+            }
+          },
+          "description": "Push errors to Slack channel",
         }
+
       ]
   })
 }

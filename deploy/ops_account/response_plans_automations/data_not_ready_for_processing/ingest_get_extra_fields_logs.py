@@ -44,8 +44,12 @@ def _get_extra_fields_logs(
     | limit 1000
     """
 
-    start_time = datetime.strptime(latest_alarm_state_change["start_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
-    end_time = datetime.strptime(latest_alarm_state_change["end_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    start_time = datetime.strptime(
+        latest_alarm_state_change["start_time"], TS_FORMAT
+    ).replace(tzinfo=timezone.utc)
+    end_time = datetime.strptime(
+        latest_alarm_state_change["end_time"], TS_FORMAT
+    ).replace(tzinfo=timezone.utc)
 
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
@@ -66,12 +70,13 @@ def _get_extra_fields_logs(
             counts_by_model[error["model"]][field] += 1
 
     return {
-        "errors": [json.dumps(raw_error) for raw_error in raw_errors],
-        "counts_by_model": {
-            model: dict(field_counts) for model, field_counts in counts_by_model.items()
-        },
-        "start_time": start_time.strftime(TS_FORMAT),
-        "end_time": end_time.strftime(TS_FORMAT),
+        # "errors": [json.dumps(raw_error) for raw_error in raw_errors],
+        "counts_by_model": json.dumps(
+            {
+                model: dict(field_counts)
+                for model, field_counts in counts_by_model.items()
+            }
+        ),
     }
 
 

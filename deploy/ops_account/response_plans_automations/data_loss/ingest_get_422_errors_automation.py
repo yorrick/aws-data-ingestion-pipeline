@@ -85,8 +85,12 @@ def _get_422_errors(
 ) -> dict:
     cloudwatch_client = boto3.client("cloudwatch", region_name=environment_region)
 
-    start_time = datetime.strptime(latest_alarm_state_change["start_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
-    end_time = datetime.strptime(latest_alarm_state_change["end_time"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    start_time = datetime.strptime(
+        latest_alarm_state_change["start_time"], TS_FORMAT
+    ).replace(tzinfo=timezone.utc)
+    end_time = datetime.strptime(
+        latest_alarm_state_change["end_time"], TS_FORMAT
+    ).replace(tzinfo=timezone.utc)
 
     error_values = get_422_errors_count(
         alarm_name, start_time, end_time, cloudwatch_client

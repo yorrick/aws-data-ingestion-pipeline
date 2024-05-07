@@ -56,7 +56,10 @@ data "aws_iam_policy_document" "sns_topic_policy" {
 
     condition {
       test     = "ArnLike"
-      values   = ["arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole"]
+      values   = [
+        "arn:aws:iam::*:role/AWS-SystemsManager-AutomationExecutionRole",
+        "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AWSAdministratorAccess_*",
+      ]
       variable = "aws:PrincipalArn"
     }
   }
