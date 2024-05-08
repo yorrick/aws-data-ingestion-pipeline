@@ -99,3 +99,7 @@ variable "enable_audit_manager" {
   description = "Whether to setup Audit Manager"
   default = false
 }
+
+variable "analysts_slack_group_id" {
+  description = "Slack group ID for analysts"
+}

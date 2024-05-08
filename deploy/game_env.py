@@ -345,11 +345,15 @@ def get_extra_fields_logs(incident_arn: str):
 @click.argument("sns-topic-arn")
 def publish_extra_fields_logs_to_slack(
     sns_topic_arn: str,
-    counts_by_model=json.dumps({"fake_model_from_test_script": {"fake_field": 1}}),
 ):
     _publish_extra_field_errors_to_slack(
+        "fake-analysts-slack-group-id",
+        os.environ["ACCOUNT_ID"],
+        os.environ["AWS_REGION"],
         os.environ["ACCOUNT_NAME"],
         os.environ["ENVIRONMENT_NAME"],
+        "fake-incident-arn",
         sns_topic_arn,
-        counts_by_model,
+        json.dumps({"fake_model_from_test_script": {"fake_field": 1}}),
+        "fake_log_group_name",
     )

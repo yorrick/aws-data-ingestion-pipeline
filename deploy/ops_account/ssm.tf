@@ -19,6 +19,16 @@ resource "aws_ssm_parameter" "extra_whitelisted_ips" {
   }
 }
 
+resource "aws_ssm_parameter" "analysts_slack_group_id" {
+  name  = "/account/terraform_variables/analysts_slack_group_id"
+  type  = "String"
+  value = var.analysts_slack_group_id
+
+  tags = {
+    environment = terraform.workspace
+  }
+}
+
 resource "awscc_ssmincidents_response_plan" "security_hub_finding_response_plan" {
   incident_template = {
     impact = 4

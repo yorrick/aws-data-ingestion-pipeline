@@ -20,6 +20,8 @@ def _get_incident_context(incident_arn: str):
         "resourceArn"
     ]
     cloudwatch_alarm_name = cloudwatch_alarm_arn.split(":")[-1]
+    account_id = cloudwatch_alarm_arn.split(":")[4]
+    region = cloudwatch_alarm_arn.split(":")[3]
 
     # get tags from cloudwatch alarm
     cloudwatch_client = boto3.client("cloudwatch")
@@ -34,6 +36,8 @@ def _get_incident_context(incident_arn: str):
     alarm_state_changes = get_alarm_state_changes(cloudwatch_alarm_name)
 
     return {
+        "account_id": account_id,
+        "region": region,
         "account_name": f"{tags['product_name']}-{tags['account_type']}",
         "environment_name": tags["environment"] if "environment" in tags else None,
         "alarm_name": cloudwatch_alarm_name,

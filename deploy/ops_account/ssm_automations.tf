@@ -405,6 +405,16 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           },
           "outputs": [
             {
+              "Name": "account_id",
+              "Selector": "$.Payload.account_id",
+              "Type": "String"
+            },
+            {
+              "Name": "region",
+              "Selector": "$.Payload.region",
+              "Type": "String"
+            },
+            {
               "Name": "account_name",
               "Selector": "$.Payload.account_name",
               "Type": "String"
@@ -485,6 +495,11 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
               "Selector": "$.Payload.counts_by_model",
               "Type": "String"
             },
+            {
+              "Name": "log_group_name",
+              "Selector": "$.Payload.log_group_name",
+              "Type": "String"
+            },
           ]
         },
         {
@@ -496,10 +511,15 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
             "Handler": "script_handler",
             "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_publish_extra_field_errors_to_slack.py", {}),
             "InputPayload": {
+              "analysts_slack_group_id": var.analysts_slack_group_id,
+              "account_id": "{{ get_incident_context.account_id }}",
+              "region": "{{ get_incident_context.region }}",
               "account_name": "{{ get_incident_context.account_name }}",
               "environment_name": "{{ get_incident_context.environment_name }}"
+              "incident_arn": "{{ IncidentARN }}",
               "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
               "counts_by_model": "{{ ingest_get_extra_fields_logs.counts_by_model }}"
+              "log_group_name": "{{ ingest_get_extra_fields_logs.log_group_name }}"
             }
           },
           "description": "Push errors to Slack channel",

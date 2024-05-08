@@ -77,6 +77,7 @@ def _get_extra_fields_logs(
                 for model, field_counts in counts_by_model.items()
             }
         ),
+        "log_group_name": log_group_name,
     }
 
 
