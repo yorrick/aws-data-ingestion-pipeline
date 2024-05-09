@@ -480,7 +480,10 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "script_handler",
-            "Script": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py", {}),
+            "Script": templatefile("${path.module}/response_plans_automations/automation_file_content.py.tmpl", {
+              common_file_content = file("${path.module}/response_plans_automations/common/common.py")
+              automation_file_content = file("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py")
+            }),
             "InputPayload": {
               "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",

@@ -1,0 +1,19 @@
+import time
+
+
+class DotDict(dict):
+    """dot.notation access to dictionary attributes"""
+    __getattr__ = dict.get
+    __setattr__ = dict.__setitem__
+    __delattr__ = dict.__delitem__
+
+
+def wait_for_query(logs_client, query_id):
+    while True:
+        response = logs_client.get_query_results(queryId=query_id)
+        if response["status"] in ("Complete", "Failed", "Cancelled", "Timeout"):
+            return [
+                DotDict({field["field"][1:]: field["value"] for field in result})
+                for result in response["results"]
+            ]
+        time.sleep(1)

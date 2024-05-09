@@ -2,13 +2,18 @@
 # nothing but standard library must be used in this file as we don't package any libs in SSM automations yet
 
 import json
-import time
 from collections import defaultdict
 from dataclasses import dataclass
 
 import boto3
 from datetime import datetime, timezone
 from typing import Set
+
+try:
+    from ops_account.response_plans_automations.common.common import wait_for_query
+except ImportError:
+    # this happens when running in SSM automations
+    pass
 
 
 ALARM_TYPE = "unknown_extra_fields_saved"
@@ -51,7 +56,7 @@ def _get_extra_fields_logs(
         queryString=query_string,
     )["queryId"]
 
-    log_lines = _wait_for_query(logs_client, query_id)
+    log_lines = wait_for_query(logs_client, query_id)
     raw_errors = [
         ExtraFieldsLogError.from_cw_insights_log_result(log_line).to_dict()
         for log_line in log_lines
@@ -94,22 +99,3 @@ class ExtraFieldsLogError:
         ).replace(tzinfo=timezone.utc)
 
         return cls(ingest_timestamp_utc, message["model"], set(message["fields"]))
-
-
-
-class DotDict(dict):
-    """dot.notation access to dictionary attributes"""
-    __getattr__ = dict.get
-    __setattr__ = dict.__setitem__
-    __delattr__ = dict.__delitem__
-
-
-def _wait_for_query(logs_client, query_id):
-    while True:
-        response = logs_client.get_query_results(queryId=query_id)
-        if response["status"] in ("Complete", "Failed", "Cancelled", "Timeout"):
-            return [
-                DotDict({field["field"][1:]: field["value"] for field in result})
-                for result in response["results"]
-            ]
-        time.sleep(1)
