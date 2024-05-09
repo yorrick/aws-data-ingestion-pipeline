@@ -599,7 +599,9 @@ def test_send_events_allow_extra_fields(
         "event_name": "person",
         "version": "vvv",
         "name": "a name",
-        "extra_fields": {"unknown_extra_field": "a name"},
+        "extra_fields": json.dumps(
+            {"unknown_extra_field": "a name"}, separators=(",", ":")
+        ),
     }
 
 

@@ -560,7 +560,7 @@ def enrich_and_prepare_event(
                 },
             )
 
-        event_dict["extra_fields"] = extra_fields
+        event_dict["extra_fields"] = json.dumps(extra_fields, separators=(",", ":"), sort_keys=True)
 
         for extra_fields_name in extra_fields:
             event_dict.pop(extra_fields_name)

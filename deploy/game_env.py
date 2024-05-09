@@ -329,7 +329,10 @@ def get_extra_fields_logs(incident_arn: str):
     )
 
     for model, fields in json.loads(logs["counts_by_model"]).items():
-        click.echo(f"{model} - {fields}")
+        for field, stats in fields.items():
+            click.echo(
+                f"{model} - {field}: {stats['count']} errors, first error at {stats['min_ingest_timestamp_utc']}, last error at {stats['max_ingest_timestamp_utc']}"
+            )
 
 
 @tf.command()

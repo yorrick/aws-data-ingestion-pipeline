@@ -10,14 +10,17 @@ from datetime import datetime, timezone
 from typing import Set
 
 try:
-    from ops_account.response_plans_automations.common.common import wait_for_query
+    from ops_account.response_plans_automations.common.common import (
+        wait_for_query,
+        parse_latest_alarm_state_change_timestamp,
+        LATEST_ALARM_STATE_CHANGE_TS_FORMAT,
+    )
 except ImportError:
-    # this happens when running in SSM automations
+    # this happens when running in SSM automations since the common module is simply inserted into this script
     pass
 
 
 ALARM_TYPE = "unknown_extra_fields_saved"
-TS_FORMAT = "%Y-%m-%d %H:%M:%S+00:00"
 
 
 def script_handler(events, context):
@@ -42,12 +45,12 @@ def _get_extra_fields_logs(
     | limit 1000
     """
 
-    start_time = datetime.strptime(
-        latest_alarm_state_change["start_time"], TS_FORMAT
-    ).replace(tzinfo=timezone.utc)
-    end_time = datetime.strptime(
-        latest_alarm_state_change["end_time"], TS_FORMAT
-    ).replace(tzinfo=timezone.utc)
+    start_time = parse_latest_alarm_state_change_timestamp(
+        latest_alarm_state_change["start_time"]
+    )
+    end_time = parse_latest_alarm_state_change_timestamp(
+        latest_alarm_state_change["end_time"]
+    )
 
     query_id = logs_client.start_query(
         logGroupName=log_group_name,
@@ -58,19 +61,38 @@ def _get_extra_fields_logs(
 
     log_lines = wait_for_query(logs_client, query_id)
     raw_errors = [
-        ExtraFieldsLogError.from_cw_insights_log_result(log_line).to_dict()
+        ExtraFieldsLogError.from_cw_insights_log_result(log_line)
         for log_line in log_lines
     ]
 
-    counts_by_model = defaultdict(lambda: defaultdict(int))
+    counts_by_model = defaultdict(
+        lambda: defaultdict(
+            lambda: ExtraFieldStats(
+                count=0,
+                min_ingest_timestamp_utc=datetime.max.replace(tzinfo=timezone.utc),
+                max_ingest_timestamp_utc=datetime.min.replace(tzinfo=timezone.utc),
+            )
+        )
+    )
+
     for error in raw_errors:
-        for field in error["fields"]:
-            counts_by_model[error["model"]][field] += 1
+        for field in error.fields:
+            print(f"Processing error: {error.event_id} {error.model} {field}")
+
+            counts_by_model[error.model][field].count += 1
+            counts_by_model[error.model][field].min_ingest_timestamp_utc = min(
+                counts_by_model[error.model][field].min_ingest_timestamp_utc,
+                error.ingest_timestamp_utc,
+            )
+            counts_by_model[error.model][field].max_ingest_timestamp_utc = max(
+                counts_by_model[error.model][field].max_ingest_timestamp_utc,
+                error.ingest_timestamp_utc,
+            )
 
     return {
         "counts_by_model": json.dumps(
             {
-                model: dict(field_counts)
+                model: {field: stats.to_dict() for field, stats in field_counts.items()}
                 for model, field_counts in counts_by_model.items()
             }
         ),
@@ -79,23 +101,38 @@ def _get_extra_fields_logs(
 
 
 @dataclass
-class ExtraFieldsLogError:
-    ingest_timestamp: datetime
-    model: str
-    fields: Set[str]
+class ExtraFieldStats:
+    count: int
+    min_ingest_timestamp_utc: datetime
+    max_ingest_timestamp_utc: datetime
 
     def to_dict(self):
         return {
-            "ingest_timestamp": self.ingest_timestamp.strftime(TS_FORMAT),
-            "model": self.model,
-            "fields": list(self.fields),
+            "count": self.count,
+            "min_ingest_timestamp_utc": self.min_ingest_timestamp_utc.strftime(
+                LATEST_ALARM_STATE_CHANGE_TS_FORMAT
+            ),
+            "max_ingest_timestamp_utc": self.max_ingest_timestamp_utc.strftime(
+                LATEST_ALARM_STATE_CHANGE_TS_FORMAT
+            ),
         }
+
+
+@dataclass
+class ExtraFieldsLogError:
+    ingest_timestamp_utc: datetime
+    model: str
+    fields: Set[str]
 
     @classmethod
     def from_cw_insights_log_result(cls, log_line) -> "ExtraFieldsLogError":
         message = json.loads(log_line.message)
         ingest_timestamp_utc = datetime.strptime(
-            log_line.timestamp, "%Y-%m-%d %H:%M:%S.%f"
+            message["ingest_timestamp"], "%Y-%m-%d %H:%M:%S.%f"
         ).replace(tzinfo=timezone.utc)
 
-        return cls(ingest_timestamp_utc, message["model"], set(message["fields"]))
+        return cls(
+            ingest_timestamp_utc,
+            message["model"],
+            set(message["fields"]),
+        )
