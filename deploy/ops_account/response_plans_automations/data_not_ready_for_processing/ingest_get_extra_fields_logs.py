@@ -5,7 +5,6 @@ import json
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from os import getenv
 
 import boto3
 from datetime import datetime, timezone
@@ -18,20 +17,14 @@ TS_FORMAT = "%Y-%m-%d %H:%M:%S+00:00"
 
 def script_handler(events, context):
     return _get_extra_fields_logs(
-        events["alarm_name"],
-        events["account_name"],
         events["environment_name"],
         events["latest_alarm_state_change"],
-        getenv("AWS_REGION"),
     )
 
 
 def _get_extra_fields_logs(
-    alarm_name,
-    account_name,
     environment_name,
     latest_alarm_state_change,
-    environment_region,
 ) -> dict:
     log_group_name = f"/aws/lambda/{environment_name}-telemetry"
     logs_client = boto3.client("logs")
@@ -58,7 +51,7 @@ def _get_extra_fields_logs(
         queryString=query_string,
     )["queryId"]
 
-    log_lines = _wait_for_query(logs_client, query_id)["results"]
+    log_lines = _wait_for_query(logs_client, query_id)
     raw_errors = [
         ExtraFieldsLogError.from_cw_insights_log_result(log_line).to_dict()
         for log_line in log_lines
@@ -70,7 +63,6 @@ def _get_extra_fields_logs(
             counts_by_model[error["model"]][field] += 1
 
     return {
-        # "errors": [json.dumps(raw_error) for raw_error in raw_errors],
         "counts_by_model": json.dumps(
             {
                 model: dict(field_counts)
@@ -96,20 +88,28 @@ class ExtraFieldsLogError:
 
     @classmethod
     def from_cw_insights_log_result(cls, log_line) -> "ExtraFieldsLogError":
-        message = json.loads(log_line[1]["value"])
-        # ingest_timestamp_utc = message["ingest_timestamp"].strptime(
-        #     log_line[0]["value"], "%Y-%m-%d %H:%M:%S.%f"
-        # )
+        message = json.loads(log_line.message)
         ingest_timestamp_utc = datetime.strptime(
-            log_line[0]["value"], "%Y-%m-%d %H:%M:%S.%f"
+            log_line.timestamp, "%Y-%m-%d %H:%M:%S.%f"
         ).replace(tzinfo=timezone.utc)
 
         return cls(ingest_timestamp_utc, message["model"], set(message["fields"]))
+
+
+
+class DotDict(dict):
+    """dot.notation access to dictionary attributes"""
+    __getattr__ = dict.get
+    __setattr__ = dict.__setitem__
+    __delattr__ = dict.__delitem__
 
 
 def _wait_for_query(logs_client, query_id):
     while True:
         response = logs_client.get_query_results(queryId=query_id)
         if response["status"] in ("Complete", "Failed", "Cancelled", "Timeout"):
-            return response
+            return [
+                DotDict({field["field"][1:]: field["value"] for field in result})
+                for result in response["results"]
+            ]
         time.sleep(1)

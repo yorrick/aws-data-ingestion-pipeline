@@ -324,20 +324,11 @@ def get_extra_fields_logs(incident_arn: str):
     incident_context = _get_incident_context(incident_arn)
 
     logs = _get_extra_fields_logs(
-        incident_context["alarm_name"],
-        incident_context["account_name"],
         incident_context["environment_name"],
         incident_context["latest_alarm_state_change"],
-        os.environ["AWS_REGION"],
     )
 
-    for error in logs["errors"]:
-        error = json.loads(error)
-        click.echo(
-            f"{error['ingest_timestamp']} - {error['model']} - {error['fields']}"
-        )
-
-    for model, fields in logs["counts_by_model"].items():
+    for model, fields in json.loads(logs["counts_by_model"]).items():
         click.echo(f"{model} - {fields}")
 
 
