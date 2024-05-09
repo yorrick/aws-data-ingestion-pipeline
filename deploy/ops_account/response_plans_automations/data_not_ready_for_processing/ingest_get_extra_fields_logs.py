@@ -77,8 +77,6 @@ def _get_extra_fields_logs(
 
     for error in raw_errors:
         for field in error.fields:
-            print(f"Processing error: {error.event_id} {error.model} {field}")
-
             counts_by_model[error.model][field].count += 1
             counts_by_model[error.model][field].min_ingest_timestamp_utc = min(
                 counts_by_model[error.model][field].min_ingest_timestamp_utc,
