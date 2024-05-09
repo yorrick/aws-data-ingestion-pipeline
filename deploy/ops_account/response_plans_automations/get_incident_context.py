@@ -95,7 +95,7 @@ def get_alarm_period_in_seconds(alarm_name: str) -> int:
 
     if alarm_descriptions["MetricAlarms"]:
         alarm_description = alarm_descriptions["MetricAlarms"][0]
-        return json.loads(alarm_description["StateReasonData"])["period"]
+        return alarm_description["Period"]
     else:
         children = cloudwatch_client.describe_alarms(
             ChildrenOfAlarmName=alarm_name,

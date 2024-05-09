@@ -150,6 +150,46 @@ resource "awscc_ssmincidents_response_plan" "data_not_ready_for_processing_respo
     chatbot_sns = [local.topic_arn[each.key]]
   }
 
+  actions = [
+    {
+      ssm_automation = {
+        document_name = aws_ssm_document.data_not_ready_for_processing_response_plan_automation_document.name
+        role_arn = aws_iam_role.incident_manager_run_automation_role.arn
+        document_version = "$DEFAULT"
+        # https://docs.aws.amazon.com/incident-manager/latest/userguide/runbooks.html#runbooks-parameters
+        dynamic_parameters = [
+          {
+            key = "IncidentARN"
+            value = {
+              variable = "INCIDENT_RECORD_ARN"
+            }
+          },
+          # InvolvedResources key does not work/is not supported
+#          {
+#            key = "InvolvedResources"
+#            value = {
+               # this does not work
+#              variable = "INVOLVED_RESOURCES"
+#            }
+#          }
+        ]
+        parameters = [
+          {
+            key = "AutomationAssumeRole"
+            values = [aws_iam_role.automation_administration.arn]
+          },
+          # ExecutionRoleName is only used for Target Locations (Multi-Region Mode), when you need to specify a Target Location (AWS Region, Account,OU). By default when you insert the Automation Document into incident Manager Runbook, only Simple Mode is supported, as you cannot specify the Target Locations (Where you can specify the ExecutionRoleName Parameter).
+          # AWS-SystemsManager-AutomationExecutionRole role is used by default
+#          {
+#            key = "ExecutionRoleName"
+#            values = ["AWS-SystemsManager-AutomationExecutionRole"]
+#          }
+        ]
+        target_account = "IMPACTED_ACCOUNT"
+      }
+    }
+  ]
+
   engagements = [local.default_escalation_plan]
 }
 

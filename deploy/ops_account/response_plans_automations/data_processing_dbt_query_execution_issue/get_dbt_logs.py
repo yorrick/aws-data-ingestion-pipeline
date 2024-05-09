@@ -193,9 +193,7 @@ def get_log_time_window(alarm_name):
         "MetricAlarms"
     ][0]
 
-    period_in_hours = (
-        json.loads(alarm_description["StateReasonData"])["period"] / 60 / 60
-    )
+    period_in_hours = alarm_description["Period"] / 60 / 60
 
     # # TODO remove this test
     # last_state_change_to_alarm = datetime.strptime(

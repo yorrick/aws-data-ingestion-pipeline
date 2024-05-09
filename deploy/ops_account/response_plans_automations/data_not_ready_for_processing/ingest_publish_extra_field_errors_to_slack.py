@@ -48,22 +48,23 @@ def _publish_extra_field_errors_to_slack(
                     "description": f"""
 Extra fields were saved into the following models:
 {new_line.join([to_md_bullet_point(model_name, field_counts) for model_name, field_counts in counts_by_model.items()])}\n
-Please query the data in Athena for more details.
 """,
                     "nextSteps": [
                         f"This should probably be taken care of by <@{analysts_slack_group_id}>",
-                        f"Resolve this incident by typing `@aws ssm-incidents update-incident-record --arn {incident_arn} --status RESOLVED --region us-east-1`",
+                        f"Please query the data in Athena for more details.",
                         f"Log group name `{log_group_name}`",
                     ],
                 },
                 "metadata": {
-                    # "threadId": incident_arn,
+                    "threadId": incident_arn,
                     "relatedResources": [
                         log_group_name,
                     ],
                     "additionalContext": {
+                        "incident_arn": incident_arn,
+                        "region": region,
                         "log_group_name": log_group_name,
-                    }
+                    },
                 },
             },
         ),
