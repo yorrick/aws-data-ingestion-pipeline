@@ -19,11 +19,6 @@ terraform {
   required_version = "~> 1.2.9"
 }
 
-module "lambda" {
-  source  = "terraform-aws-modules/lambda/aws"
-  version = "7.4.0"
-}
-
 provider "aws" {
   region = var.terraform_backend_region
 

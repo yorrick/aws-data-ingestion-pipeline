@@ -480,6 +480,8 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "script_handler",
+            # this is a hack to compile a single script from multiple files
+            # we could also use something like https://github.com/terraform-aws-modules/terraform-aws-lambda/blob/master/package.py
             "Script": templatefile("${path.module}/response_plans_automations/automation_file_content.py.tmpl", {
               common_file_content = file("${path.module}/response_plans_automations/common/common.py")
               automation_file_content = file("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py")
