@@ -51,7 +51,7 @@ Extra fields were saved into the following models:
 """,
                     "nextSteps": [
                         f"This should probably be taken care of by <@{analysts_slack_group_id}>",
-                        f"Please query the data in Athena for more details.",
+                        f"Please query the data in Athena for more details TODO pre write the query",
                         f"Log group name `{log_group_name}`",
                     ],
                 },
@@ -73,4 +73,8 @@ Extra fields were saved into the following models:
 
 def to_md_bullet_point(model_name, field_counts):
     new_line = "\n"
-    return f":black_small_square: *{model_name}*\n{new_line.join([f'   :black_small_square: {field_name}: {field_count}' for field_name, field_count in field_counts.items()])}"
+    fields_info = [
+        f"   :black_small_square: {field_name}: {field_stats['count']} (from `{field_stats['min_ingest_timestamp_utc']}` to `{field_stats['max_ingest_timestamp_utc']}`)"
+        for field_name, field_stats in field_counts.items()
+    ]
+    return f":black_small_square: *{model_name}*\n{new_line.join(fields_info)}"

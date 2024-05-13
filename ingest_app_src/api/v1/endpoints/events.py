@@ -553,6 +553,7 @@ def enrich_and_prepare_event(
             logger.warning(
                 "Extra fields",
                 extra={
+                    "event_id": event.event_id,
                     "ingest_timestamp": ingest_timestamp.strftime(TIMESTAMP_FORMAT),
                     "model": event.event_name,
                     "count": len(extra_fields),
@@ -560,7 +561,9 @@ def enrich_and_prepare_event(
                 },
             )
 
-        event_dict["extra_fields"] = json.dumps(extra_fields, separators=(",", ":"), sort_keys=True)
+        event_dict["extra_fields"] = json.dumps(
+            extra_fields, separators=(",", ":"), sort_keys=True
+        )
 
         for extra_fields_name in extra_fields:
             event_dict.pop(extra_fields_name)
