@@ -23,6 +23,7 @@ variable "steps_by_alarm_type" {
   type = map(object({
     script_handler = string
     inputs = map(string)
+    description = string
   }))
 }
 
@@ -61,6 +62,16 @@ locals {
         "Type": "String"
       },
       {
+        "Name": "response_plan_arn",
+        "Selector": "$.Payload.response_plan_arn",
+        "Type": "String"
+      },
+      {
+        "Name": "response_plan_display_name",
+        "Selector": "$.Payload.response_plan_display_name",
+        "Type": "String"
+      },
+      {
         "Name": "alarm_name",
         "Selector": "$.Payload.alarm_name",
         "Type": "String"
@@ -82,6 +93,23 @@ locals {
       }
     ],
     "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
+  }
+  select_matching_step = {
+    "name": "select_matching_step",
+    "action": "aws:branch",
+    # setting this to true allows to end the DAG if no match is found (no need for a Default)
+    "isEnd": false,
+    "inputs": {
+      # TODO create a default step that will be executed if no match is found
+      "Choices": [
+        for alarm_type, step in var.steps_by_alarm_type : {
+          "NextStep": alarm_type,
+          "Variable": "{{ get_incident_context.alarm_type }}",
+          "StringEquals": alarm_type
+        }
+      ]
+    },
+    "description": "Select appropriate step depending on the alarm that triggered the incident"
   }
 }
 
@@ -115,31 +143,35 @@ resource "aws_ssm_document" "automation_document" {
             },
         }
       },
-      "mainSteps" : [
+      "mainSteps" : concat([
         local.get_incident_context_step,
-        {
-          "name": "select_matching_step",
-          "action": "aws:branch",
-          # setting this to true allows to end the DAG if no match is found (no need for a Default)
+        local.select_matching_step,
+      ], [
+        for alarm_type, step in var.steps_by_alarm_type : {
+          "name": alarm_type,
+          "action": "aws:executeScript",
           "isEnd": false,
           "inputs": {
-#            "Choices": [
-#              {
-#                "NextStep": "ingest_get_extra_fields_logs",
-#                "Variable": "{{ get_incident_context.alarm_type }}",
-#                "StringEquals": "unknown_extra_fields_saved"
-#              }
-#            ],
-            "Choices": [
-              for alarm_type, step in var.steps_by_alarm_type : {
-                "NextStep": alarm_type,
-                "Variable": "{{ get_incident_context.alarm_type }}",
-                "StringEquals": alarm_type
-              }
-            ]
+            "Runtime": "python3.8",
+            "Handler": step.script_handler,
+            "Attachment": var.s3_file_path,
+            "InputPayload": merge(step.inputs, {
+              "incident_arn": "{{ IncidentARN }}",
+              "account_id": "{{ get_incident_context.account_id }}",
+              "region": "{{ get_incident_context.region }}",
+              "account_name": "{{ get_incident_context.account_name }}",
+              "environment_name": "{{ get_incident_context.environment_name }}"
+              "response_plan_arn": "{{ get_incident_context.response_plan_arn }}",
+              "response_plan_display_name": "{{ get_incident_context.response_plan_display_name }}",
+              "alarm_name": "{{ get_incident_context.alarm_name }}",
+              "alarm_type": "{{ get_incident_context.alarm_type }}",
+              "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+              "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
+            })
           },
-          "description": "Select appropriate step depending on the alarm that triggered the incident"
-        },
+          "description": step.description,
+        }
+      ])
 
 #        dynamic "step" {
 #          for_each = var.steps_by_alarm_type
@@ -161,35 +193,35 @@ resource "aws_ssm_document" "automation_document" {
 #            description = "Fetch Cloudwatch logs"
 #          }
 #        },
-        {
-          "name": "unknown_extra_fields_saved",
-          "action": "aws:executeScript",
-          "isEnd": false,
-          "inputs": {
-            "Runtime": "python3.8",
-            "Handler": "data_not_ready_for_processing/ingest_get_extra_fields_logs.script_handler",
-            "Attachment": var.s3_file_path
-            "InputPayload": {
-              "alarm_name": "{{ get_incident_context.alarm_name }}",
-              "account_name": "{{ get_incident_context.account_name }}",
-              "environment_name": "{{ get_incident_context.environment_name }}"
-              "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
-            }
-          },
-          "description": "Fetch Cloudwatch logs",
-          "outputs": [
-            {
-              "Name": "counts_by_model",
-              "Selector": "$.Payload.counts_by_model",
-              "Type": "String"
-            },
-            {
-              "Name": "log_group_name",
-              "Selector": "$.Payload.log_group_name",
-              "Type": "String"
-            },
-          ]
-        },
+#        {
+#          "name": "unknown_extra_fields_saved",
+#          "action": "aws:executeScript",
+#          "isEnd": false,
+#          "inputs": {
+#            "Runtime": "python3.8",
+#            "Handler": "data_not_ready_for_processing/ingest_get_extra_fields_logs.script_handler",
+#            "Attachment": var.s3_file_path
+#            "InputPayload": {
+#              "alarm_name": "{{ get_incident_context.alarm_name }}",
+#              "account_name": "{{ get_incident_context.account_name }}",
+#              "environment_name": "{{ get_incident_context.environment_name }}"
+#              "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
+#            }
+#          },
+#          "description": "Fetch Cloudwatch logs",
+#          "outputs": [
+#            {
+#              "Name": "counts_by_model",
+#              "Selector": "$.Payload.counts_by_model",
+#              "Type": "String"
+#            },
+#            {
+#              "Name": "log_group_name",
+#              "Selector": "$.Payload.log_group_name",
+#              "Type": "String"
+#            },
+#          ]
+#        },
 #        {
 #          "name": "ingest_publish_extra_field_errors_to_slack",
 #          "action": "aws:executeScript",
@@ -213,6 +245,6 @@ resource "aws_ssm_document" "automation_document" {
 #          "description": "Push errors to Slack channel",
 #        }
 
-      ]
+#      ]
   })
 }
