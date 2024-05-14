@@ -4,7 +4,6 @@ import boto3
 
 
 def script_handler(events, context):
-    print(events)
     _publish_extra_field_errors_to_slack(
         events["analysts_slack_group_id"],
         events["account_id"],
@@ -44,7 +43,7 @@ def _publish_extra_field_errors_to_slack(
                 "source": "custom",
                 "content": {
                     "textType": "client-markdown",
-                    "title": f":warning: Extra fields saved in {account_name} / {environment_name} [`{account_id}` | `{region}`]",
+                    "title": f"Details",
                     "description": f"""
 Extra fields were saved into the following models:
 {new_line.join([to_md_bullet_point(model_name, field_counts) for model_name, field_counts in counts_by_model.items()])}\n
@@ -52,6 +51,7 @@ Extra fields were saved into the following models:
                     "nextSteps": [
                         f"This should probably be taken care of by <@{analysts_slack_group_id}>",
                         f"Please query the data in Athena for more details TODO pre write the query",
+                        f"Identify what versions of the game are sending those extra fields",
                         f"Log group name `{log_group_name}`",
                     ],
                 },

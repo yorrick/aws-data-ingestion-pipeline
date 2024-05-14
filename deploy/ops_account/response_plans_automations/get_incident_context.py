@@ -1,4 +1,6 @@
 # python 3.8
+import re
+
 import boto3
 import json
 from datetime import datetime, timedelta, timezone
@@ -34,12 +36,43 @@ def _get_incident_context(incident_arn: str):
 
     sns_topic_arn = incident_record["incidentRecord"]["chatChannel"]["chatbotSns"][0]
     alarm_state_changes = get_alarm_state_changes(cloudwatch_alarm_name)
+    account_name = f"{tags['product_name']}-{tags['account_type']}"
+    environment_name = tags["environment"] if "environment" in tags else None
+    response_plan_arn = re.sub(r"(.+):(incident-record)/(.+)/(.+)", r"\1:response-plan/\3", incident_record["incidentRecord"]["arn"])
+    response_plan_display_name = ssm_incidents_client.get_response_plan(arn=response_plan_arn)["displayName"]
+
+    # publish message to Slack through SNS topic (with Chatbot integration)
+    sns_client = boto3.client("sns")
+    sns_publish_result = sns_client.publish(
+        TopicArn=sns_topic_arn,
+        Message=json.dumps(
+            {
+                # https://docs.aws.amazon.com/chatbot/latest/adminguide/custom-notifs.html
+                "version": "1.0",
+                "source": "custom",
+                "content": {
+                    "textType": "client-markdown",
+                    "title": f":warning: {response_plan_display_name} {account_name} / {environment_name} [`{account_id}` | `{region}`]",
+                    "description": f"""This response plan was triggered by the alarm `{cloudwatch_alarm_name}`, more details in the thread""",
+                },
+                "metadata": {
+                    "threadId": incident_arn,
+                    "additionalContext": {
+                        "incident_arn": incident_arn,
+                        "region": region,
+                    },
+                },
+            },
+        ),
+    )
 
     return {
         "account_id": account_id,
         "region": region,
-        "account_name": f"{tags['product_name']}-{tags['account_type']}",
-        "environment_name": tags["environment"] if "environment" in tags else None,
+        "account_name": account_name,
+        "environment_name": environment_name,
+        "response_plan_arn": response_plan_arn,
+        "response_plan_display_name": response_plan_display_name,
         "alarm_name": cloudwatch_alarm_name,
         "alarm_type": tags["alarm_type"],
         "sns_topic_arn": sns_topic_arn,

@@ -143,7 +143,7 @@ resource "awscc_ssmincidents_response_plan" "data_not_ready_for_processing_respo
     })
   }
 
-  display_name = "${each.value} data not ready for processing"
+  display_name = "Data not ready for processing (${each.value})"
   name = "${each.value}-data-not-ready-for-processing-response-plan"
 
   chat_channel = {
