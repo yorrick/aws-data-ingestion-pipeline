@@ -58,6 +58,7 @@ def _get_incident_context(incident_arn: str):
                 "metadata": {
                     "threadId": incident_arn,
                     "additionalContext": {
+                        # this context key is used by Slack to display the "close incident" button
                         "incident_arn": incident_arn,
                         "region": region,
                     },

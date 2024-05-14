@@ -69,6 +69,11 @@ Resources:
               - Fn::Sub: arn:$${AWS::Partition}:ssm-incidents:*:$${AdminAccountId}:incident-record/*
           - Effect: Allow
             Action:
+              - ssm-incidents:GetResponsePlan
+            Resource:
+              - Fn::Sub: arn:$${AWS::Partition}:ssm-incidents:*:$${AdminAccountId}:response-plan/*
+          - Effect: Allow
+            Action:
             - cloudwatch:ListTagsForResource
             Resource:
             - Fn::Sub: arn:$${AWS::Partition}:cloudwatch:*:$${AWS::AccountId}:alarm:*

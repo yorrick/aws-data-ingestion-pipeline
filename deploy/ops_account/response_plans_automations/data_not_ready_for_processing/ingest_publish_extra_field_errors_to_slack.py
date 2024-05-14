@@ -61,7 +61,6 @@ Extra fields were saved into the following models:
                         log_group_name,
                     ],
                     "additionalContext": {
-                        "incident_arn": incident_arn,
                         "region": region,
                         "log_group_name": log_group_name,
                     },
