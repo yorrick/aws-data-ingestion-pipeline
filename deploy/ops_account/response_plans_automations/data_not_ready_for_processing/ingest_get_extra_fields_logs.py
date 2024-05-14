@@ -9,16 +9,20 @@ import boto3
 from datetime import datetime, timezone
 from typing import Set
 
-# TODO test https://stackoverflow.com/questions/9002275/how-to-build-a-single-python-file-from-multiple-scripts
 try:
+    # import for local testing
     from ops_account.response_plans_automations.common.common import (
         wait_for_query,
         parse_latest_alarm_state_change_timestamp,
         LATEST_ALARM_STATE_CHANGE_TS_FORMAT,
     )
 except ImportError:
-    # this happens when running in SSM automations since the common module is simply inserted into this script
-    pass
+    # import for SSM automation
+    from common.common import (
+        wait_for_query,
+        parse_latest_alarm_state_change_timestamp,
+        LATEST_ALARM_STATE_CHANGE_TS_FORMAT,
+    )
 
 
 ALARM_TYPE = "unknown_extra_fields_saved"

@@ -374,9 +374,19 @@ resource "aws_iam_policy" "incident_manager_run_automation_policy" {
 # game_env get-incident-context 'arn:aws:ssm-incidents::899095441857:incident-record/phoenix_facing-data-not-ready-for-processing-response-plan/f8c79d1f-8ec3-dfd6-a05b-a835cc407cc0'
 # and then
 # aws ssm start-automation-execution --document-name data_not_ready_for_processing_response_plan_automation_document --target-locations Accounts=787838529362,Regions=us-east-1,ExecutionRoleName=AWS-SystemsManager-AutomationExecutionRole --parameters AutomationAssumeRole=arn:aws:iam::899095441857:role/AWS-SystemsManager-AutomationAdministrationRole,IncidentARN=arn:aws:ssm-incidents::899095441857:incident-record/phoenix_facing-data-not-ready-for-processing-response-plan/f8c79d1f-8ec3-dfd6-a05b-a835cc407cc0
+
+locals {
+  response_plan_attachment_name = "artifacts/response_plans_automations-${data.archive_file.response_plans_automations.output_sha256}.zip"
+}
+
 resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automation_document" {
   name          = "data_not_ready_for_processing_response_plan_automation_document"
   document_type = "Automation"
+
+  attachments_source {
+    key    = "SourceUrl"
+    values = ["s3://${module.us-east-1_telemetry_artifacts.bucket_name}"]
+  }
 
   content = jsonencode({
     "description": templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/doc.md", {}),
@@ -390,6 +400,13 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "type" : "String"
         }
       }
+      "files": {
+        "${local.response_plan_attachment_name}": {
+          "checksums": {
+                "sha256": data.archive_file.response_plans_automations.output_sha256
+            },
+        }
+      },
       "mainSteps" : [
         {
           "name" : "get_incident_context",
@@ -469,9 +486,9 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "isEnd": false,
           "inputs": {
               # TODO this could depend on Firehose buffer time
-              "Duration":"PT1M"
+              "Duration":"PT0M"
           },
-          "description": "Wait 1 minutes",
+          "description": "Wait 0 minutes",
         },
         {
           "name": "ingest_get_extra_fields_logs",
@@ -479,13 +496,30 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "isEnd": false,
           "inputs": {
             "Runtime": "python3.8",
-            "Handler": "script_handler",
+            "Handler": "data_not_ready_for_processing/ingest_get_extra_fields_logs.script_handler",
             # this is a hack to compile a single script from multiple files
             # we could also use something like https://github.com/terraform-aws-modules/terraform-aws-lambda/blob/master/package.py
-            "Script": templatefile("${path.module}/response_plans_automations/automation_file_content.py.tmpl", {
-              common_file_content = file("${path.module}/response_plans_automations/common/common.py")
-              automation_file_content = file("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py")
-            }),
+
+            "Attachment": local.response_plan_attachment_name
+
+#            "Attachment": "Key=S3FileUrl,Values=s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip,Name=response_plans_automations"
+
+
+#            "Attachment": {
+#              "files": "s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip"
+#            },
+
+#            "Attachment": {
+#              "Key": "S3FileUrl",
+#              "Name": "response_plans_automations.zip",
+#              "Values": ["s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip"]
+#            }
+
+
+#            "Script": templatefile("${path.module}/response_plans_automations/automation_file_content.py.tmpl", {
+#              common_file_content = file("${path.module}/response_plans_automations/common/common.py")
+#              automation_file_content = file("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py")
+#            }),
             "InputPayload": {
               "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",
@@ -532,4 +566,26 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
 
       ]
   })
+}
+
+data "archive_file" "response_plans_automations" {
+  type             = "zip"
+  source_dir      = "./response_plans_automations"
+  output_file_mode = "0666"
+  output_path      = "../tmp/response_plans_automations.zip"
+  exclude_symlink_directories = true
+  excludes = concat(
+    tolist(fileset("./response_plans_automations", "**/**.pyc")),
+    tolist(fileset("./response_plans_automations", "**/**.tmpl")),
+  )
+}
+
+resource "aws_s3_object" "response_plans_automations" {
+  bucket = module.us-east-1_telemetry_artifacts.bucket_name
+  key    = local.response_plan_attachment_name
+  source = data.archive_file.response_plans_automations.output_path
+
+  tags = {
+    environment = terraform.workspace
+  }
 }

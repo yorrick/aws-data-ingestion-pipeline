@@ -9,7 +9,7 @@ data "archive_file" "ops_dashboard" {
 resource "aws_s3_object" "bootstrap_lambda" {
   bucket = module.us-east-1_telemetry_artifacts.bucket_name
   key    = "artifacts/ops_dashboard.zip"
-  source = "../tmp/ops_dashboard_bootstrap_lambda.zip"
+  source = data.archive_file.ops_dashboard.output_path
 
   tags = {
     environment = terraform.workspace
