@@ -403,6 +403,29 @@ locals {
   response_plan_attachment_name = "artifacts/response_plans_automations-${data.archive_file.response_plans_automations.output_sha256}.zip"
 }
 
+
+module "data_not_ready_for_processing_response_plan_automation_document" {
+  source = "../modules/ssm-automation"
+
+  name = "data_not_ready_for_processing_response_plan_automation_document_test"
+  description = templatefile("${path.module}/response_plans_automations/data_not_ready_for_processing/doc.md", {})
+
+  artifact_bucket_name = module.us-east-1_telemetry_artifacts.bucket_name
+  s3_file_path = local.response_plan_attachment_name
+  s3_file_checksum = data.archive_file.response_plans_automations.output_sha256
+
+  steps_by_alarm_type = {
+    "unknown_extra_fields_saved" = {
+      script_handler = "data_not_ready_for_processing/ingest_get_extra_fields_logs.script_handler"
+      inputs = {
+        "analysts_slack_group_id" = var.analysts_slack_group_id
+      }
+      description = "Fetch info about extra fields in ingest app logs"
+    }
+  }
+}
+
+
 resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automation_document" {
   name          = "data_not_ready_for_processing_response_plan_automation_document"
   document_type = "Automation"
