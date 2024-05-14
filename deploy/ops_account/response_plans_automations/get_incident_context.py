@@ -43,7 +43,7 @@ def _get_incident_context(incident_arn: str):
 
     # publish message to Slack through SNS topic (with Chatbot integration)
     sns_client = boto3.client("sns")
-    sns_publish_result = sns_client.publish(
+    sns_client.publish(
         TopicArn=sns_topic_arn,
         Message=json.dumps(
             {
