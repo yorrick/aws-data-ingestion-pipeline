@@ -173,3 +173,5 @@ deploy/analytics_account/.state/
 deploy/analytics_account/lambda.zip
 
 tmp/**
+
+deploy/ops_account/.terraform.lock.hcl
