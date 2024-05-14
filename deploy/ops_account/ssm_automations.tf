@@ -1,3 +1,27 @@
+# this is a simple way to package the automation scripts that do not have any dependencies but have code in multiple modules
+# to package dependencies, we could either write our own packaging scripts (as we do for the ingest app), or, if we wanted to package automations through Terraform, we could use something like https://github.com/terraform-aws-modules/terraform-aws-lambda/blob/master/package.py (see https://github.com/terraform-aws-modules/terraform-aws-lambda/blob/master/package.tf too)
+data "archive_file" "response_plans_automations" {
+  type             = "zip"
+  source_dir      = "./response_plans_automations"
+  output_file_mode = "0666"
+  output_path      = "../tmp/response_plans_automations.zip"
+  exclude_symlink_directories = true
+  excludes = concat(
+    tolist(fileset("./response_plans_automations", "**/**.pyc")),
+    tolist(fileset("./response_plans_automations", "**/**.tmpl")),
+  )
+}
+
+resource "aws_s3_object" "response_plans_automations" {
+  bucket = module.us-east-1_telemetry_artifacts.bucket_name
+  key    = local.response_plan_attachment_name
+  source = data.archive_file.response_plans_automations.output_path
+
+  tags = {
+    environment = terraform.workspace
+  }
+}
+
 resource "aws_ssm_document" "data_processing_dbt_query_execution_issue_response_plan_automation_document" {
   name          = "data_processing_dbt_query_execution_issue_response_plan_automation_document"
   document_type = "Automation"
@@ -497,29 +521,7 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
           "inputs": {
             "Runtime": "python3.8",
             "Handler": "data_not_ready_for_processing/ingest_get_extra_fields_logs.script_handler",
-            # this is a hack to compile a single script from multiple files
-            # we could also use something like https://github.com/terraform-aws-modules/terraform-aws-lambda/blob/master/package.py
-
             "Attachment": local.response_plan_attachment_name
-
-#            "Attachment": "Key=S3FileUrl,Values=s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip,Name=response_plans_automations"
-
-
-#            "Attachment": {
-#              "files": "s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip"
-#            },
-
-#            "Attachment": {
-#              "Key": "S3FileUrl",
-#              "Name": "response_plans_automations.zip",
-#              "Values": ["s3://${module.us-east-1_telemetry_artifacts.bucket_name}/artifacts/response_plans_automations.zip"]
-#            }
-
-
-#            "Script": templatefile("${path.module}/response_plans_automations/automation_file_content.py.tmpl", {
-#              common_file_content = file("${path.module}/response_plans_automations/common/common.py")
-#              automation_file_content = file("${path.module}/response_plans_automations/data_not_ready_for_processing/ingest_get_extra_fields_logs.py")
-#            }),
             "InputPayload": {
               "alarm_name": "{{ get_incident_context.alarm_name }}",
               "account_name": "{{ get_incident_context.account_name }}",
@@ -566,26 +568,4 @@ resource "aws_ssm_document" "data_not_ready_for_processing_response_plan_automat
 
       ]
   })
-}
-
-data "archive_file" "response_plans_automations" {
-  type             = "zip"
-  source_dir      = "./response_plans_automations"
-  output_file_mode = "0666"
-  output_path      = "../tmp/response_plans_automations.zip"
-  exclude_symlink_directories = true
-  excludes = concat(
-    tolist(fileset("./response_plans_automations", "**/**.pyc")),
-    tolist(fileset("./response_plans_automations", "**/**.tmpl")),
-  )
-}
-
-resource "aws_s3_object" "response_plans_automations" {
-  bucket = module.us-east-1_telemetry_artifacts.bucket_name
-  key    = local.response_plan_attachment_name
-  source = data.archive_file.response_plans_automations.output_path
-
-  tags = {
-    environment = terraform.workspace
-  }
 }
