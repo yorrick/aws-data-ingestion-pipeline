@@ -34,7 +34,7 @@ locals {
     "isEnd": false,
     "inputs" : {
       "Runtime" : "python3.8",
-      "Handler" : "script_handler",
+      "Handler" : "get_incident_context",
       "Script" : templatefile("${path.module}/get_incident_context.py", {}),
       "InputPayload": {
         "incident_arn": "{{ IncidentARN }}"
@@ -92,25 +92,52 @@ locals {
         "Type": "StringMap"
       }
     ],
-    "description": "Extract account name and environment name from incident record / Cloudwatch alarm name"
+    "description": "Extract context from the incident ARN"
   }
+
+  no_matching_step = {
+    "name": "no_matching_step",
+    "action": "aws:executeScript",
+    "isEnd": true,
+    "inputs": {
+      "Runtime": "python3.8",
+      "Handler": "no_matching_step",
+      "Script" : templatefile("${path.module}/get_incident_context.py", {}),
+      "InputPayload": {
+        "incident_arn": "{{ IncidentARN }}",
+        "account_id": "{{ get_incident_context.account_id }}",
+        "region": "{{ get_incident_context.region }}",
+        "account_name": "{{ get_incident_context.account_name }}",
+        "environment_name": "{{ get_incident_context.environment_name }}"
+        "response_plan_arn": "{{ get_incident_context.response_plan_arn }}",
+        "response_plan_display_name": "{{ get_incident_context.response_plan_display_name }}",
+        "alarm_name": "{{ get_incident_context.alarm_name }}",
+        "alarm_type": "{{ get_incident_context.alarm_type }}",
+        "sns_topic_arn": "{{ get_incident_context.sns_topic_arn }}",
+        "latest_alarm_state_change": "{{ get_incident_context.latest_alarm_state_change }}"
+      }
+    },
+    "description": "No matching step found"
+  }
+
   select_matching_step = {
     "name": "select_matching_step",
     "action": "aws:branch",
-    # setting this to true allows to end the DAG if no match is found (no need for a Default)
     "isEnd": false,
     "inputs": {
-      # TODO create a default step that will be executed if no match is found
       "Choices": [
         for alarm_type, step in var.steps_by_alarm_type : {
           "NextStep": alarm_type,
           "Variable": "{{ get_incident_context.alarm_type }}",
           "StringEquals": alarm_type
         }
-      ]
+      ],
+      "Default": "no_matching_step"
     },
     "description": "Select appropriate step depending on the alarm that triggered the incident"
   }
+
+
 }
 
 

@@ -215,6 +215,6 @@ resource "aws_cloudwatch_metric_alarm" "unknown_extra_fields_saved" {
   tags = {
     application = "hydra-telemetry-aws-ingest"
     # this is used by response plans to trigger the appropriate response
-    alarm_type  = "unknow_extra_fields_saved"
+    alarm_type  = "unknown_extra_fields_saved"
   }
 }

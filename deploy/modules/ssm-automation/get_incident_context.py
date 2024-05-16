@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 TS_FORMAT = "%Y-%m-%d %H:%M:%S+00:00"
 
 
-def script_handler(events, context):
+def get_incident_context(events, context):
     incident_arn = events["incident_arn"]
     return _get_incident_context(incident_arn)
 
@@ -79,6 +79,30 @@ def _get_incident_context(incident_arn: str):
         "sns_topic_arn": sns_topic_arn,
         "latest_alarm_state_change": alarm_state_changes[0],
     }
+
+
+def no_matching_step(events, context):
+    # publish message to Slack through SNS topic (with Chatbot integration)
+    sns_client = boto3.client("sns")
+    sns_client.publish(
+        TopicArn=events["sns_topic_arn"],
+        Message=json.dumps(
+            {
+                # https://docs.aws.amazon.com/chatbot/latest/adminguide/custom-notifs.html
+                "version": "1.0",
+                "source": "custom",
+                "content": {
+                    "textType": "client-markdown",
+                    "title": f"Could not find a matching step for the incident",
+                    "description": f"""Alarm {events["alarm_name"]} triggered the incident, but no matching step was found. Please investigate the incident manually.""",
+                },
+                "metadata": {
+                    "threadId": events["incident_arn"],
+                },
+            },
+        ),
+    )
+    return {"error": "No matching step"}
 
 
 def get_alarm_state_changes(alarm_name):
