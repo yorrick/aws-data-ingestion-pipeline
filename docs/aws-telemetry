@@ -1,0 +1,68 @@
+🦴 AWS Telemetry Ingest
+
+Phase 1: Walking Skeleton to be built
+Usage & Costs summary
+
+Why trying AWS Telemetry Ingest?
+Hydra team needs to build a Telemetry Ingest using AWS stack in order to test assumptions, costs, functionality, maintenance requirements, and benchmark against the GCP solution.
+Here is the complete analysis: Telemetry Ingest Mini Thesis Defense
+
+Who will use it?
+Main user : Yorrick Jansen (Data Engineer at Hydra)
+Other users : Jake Madison, Vivienne Wallace, Yasmin Halwani, Thomas Funk
+
+What to buy?
+Support plan (https://aws.amazon.com/premiumsupport/plans/?nc=sn&loc=1)
+Business
+Create AWS master account (separate from the “AWS test account” already existing currently)
+Create sub accounts
+dev. hydra
+prod. hydra (to simulate real use conditions with a fictitious game)
+Yorrick will need access to all 3 accounts (master, dev et prod)
+Yorrick will need a point of contact for temporary root access (to complete config & setup)
+
+How much will it cost?
+Estimation for the first 3 months of experimentation during Hydra Walking Skeleton implementation
+Fix Rate : 300$ per month  (for support + networking and other basic services)
+Usage : 1000$ per month
+Based on the load testing volume we intend to do,  it's a fee on top of fix rate above
+Yorrick will set up a budget alarm on the master account, Yorrick & Fabrice will monitor it
+>> Total Spend for 3 months period: 3900$
+
+Once the first 3 months period is completed, cost to be reviewed & assessed for next steps
+Based on the result of Hydra Walking Skeleton, we could better understand the feature set & usage costs for a game like Oni (for example).
+
+Phase 2: Data Collection using Firehose and Data processing
+Usage & Costs summary
+
+What is the update on the Telemetry Ingest?
+The Hydra team is confident that the POC on Telemetry Ingest will lead to the product being approved for production use for Oni and Dragon.
+Data processing proof of concepts are also in scope of the M6 milestone period and will require extra data processing budget on the AWS platform.
+Following up on the Business case details here New Telemetry Pipeline - Business Case - Part 2/3
+
+Who will use it?
+Main user : Yorrick Jansen and Jake Madison (Data Engineer at Hydra)
+Other users : Vivienne Wallace, Yasmin Halwani, Tom Funk, Matt Stonkus
+Games teams : Oni, Team, Infra
+
+What to buy?
+Support plan (https://aws.amazon.com/premiumsupport/plans/?nc=sn&loc=1)
+Business : 100$ / Month
+Consider Enterprise On-Ramp only at production stages (2023.Q2)  5500$ / month.
+Products used in the Telemetry pipeline will include:
+AWS Lambda
+Amazon Kinesis Data Firehose (Serverless event capture)
+Amazon DynamoDB(Stored Pydantic Models) with Caching
+Amazon S3 Glacier (Cold Storage)
+Amazon Simple Storage Service S3 Bucket
+AWS Glue Data catalog (Store table definitions based on Models)
+AWS analysis engine (Athena or Redshift)
+AWS orchestration (Airflow or other, in progress and TBD)
+
+How much will it cost?
+Estimation for 2022.Q3 and 2022.Q4 for Ingest
+Fix Rate : 1200$ per month  (for support + networking and other basic services)
+Usage : 2500$ per month
+Based on the load testing volume we intend to do, it's a fee on top of fix rate above
+As done previously we will set a budget alarm on the master account, Yorrick & Fabrice will monitor it.
+>> Total Spend for Q3 and Q4 (6 months) period: 22200$

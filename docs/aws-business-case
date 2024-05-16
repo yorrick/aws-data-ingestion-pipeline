@@ -1,0 +1,332 @@
+ New Telemetry Pipeline
+Business Case - Part ⅔
+We are here to
+Get approval to use Telemetry Ingest with a Firehose serverless model in Q3-Q4 and forward.
+Have a legitimate path to production using Firehose Solution for Oni and Dragon.
+Enable real game team scenarios with data processing (AWS or 3rdParty) by increasing the budget to a cap of 22000 CAD over 6 months.
+Background
+
+✅ Trigger to consider AWS
+Early 2022 explorations into Ember Telemetry data highlighted concerns with the first Hydra implementation and the effort involved in upgrading on the GCP stack.  There was an opportunity to innovate and expand the pipeline and AWS was identified as a key tactic to rapidly improve our Ingest and prepare for a multi-game future (scalability, reliability & integration with game teams).
+
+✅ Green Light to evaluate AWS ingest in real usage condition : Done
+A minimal investigation successfully demonstrated the viability of further investment to test hypotheses and manage risk. Positive conclusions of the Telemetry Ingest : Mini thesis Defense (see timeline details in Appendix A)
+
+Summary of considered Scenario for the future of Telemetry at Phoenix Labs
+A (current) : All GCP stack
+
+B : Mostly GCP
+
+C : Mid Way GCP - AWS
+
+D : Mostly AWS
+
+Schema A : Architecture of each scenario
+(see list of high-level components for each scenario in Appendix B)
+
+Recommendation by Hydra, so far
+Keep Scenario A Dauntless because migration would be too costly & incur changes to our ToS
+Keep Scenario A for Ember because migration with the short time to market would be highly risky
+
+
+We are 80% confident that using AWS for Ingest AND Processing is the way to go to save cost mid-term and long term (economy of scale), and start innovate now with our current lobster power (less limitations & constraints on continuous development of new features)
+
+Hydra Q3 Signoff Requests
+
+1) Go ahead with scenario B for Oni and Dragon because the forecasted benefits of using AWS out weight the risks (and worst case scenario, we have time to revert to scenario A)
+
+2) Evaluate AWS Processing in real usage condition: in order to assess scenario C or D for all games to be released in the future (after Ember). Our goal is to confirm at the end of Q3 that scenario C is the best option (and part of scenario D will be derisked)
+
+This will complete the Business Case, part 3/3
+
+This is not a GCP vs AWS analysis, this is an analysis about the right tool for the right needs, with the current lobster skills set we have.
+
+What happens if we keep the status quo ?
+Need more engineers to support and help define game team “static models”, each time
+Need more engineers to develop the missing features in GCP to be able the evolve (such as “dynamic model”)
+
+
+Ingest Solution Evaluation
+Criteria
+GCP
+(current implementation)
+AWS
+(assessed solution)
+Winner
+
+Performance
+
+
+
+Ember Ingest was tested up to 200k events/s
+Load testing results were satisfying: 150k events / s (overall goal was to reach 100k events / s)
+
+It was tested will less throughput tan GCP but we know the configuration updates required to scale it further (we need to warm up Kinesis, check API Gateway Quotas, reserve capacity on Lambda if we want to accept more than 300k events/s)
+Tie
+
+results:
+aws gcp
+Ember ingest average response time is > 1s
+Average response time was very good, <300ms
+
+Time of integration by game team
+Ember GCP ingest integration involved at least 3 people, and took several days of work, because every change made to a model requires an engineer to be involved and a deployment to be made
+Integration was very smooth and quick with Zephyr.
+
+No back and forth, after an initial setup of SQL client and HTTP client, Titouan was able to iterate quickly (create/update/delete models, and send data) with no intervention from the Hydra team, except a couple questions / clarifications.
+
+It took us 1 hour for initial setup, that is now documented in confluence, and <15 min for questions
+AWS
+
+Architecture simplicity
+GCP Dataflow provides more features for processing, but we do not want to process the data at capture time : having 2 processing layers adds unnecessary complexity to the system. (aka : the processing layer should come downstream, not at the data capture time)
+Firehose is a service that has no equivalent in GCP, and is a perfect fit for our data capture use case.
+
+The tech stack is leaner and arguably more reliable (no Dataflow, but just a buffer, one less source of failure, resistant to AZ failure, no Docker containers).
+AWS
+
+Development Time
+For Ember: 16 Lobster/Months
+
+
+Ember Ingest was developed over 3 months by 4 people full time, then more work has been done by 1 person for 4 months, and does not reach the same levels of usability and flexibility, as we have seen during event integration.
+
+Current codebase editing is via Visual Studio code and dev containers (method chosen by Lobsters at the time of the GCP Ingest implementation). In Theory other editors could be used but trying to do so during was unsuccessful (2 Hydra Data Engineers spent time on this topic)
+
+
+
+3 Lobster/Months
+
+Solution is simpler, which leads to 3x faster development times, less operation support, and 2x faster operation: in under 3 months of development for 1 person (almost full time) we were able to deliver an Ingest API that is more robust, safer to operate, easier to use for game devs.  This time reduction is due partly to our prior knowledge of AWS, and partly because AWS services were a better fit for our use case.
+
+Codebase editing can be done with any editor on any platform (no VSCode / dev container dependency, no Windows/Linux/Mac dependency), we tested PyCharm on MacOS & PyCharm on Windows  and it worked successfully.
+
+Note: the AWS development time benefits from requirements already clarified when GCP ingest was built, so no back & forth and minimum try & error time was spent.
+AWS
+
+Lobster Learning Curve
+GCP Dataflow was initially set up with support from Google and Phx team members who have since departed the company.
+
+Due to the sensitivities around Dauntless PII current resources who could manage Telemetry Pipeline in GCP are limited to working knowledge by 2 Hydra DEs, basic knowledge from 4 Hydra SEs and advanced knowledge from 2 Hydra SEs.
+
+GCP offers engineering power on a need basis; we could capitalize on that benefit.
+Flatter learning curve: no docker containers are necessary for development (works on Linux, Mac and Windows WSL), no dependency on text editor, no need to learn Apache Beam.
+
+5 people in Hydra know AWS, 3 of them are AWS Certified Solution Architects.
+
+
+For DE and SE roles, 3/4 of the candidates with cloud experience have worked in AWS.
+Tie
+
+Security
+GCP support for ease of cross-project work means that service accounts and users can easily read/write between dev and prod environments meaning potentially for data and security leaks is HIGH and difficult to mitigate with current Phx GCP policies.
+
+Potential PII concerns similar to the problems on Dauntless.
+Isolated development environments, which means better dev workflow, better security.
+Reduced PII risk due to isolated environments.
+
+Better security through multi account setup.
+AWS
+
+Built-in features that accelerate  game integration & telemetry dev time
+Shared Catalog can be used as is but custom game events require a PR in Telemetry Ingest for new custom events (major flaw in learning).
+
+A UI for dynamic model changes and versioning could be done but at higher cost.
+Dynamic models without Ingest code at lower cost.
+
+Models that are specific to a game and do not impact other games. We prefer to encourage reuse than to force it and block the game team.
+AWS
+
+
+Ingest Cost Evaluation
+
+Here are below the 2 main cost center of using GCP or AWS
+More explanations follow the graphs.
+
+
+Graph A : Ingest & Storage Cost comparison AWS/GCP, average per Month, in USD
+Assumptions
+The cost we extracted from current Dauntless bills includes the GCP rebate already
+Highlight
+For the full feature set (see details in previous section), the tipping point is under 2 years (ie:  AWS monthly cost are lower than GCP)
+Source :
+https://docs.google.com/spreadsheets/d/1jBoTCoiZdk7SOeDBOQoWodpC1YM3ICA0CaQCJuqyK3Y/edit#gid=949937852
+
+
+
+
+Graph B : AWS & GCP : Combined Dev + Operation + Evolution Cost comparison overtime
+(in Canadian Dollars)
+Assumptions
+The salary of Data Engineer is set to the generic blended rate of 15k CAD/lobster/month to simplify calculations
+Highlights
+90k saved after 1 year of development
+180k saved for each 1 year of operation
+Source :
+https://docs.google.com/spreadsheets/d/1jBoTCoiZdk7SOeDBOQoWodpC1YM3ICA0CaQCJuqyK3Y/edit#gid=949937852
+Details of the calculation
+Cost details
+GCP
+(current implementation)
+AWS
+(assessed solution)
+
+Ingestion Costs
+Ember Ingest ingestion costs are 625$ / TB
+
+(This cost is extracted from current Dauntless bills, that includes the GCP rebate already)
+
+
+AWS ingestion cost are estimated from $465 to $750 / TB
+
+. $465 = with the same feature scope as current GCP ingest
+
+. $750 = with the extra features below that are solving the current issues existing with the GCP solution
+
+Note : Ingestion costs were higher than our initial expectations because we changed the architecture to provide more features (security, reliability & performance).
+
+We use API gateway on top of our processing layer, which helps us manage quotas, access keys, IP whitelisting, and would offer us more flexibility. We either haven’t implemented those in Ember GCP Ingest (Quotas, IP whitelisting), or have hardcoded it in Ember Ingest (API keys), so the comparison is not “feature to feature” with GCP.
+
+Added cost is significant but would be equivalent on GCP (if we need to put API Gateway in front of Cloudrun) as per the load testing we ran, because it’s billed per request. This cost could be reduced and the solution lies in features we’ll need to implement anyway in Telemetry clients (buffer events and avoid sending too many unnecessary requests, handle retries, check return code, etc).
+
+Storage Costs
+BigQuery for long term storage : $0.010/GB
+
+We expect storage costs to be more important than ingestion costs in the long run, see below for the explanations
+
+For Dauntless, we have almost reached this point, since we ingest around 2TB / month, and store around 70TB, so cost would be $800 for ingestion + $700 for storage = $1500/month in GCP
+
+In one year, with the same data ingestion rate, we’d store 70+24=94TB, and costs for Ember Ingest will be $1740 in GCP
+Glacier Deep Archive : $0.00099/GB
+
+10x lower than Ember Ingest BQ storage costs when cold storage is used (Glacier Deep Archive).
+Note : Storage costs were on par when using BQ
+
+For Dauntless, in AWS it would be in the worst case scenario with no cost optimization $1500 for ingestion + $70 for storage = $1570/month.
+
+With the same data ingestion rate, we’d store 70+24=94TB, and costs for Ember Ingest will be $1594 for AWS Easy Ingest for one year.
+
+
+Note : We had to add Kinesis (On demand) in front of Firehose to have automatic scale up / down, which basically doubled the Firehose costs as it is configured now. However, we believe some optimization could be done to lower these costs (namely using message aggregation), potentially lowering the costs to 1.2-1.5 times our initial expectation.
+Engineering Development costs
+Dev in GCP in order to solve the actual ingest problems  : 1 year of Date Engineer full time
+(not done)
+
+Explanation : For development, given that we have been able to develop 2x features with 3x less the manpower, we can safely say that it would have taken a full person-year to develop the features we have in AWS with GCP.
+
+
+Development required in AWS in order to solve the actual ingest problems  : 6 months of Data Engineer full time
+
+(On date to July 2022, this work is done, ready to be used)
+Engineering Maintenance & Evaluation costs
+Total of 2 full time engineer
+1 full time Engineer for maintenance & operation
+1 full time Engineer for evolution
+1 full time Engineer for operation, maintenance & evolution
+
+Explanation : For operations, since the solution with AWS is architecturally simpler (less pieces to maintain), we expect the maintenance costs to be 2x lower.
+
+
+
+Infra Impact Transition Cost
+
+
+Dev Teams more autonomous on account & environment  management & creation
+
+
+Note about Egress Cost
+It would only apply to the scenario where we use AWS only for ingest (Scenario B), and the Processing/Transformation is kept in GCP.
+We are confident that this will not be the case, to be confirmed at the end of Q3 (AWS for post-processing is under further evaluation)
+
+Egress is $122 / TB for GCP (https://cloud.google.com/vpc/network-pricing, worst case scenario, no rebates included)
+Egress is averaging $59.08/TB with current rebates
+Only server events that are sent from GCP are involved (client events have no impact on Egress, and if game containers are moved from GCP to another cloud provider, Egress becomes irrelevant/billed by another provider).  Dauntless currently has approximately 55% of events as server events.
+There would be no Ingress cost in AWS.
+
+Next Steps
+During Q3
+We are going to evaluate processing options including a third party option (Databricks) and attempt to benchmark the worst case cost scenario involving Egress of raw data from AWS.
+
+End of Q3
+We will have finished our processing evaluation and will have a final recommendation on AWS as a whole as well as processing through AWS or multi-cloud
+
+End of Q4
+We plan to evaluate visualization options and have a final recommendation for approval on game team facing options.
+Current visualization layer is using Google DataStudio for prototyping and production visualization. DataStudio is a Google Product but not a GCP product.
+Visualization layer products are mostly cloud agnostic and with a pre-processing layer in front, egress costs would be limited to processed data only which should be minimal in cost.
+Reminder : This decision has no impact on the stack used, AWS or GCP
+
+Appendices
+Appendix A : Timeline & Summary of what we have done in 2022
+Q1
+
+GCP ingest was set up by Hydra early but wasn’t used except for small pilots with the Holiday Builds.  New and dedicated Data Engineers were hired by the Hydra team specifically to build out this pipeline
+Since Ember was the highest priority project, a plan was developed in conjunction with the Ember team in early 2022 to focus on key deliverables to prepare for launch: performance data and business KPIs
+In Q1 initial investigations into the GCP pipeline to diagnose missing data from the Ember Holiday Build telemetry identified that there were major gaps in the feature set and risks around choices in the tech stack, specifically that Apache Beam was a significant component with a high learning curve and the lack of serverless architecture choices
+Discussions about switching to AWS, investigations and thesis defense were all completed in Q1 with an agreement that Hydra would be proceeding with a minimal AWS proof of concept of Ingest only to test the Thesis that an ingest pipeline on AWS would be cheaper, more maintainable and more feature rich than implementation in GCP.
+A plan was presented for Q2 deliverables to create a POC that would allow Hydra to test downstream connections with data post-processing, visualization and workflows for data consumers.  This would allow us to discover early if there were deal-breakers in the AWS solution without committing to a full end to end implementation, and phase discovery with a checkpoints at the end of each phase to make a Go/No Go decision
+The end goal of this prototype would be to build a future-proofed system that could handle the load and complexity of a multi-game future with only a lean supporting team on the Hydra side.
+
+Q2
+
+In late March Ember started working with Hydra to set up performance telemetry and immediately ran into problems with the existing Hydra API.  These were due to a combination of a Hydra team that was composed of new team members who were unfamiliar with the API/code/GCP and older Hydra team members who hadn’t touched the code for more than 6 months.  Troubleshooting and setting up the events properly took approximately three sprints of almost full time work from  several Hydra team members.
+Multiple milestones were focused heavily on the Ember team to prepare for launch.  This involved improvements to the GCP code base by adding monitoring, load testing as well as new work that consisted of building out a post-processing solution on GCP and delivering a completed version 1.0 of the first agreed upon deliverable for Client Performance.
+The work on the AWS prototype consisted of setting up AWS infrastructure, cost comparison, and dynamic data models to allow for more flexibility and avoid the pitfalls of the hard-coded GCP events in the Hydra Ingest.
+Some user testing happened with the AWS prototype because of an opportunistic partnership with the Zephyr Dev team which took ~2 hours of Hydra time to test out dynamic data models.
+The Zephyr partnership was planned to be extended to build a cost and performance comparison for AWS vs GCP costs by porting raw Zephyr data to GCP and using the same post-processing and visualization.  However, the Zephyr project was put on hold before this work could be completed.
+
+
+Appendix B - Detailed Scenario Components
+
+All GCP stack
+GCP ingest using Pub/Sub and Dataflow
+GCP storage using BigQuery
+GCP analysis engine using BigQuery
+GCP orchestration software using Cloud Composer
+GCP data validation using DBT on Cloud Composer
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+
+Third Party Options
+Some portions of Databricks transformation, analysis engine, validation and visualization prototyping
+DBT Cloud/Core for validation
+Third Party visualization (Tableau, etc) and analysis engine
+
+
+Multi-Cloud Options
+
+Mostly GCP
+AWS ingest
+Transfer of raw event data to GCP
+GCP storage using BigQuery
+GCP analysis engine using BigQuery
+GCP orchestration software using Cloud Composer
+GCP data validation using DBT on Cloud Composer
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+Mid Way
+AWS ingest
+AWS storage of raw data using S3
+AWS analysis engine (Athena or Redshift)
+AWS orchestration (Airflow or other, in progress and TBD)
+AWS data validation in progress and TBD
+Transfer of Gold/Silver data to GCP
+GCP storage using Storage or BigQuery
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+
+Mostly AWS
+AWS ingest
+AWS storage of raw data using S3
+AWS analysis engine (Athena or Redshift)
+AWS orchestration (Airflow or other, in progress and TBD)
+AWS data validation in progress and TBD
+AWS storage of transformed data using S3/Redshift
+AWS visualization layer TBD
+
+
+Stack Diagrams
+

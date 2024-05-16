@@ -1,0 +1,67 @@
+Telemetry : AWS Easy Ingest
+Proof of Concept Results
+
+Summary
+Performance is good, and we have means to make API scale
+Ease of use has been a great achievement/improvement
+Development, operations and security are faster/easier/better
+Ingest cloud costs were higher than expected (we know how to decrease them), storage cloud costs were as expected, we also provide more features than anticipated
+Overall ownership costs are much lower since we have an 4x speed in dev and maintenance
+
+
+Detailed Evaluation
+Performance
+
+Load testing results are satisfying: 150k events / s (comparison: Ember Ingest was tested up to 200k events / s) and we know the configuration updates to scale it further (we need to warm up Kinesis, check API Gateway Quotas, reserve capacity on Lambda if we want to accept more than 300k events/s, overall goal was to reach 100k events / s).
+
+Average response time was very good, <300ms (comparison: Ember ingest average response time is > 1s). (load test results: aws gcp)
+
+
+Ease of use
+
+Integration was really smooth and quick with Zephyr (no back and forth, after an initial setup of SQL client and HTTP client, Titouan was able to iterate quickly (create/update/delete models, and send data) with no intervention from Hydra team, except a couple questions / clarifications.
+It took us 1 hour for initial setup, that is now documented in confluence, and <15 min for questions; (comparison: Ember ingest integration involved at least 3 persons, and took several days of work, because every change made to a model requires an engineer to be involved).
+
+Ease of maintenance and development
+The tech stack is more reliable (no Dataflow, but just a buffer, one less source of failure, resistant to AZ failure): Firehose is a service that has no equivalent in GCP, and was a perfect fit for our data capture use case.
+Dataflow provides more features for processing, but we do not want to process the data at capture time : having 2 processing layers adds unnecessary complexity to the system.
+(aka : the processing layer should come downstream, not at the data capture time)
+Solution is simpler (which means 3x quicker for past and future development, less operations, and 2x faster operation): in under 3 months of development for 1 person (almost full time) we were able to deliver an Ingest API that is more robust, safer to operate, easier to use for game devs, partly because of our prior knowledge of AWS, and partly because AWS services were a better fit for our use case (comparison: Ember ingest was developed over 3 months by 4 people full time, then more work has been done by 1 person for 4 months, and does not reach the same levels of usability and flexibility, as we have seen during event integration)
+Codebase for AWS Ingest is smaller (1.5k lines of code vs 2k for Ember Ingest), and codebase is tested a lot more (1.8k lines of tests vs 270 lines for Ember Ingest)
+Flatter learning curve: no docker containers are necessary for development (works on Linux, Mac and Windows WSL), no dependency on text editor, no need to learn Apache Beam, no async code.
+More features were developed in AWS Easy Ingest:
+Dynamic models
+Models that are specific to a game do not impact other games
+High level of test coverage (87%)
+CI/CD that run unit tests and test newly deployed features
+Isolated development environments (Ember Ingest allows to write from dev into prod and vice versa)
+Dependency management with pinned down versions (for python and Terraform deps) and Dependabot integration
+Better security through multi account setup
+We isolated environments, which means better dev workflow, better security
+
+
+
+
+Costs
+
+Engineer costs
+
+For development, given that we have been able to develop 2x features in 4x less the manpower, we can safely say that it would have taken a full person-year to develop the features we have in AWS with GCP.
+For operations, since the solution with AWS is architecturally simpler (less pieces to maintain), we expect the maintenance costs to be 2x lower.
+Quick math: for an Eng paid 100k a year, dev time with AWS already made us save 75k in dev alone.
+
+Server costs
+
+
+Ingestion costs were higher than our initial expectation ($465-$750 / TB ingestion vs $200, comparison: Ember Ingest ingestion costs are estimated at 400$ / TB) because we changed our architecture, and because we provided more features.
+
+Storage costs were on par with BQ, but will indeed be 10x lower than Ember Ingest storage costs when cold storage (Glacier Deep Archive) is used (10 times lower - $0.00099/GB - than BQ storage costs - BigQuery for long term storage - $0.010/GB). We expect storage costs to be more important than ingestion costs in the long run. For Dauntless, we have almost reached this point, since we ingest around 2TB / month, and store around 70TB, so cost would be $800 for ingestion + $700 for storage = $1500/month, while for AWS it would be in the worst case scenario with no cost optimization $1500 for ingestion + $70 for storage = $1570/month.
+In one year, with the same data ingestion rate, we’d store 70+24=94TB, and costs for Ember Ingest will be $1740 vs $1594 for AWS Easy Ingest.
+
+We had to add Kinesis (On demand) in front of Firehose to have automatic scale up / down, which basically doubled the Firehose costs as it is configured now, however we believe some optimization could be done to lower these costs (namely using message aggregation), potentially lowering the costs until 1.2-1.5 times our initial expectation.
+
+We use API gateway on top of our processing layer, which helps us manage quotas, access keys, IP whitelisting, and would offer us more flexibility. We haven’t implemented those in Ember Ingest (Quotas, IP whitelisting), or that we have hardcoded it in Ember Ingest (API keys), so comparison is not accurate. Added cost is significant (38% of ingestion cost, but it is equivalent on GCP if/when we need to put API Gateway in front of Cloudrun) as per the load testing we ran, because it’s billed per request. This cost could be reduced and the solution lies in features we’ll need to implement anyway in Telemetry clients :buffer events and avoid sending too many unnecessary requests, handle retries, check return code, etc.
+
+Note: potential egress from AWS for post-processing is under evaluation but was outside the scope of this POC and will be discussed later. That being said, it’s worth noting that
+Egress is $122 / TB for GCP (https://cloud.google.com/vpc/network-pricing), which does seem significant
+Only server events that are sent from GCP are involved (client events have no impact on Egress, and if game containers are moved from GCP to another cloud provider, Egress becomes irrelevant/billed by another provider)

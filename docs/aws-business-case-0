@@ -1,0 +1,137 @@
+Background and timeline
+Q1
+
+GCP ingest was set up by Hydra early but wasn’t used except for small pilots with the Holiday Builds.  New and dedicated Data Engineers were hired by the Hydra team specifically to build out this pipeline
+Since Ember was the highest priority project, a plan was developed in conjunction with the Ember team in early 2022 to focus on key deliverables to prepare for launch: performance data and business KPIs
+In Q1 initial investigations into the GCP pipeline to diagnose missing data from the Ember Holiday Build telemetry identified that there were major gaps in the feature set and risks around choices in the tech stack, specifically that Apache Beam was a significant component with a high learning curve and the lack of serverless architecture choices
+Discussions about switching to AWS, investigations and thesis defense were all completed in Q1 with an agreement that Hydra would be proceeding with a minimal AWS proof of concept of Ingest only to test the Thesis that an ingest pipeline on AWS would be cheaper, more maintainable and more feature rich than implementation in GCP.
+A plan was presented for Q2 deliverables to create a POC that would allow Hydra to test downstream connections with data post-processing, visualization and workflows for data consumers.  This would allow us to discover early if there were deal-breakers in the AWS solution without committing to a full end to end implementation, and phase discovery with a checkpoints at the end of each phase to make a Go/No Go decision
+The end goal of this prototype would be to build a future proofed system that could handle the load and complexity of a multi-game future with only a lean supporting team on the Hydra side.
+
+Q2
+
+
+In late March Ember started working with Hydra to set up performance telemetry and immediately ran into problems with the existing Hydra API.  These were due to a combination of a Hydra team that was composed of new team members who were unfamiliar with the API/code/GCP and older Hydra team members who hadn’t touched the code for more than 6 months.  Troubleshooting and setting up the events properly took approximately three sprints of almost full time work from  several Hydra team members.
+Multiple milestones were focused heavily on the Ember team to prepare for launch.  This involved improvements to the GCP code base by adding monitoring, load testing as well as new work that consisted of building out a post-processing solution on GCP and delivering a completed version 1.0 of the first agreed upon deliverable for Client Performance.
+The work on the AWS prototype consisted of setting up AWS infrastructure, cost comparison, and dynamic data models to allow for more flexibility and avoid the pitfalls of the hard-coded GCP events in the Hydra Ingest.
+Some user testing happened with the AWS prototype because of an opportunistic partnership with the Zephyr Dev team with took ~2 hours of Hydra time to test out dynamic data models.
+The Zephyr partnership was planned to be extended to build a cost and performance comparison for AWS vs GCP costs by porting raw Zephyr data to GCP and using the same post-processing and visualization.  However, the Zephyr project was put on hold before this work could be completed.
+Background and timeline RAW
+
+Q1
+
+GCP ingest was setup by Hydra early but wasn’t used except for small pilots with the Holiday Builds (Oni used their own ingest on GCP)
+The plan was to continuing building out more features on GCP as teams got closer to launch and more Hydra products were identified and built
+New and dedicated Data Engineers were hired by the Hydra team specifically to build out this pipeline
+In early 2022 (Jan/Feb) Ember was identified by Phx and GDS to be the most important project for the year due to their proposed launch date in early 2022 (later pushed to 2023), with Oni being the 2nd highest priority
+A plan was developed in conjunction with the Ember team to focus on the highest value work to prepare for launch this was in order of delivery: performance data and business KPIs
+In Q1 initial investigations into the GCP pipeline to diagnose missing data from the Ember Holiday Build telemetry identified that there were major gaps in the feature set and risks around choices in the tech stack, specifically that apache Beam was a significant component with a high learning curve and the lack of serverless architecture choices
+Discussions about switching to AWS, investigations and thesis defense were all completed in Q1 with an agreement that Hydra would be proceeding with a minimal AWS proof of concept of Ingest only to test the Thesis that an ingest pipeline on AWS would be cheaper, more maintainable and more feature rich than implementation in GCP
+Plan was presented for Q2 deliverables to create a POC that would allow Hydra to test downstream connections with data post-processing, visualization and workflows for data consumers (analysts, game teams).  This would allow us to discover early if there were deal-breakers in the AWS solution without committing to a full end to end implementation, and phase discovery with a check point at the end of each phase to make a Go/No go decision
+The end goal of this prototype would be to prepare for a multi-game future with a lean supporting team on the Hydra side
+Ember and Dauntless were specifically excluded from any AWS plans to manage risk to a live service game and a near to launch game, with the target being all games post Ember, starting with Oni (planned for 1st launch after Ember).  Working with another games was a nice to have but only if it would have no affect on Ember deliverables and timelines.
+
+Q2
+
+
+In late March Ember started working with Hydra to setup performance telemetry and immediately ran into problems with the existing Hydra API.  There were numerous breakages and blockers, which came down to a combination of a Hydra team that was composed of new team members who were unfamiliar with the API/code/GCP and older Hydra team members who hadn’t touched the code for more than 6 months (almost a year?).  Troubleshooting and setting up the events properly took 3 (need to check this?) sprints of almost full time work from (1 or 2 Hydra service engineers need to check).
+Over Q2 6 out of 8 of our planned internal milestones were focused exclusively on the Ember team.  This was a combination of improvements to the GCP code base including monitoring, tech debt and load testing, building out a post-processing solution on GCP and delivering a completed version 1 of the first agreed upon deliverable for Client Performance Dashboard (entirely built in our existing GCP stack)
+Additional work was focused on preliminary work or a Client Performance Heatmap tool for Ember, exploratory work on the Business KPI deliverable, and a small investigation into User Attribution tracking for the Ember team
+Non Ember specific but non AWS work was building a white label version of the Client Performance Dashboard that would allow game teams to setup a GCP based version of this dashboard at the cost of: game team integrating telemetry and less than 1 hour of Hydra team time to setup processing and dashboard once events were sending successfully
+The work on the AWS prototype consisted of setting up AWS infrastructure, cost comparison, and dynamic data models to allow for more flexibility and avoid the pitfalls of the hard-coded GCP events in the Hydra Ingest(and the other pitfalls of the schema mutation from Dauntless’s GCP implementation)
+Some user testing happened with the AWS prototype because of an opportunistic partnership with the Zephyr Dev team with took ~2 hours of Hydra time to test out dynamic data models.
+This partnership was planned to be extended to build a cost and performance comparison for AWS vs GCP costs by porting raw Zephyr data to GCP and using the same post-processing and visualization.  The planned cost for this was X story points to investigate transferring raw data from AWS to BigQuery
+However, the Zephyr project was put on hold before this work could be completed
+We were considering an experiment with asking the Ember team to duplicate their performance events and send the second set to the AWS endpoint, but for various reasons this experiment is on hold for now
+Contact has been made with former Zephyr members on the new Oni team to pickup and duplicate the experiment but this work is on hold while Oni works through their team transition
+
+Q3
+
+Plan
+
+
+
+
+Time Spent breakdown
+
+M2
+Sprint 23
+M3
+Ember Work
+Hydra General Work
+AWS Work
+
+Sprint 24
+Sprint 25
+Sprint 26
+M4
+
+Ember Work
+Hydra General Work
+AWS Work
+
+Sprint 27
+Sprint 28
+Sprint 29
+
+M5
+
+Ember Work
+Hydra General Work
+AWS Work
+
+Sprint 30
+Sprint 31
+
+Future Scenarios
+
+
+All GCP stack
+GCP ingest using Pub/Sub and Dataflow
+GCP storage using BigQuery
+GCP analysis engine using BigQuery
+GCP orchestration software using Cloud Composer
+GCP data validation using DBT on Cloud Composer
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+Third Party Options
+Some portions of Databricks transformation, analysis engine, validation and visualization prototyping
+DBT Cloud (or core??) validation
+Third Party visualization (Tableau, etc) and analysis engine
+
+
+Multi-Cloud Options
+
+
+Mostly GCP
+AWS ingest
+Transfer of raw event data to GCP
+GCP storage using BigQuery
+GCP analysis engine using BigQuery
+GCP orchestration software using Cloud Composer
+GCP data validation using DBT on Cloud Composer
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+Mid Way
+AWS ingest
+AWS storage of raw data using S3
+AWS analysis engine (Athena or Redshift)
+AWS orchestration (Airflow or other, in progress and TBD)
+AWS data validation in progress and TBD
+Transfer of Gold/Silver data to GCP
+GCP storage using Storage or BigQuery
+GCP visualization prototyping using Data Studio
+GCP final visualization using ?? (In progress and TBD)
+
+Mostly AWS
+AWS ingest
+AWS storage of raw data using S3
+AWS analysis engine (Athena or Redshift)
+AWS orchestration (Airflow or other, in progress and TBD)
+AWS data validation in progress and TBD
+AWS storage of transformed data using S3/Redshift
+AWS visualization layer TBD
+
+For the multicloud scenarios, Databricks/DBT Cloud could be substituted or Third Party Viz layer

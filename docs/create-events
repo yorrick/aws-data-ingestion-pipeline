@@ -1,0 +1,440 @@
+How to create and send events
+
+Owned by Yorrick Jansen
+Last updated: Mar 12, 2024 by Jake Madison
+9 min read
+
+    Install the software
+        Install Postman
+        Signup into AWS SSO
+        Query the data with AWS web client
+        Query the data with Datagrip
+            Global setup
+            Athena connection setup
+            Redshift connection setup
+    Create events
+        Event JSON schema
+        Available actions
+        Sending an event
+            With httpie
+            With curl
+            With Postman
+            In Python
+            In C#
+            In Unreal C++
+        Response structure
+            HTTP status code
+            Errors and successes
+                Bad event format
+                Throttling
+                Throttling and bad format
+
+The AWS Ingest API allows users and games to send data (events) for later analysis and processing, while making sure that data will be easy to query and access.
+
+Events are sent using a simple json HTTP POST request on an “event” API endpoint; for authentication, you’ll need to send an API key along with the request.
+
+Data validation is made by the API to make sure no ill formatted data makes its way to the data lake. To let the event API know what data is correct or not, you simply need to define new event types, using the “model” API.
+
+Please note that “Event types” are also called “models”.
+Install the software
+
+There are a few different options for sending http POST requests to the service.  Choose whichever suits you best.  A few recommended approaches are curl, httpie , or postman.
+
+Postman has the advantage of storing the endpoint and api-key information you’ll need to make the request.
+Install Postman
+
+    Get an invitation to LiveOps Worskpace
+
+    Select LiveOps Workspace
+
+Select Game environment
+
+workspace-env.png
+
+Signup into AWS SSO
+
+On https://phxlabs-insights.awsapps.com/start#/
+Query the data with AWS web client
+
+This option is the fastest, since you don’t have to install any SQL client to start querying the data.
+
+On the SSO main page
+
+ , choose the account you want to connect to, then select SQLClient role, and Management console.
+
+Got Athena query editor, and on the upper right corner, select the workgroup that matches the environment you want to use (<environment>-telemetry).
+
+In the “Data” panel, “Data Source” should be “AWSDataCatalog”, and “Database” should be <environment>_telemetry.
+
+
+athena-web.jpg
+
+
+
+You can now start querying the data!
+Query the data with Datagrip
+
+If you don’t have a licence yet for Datagrip, you can ask for one through #phx-it in Slack. In the meantime, you can use the evaluation version.
+Global setup
+
+Create ~/.aws/credentials config file (please note that the file must be named credentials and not credentials.txt, to remove “.txt” on Windows select “Save as” in notepad, and put the filename between double quotes.
+
+On AWS SSO, select the account you want to connect to, then “SQLClient” => “Command line or programmatic access”
+
+Copy the credentials (must be updated every day/12 hours) using “Option 2: Add a profile to your AWS credentials file” into ~/.aws/credentials file
+
+
+credentials.png
+
+Athena connection setup
+
+Create a new connection of type “Athena”
+
+
+create-connection.png
+
+
+Type in the name of the connection, then
+ - select “AWS Profile” for authentication
+ - let User field empty
+ - for “Profile”, copy the section of ~/.aws/credentials file that is between brackets
+ - region is us-east-1
+ - url should be set automatically once region is set
+
+connection-specs.png
+
+
+
+Under the tab “Advanced”, set Workgroup to “main-telemetry”
+
+
+workgroup.png
+
+
+
+Test connection
+
+
+connection-successful.png
+
+
+
+To avoid loading info from database schemas that are not used, you can select schemas under the “Schemas” tab (select “main_telemetry”)
+
+
+schema.png
+
+
+
+Click “apply”, then “ok”, and double click on the “ping” utility table to make sure you are able to fetch data from the database
+
+
+    select.png
+
+Redshift connection setup
+
+
+
+Note: Redshift is not the preferred way of querying the data, unless you know what you do, please use Athena.
+
+
+
+    Create a new connection of type “Redshift”
+
+    redshift-1.png
+
+
+    Type in the name of the connection, then
+     - Connection type: URL only
+     - select “AWS Profile” for authentication
+     - User should be AWSReservedSSO_SQLClient_<random-number>, and can be found in AWS console
+     - for “Profile”, copy the section of ~/.aws/credentials file that is between brackets
+     - URL looks like jdbc:redshift:iam://redshift-serverless-<environment>-telemetry:us-east-1/<environment>-telemetry and can be found in AWS console
+
+
+    Under the “schemas” tab, in connection parameters, go under “Default database” and select “All external schemas”
+
+Create events
+
+
+
+For now events are created using Postman, until a UI is developed. There are a couple example requests that sit in the “Insights Easy Ingest” collection, that you can duplicate and then drag and drop to your Game collection.
+
+Note: You can access API documentation using "$API_ENDPOINT/docs"
+
+Note: To access API documentation and create events, you need to be on PHX network (either at the office or on the VPN)
+
+Creating a new event is just a matter of sending a POST request to the model API; events are defined using json such as
+
+model-definition.png
+
+
+Event JSON schema
+
+Event definition has a couple mandatory fields:
+
+    event_name is the name of the event, it must not contain spaces and be lower case only
+
+    fields is the list of event’s fields in the format "field-name": {... field-properties ...}
+
+    field-properties accept 5 values:
+
+        type: mandatory, type of field.
+        Can be one of "boolean", "float", "integer", "string", "timestamp" #http_header_client_ip, or "array<boolean>", "array<float>", "array<integer>", "array<string>", "array<timestamp>"
+        #http_header_client_ip instructs the API to fill this field with the client IP the API can get in the HTTP headers.
+
+        description: optional, description of the field
+
+        default: optional field which represents the default value for the field in case field is not given.
+        To make a field nullable, set the default value to null.
+
+        pii used as documentation so we know it contains pii data
+
+        data_protection : optional, instructs the API to hash or encrypt values. Must be one of
+        hashing, hashing_with_salt or encryption. To have more info on this read
+
+
+
+            hashing is sha512 with no salt (yields deterministic values)
+
+            hashing_with_salt is sha512with one shared salt per field (salts are stored in secret manager, yields deterministic values)
+
+            encryption is symetric AES_256 data encryption that use KMS data keys (yields non deterministic values)
+
+    fields and event names must both be lower-case only.  See this & this for reasons why.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Available actions
+
+
+
+Allowed actions are Create, Read, Update and Delete (CRUD).
+
+
+
+    List models: GET "$API_ENDPOINT/v1/model"
+
+    Create a new model: POST "$API_ENDPOINT/v1/model"
+
+        Select POST
+
+        Set URL as defined above
+
+        Use the “body” tab, and define the event here, using Event JSON schema above
+
+        Save
+
+        Send
+
+    Delete a model: this is useful when you would like to push breaking changes to a model in development mode (like removing a field, adding a mandatory field, changing the type of a field or make an optional field mandatory).
+    When you delete a model, the existing data is hidden but not deleted (just in case), it simply will not appear in the table anymore.
+    When working in production, instead of simply deleting a model, we will probably want to define a new version of the event, and consider migrating the existing data if that makes sense.
+    DELETE "$API_ENDPOINT/v1/model/<model-name>"
+
+    Get auto generated event examples: GET "$API_ENDPOINT/v1/model/example/<model-name>"
+
+
+Sending an event
+
+
+
+Those fields are mandatory when sending an event:
+
+    event_name: the API needs this to know against what type the event should be validated
+
+    timestamp: UTC moment of generation of the event, such as “2022-07-27 12:43:26.269792"
+
+    whatever other fields you defined as mandatory in the model
+
+
+
+When a new type of event is created, the API will reply with samples of events that you can in turn copy paste and send on "$API_ENDPOINT/v1/events" endpoint.
+
+You might need to update timestamp values so that they make sense.
+With httpie
+API_ENDPOINT="https://<subdomain>.telemetry.phxservices.net"
+API_KEY="xxx"
+echo -n '[{"event_name": "ping", "source": "test from shell with httpie", "timestamp": "'(date -u '+%Y-%m-%d %H:%M:%S.000000')'"}]' | http POST $API_ENDPOINT/v1/events "x-api-key:$API_KEY"
+With curl
+API_ENDPOINT="https://<subdomain>.telemetry.phxservices.net"
+API_KEY="xxx"
+curl -H "Content-Type: application/json" -H "X-API-Key: $API_KEY" -X POST $API_ENDPOINT/v1/events --data '[{"event_name": "ping", "source": "test from shell with hydra api key", "timestamp": "'(date -u '+%Y-%m-%d %H:%M:%S.000000')'"}]'
+With Postman
+
+Exemples of events are available in “LiveOps Workspace” => “AWS Ingest API” collection
+In Python
+
+
+
+A python library will soon be made available to make this process easier and mode robust. In the meantime, using requests in python:
+
+
+#!/usr/bin/env python3
+import json
+from os import environ
+from datetime import datetime
+import requests
+
+
+API_KEY = environ["API_KEY"]
+API_ENDPOINT = environ["API_ENDPOINT"]
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
+
+
+if __name__ == "__main__":
+    ping_events = [
+        {
+            # those 2 fields are required
+            "event_name": "ping",
+            "timestamp": datetime.utcnow().strftime(TIMESTAMP_FORMAT),
+            # event specific fields
+            "source": "test from python script",
+        }
+    ]
+
+    response = requests.post(
+        f"{API_ENDPOINT}/v1/events",
+        json=ping_events,
+        headers={"X-API-KEY": API_KEY},
+    )
+
+    if response.status_code == 201:
+        message = "Successfully sent ping event"
+    elif response.status_code == 403:
+        message = "Invalid API key"
+    elif response.status_code == 422:
+        message = "Invalid event format, please look at the response detail to see what events were incorrect"
+    elif response.status_code == 429:
+        message = "Too many request, please look at response payload to see what event should be retried"
+    else:
+        message = "Unexpected return code"
+
+    print(f"{message} (response code {response.status_code})\n{json.dumps(response.json(), indent=4)}")
+
+
+In C#
+
+A C# library will soon be made available to make this process easier and mode robust.
+
+
+In Unreal C++
+
+Hydra provides an Unreal plugin so games can easily integrate Telemetry (it provides error handling, batching and so on).
+
+Examples can be found here.
+
+Contact Hydra services member in #hydra-general Slack channel for more info / help.
+
+
+
+
+Response structure
+
+
+
+The response replies with details for each event that was sent, in the same order the events were sent.
+
+
+
+For instance, sending 2 events will generate that response:
+[
+    {
+        "event_id": "b33dee30-bbf4-457a-94e6-2f46b61f6c16"
+    },
+    {
+        "event_id": "b0d91fcb-be97-4ffb-8fe6-ae41c9676fc1"
+    }
+]
+
+
+
+
+HTTP status code
+
+
+
+If events have multiple return code, HTTP response status code will be 207 (multi status)
+
+If events all have the same return code (422 for format error, or 429 for throttling, or 201 for a success), then that code will be used as the HTTP status code.
+Errors and successes
+
+
+
+When an event was correctly ingested, said event will have an event_id, what can be used to query the data.
+[
+    {
+        "event_id": "b33dee30-bbf4-457a-94e6-2f46b61f6c16"
+    },
+    {
+        "event_id": "b0d91fcb-be97-4ffb-8fe6-ae41c9676fc1"
+    }
+]
+
+
+
+The HTTP response will have a 201 code in those cases.
+
+
+Bad event format
+
+In case an event has an incorrect format, the response will be an 422 HTTP code with following payload:
+
+
+[
+    {
+        "event_id": "2b17515b-5f2d-485e-ad31-625d2fe10f89"
+    },
+    {
+        "error_code": 422,
+        "error_message": [
+            {
+                "type": "type_error.str",
+                "location": [
+                    "source"
+                ],
+                "message": "str type expected"
+            }
+        ]
+    }
+]
+
+(please note that even if first event was ingested successfully, code will be 207, not 201)
+
+Those events should NOT be retried, as retrying will always yield the same answer from the API.
+
+
+Throttling
+
+In cases where the API receives too many requests, , the response will be an 429 HTTP code with following payload:
+[
+    {
+        "event_id": "2b17515b-5f2d-485e-ad31-625d2fe10f89"
+    },
+    {
+        "error_code": 429,
+        "error_message": "Could not push event to Kinesis"
+    }
+]
+
+(please note that even if first event was ingested successfully, code will be 207, not 201)
+
+Sending those events should be retried.
+
+
+Throttling and bad format
+
+In case response contains both format and throttling errors, HTTP response will have 207 code
+

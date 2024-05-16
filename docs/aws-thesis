@@ -1,0 +1,157 @@
+Telemetry Ingest
+Mini-Thesis Defense
+
+Context
+Simpler and cheaper
+Advantages
+Downsides
+Comparisons of support plans
+Optimize Lobster power
+Lower risks
+Proposal
+
+
+
+Context
+
+Event capture is the foundation of Telemetry, if we lose/corrupt data here then it’s lost, we have no way of retrieving it.
+It is also where PII handling is done, as well as model definition.
+
+Telemetry could be built with any cloud provider, but there are differences in costs, features and velocity.
+
+The underlying idea here is opening the system, for both data producers and data consumers: make it easy for producers to send data to the system, while allowing super easy access to data for analytics and other use cases, and reducing the cost of maintenance.
+
+Some things brought up here are not related to cloud providers, but they are included anyway to illustrate the fact that using an easier solution saves us time we can invest on developing other important features.
+
+
+
+
+
+
+Simpler and cheaper
+
+Implementing Telemetry Ingest with AWS is simpler and cheaper: the main difference here is Firehose. This service can help us completely remove a piece of software in the ingestion part.
+
+Advantages
+Less dev (config only): 0 lines of code, no bugs that could lead to data loss, very small learning curve by using Firehose
+Less operations: Firehose is Highly Available, so less chances of losing data (Firehose is tolerant to Zone failure https://aws.amazon.com/kinesis/data-firehose/faqs/) (PubSub is , but Dataflow is not, https://cloud.google.com/architecture/building-production-ready-data-pipelines-using-dataflow-deploying#restart_jobs_in_a_different_zone_if_a_zonal_outage_occurs “Restart jobs in a different zone if a zonal outage occurs”)
+Cheaper in cloud costs
+to ingest 1TB of data per month, costs with our current GCP based solution would be >= $400 ($40 for ingestion, >= $350 for processing with the same config we run for Dauntless - cost in prod for Dauntless is $900), and $200 for AWS ($30/TB *5 penalty since records are rounded to 5kb instead of 1kb for PubSub + $50 for dynamic key building - for ingestion, we have no processing with that solution)
+
+
+Storage: cold storage is 10 times cheaper on S3 than on BigQuery ($0.010 per GB on BigQuery for long term storage, $0.00099 per GB for Glacier Deep Archive on S3). At first storage will be slightly more expensive in S3 ($0.023 vs 0.020 in BQ), but as time passes S3 will clearly have the advantage. Example: if after 2 years we store 500TB of data in cold storage, cost will be $5000 in BQ, $500 in S3
+
+
+For Dauntless, we currently have 67TB of data stored in tables in BQ for almost 3 years (oldest table is phx_matchmaking_server_assigned, created in May 2019).
+201,577,726,562 rows
+
+
+General comparison between GCP function and AWS lambda
+Per millions invocations: $0.40 on GCP, $0.20 on AWS
+For 128MB mem / 100ms: $0.000000231 on GCP, $0.000000210 on AWS, rounded per 100ms on GCP, per 1ms on AWS, so AWS is marginally cheaper here
+SLAs are the same (99.95%)
+
+
+GCP API Gateway and AWS API Gateway
+Data transfer out / GB: $0.105-$0.190 on GCP, $0.09 on AWS
+
+
+Cheaper in lobster time: we would work 2x-3x as fast for implementation
+GCP support (Osmond) has also pointed out another potential solution, DataFusion. It’s basically a UI that sits on top of DataProc, so the complexity of running a cluster is still the same compared to DataFlow.
+Solution with DataFlow template (given by Osmond) seems the most easy way to achieve GCS storage
+https://cloud.google.com/dataflow/docs/guides/templates/provided-streaming#gcloud_7
+This does not support dynamic prefixes though, it’s in Java; whatever modification we’d like to make would mean going back to the current implementation.
+Using GCS would allow us to make savings that would be comparable to S3. Archive Storage costs on Archive Storage $0.0012 vs $0.00099/GB on S3 Glacier Deep Archive.
+Retrieval rates are $0.05/GB for GCS vs $0.02-$0.0025/GB, but to have instantaneous retrievals we would need to pay more on AWS ($0.0036 per GB for S3 Glacier Flexible Retrieval) than on GCS (included in Archive Storage)
+Using Athena costs $5.00 per TB scanned, same as BQ, comparisons seem to agree that BQ is faster but more expensive (we can also limit the amount of data scanned through Athena per work/user group, but we cannot do this on BQ)
+Maybe Athena will would not be our preferred way of querying the data though
+As a side effect, PII leak between Dauntless and new games just won’t be possible :)
+
+
+
+
+Downsides
+Paying for another support plan: 3%-10% of monthly bill + flat fee https://aws.amazon.com/premiumsupport/plans/?nc=sn&loc=1
+Bulk discounts are going to be lower since it's not included with the rest of GCP usage https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html for compute costs only
+Building a new relationship with AWS (relationship with GCP is great, and support is great too)
+Egress cost for for server events since games run in GCP (for servers that run in GCP)
+
+
+
+Comparisons of support plans
+Incident response time SLAs for the 2 higher levels of support are similar
+
+
+Response time
+P1
+P2
+P3
+P4
+GCP Premium
+<15min
+<2h
+<4h
+<8h
+AWS Enterprise
+<15min
+<1h
+<4h
+<12h
+
+
+
+
+
+Support costs
+
+
+
+For AWS, support costs can be aggregated at Enterprise Ramp Up and Enterprise level, TAM are also available for those.
+
+
+
+
+Optimize Lobster power
+
+5 people in Hydra know AWS, 3 of them are AWS Certified Solution Architects. This would also be the case in the future for new DE/SE
+Development is going to be faster (POC is a good example of that: POC does PII encryption, data partitioning by year/month/day/hour, cold storage for savings, dynamic model definition and handles API authentication, and performs well (p99 < 500ms) during basic load tests)
+Operations will be easier (If we deploy the telemetry pipeline multiple times - one instance per game to be able to track down costs and isolate potential failures -  whatever savings we can have on operations becomes much more significant)
+DE are going to operate the system for short/mid term, so going with what we know will leverage our experience
+Having people with AWS skills could also be useful for comparisons in the future
+We trade “vendor lock-in” for more lobster power. DE can scale data pipeline scopes better, SE can focus on Login/Social/Store.
+
+
+
+
+Lower risks
+Using AWS for telemetry is safe, because it does not impact other projects: Telemetry project has 2 contact points with the remainder of Phoenix ecosystem, the ingest API, and the data analysis tools.
+Telemetry costs represent 5-10% of total GCP costs for Dauntless, so the financial impact of using a new tech stack is also limited.
+Whole solution is based on mature AWS services (API gateway 2015, Lambda 2014, Kinesis/Firehose 2015, S3 2006, Athena 2016), part of their extensive set of services.
+Service decommissioning is highly unlikely.
+Diversify our tech stack can be seen as a way to lower risks (but also to be fair, as increased complexity)
+It's easier to hire people knowing AWS (33% market share vs 10% for GCP, which arguably should reflect the technical skills of potential candidates).
+Hiring people might be easy for Phx now, but what about in 2 years if budgets are lower etc?
+Investing our time on useful features such as self-serve event definition is going to lower the risk of lack of adoption
+We still have the possibility to choose whatever tools we want for analysis: we are not locked down in any way (it would add complexity to have Telemetry running in two different places though).
+Never had problems with AWS support in the past (apart from S3 failure in 2015ish but half the internet was down at that time).
+Deploying Ingest in multiple regions (hot/warm standby) would make the system more resilient to region failure, giving us more leeway for operations.
+Proposal
+
+Cloud costs are not the deciding factor here since there are no major differences
+Lobster power is the deciding factor: let’s invest our time and resources where it matters most
+Give ownership to DE
+Invest minimum amount of effort on current Ingest to de-risk Ember release, and keep working on AWS solution as our long term solution.
+Run both Ingest in parallel
+Measure impact on Analysis (if we have Analysis solutions that can be migrated from GCP to AWS, all the better)
+Start by refining timeline (rough estimate: 3 months to be production ready)
+
+
+
+
+Open Questions
+(Do not necessarily have to be answered right here in this doc - G. Roy)
+
+This covers ingest, the value of which is realized at “consumption” of the data at the tail end of the process (data analysis, reporting, etc) by consumers/stakeholders like game teams and data analysts. How do we roughly see this? What would be the tools? Are we using AWS products, are we exporting everything into a common data lake with both AWS and GCP data? Are we being hit by both ingress and egress costs? Is there a risk that we would create a great ingest pipeline only to find out late that we can’t “realize” the benefits because of consumption problems or constraints? How can we derisk that?
+What would be a rough single figure estimate of the total downside cost (flat fees, variable fee, delta, discounts lost, etc)? For instance, something like “Going with this approach would roughly mean an additional $10k flat per month + 7% increase of variable fees vs current GCP solution, until we reach $100k per month at which point it would be $12k flat per month and a saving of 0.5% of variable fees”.
+One of the key points of the presentation appears to be AWS Firehose having many benefits over GCP DataFlow. What are the main differences between the two? In terms of the featureset and also the technology? Is this just a flavor delta like Wix vs Squarespace, or a significant delta like MongoDB vs MySQL?
+If we don’t do this with AWS, what is the plan B? Which parts of this can we do in GCP, which part can’t we do in GCP? Which parts would functionally be the same time and result (just do it in a different stack) and which parts would not be the same at all (just can’t do that thing in GCP today in a way that we know of). What would be the rough ballpark difference between the 2 in terms of cost (lobsters, time, dollars). E.g.: Can do 70% of the stuff in GCP for 50% more time. Or can do 30% of the stuff in GCP for 60% less time, and are left with a huge 70% functionality gap.
