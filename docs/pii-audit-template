@@ -1,0 +1,574 @@
+    Preamble
+        Applicability
+        Compensating Controls
+    Principles
+    GDPR Rights
+
+Preamble
+
+This audit is meant to be performed on previously existing data sources that are nearly released.
+
+This document is meant as a tool to guide users through considering if their systems are in compliance with Phx policies and create a list of actions and artifacts that need to be created.
+
+
+Applicability
+
+This data audit can be applied to any source that contains any user data, either internal or external.
+
+This data audit assumes that you are collecting data from users.  If your data collection is not user based, this audit is not applicable.
+The data under review here is being collected from users
+
+or
+I confirm the data under review is not being collected from users and is exempt from the remainder of this audit
+
+
+Compensating Controls
+
+If any of the principles, policies or requirements are not applicable or impossible to implement, please document any compensating controls.
+
+
+Principles
+
+
+
+
+Key Questions
+
+
+GDPR Links
+
+
+Phx Labs Links
+
+
+Links to external documentation
+
+
+Check
+
+Accountability
+
+
+Have you identified the key roles and responsibilities as well as the identity of the people who fill these roles?
+
+
+The Controller
+
+Per GDPR Art 5.2:
+
+“The controller shall be responsible for, and be able to demonstrate compliance with, paragraph 1 (‘accountability’).”
+
+Further definitions of specific roles include:
+
+Processor
+
+The Data Protector Officer
+
+It can also be useful to identify:
+
+    The business owner
+
+    assessor(s)
+
+    Data protection officers
+
+    Chief information security officer
+
+    Any others
+
+
+
+At Phoenix Labs Jesse Houston is the Data Controller and responsible for reviewing all
+
+
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+
+
+Lawfulness, fairness and transparency.
+
+
+
+Data Collection
+
+
+Is your data lawfully collected?
+
+
+According to article 5.1.a personal data must be processed lawfully.  By article 6, collection and processing of data is lawful only under one of the following basis
+
+    Consent
+
+    Legitimate interests
+
+    Legal obligation
+
+    Contract
+
+    Vital interests
+
+    Public Task
+
+
+
+
+At Phoenix Labs the assumption is that data will be collected under the lawful basis of Consent. This means your product needs should be covered in a Privacy Policy
+
+The current Phx Privacy Policy is displayed on our website:
+
+Please review.  If you feel that your product or product needs are not covered by the Privacy Policy
+
+Please reach out on the #phx-infosec channel for discussion or confirmation.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Purpose Limitation
+
+
+Is your usage in line with the ToS and policies under which your data is collected?
+
+
+According to Article 5.1.b.  Personal data needs to be:
+
+“collected for specified, explicit and legitimate purposes and not further processed in a manner that is incompatible with those purposes”
+
+
+
+
+The current Phx Privacy Policy is displayed on our website:
+
+Please review.  If you feel that your product or product needs are not covered by the Privacy Policy please reach out on the #phx-infosec channel for discussion or confirmation.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Data Protection by Design and by Default
+
+
+Are you considering data protection throughout the lifecycle of the products and services that you are building?
+
+
+In Article 25, GDPR lays out that technical and organisational measures should be put in place to ensure data protection policies.
+
+Starting with this doc is a good first step.  Do you have other documentation, processes or measures that are already in place?
+
+Additional useful documentation: architecture diagrams, data flow diagrams, schema and processing
+
+
+
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Data Protection by Design and by Default
+
+
+
+Data Residency & Storage
+
+
+Is your data residency in compliance with Phx policies?
+
+
+
+
+Article 44 introduces concepts about transfer of data to countries or international organizations.
+
+Please document details on the residency and any relevant processes or policies.
+
+
+Please review Phx policies on data residency and storage.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Security of processing
+
+Encryption & Pseudonymization
+
+
+Have you implemented encryption throughout all stages of data processing and have you documented these policies?
+
+
+Article 32 of GDPR lays out expectations for encryption and pseudonymization of data.
+
+Have you implemented processes for securing personal data in your system?
+
+Please document the processes, technical and organizational, for maintaining security.
+
+
+Please also review the Phx User Data Security and Privacy Policy for details on how security is maintained for Dauntless user data.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Data Minimization
+
+
+Have you documented what potential personally identifiable information (PII) fields are collected?
+
+
+In Article 5.1.c GDPR lays out that personal data should be “adequate, relevant and limited to what is necessary”.
+
+For your system, begin with documenting the data that is collected and review and identify any individual fields that are sensitive, personal or out of alignment with Phx policies.
+
+Additionally consider how a combination of data fields could potentially identify an individual when combined together.
+
+Are all fields collected necessary for the purpose or are there pieces of data that are unnecessary for purpose?
+
+
+Please review the Phx definitions of data in the Phx Infosec Policy.
+
+
+
+Please also review the Phx User Data Security and Privacy Policy on what personal data we collect
+
+
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Storage Limitation
+
+
+Have you documented and implemented data retention policies?
+
+
+Article 5.1.e requires storage of  data that “permits identification of data subjects for no longer than is necessary for the purposes for which the personal data are processed”.
+
+Please document any data storage and retention policies as well as processes to ensure your data sources stay in alignment with these policies.
+
+
+Please review Phx data storage and retention expectations in the Phx User Data Security and Privacy Policy.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Accuracy
+
+
+Do you have processes on how you plan to find and address inaccuracies in personal data?
+
+
+In Article 5.1.d, personal data must be kept accurate and up to date.
+
+Please document any processes or policies around finding and updating inaccurate or out of date personal information.
+
+
+
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+Integrity and confidentiality
+
+
+Have you implemented security policies?
+
+
+
+
+Article 5.1.f lays out expectations that appropriate security will be maintained through technical and business measures.
+
+
+
+Issues to consider:
+
+    General security
+
+    Access security including roles, responsibilities
+
+    Using the Access Manager
+
+    GCP access management (or other cloud resources)
+
+    Logs and logging of access requests
+
+    Data breach policies and procedures
+
+
+
+
+Please review the Phx InfoSec Policy page and check that you have implemented and documented policies that are in alignment with stated Phx policy.
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+
+GDPR Rights
+
+Rights
+
+
+Key Question
+
+
+Details
+
+
+Links to external documentation
+
+
+Check
+
+The Right to Information
+
+
+Can users know what information is being collected about them?
+
+
+GDPR Articles 13 & 14 detail what information must be provided to users about what has been collected about them.  Including situations where personal data has not been collected.
+
+
+
+
+Please review the Phx Privacy Policy and determine if the information provided is correct for your data sources.
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right of Access
+
+
+Can users request and receive a copy of the information that you have collected about them?
+
+
+Article 15 states that users have the rights to request and receive access to the data that has been collected.
+
+
+
+
+
+
+
+
+Please review the Phx User Data and Security and Privacy Policy for information on how Article 15 requests are handled.
+
+Is your data source covered by these policies and do you have documented procedures for meeting these requests?
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Rectification
+
+
+Can users complete, update or correct inaccurate information?
+
+
+Article 16 states that users have the right to rectify inaccurate data without “undue delay”.
+
+Does your data source have documented policies and procedures for meeting these requests?
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Erasure
+
+
+Can users request to have their data erased?
+
+
+Article 17 covers the “right to be forgotten” for users.  That is, the right to have their personal data erased.
+
+
+
+
+Please review the Phx User Data and Security and Privacy Policy for information on how Article 16 requests are handled.
+
+Is your data source covered by these policies and do you have documented procedures for meeting these
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Restriction of Processing
+
+
+Can users request a stop on the processing of their data?
+
+
+Article 18 covers the rights of the user to restrict the processing of their data.
+
+
+
+
+Please review the Phx User Data and Security and Privacy Policy for information on how Article 16 requests are handled.
+
+Is your data source covered by these policies and do you have procedures for meeting these requests?
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Data Portability
+
+
+Can users request and receive a copy of their data that can be transferred to another company?
+
+
+Article 20  discusses how users have the right to own their data and move it to other companies.
+
+Does your data source have documented policies and procedures for meeting these requests?
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Object
+
+
+Can users object to the processing of their data?
+
+
+Article 21 discusses the rights of users to object to data processing.
+
+Does your data source have documented policies and procedures for meeting these requests?
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+
+The Right to Avoid Automated Decision-Making
+
+
+Are users protected against decisions made by automated processes?
+
+
+Article 22 discusses how users have the right to be protected against profiling or other automated decision making processes.
+
+Does your data source have documented policies and procedures for meeting these requests?
+
+
+
+
+Confirm
+
+Notes/Compensating Controls
+
+Add here..
+
+
+

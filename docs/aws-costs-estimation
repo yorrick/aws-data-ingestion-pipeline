@@ -1,0 +1,153 @@
+2024 Telemetry Approved Budget:
+
+
+
+Scratch Space for estimating out ingest/processing costs on AWS.
+
+Probably worth putting in GCP figures here too.  Something like per-event, + per-byte costs would be worthwhile eventually.
+
+All estimates are per-account.
+
+Target:
+
+    Updated ingest cost estimates
+
+    informed cost estimates on aws processing: $2215/month averaged over 36 months assuming comparable amounts/usage as Dauntless.
+
+    forecasts for ember prod specifically
+
+
+
+    Cost breakdown
+        Assumptions
+        Ingest
+        Processing
+        Visualization/Data Consumption
+    Misc:
+
+Cost breakdown
+Assumptions
+
+    What is our typical ingest rate (bytes)?  → 2TB/month
+
+    What is our typical data processing rate (bytes)? → dauntless does ~ → 600TB/month
+
+    We’re not currently using a columnar datastore in aws (eg, parquet).  → but could be done during compaction which would also boost compression rates.
+
+Ingest
+
+“AWS ingestion cost are estimated from $465 to $750 / TB” - depends on how much buffering we do game side (we’re billed per million requests for API Gateway), and also on Kinesis message aggregation (in our present configuration with Kinesis => Firehose it may be safe to use message aggregation)
+
+
+Processing
+
+A lot of processing cost is going to depend on what data store we use and (less so) which transformation engine we run.  Let’s assume for now that we’ll use s3 for raw storage captured above, then MWAA + redshift for everything else.
+
+Processed Data Storage -  $425/month
+
+For Dauntless processing, given a raw prod size of 77TB, we derive around 34TB of silver/gold data.
+select ds, sum(size_tb) as total from
+(SELECT 'prod' as ds,
+                size_bytes / pow(1024, 3) size_gb,
+                (size_bytes / pow(1024, 3)) / 1000 size_tb
+            FROM `phx-telemetry`.prod.__TABLES__
+union all
+SELECT 'prod_processed' as ds,
+                size_bytes / pow(1024, 3) size_gb,
+                (size_bytes / pow(1024, 3)) / 1000 size_tb
+            FROM `phx-telemetry`.prod_processed.__TABLES__
+union all
+SELECT 'prod_processed_nonsensitive' as ds,
+                size_bytes / pow(1024, 3) size_gb,
+                (size_bytes / pow(1024, 3)) / 1000 size_tb
+            FROM `phx-telemetry`.prod_processed_nonsensitive.__TABLES__
+)
+group by 1 order by 1;
+
+NOTE: I can find no documentation whether size_bytes is compressed or uncompressed size.  ¯\_(ツ)_/¯
+
+Basic S3 storage is $23 per TB for the first 50TB, ~  $782/month.  Averaged though at +1TB/month over 36 months = ~ $425.
+
+
+
+MWAA airflow - $350/month
+
+$350/month currently - will this go up with production traffic?  relates to complexity of DAG really.
+
+(for contrast, composer is estimated at $260/month)
+
+
+
+Redshift - $1440/month
+
+    Redshift Spectrum - When you have Amazon Redshift Serverless, and you run queries, there isn't a separate charge for data-lake queries. For queries on data stored in Amazon S3, the charge is the same, by transaction time, as queries on local data.
+
+    With Amazon Redshift Serverless you can restore your data warehouse to specific points in the last 24 hours at a 30 min granularity free of charge.
+
+We’re still on the free tier here, so no great hard numbers.
+
+We choose the base capacity of RPUs vs the limit to trade off between price and performance.
+
+Okay, honestly there’s no way to know for sure on this without doing more extensive testing and tweaking the RPU limits.  For now it’s safe to assume it’s comparable to Athena and peg it at $5/TB.
+
+Usage: In Dauntless we scan ~ 20TB/day.  So let’s assume that we scan 20/77 = 0.26 of raw data on a daily basis.  If we again average the scanning across 36 months, assuming an ingest rate of 2TB/month, we get an average scan amount of 9.62TB per day, or 288TB scanned per month.
+
+If we’re assuming $5 per TB that’s $1440 per month.
+SELECT
+  date(creation_time),
+  sum(total_bytes_processed),
+  sum(total_bytes_processed)/1000000,  -- MB
+  sum(total_bytes_processed)/1000000/1000000  -- TB
+FROM `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
+WHERE
+project_id = 'phx-telemetry'
+group by 1 order by 1 desc
+limit 100
+
+
+
+($5 per compressed TB scanned for spectrum on traditional clusters.)
+
+
+
+
+
+
+
+Athena - $1440/month
+
+$5 per compressed TB scanned.
+
+
+
+For comparison, BQ is also $5/TB scanned.  They also have different pricing tiers based on usage:
+
+
+
+Bigquery is columnar storage under the hood + apparently very decent compression.  - We could actually test that by checking raw input size vs table size.
+
+But the cost is for uncompressed instead of compressed data, with 1TB free thrown in per month.
+
+From 2021, but:
+
+https://blog.clairvoyantsoft.com/bigquery-vs-athena-754560c21664
+
+Current dauntless cost is ~ 75/day for analysis
+select avg(c) from (select date(usage_start_time), sum(cost) c from `phx-telemetry.prod.billing` where service.description='BigQuery' and sku.description='Analysis'
+and project.id = 'phx-telemetry'
+ group by 1 order by 1 desc limit 100);
+
+
+
+
+Visualization/Data Consumption
+
+    egress costs for data studio?
+
+    undetermined costs for some BI solution here.
+
+
+Misc:
+
+
+

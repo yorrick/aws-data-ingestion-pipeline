@@ -1,0 +1,448 @@
+This document outlines the logic/assumptions for our load testing requirements by game. The basic premise is to estimate the a reasonable and ambitous CCU and multiple that by the expected events per minute per player for the game to get the total events expected per minute.
+
+
+Ember
+
+TL/DR → Load testing must satisfy at least 13.5K events/second.  Ideally, load testing should satisfy out safety margin of 60K events/second.
+
+This is approximately 5,800 requests/second at minimum, with an ambitious target of 26K requests/second.
+
+
+
+Metric
+
+
+Expected
+
+
+Safety Margin
+
+CCU
+
+
+38K
+
+
+168K
+
+Average Events per Second per Player
+
+
+0.35
+
+
+0.35
+
+Average Events per Second Total
+
+
+13.5K events/second
+
+
+58.8K events/second
+
+Average Events per Request
+
+
+3.2
+
+
+3.2
+
+Average Requests per Second Total
+
+
+4.3K requests/second
+
+
+18.4K requests/second
+
+Requests per Month
+
+
+11,145,600,000
+
+
+47,692,800,000
+
+Estimated Cost Per Month (Gateway)
+
+
+$27K/month
+
+
+$90K/month
+
+
+
+New buffer settings
+
+Metric
+
+
+Expected
+
+
+Safety Margin
+
+CCU
+
+
+38K
+
+
+168K
+
+Average Events per Second per Player
+
+
+0.35
+
+
+0.35
+
+Average Events per Second Total
+
+
+13.5K events/second
+
+
+58.8K events/second
+
+Average Events per Request
+
+
+29
+
+
+29
+
+Average Requests per Second Total
+
+
+466 requests/second
+
+
+2028 requests/second
+
+Requests per Month
+
+
+1,207,872,000
+
+
+5,256,576,000
+
+Estimated Cost Per Month (Gateway)
+
+
+$3.5K/month
+
+
+$13.5K/month
+
+
+
+
+
+
+
+
+
+AWS API Gateway
+image-20230509-202926.png
+
+
+Facts
+
+    Launching on PC and Switch
+
+    Some players will not send telemetry at all
+
+    Sales forecast for first 13 weeks is 2M units
+
+
+Total Volume
+Peak CCU Comparables (Source)
+
+    Dauntless 168K (Internal)
+
+    Stardew Valley 38K (Steam Charts)
+
+    Slime Rancher Two 21K  (Steam Charts)
+
+    My Time at Sandrock 21K  (Steam Charts)
+
+    My Time at Portia 13K  (Steam Charts)
+
+    Slime Rancher 7K  (Steam Charts)
+
+Stardew Valley feels like a good reasonable peak CCU estimate, Dauntless feels ambitous due to the difference in it being F2P and all players having to send telemery.
+
+
+Events Profiling
+
+A dashboard for exploring event structure lives over here: https://us-east-1.quicksight.aws.amazon.com/sn/dashboards/8b5f89e1-3bbd-44ee-8117-cd07f22f3017
+
+
+
+what is the distribution of number of events per player?
+what is the distribution of frequency of events per player?
+
+Some interesting results here.  Event number is rather low, and event frequency is very bursty:
+
+
+Events Per Minute Per Player
+
+Update: Ember is now currently doing 0.35 events per player/second (21 per minute).
+
+At the time of writing this Ember currently is generating ~3 events per minute per player (this is excluding dev only events). Not all events are hooked up and some are only partial implemented, to provide a buffer I will estimate this at 5 events per minute per player. This should be revisted when all events are in place.
+Load Testing Requirements
+
+Base case we can assume Ember will have a peak CCU of 38K.  The ambitious target would be 168K peak CCU.
+
+With 0.35 events on average per player/second, this works out to 13,300 events/second.
+
+Ambitious target is then 58,800 events/second.
+
+On average each request has 2.29 events in it (most recent data over the last day).   3.2 events per request in the publishing sessions.
+
+Therefore, 5,800 requests/second at minimum, and ambitious target of 26K requests/second.
+
+
+
+
+
+ and generate 21 events per player per minute, therefore we should at a minimum be able to handle 190K events per minute.
+
+The ambitious target would be 168K peak CCU and generating 5 events per player per minute, resulting in 840K events per minute.
+
+
+
+
+
+
+ETC
+
+
+
+Handy query for getting some information across accounts:
+WITH character_customized AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'character_customized_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."character_customized"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, client_connection_result AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'client_connection_result_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."client_connection_result"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, client_performance AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'client_performance_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."client_performance"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, codex_updated AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'codex_updated_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."codex_updated"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, crafting_upgrade AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'crafting_upgrade_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."crafting_upgrade"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, dungeon_floor_entered AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'dungeon_floor_entered_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."dungeon_floor_entered"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, economy AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'economy_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."economy"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, editor_load_time AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'editor_load_time_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."editor_load_time"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, fall_off_map AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'fall_off_map_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."fall_off_map"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, generic_timer AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'generic_timer_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."generic_timer"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, input_method AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'input_method_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."input_method"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, item_equipped AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'item_equipped_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."item_equipped"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, player_settings_modified AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'player_settings_modified_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."player_settings_modified"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, player_state AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'player_state_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."player_state"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, progression AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'progression_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."progression"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, quest_status AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'quest_status_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."quest_status"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, quest_update AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'quest_update_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."quest_update"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, skill_progress_level_up AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'skill_progress_level_up_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."skill_progress_level_up"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, tool_progress_level_up AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'tool_progress_level_up_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."tool_progress_level_up"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+)
+, ui_interaction AS (
+    SELECT
+        DATE_TRUNC('minute', timestamp) AS minute,
+        player_id, timestamp, ingest_timestamp,
+ 'ui_interaction_events' as event_type
+    FROM "ember-dev-catalog"."main_telemetry"."ui_interaction"
+    WHERE timestamp >= current_timestamp - interval '1' day
+
+),
+all_events as
+(SELECT *
+FROM client_performance
+union all (select * from character_customized)
+union all (select * from client_connection_result)
+union all (select * from codex_updated)
+union all (select * from crafting_upgrade)
+union all (select * from dungeon_floor_entered)
+union all (select * from economy)
+union all (select * from editor_load_time)
+union all (select * from fall_off_map)
+union all (select * from generic_timer)
+union all (select * from input_method)
+union all (select * from item_equipped)
+union all (select * from player_settings_modified)
+union all (select * from player_state)
+union all (select * from progression)
+union all (select * from quest_status)
+union all (select * from quest_update)
+union all (select * from skill_progress_level_up)
+union all (select * from tool_progress_level_up)
+union all (select * from ui_interaction))
+
+
+select *,  date_diff('millisecond', prev_ingest, ingest_timestamp)/1000 as sec_elapsed
+
+from
+(select ingest_timestamp,
+       player_id,
+       count(1) as num_events,
+       count(distinct(event_type)) as num_distinct_events,
+       lag(ingest_timestamp) over (partition by player_id order by ingest_timestamp) as prev_ingest
+
+       from all_events
+
+where player_id = 'dd1_3d5a3bf68bc8e51d'
+
+group by 1,2
+ORDER BY 1,2 limit 100)

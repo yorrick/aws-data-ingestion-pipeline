@@ -1,0 +1,472 @@
+Some various load test scenarios worth considering below.
+
+
+
+    High Level Results
+    Take Aways
+    Scenarios
+        Basic Load Tests
+            Basic Load Test - :check_mark:
+            Normal Expected Load (min) - 600 req/s @ 29 events/req :check_mark:
+            Normal Expected Load (optimistic) - 1478 req/s @ 29 events/req :x:
+                Lambda Metrics
+                Lambda concurrency things
+                Kinesis Errors
+            Normal Expected Load + Changes
+            Safety Margin Load - 10,000 req/sec @ 29 events/request :check_mark:
+        Stress Tests
+            Stress Test #1 - 20,000 req/sec @ 29 events/request :check_mark:
+            Stress Test #2 - 10,000 req/sec @ 29 events/request, fewer kinesis shards, bad data :check_mark:
+            Stress Test #2-2 - 10,000 req/sec @ 29 events/request, fewer kinesis shards, good data :check_mark:
+        Error/Resiliency Testing
+            Soak Test - 100-200 req/sec @ 29 events/request over 85 hours :check_mark:
+    Notes
+    Qs
+
+High Level Results
+
+    They system can very confidently handle load up to 10,000 requests/second, tested with 29 events/request (290,000 events/sec, ~800,000 CCU).
+
+    For reference our estimates of traffic at 9 events/req and 29 events/request are:
+    image-20230517-200559.png
+    Screen Shot 2023-05-17 at 1.06.59 PM.png
+
+
+
+    Kinesis is a major bottleneck until scaled.  Once that’s done, lambda concurrency limits can cause some initial issues, but quickly scale to meet demand.
+
+    The kinesis bottleneck in turn affects lambda performance.
+
+        When waiting on kinesis to scale, lambda durations spike across the board as they continually retry the kinesis stream.  This leads to lambda concurrency spiking and even hitting the 8000 concurrency limit as new lambda instances are started up to handle all the incoming requests that are piling up.  Once kinesis scales, the retry times decrease, lambda durations drop, and concurrency drops.
+
+        A way to improve this might be to fail fast within the lambda rather than hanging on retry.  This would dump the ingested events to a queue for later retry/ingestion by kinesis.
+
+    With on-demand, Kinesis Data Streams has a hard limit at 200 MB/s and 200,000 records per second for writes.  For our load test, this is very close to 10K req/sec.
+
+    the system is well-designed to handle massive amounts of bad data without much impact to performance.
+
+    cost ended up being a concern.  Mostly due to a log sampling issue and the unintended loadtest of bad data (models not being created)
+
+Take Aways
+
+    We should prime the production system before launch date.
+
+    We should have an alarm for hitting 90% of those data stream limits.
+
+    Fix up log sampling.
+
+Scenarios
+Basic Load Tests
+Basic Load Test - :check_mark:
+
+    basic test to prove load test system.
+
+    Params:
+
+        1 x t2.small
+
+        VUs 10
+
+        3 minutes
+
+        sleep of 1 between requests
+
+        1 event per request.
+
+     checks.........................: 0.00%  ✓ 0        ✗ 1613
+     data_received..................: 807 kB 4.5 kB/s
+     data_sent......................: 2.1 MB 11 kB/s
+     http_req_blocked...............: avg=215.59µs min=2.03µs  med=2.4µs   max=46.59ms  p(90)=2.63µs   p(95)=2.77µs
+     http_req_connecting............: avg=11.41µs  min=0s      med=0s      max=2.55ms   p(90)=0s       p(95)=0s
+   ✓ http_req_duration..............: avg=118.32ms min=53.38ms med=94.28ms max=3.75s    p(90)=118.8ms  p(95)=129.11ms
+       { expected_response:true }...: avg=118.32ms min=53.38ms med=94.28ms max=3.75s    p(90)=118.8ms  p(95)=129.11ms
+   ✓ http_req_failed................: 0.00%  ✓ 0        ✗ 1613
+     http_req_receiving.............: avg=79.81µs  min=31.24µs med=66.18µs max=853.84µs p(90)=94.18µs  p(95)=115.72µs
+     http_req_sending...............: avg=93.74µs  min=36.04µs med=89.44µs max=870.19µs p(90)=112.43µs p(95)=124.01µs
+     http_req_tls_handshaking.......: avg=143.75µs min=0s      med=0s      max=35.4ms   p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=118.15ms min=53.17ms med=94.12ms max=3.75s    p(90)=118.64ms p(95)=128.94ms
+     http_reqs......................: 1613   8.909189/s
+     iteration_duration.............: avg=1.11s    min=1.05s   med=1.09s   max=4.78s    p(90)=1.11s    p(95)=1.13s
+     iterations.....................: 1613   8.909189/s
+     vus............................: 1      min=1      max=10
+     vus_max........................: 10     min=10     max=10
+
+
+Normal Expected Load (min) - 600 req/s @ 29 events/req :check_mark:
+
+    test our normal expected load, see performance, see cost.  This should mimic as much as possible our high-expected load volume and event structure.  This is our benchmarking test.
+
+    Params:
+
+        1x T2.small
+
+        Constant rate of 600 req/s
+
+        Potentially network limited (instance details are unclear)
+
+        3 minutes
+
+    Results:
+
+     checks.........................: 0.00%  ✓ 0          ✗ 107900
+     data_received..................: 223 MB 1.2 MB/s
+     data_sent......................: 503 MB 2.8 MB/s
+     dropped_iterations.............: 4061   22.540868/s
+     http_req_blocked...............: avg=2.51ms   min=1.87µs  med=2.17µs   max=1.82s p(90)=2.3µs    p(95)=2.42µs
+     http_req_connecting............: avg=715.65µs min=0s      med=0s       max=1.11s p(90)=0s       p(95)=0s
+   ✓ http_req_duration..............: avg=143.32ms min=42.31ms med=111.45ms max=3.32s p(90)=165.68ms p(95)=264.61ms
+       { expected_response:true }...: avg=143.32ms min=42.31ms med=111.45ms max=3.32s p(90)=165.68ms p(95)=264.61ms
+   ✓ http_req_failed................: 0.00%  ✓ 0          ✗ 107900
+     http_req_receiving.............: avg=4.2ms    min=24.33µs med=190.07µs max=1.07s p(90)=1.8ms    p(95)=29.99ms
+     http_req_sending...............: avg=490.11µs min=32.97µs med=61.38µs  max=1.4s  p(90)=96.37µs  p(95)=158.9µs
+     http_req_tls_handshaking.......: avg=1.77ms   min=0s      med=0s       max=1.56s p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=138.62ms min=28.79µs med=111ms    max=3.31s p(90)=157.93ms p(95)=224.97ms
+     http_reqs......................: 107900 598.906595/s
+     iteration_duration.............: avg=147ms    min=42.48ms med=111.66ms max=3.32s p(90)=166.24ms p(95)=270.81ms
+     iterations.....................: 107900 598.906595/s
+     vus............................: 73     min=60       max=378
+     vus_max........................: 384    min=304      max=384
+
+    confirmed we hit request rate on lambda
+
+
+Normal Expected Load (optimistic) - 1478 req/s @ 29 events/req :x:
+
+    Params:
+
+        1x m5.2xlarge
+
+        Constant rate of 1478 req/s
+
+        3 minutes
+
+    Results:
+         checks.........................: 0.00%  ✓ 0           ✗ 256722
+         data_received..................: 1.1 GB 5.6 MB/s
+         data_sent......................: 3.5 GB 17 MB/s
+         dropped_iterations.............: 9319   45.231054/s
+         http_req_blocked...............: avg=178.66µs min=134ns   med=297ns    max=84.43ms  p(90)=400ns   p(95)=448ns
+         http_req_connecting............: avg=35µs     min=0s      med=0s       max=58.92ms  p(90)=0s      p(95)=0s
+       ✗ http_req_duration..............: avg=2.84s    min=10.53ms med=1.76s    max=29.11s   p(90)=5.83s   p(95)=9.43s
+           { expected_response:true }...: avg=3.18s    min=58.96ms med=2.38s    max=29s      p(90)=6.15s   p(95)=9.62s
+       ✗ http_req_failed................: 17.82% ✓ 45755       ✗ 210967
+         http_req_receiving.............: avg=378.66µs min=16.79µs med=400.58µs max=219.51ms p(90)=676.1µs p(95)=717.62µs
+         http_req_sending...............: avg=58.91µs  min=30.38µs med=52.03µs  max=32.94ms  p(90)=67.35µs p(95)=75.78µs
+         http_req_tls_handshaking.......: avg=139.94µs min=0s      med=0s       max=57.51ms  p(90)=0s      p(95)=0s
+         http_req_waiting...............: avg=2.84s    min=10.45ms med=1.75s    max=29.11s   p(90)=5.83s   p(95)=9.42s
+         http_reqs......................: 256722 1246.035705/s
+         iteration_duration.............: avg=2.84s    min=10.67ms med=1.76s    max=29.11s   p(90)=5.83s   p(95)=9.43s
+         iterations.....................: 256722 1246.035705/s
+         vus............................: 1      min=1         max=5397
+         vus_max........................: 5421   min=504       max=5421
+
+Stats on the ec2 generating load test:
+
+Errors client side are a mix of:
+INFO[0180] 1500{"message": "Internal server error"}      source=console
+INFO[0180] 1504{"message": "Endpoint request timed out"}  source=console
+
+    12:10:39, 429 alarm fires.  API gateway says slow down.
+
+Lambda Metrics
+
+throttles (per min):
+
+Lambda Durations
+
+
+Lambda concurrency things
+
+After the initial burst (of 3000), your functions' concurrency can scale by an additional 500 instances each minute.
+
+Concurrency = (average requests per second) * (average request duration in seconds)
+
+Concurrency = 1478 * 0.175 = 260??
+
+(Lambda suggests including a 10% buffer on top of the amount of concurrency your function typically needs.)
+
+It looks like throttling was coming down as more instances were spun up.  We should do a longer test.
+Kinesis Errors
+
+Actual errors:
+{
+    "deliveryStreamARN": "arn:aws:firehose:us-east-1:185932304500:deliverystream/dev-telemetry",
+    "destination": "arn:aws:s3:::insights-dev-dev-phxlabs-telemetry",
+    "deliveryStreamVersionId": 4,
+    "message": "Throttling error encountered when calling Kinesis. This can be due to other applications calling the same APIs as the Firehose delivery stream, or because you have created too many Firehose delivery streams with the same Kinesis stream as the source.",
+    "errorCode": "Kinesis.Throttling"
+}
+{
+    "deliveryStreamARN": "arn:aws:firehose:us-east-1:185932304500:deliverystream/dev-telemetry",
+    "destination": "arn:aws:s3:::insights-dev-dev-phxlabs-telemetry",
+    "deliveryStreamVersionId": 4,
+    "message": "Access was denied when calling Kinesis. Ensure the access policy on the IAM role used allows access to the appropriate Kinesis APIs.",
+    "errorCode": "Kinesis.AccessDenied"
+}
+
+Data did not get written to the error_output_prefix.
+
+
+Normal Expected Load + Changes
+
+    attempt to make changes under high/normal load
+
+
+Safety Margin Load - 10,000 req/sec @ 29 events/request :check_mark:
+
+    our safety margin.  The exact same as above, but with some safety margin builtin for uncertainty.  5x expected traffic?  How does that handle?
+
+    params:
+
+        1x m5.2xlarge
+
+        ramping executor up to 10K req/s.
+
+        13 minutes total with 4 minute sustained peak
+         checks.........................: 0.00%   ✓ 0           ✗ 4323863
+         data_received..................: 23 GB   29 MB/s
+         data_sent......................: 59 GB   75 MB/s
+         dropped_iterations.............: 23736   30.425144/s
+         http_req_blocked...............: avg=7.02µs   min=126ns   med=323ns    max=1.01s    p(90)=397ns    p(95)=427ns
+         http_req_connecting............: avg=1.15µs   min=0s      med=0s       max=1s       p(90)=0s       p(95)=0s
+       ✓ http_req_duration..............: avg=156.91ms min=41.36ms med=148.79ms max=12.96s   p(90)=175.95ms p(95)=188.66ms
+           { expected_response:true }...: avg=156.91ms min=41.36ms med=148.79ms max=12.96s   p(90)=175.95ms p(95)=188.66ms
+       ✓ http_req_failed................: 0.00%   ✓ 0           ✗ 4323863
+         http_req_receiving.............: avg=910.14µs min=19.38µs med=576.31µs max=471.09ms p(90)=1.22ms   p(95)=2.78ms
+         http_req_sending...............: avg=100.42µs min=24.78µs med=62.68µs  max=431.04ms p(90)=110.75µs p(95)=188.1µs
+         http_req_tls_handshaking.......: avg=5.35µs   min=0s      med=0s       max=43.86ms  p(90)=0s       p(95)=0s
+         http_req_waiting...............: avg=155.9ms  min=40.71ms med=147.68ms max=12.96s   p(90)=174.88ms p(95)=186.3ms
+         http_reqs......................: 4323863 5542.389417/s
+         iteration_duration.............: avg=157.24ms min=41.52ms med=149.03ms max=12.96s   p(90)=176.2ms  p(95)=189.31ms
+         iterations.....................: 4323863 5542.389417/s
+         vus............................: 9       min=9         max=3000
+         vus_max........................: 3000    min=500       max=3000
+
+
+    running (13m00.1s), 0000/3000 VUs, 4323863 complete and 0 interrupted iterations
+    contacts ✓ [======================================] 0000/3000 VUs  13m0s  00060.68 iters/s
+
+CPU was hovering around 60% across the cores.  Network peaked at 150957 KB/s.
+
+We maybe hit concurrent limits?  But otherwise insanely good.
+
+Network limits on M5:
+
+
+
+
+Stress Tests
+
+    stress test, purposely break the system with load: at what point does it break? how does it recover?  do we lose data?  Where do things break?
+
+    spike testing: from low to a massive spike (say 10s).
+
+        expect this to be rough.  Do we lose data?  What happens during scale up?  How long does scale up take to match?
+
+        what happens with retries of failures?
+
+        performance hits?
+
+    we can do different spike tests to determine the effects of pre-warming the system before launch.
+
+Stress Test #1 - 20,000 req/sec @ 29 events/request :check_mark:
+
+    once more.  This time we broke it, but barely.  Recovery seemed good.
+
+    params:
+
+        1x m5.2xlarge
+
+        ending kinesis shards were 446
+
+        ramping executor up to 20K req/s over 4m.
+
+        13 minutes total with 4 minute sustained peak
+
+     checks.........................: 0.00%   ✓ 0           ✗ 5691207
+     data_received..................: 26 GB   33 MB/s
+     data_sent......................: 77 GB   99 MB/s
+     dropped_iterations.............: 2856392 3661.314569/s
+     http_req_blocked...............: avg=7.81µs   min=123ns   med=332ns    max=75.57ms p(90)=403ns    p(95)=439ns
+     http_req_connecting............: avg=1.15µs   min=0s      med=0s       max=23.55ms p(90)=0s       p(95)=0s
+   ✓ http_req_duration..............: avg=144.02ms min=4.17ms  med=140.34ms max=29.18s  p(90)=177.3ms  p(95)=203.13ms
+       { expected_response:true }...: avg=163.65ms min=38.43ms med=146.55ms max=27.33s  p(90)=180.27ms p(95)=211.32ms
+   ✗ http_req_failed................: 12.93%  ✓ 736067      ✗ 4955140
+     http_req_receiving.............: avg=2.24ms   min=14.22µs med=520.49µs max=1.04s   p(90)=6.33ms   p(95)=12.9ms
+     http_req_sending...............: avg=116.22µs min=23.41µs med=66.68µs  max=1.07s   p(90)=118.94µs p(95)=199.89µs
+     http_req_tls_handshaking.......: avg=6.08µs   min=0s      med=0s       max=74.43ms p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=141.65ms min=0s      med=138.64ms max=29.16s  p(90)=174.91ms p(95)=196.31ms
+     http_reqs......................: 5691207 7294.971806/s
+     iteration_duration.............: avg=260.05ms min=4.7ms   med=151.33ms max=30.56s  p(90)=393.51ms p(95)=1.21s
+     iterations.....................: 5691207 7294.971806/s
+     vus............................: 13      min=13        max=5000
+     vus_max........................: 5000    min=500       max=5000
+
+
+
+    Results:
+
+        Lambda started throttling as new lambda instances were cold-started.
+
+        After those instances caught up, it was able to handle load just fine.
+
+        This may have more to do with how quickly VUs were spun up.
+
+        Test runner may have peaked out since total invocations per minute are around the same as our 10k test.
+
+
+
+
+Stress Test #2 - 10,000 req/sec @ 29 events/request, fewer kinesis shards, bad data :check_mark:
+
+    params:
+
+        1x m5.2xlarge
+
+        starting kinesis shards are 4
+
+        ramping executor up to 10K req/s over 4m.
+
+        13 minutes total with 4 minute sustained peak
+
+    Results:
+
+        Hadn’t built the model, so it was 100% http request errors.  Still valuable to know that an onslaught of garbage with the correct API key will not break anything.
+
+
+Stress Test #2-2 - 10,000 req/sec @ 29 events/request, fewer kinesis shards, good data :check_mark:
+
+    params:
+
+        1x m5.2xlarge
+
+        starting kinesis shards are 12
+
+        ramping executor up to 10K req/s over 4m.
+
+        13 minutes total with 4 minute sustained peak
+
+        Followed by a second round of the same
+
+    Results:
+
+        Test 1:
+             checks.........................: 0.00%   ✓ 0           ✗ 1696855
+             data_received..................: 2.8 GB  3.2 MB/s
+             data_sent......................: 23 GB   26 MB/s
+             dropped_iterations.............: 4130781 4728.583091/s
+             http_req_blocked...............: avg=22.97µs  min=127ns   med=282ns    max=286.41ms p(90)=385ns    p(95)=415ns
+             http_req_connecting............: avg=3.95µs   min=0s      med=0s       max=95.03ms  p(90)=0s       p(95)=0s
+           ✗ http_req_duration..............: avg=2.02s    min=9.91ms  med=141.72ms max=29.13s   p(90)=6.09s    p(95)=12.95s
+               { expected_response:true }...: avg=1.96s    min=39.22ms med=151.84ms max=29s      p(90)=6.4s     p(95)=11.13s
+           ✗ http_req_failed................: 21.17%  ✓ 359353      ✗ 1337504
+             http_req_receiving.............: avg=107.08µs min=16.29µs med=86.6µs   max=255.58ms p(90)=181.81µs p(95)=201.86µs
+             http_req_sending...............: avg=58.41µs  min=26.96µs med=54.71µs  max=8.82ms   p(90)=71.18µs  p(95)=78.23µs
+             http_req_tls_handshaking.......: avg=18.38µs  min=0s      med=0s       max=284.1ms  p(90)=0s       p(95)=0s
+             http_req_waiting...............: avg=2.02s    min=9.73ms  med=141.55ms max=29.13s   p(90)=6.09s    p(95)=12.95s
+             http_reqs......................: 1696857 1942.424282/s
+             iteration_duration.............: avg=2.02s    min=10.04ms med=141.89ms max=29.13s   p(90)=6.09s    p(95)=12.95s
+             iterations.....................: 1696857 1942.424282/s
+             vus............................: 4999    min=39        max=5000
+             vus_max........................: 5000    min=500       max=5000
+
+    End test:
+         checks.........................: 0.00%   ✓ 0           ✗ 9862082
+         data_received..................: 19 GB   17 MB/s
+         data_sent......................: 133 GB  120 MB/s
+         dropped_iterations.............: 59517   53.612561/s
+         http_req_blocked...............: avg=7.83µs   min=125ns   med=332ns    max=1.31s  p(90)=402ns    p(95)=430ns
+         http_req_connecting............: avg=1.16µs   min=0s      med=0s       max=1.01s  p(90)=0s       p(95)=0s
+       ✓ http_req_duration..............: avg=170.56ms min=5.52ms  med=142.22ms max=29s    p(90)=171.97ms p(95)=184.24ms
+           { expected_response:true }...: avg=171.05ms min=38.02ms med=142.38ms max=27.83s p(90)=172.01ms p(95)=184.37ms
+       ✓ http_req_failed................: 0.32%   ✓ 31721       ✗ 9830361
+         http_req_receiving.............: avg=492.07µs min=15.71µs med=118µs    max=1.49s  p(90)=783.71µs p(95)=1.8ms
+         http_req_sending...............: avg=95.7µs   min=26.16µs med=65.57µs  max=1.39s  p(90)=116.46µs p(95)=188.64µs
+         http_req_tls_handshaking.......: avg=6.15µs   min=0s      med=0s       max=1.31s  p(90)=0s       p(95)=0s
+         http_req_waiting...............: avg=169.97ms min=0s      med=141.48ms max=29s    p(90)=171.33ms p(95)=181.89ms
+         http_reqs......................: 9862082 8883.704971/s
+         iteration_duration.............: avg=171.04ms min=5.71ms  med=142.53ms max=29s    p(90)=172.31ms p(95)=185.37ms
+         iterations.....................: 9862082 8883.704971/s
+         vus............................: 9       min=9         max=8119
+         vus_max........................: 8139    min=500       max=8139
+
+Pretty heavy losses.  But we see lambda slowly scaling up, and kinesis even more slowly:
+
+Shards went from an initial 12 up to 508 by the end of the test.
+
+
+
+Confirmed that the issue is retries in lambda hitting kinesis:
+
+
+
+
+
+
+Error/Resiliency Testing
+
+    error testing: what happens if we flood the system with erroneous data that fails validation at the api level.  What about if that happens during a high/normal load?
+
+        expect this to be fast.
+
+    resiliancey testing: what happens under load when components of the system fail?
+
+
+
+Soak Test - 100-200 req/sec @ 29 events/request over 85 hours :check_mark:
+
+Run the system under typical load for an extended period of time.
+
+    params:
+
+        1x m4.xlarge
+
+        100 - 200 requests per second over 12 hour periods to approximate seasonality
+
+        run over 85 hours total
+
+    Results:
+
+        Serious memory issues on the test runner originally.  Needed to bump up the instance class before this would work properly.  Still experienced memory leaks, but slow enough that we can live with it.
+
+        Performance of the system is great:
+
+Lambda durations vs seasonality does not even look correlated.
+
+Performance results:
+     data_received..................: 92 GB    301 kB/s
+     data_sent......................: 648 GB   2.1 MB/s
+     dropped_iterations.............: 300      0.000984/s
+     http_req_blocked...............: avg=8.24µs   min=0s       med=2.53µs   max=335.09ms p(90)=2.95µs   p(95)=3.09µs
+     http_req_connecting............: avg=714ns    min=0s       med=0s       max=72.8ms   p(90)=0s       p(95)=0s
+   ✓ http_req_duration..............: avg=146.56ms min=1.02ms   med=139.29ms max=1m0s     p(90)=163.84ms p(95)=175.21ms
+       { expected_response:true }...: avg=146.53ms min=38.19ms  med=139.29ms max=54.83s   p(90)=163.84ms p(95)=175.21ms
+   ✓ http_req_failed................: 0.00%    ✓ 287        ✗ 47869662
+     http_req_receiving.............: avg=150.01µs min=0s       med=124.1µs  max=1.94s    p(90)=236.27µs p(95)=252.89µs
+     http_req_sending...............: avg=93.29µs  min=49.05µs  med=88.29µs  max=16.31ms  p(90)=118.5µs  p(95)=128.57µs
+     http_req_tls_handshaking.......: avg=4.58µs   min=0s       med=0s       max=158.42ms p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=146.31ms min=892.01µs med=139.05ms max=1m0s     p(90)=163.58ms p(95)=174.95ms
+     http_reqs......................: 47869949 156.960873/s
+     iteration_duration.............: avg=146.9ms  min=1.32ms   med=139.63ms max=1m0s     p(90)=164.19ms p(95)=175.55ms
+     iterations.....................: 47869949 156.960873/s
+     vus............................: 10       min=6        max=394
+     vus_max........................: 399      min=100      max=399
+
+
+Notes
+
+    FYI: k6 has thresholds. Eg, you can check the p(99) response duration
+
+Qs
+
+    how do we deal with infrastructure scaling up? does not make for a consistent testing basis.
+
+    is it cheaper to use many boxes instead of one big one? what are the test runners' bottlenecks? mem, cpu, io, network
+
+    how can we model what a typical request will look like in production?  We have what a per-player distribution looks like.. we want to get some sense of CCUs.
+
+=====
+
+    rebuild requests?
+    --> take the ingest_time across all events, use that + player_id to build an event per host.
+    --> this can give us request sleep time per host also

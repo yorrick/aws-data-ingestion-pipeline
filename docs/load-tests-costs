@@ -1,0 +1,146 @@
+Some results from our soak test and implications for ingest and other costs.
+
+
+
+    TLDR
+    Buffer Settings Cost Reduction: ~ $10k/month savings
+    Cloudwatch Cost Reduction: ~ $2K/month savings
+    Revised Cost Assessment for Ingest
+    Load Tests Details
+        Soak Test Assumptions
+
+TLDR
+
+    As a result of load tests, we managed to save ~$12k/month in potential ingest costs at expected traffic levels.
+
+    Our updated cost estimate now for AWS ingest is ~$3.5K/month for each 1M of units sold in the first month.
+
+
+Buffer Settings Cost Reduction: ~ $10k/month savings
+
+    Initial load testing revealed that events per request was around 3.2.
+
+    At sustained 16K CCU, this would have resulted in an api-gateway cost of $11,300 per month.
+
+    Increasing our buffer settings to address this reduces cost impact to ~ $1,600/month.
+
+Screen Shot 2023-05-31 at 11.34.48 AM.png
+Cloudwatch Cost Reduction: ~ $2K/month savings
+
+The soak test revealed further issues with cloudwatch logging verbosity.  When turned down, this resulted in reducing our CW cost footprint to 1/4 of its original price.
+Screen Shot 2023-05-31 at 9.33.45 AM.png
+
+
+Revised Cost Assessment for Ingest
+
+After implementing the fix for cloudwatch costs, our current hourly cost breakdown at request per second rates ranging from 100-200 rps, looks like the following:
+
+
+
+With some napkin math, we can then estimate our costs as follows (minus support + taxes):
+
+Req/Sec
+
+
+Avg Monthly CCU (peak)
+
+
+Est First Month Sales
+
+
+Hrly Ingest Cost
+
+
+Monthly Ingest Costs
+
+100
+
+
+8,000 (16K)
+
+
+0.75 M
+
+
+$4.25
+
+
+$3,060
+
+200
+
+
+16,000 (32K)
+
+
+1.5 M
+
+
+$7.20
+
+
+$5,184
+
+
+
+These number are still very rough, especially as:
+
+    we have no great way of estimating how many players will remain offline vs how many will actually return telemetry.
+
+    peak vs monthly CCU is uncertain.
+
+    CCU vs first-month sales also very uncertain.
+
+Still, as a rough ballpark, we can boil this down to expect ingest to cost ~$3.5K for each 1M of units sold in the first month.
+
+
+Load Tests Details
+Soak Test Assumptions
+
+Metric
+
+
+Expected
+
+Peak CCU
+
+
+16000
+
+Average Events per Second per Player
+
+
+0.35
+
+Average Events per Second Total
+
+
+5600
+
+Average Events per Request
+
+
+29
+
+Average Requests per Second Total
+
+
+193.1
+
+Test was carried out over 85 hours, with oscillating seasonality between 100-200 rps.  FTUE events randomly sampled at 29 events per request.
+
+Performance and Technical details:
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 

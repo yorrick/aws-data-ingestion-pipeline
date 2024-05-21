@@ -1,0 +1,71 @@
+Problem
+
+Our current incremental table system defaults to “append” mode.  This results in a number of duplicate rows (exactly double for each day).
+Screenshot 2023-11-21 at 11.55.34.png
+
+We could add partitioned_by but there is a limit of 100 partitions, though this limit may only apply to the initial CTA that creates the table.
+Potential Solutions
+
+    Don’t use staging tables
+
+    there will be a performance hit
+
+    we’ve done a migration already, do the performance should not be too too bad
+
+    the underlying data format is json though which is not great.
+
+    data is immediately available
+
+    sub queries would have to all be reverted to their original state
+
+
+
+    Use iceberg table format instead
+
+    in theory should be decently easy to set up
+
+    should allow us to use the “merge” strategy above.
+
+    no idea what the performance on that would be.  In theory it will get worse over time?  Underlying format is parquet though so that may be a bonus.
+
+    Can different table formats work together within athena?
+
+
+
+So with this approach we still cannot use explicit partitions (maybe partitioning by month).
+
+except:
+
+    we aren’t using partitioning currently on the staging tables and we’re still getting better performance than the partitioned raw table
+
+    we maybe don’t even have to care about partitioning at all with iceberg?
+
+
+
+    Don’t use a lookback window
+
+    in theory as long as we’re only staging the full day, we don’t need a look back window
+
+    dangerous, will lead to data gaps
+
+    running things becomes non-idempotent (probably)
+
+
+
+    Manually rebuild the table, set up rounds of inserts with less than 100 partitions at a time, then never do a full-refresh.
+
+    not a terrible idea, if it works
+
+    the DBT run may still fail at more than 100 partitions
+
+    manual, annoying to carry out.  could (should) be scripted out as a general utility
+
+    we lose --full-refresh as a command available to ordinary users.
+
+    https://docs.aws.amazon.com/athena/latest/ug/ctas-insert-into.html
+
+
+
+    Do #4 but as a PR to dbt-athena community repo.
+
+    super nice if DBT just did this for us on --full-refresh: dropped the table, did a small CTA then inserted as many 100-partition rounds as required.

@@ -1,0 +1,106 @@
+    Key factors
+    Hashing
+        Without salt
+        With salt
+    Encryption
+        RSA (KMS asymmetric keys)
+        AES/3DES (KMS symmetric keys)
+        Data keys (symmetric data keys, backed by KMS symmetric keys)
+
+
+Key factors
+
+    Protect the data as soon as possible (at data ingestion time)
+
+    Do we need the clear text version of the data (if the answer is yes, then encryption is the way to go)
+
+    Is data going to be used for joins? (if the answer is yes, then hashing with salt re-use or encryption are the options, but hashing without salt re-use won’t work. If encryption is chosen, we need a way to decrypt data on the fly prior to joins, with Athena UDFs for instance)
+
+    Do we need the ability to re-encrypt/re-pseudonymize the data in case of a data leak?  (if the answer is yes, then encryption is the way to go)
+
+    Is encrypted data still considered PII? (this would impact access control strategy)
+
+Hashing
+
+While hashing is simple and can be secure, it's worth noting that it's not flexible since hashing has to be made at data ingestion time (can't change hashing algorithm at processing / integration layer)
+Without salt
+
+Not secure given if the values have low cardinality, since it's easy to reverse (https://crypto.stackexchange.com/questions/81636/is-it-easy-to-crack-a-hashed-phone-number/81652#81652)
+With salt
+
+Salting is used to prevent dictionary attacks (https://en.wikipedia.org/wiki/Salt_(cryptography))
+
+    Proper random salt generation does not allow data to be joined (generated values are not deterministic)
+
+    To hash data with a salt and still keep data usable for joining, we need to use the same salt for all values so hashing is deterministic, which decreases the level of security (if salt leaks, all hashed values can be reversed if cardinality is low)
+
+    Companies like GameSight probably don't support salting because they perform joins on IPs so the only way to do that would be to re-use the same salt which would be provided by their clients which seems like a complicated process
+
+
+Encryption
+
+Considerations:
+
+    still at data ingestion time so no clear text data is available in data tables
+
+    encryption has to be offline (no call to KMS API) for performance reasons
+
+    encryption is not deterministic
+
+    although encryption is not deterministic, since encryption is reversible, it's still possible to join data on encrypted values if we develop UDFs that decrypt values on the fly for instance
+
+    cost must be reasonable
+
+    decryption operations must be logged
+
+    since encryption is reversible is also means that if an encryption key leaks, data can be re-encrypted using a new key
+
+
+RSA (KMS asymmetric keys)
+
+Pros:
+
+    encryption is offline, using the public key
+
+    encryption is not deterministic
+
+    cost is reasonable
+
+    decryption operations are logged since they are made through KMS API (the private key is stored in KMS and cannot be downloaded)
+
+Cons:
+
+    It's impossible to encrypt large values using RSA (214-446 bytes depending on the type of RSA key) https://docs.aws.amazon.com/kms/latest/APIReference/API_Encrypt.html which could be an issue in some cases
+
+    Every decrypt operation has to be made through a KMS API call which is slow and can be expensive (0.03$ per 10k calls) https://aws.amazon.com/kms/pricing/
+
+AES/3DES (KMS symmetric keys)
+
+Pros:
+
+    encryption is not deterministic
+
+    decryption operations are logged since they are made through KMS API (the private key is stored in KMS and cannot be downloaded)
+
+Cons:
+
+    Every encrypt AND decrypt operation has to be made through a KMS API call which is slow and can be expensive (0.03$ per 10k calls) https://aws.amazon.com/kms/pricing/
+
+Data keys (symmetric data keys, backed by KMS symmetric keys)
+
+https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#data-keys
+
+Pros:
+
+    encryption is offline
+
+    encryption is not deterministic
+
+    cost is reasonable
+
+    decryption operations are logged since they are made through KMS API (the data encryption key is stored in KMS and cannot be downloaded)
+
+Cons:
+
+Note: asymmetric data keys is not considered an option as it's impossible to encrypt large values using asymmetric keys (see above), but an interesting thing is that since at ingest time we do not need to decrypt the data, we would not need to fetch the clear text private key, and thus there's less chance of leaking it in the logs
+

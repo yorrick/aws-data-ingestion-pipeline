@@ -1,0 +1,144 @@
+Just a dump of random notes related to QS okta integration
+
+    Current :
+    Background Information
+        AWS Identity Center/SSO
+        OKTA:
+    Combining SSO + OKTA
+    Quicksight
+        Standard vs Enterprise Editions:
+    Ideal Scenario (I think)
+        Assumptions/Conclusions
+    Questions:
+    Up Next
+    Refs
+
+Current :
+
+    We currently have SSO with multiple users spanning multiple groups.  These are manually provisioned and assigned by the data engineering team
+
+
+Background Information
+AWS Identity Center/SSO
+
+    IAM Identity Center - what used to be SSO.
+
+    We currently use Identity source -> Identity Center directory.  That is SSO itself.
+
+    If we want to use an external identity provider (eg, OKTA)
+
+    We have a series of permission sets defined (basically user groups)
+
+        Most of these are set by AWS.
+
+        Defines permissions across each of the accounts
+
+        IAM CMP (customer managed policies) also exist.
+
+ookUJJpAQdT2bxLaaiDSEsa8OXpdEzkkE27pZlIAzLTClVAWIZWEcO9G9wrcnSZU822a9HU6MgoeQpfuhZYAIThclg3dupn0IXkMihpKkhFhWHAYSKyS3MaJixx3hcSOpNx5H9XXYznOG6mjYLpsHsQ
+
+
+
+
+
+    There are two general types of login flows: IdP initiated and SP initiated
+
+    IdP initiated is where someone goes directly to okta, logs in, then goes to their application from there.  SP initiated is where the person goes to the app first, gets redirected to okta, then forwarded back to the app.
+
+        According to some forum posts, this might be buggy in Quicksight?
+
+
+OKTA:
+
+    Secure identity cloud.  Connects all of your cloud accounts together.  Basically the same use cases as SSO.
+
+
+Combining SSO + OKTA
+
+SSO + OKTA, the bottom two are our choices.
+
+With #3, we manually manage IAM users within AWS, and IdP (okta) handles just the auth
+
+
+
+So assuming the two IdP ones will be the way we go, our big choice is whether to:
+
+    manually provision users within AWS and add them to different groups, then just have okta manage the sign in, or
+
+    Have okta automatically provision users within a group on sign in and manage group settings there. (via SCIM)
+
+    If we want to manually manage groups but have okta do the authentication for us, then we need to make sure that the usernames in AWS SSO match oktas: they currently do not (jmadison@phxlabs.ca vs jmadison), so users would need to get recreated for this step.
+
+        Actually might be possible programatically via API:
+
+
+Quicksight
+
+https://aws.amazon.com/blogs/big-data/federate-amazon-quicksight-access-with-okta/
+
+This section describes the steps for creating an IAM SAML 2.0 federation role. Although Okta is used for SSO, you can provision users in QuickSight in two different ways:
+
+    Grant the federation role permission to create new QuickSight users when a user visits for the first time.
+
+    Pre-provision QuickSight users using the API and add users to the appropriate groups. This is preferred for adding users to groups within QuickSight, because you can provision the users and add them to the groups at the same time.
+
+
+Standard vs Enterprise Editions:
+
+User management is different between the Amazon QuickSight Standard and Enterprise editions. However, both editions support identity federation, or Federated Single Sign-On (SSO), through Security Assertion Markup Language 2.0 (SAML 2.0).
+
+In Standard edition, you can invite an AWS Identity and Access Management (IAM) user and allow that user to use their credentials to access Amazon QuickSight. Alternatively, you can invite any person with an email address to create an Amazon QuickSight–only user account. When you create a user account, Amazon QuickSight sends email to that user inviting them to activate their account.
+
+When you create a user account, you also choose to assign it either an administrative or a user role. This role assignment determines the user's permissions in Amazon QuickSight. You perform all management of users by adding, changing, and deleting user accounts in Amazon QuickSight.
+
+Looks like the only difference in enterprise is you can use microsoft AD groups.
+
+
+Ideal Scenario (I think)
+
+
+
+    Okta integration with AWS SSO where okta does authentication only and we manage user groups, permission sets, AWS accounts and AWS user accounts.
+
+    A second Okta integration with Quicksight directly (federated aws?) which automatically provisions Quicksight users with reader accounts on first log in, and where we can manage/upgrade user Quicksight permissions within Quicksight itself
+
+    https://aws.amazon.com/blogs/big-data/federate-amazon-quicksight-access-with-okta/
+
+Assumptions/Conclusions
+
+    I think it makes sense to have Okta manage our authentication while allowing us to manage user groups within AWS, but this could be up for debate.
+
+        chatted with yorrick and he agrees we should keep user mgmt within the DE group.
+
+
+Questions:
+
+    Do we use Active Directory with OKTA? - no, bamboo controls everything then pushes to okta which syncs out to AD, RDP, SSH things.
+
+
+
+    Can we have two okta set-ups?
+
+        Okta -> manual SSO groups for IAM users
+
+        Okta -> quicksight, provisions users
+
+
+Up Next
+
+    The most important thing is just to get okta + Quicksight set up for our broad-based users.
+
+        We can manage with AWS SSO for the rest for the time being.
+
+        This one is the priority anyways.
+
+    Okay so the immediate goal then is to get OKTA set up with quicksight, with both idp-initiated and sp-initiated logins working.
+
+    Second goal is to have that set-up automatically provisioning users with reader accounts on first log in.
+
+Refs
+
+Slack Thread with AWS:
+
+
+
