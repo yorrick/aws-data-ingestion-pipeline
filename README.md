@@ -1,6 +1,9 @@
 [![ci](https://github.com/PhoenixLabsCanada/hydra-telemetry-aws-ingest/actions/workflows/ci.yml/badge.svg)](https://github.com/PhoenixLabsCanada/hydra-telemetry-aws-ingest/actions/workflows/ci.yml)
 
 
+AWS data ingestion pipeline for high data volume (tested at > 300k events / s)
+
+
 ## Easy Ingest Telemetry
 
 
